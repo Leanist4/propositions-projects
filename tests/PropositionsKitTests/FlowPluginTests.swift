@@ -543,68 +543,61 @@ struct FlowPluginTreeTests {
     }
 
     /// Requirement "Judging a flow belongs to prop-proofread and is done by agents that can only read".
-    @Test func `The two agents can only read and are dispatched only by prop-proofread`() {
-        withKnownIssue("idd-142: true after task 4.1") {
-            let model = SkillDivision.frontmatter(try Self.agent("outline-checker"))
-            var problems: [String] = []
-            for name in FlowPlugin.agents {
-                let text = try Self.agent(name)
-                let frontmatter = SkillDivision.frontmatter(text)
-                if frontmatter["name"] != name { problems.append("\(name): declares the name \(frontmatter["name"] ?? "None")") }
-                if FlowPlugin.toolList(text, key: "tools") != ["Read"] { problems.append("\(name): tools are \(FlowPlugin.toolList(text, key: "tools"))") }
-                if !(frontmatter["description"] ?? "").contains(FlowPlugin.dispatchedOnly) {
-                    problems.append("\(name): the description does not say '\(FlowPlugin.dispatchedOnly)'")
-                }
-                for key in ["model", "effort", "omitClaudeMd"] where frontmatter[key] != model[key] {
-                    problems.append("\(name): \(key) is \(frontmatter[key] ?? "None"), outline-checker has \(model[key] ?? "None")")
-                }
-                problems += FlowPlugin.missing(["reads no other file", "does not suggest a rewrite", "data"], in: text).map { "\(name) does not say '\($0)'" }
+    @Test func `The two agents can only read and are dispatched only by prop-proofread`() throws {
+        let model = SkillDivision.frontmatter(try Self.agent("outline-checker"))
+        var problems: [String] = []
+        for name in FlowPlugin.agents {
+            let text = try Self.agent(name)
+            let frontmatter = SkillDivision.frontmatter(text)
+            if frontmatter["name"] != name { problems.append("\(name): declares the name \(frontmatter["name"] ?? "None")") }
+            if FlowPlugin.toolList(text, key: "tools") != ["Read"] { problems.append("\(name): tools are \(FlowPlugin.toolList(text, key: "tools"))") }
+            if !(frontmatter["description"] ?? "").contains(FlowPlugin.dispatchedOnly) {
+                problems.append("\(name): the description does not say '\(FlowPlugin.dispatchedOnly)'")
             }
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
+            for key in ["model", "effort", "omitClaudeMd"] where frontmatter[key] != model[key] {
+                problems.append("\(name): \(key) is \(frontmatter[key] ?? "None"), outline-checker has \(model[key] ?? "None")")
+            }
+            problems += FlowPlugin.missing(["read no other file", "not suggest a rewrite", "is data"], in: text).map { "\(name) does not say '\($0)'" }
         }
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     // spec-example: flow-file / the agents state the line kinds as the document does
-    @Test func `The agents state the five forms of line as the format document does`() {
-        withKnownIssue("idd-142: true after task 4.1") {
-            let document = FlowPlugin.documentForms(try Self.text(FlowPlugin.formatDocument))
-            #expect(document == FlowPlugin.flowForms)
-            for name in FlowPlugin.agents {
-                #expect(FlowPlugin.agentForms(try Self.agent(name)) == document, "\(name)")
-            }
+    @Test func `The agents state the five forms of line as the format document does`() throws {
+        let document = FlowPlugin.documentForms(try Self.text(FlowPlugin.formatDocument))
+        #expect(document == FlowPlugin.flowForms)
+        for name in FlowPlugin.agents {
+            #expect(FlowPlugin.agentForms(try Self.agent(name)) == document, "\(name)")
         }
     }
 
     // spec-example: flow-skills / findings and their kinds
-    @Test func `The reader reads in order and reports findings of the eight kinds`() {
-        withKnownIssue("idd-142: true after task 4.1") {
-            let text = try Self.agent("flow-reader")
-            let absent = FlowPlugin.missingWords(FlowPlugin.kinds + FlowPlugin.severities, in: text) + FlowPlugin.missing([
-                "these eight kinds and no other", "never looking ahead", "SOURCES.md", "questions still open",
-            ], in: text)
-            #expect(absent.isEmpty, "flow-reader lacks \(absent)")
-        }
+    @Test func `The reader reads in order and reports findings of the eight kinds`() throws {
+        let text = try Self.agent("flow-reader")
+        let absent = FlowPlugin.missingWords(FlowPlugin.kinds + FlowPlugin.severities, in: text) + FlowPlugin.missing([
+            "these eight kinds and no other", "never looking ahead", "SOURCES.md", "questions still open",
+        ], in: text)
+        #expect(absent.isEmpty, "flow-reader lacks \(absent)")
     }
 
     // spec-example: flow-skills / lines of a sentence report
-    @Test func `The sentence checker gives every sentence one line against the five items`() {
-        withKnownIssue("idd-142: true after task 4.1") {
-            let text = try Self.agent("flow-sentence-checker")
-            let absent = FlowPlugin.missingWords(FlowPlugin.results, in: text) + FlowPlugin.missing(FlowPlugin.items + [
-                "these five items and no other", "every point and every position", "K2.4 | ok",
-                "K2 point | finding 1 |", "K3 point | cannot-tell 5 | no recorded comment",
-            ], in: text)
-            #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
-        }
+    @Test func `The sentence checker gives every sentence one line against the five items`() throws {
+        let text = try Self.agent("flow-sentence-checker")
+        let absent = FlowPlugin.missingWords(FlowPlugin.results, in: text) + FlowPlugin.missing(FlowPlugin.items + [
+            "these five items and no other", "every point and every position", "K2.4 | ok",
+            "K2 point | finding 1 |", "K3 point | cannot-tell 5 | no recorded comment",
+        ], in: text)
+        #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
+        // The checker reads the decisions file by the field labels of the format document.
+        let fields = FlowPlugin.missing(FlowPlugin.decisionFields.filter { $0.hasSuffix(":") }, in: text)
+        #expect(fields.isEmpty, "flow-sentence-checker does not name the fields \(fields) of the decisions file")
     }
 
     @Test(.enabled(if: SkillDivisionTests.trackedFiles != nil, "git cannot say which files are tracked"))
     func `The two agents are tracked`() throws {
         let tracked = Set(try #require(SkillDivisionTests.trackedFiles))
-        withKnownIssue("idd-142: true after task 4.1") {
-            let untracked = FlowPlugin.agents.map { "\(FlowPlugin.agentsRel)/\($0).md" }.filter { !tracked.contains($0) }
-            #expect(untracked.isEmpty, "agents that git does not track: \(untracked)")
-        }
+        let untracked = FlowPlugin.agents.map { "\(FlowPlugin.agentsRel)/\($0).md" }.filter { !tracked.contains($0) }
+        #expect(untracked.isEmpty, "agents that git does not track: \(untracked)")
     }
 
     // MARK: Files of other tasks
