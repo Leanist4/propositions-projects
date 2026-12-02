@@ -109,7 +109,7 @@ Name the one skill that does the next thing, and do not run it. When more than o
 | the version is complete and does not stand as approved | `flow:flow-approve` |
 | the version is complete and stands as approved | nothing in this plugin |
 
-When the next skill is `flow:flow-approve`, say also that it shows the author the findings of severity `HIGH` that are not answered, as the last section of the format document defines it. Comments of the author on a complete version go to `flow:flow-revise`, which makes the next version.
+When the next skill is `flow:flow-approve`, say also that it shows the author the findings of severity `HIGH` that are not answered, as the last section of the format document defines it.
 
 Report in this form:
 
