@@ -73,7 +73,7 @@ Step 0 above.
 
 The author names what to lay out: an article, a section or one idea, and from which base text. When the author has not named the directory of the flow and the base text is a manuscript, use a directory `flow/` beside the manuscript's main file, and say so in step 7. When there is no manuscript and the author has not named the directory, ask the author for it before going on.
 
-When that directory already holds any file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), stop here: write nothing and say which of them it holds. When `FLOW.md` is among them, say that a flow exists in that directory and name `flow:flow-revise`, the skill that makes its next version. When `FLOW.md` is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory. A new flow of one idea or one section goes in a directory of its own.
+When that directory already holds any file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), stop here: write nothing and say which of them it holds. When `FLOW.md` is among them, say that a flow exists in that directory and name `flow:flow-revise`, the skill that makes its next version. When `FLOW.md` is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory. In both cases report in the form of step 9 for nothing written. A new flow of one idea or one section goes in a directory of its own.
 
 ### 3. Read the base text and the ledger
 
@@ -124,7 +124,7 @@ Then ask whether to write these files and, when the conversation does not give t
 
 ### 8. Write the four files and read them back
 
-After the agreement, and only then: when the date for the heading of the entry of `DECISIONS.md` is still missing after the author's reply to step 7, write none of the four files and ask for it. Once the date is settled, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, write nothing, say which one appeared, and name a skill or none as step 2 says for a directory that holds it. Otherwise write with the Write tool:
+After the agreement, and only then: when the date for the heading of the entry of `DECISIONS.md` is still missing after the author's reply to step 7, write none of the four files and ask for it. When the author's next reply gives the date and nothing else, the agreement already given stands: go on with that date, since what was shown has not changed; a reply that asks for a change is handled as in step 7. Once the date is settled, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, stop: write nothing, say which of them appeared, and name a skill or none as step 2 says, from all the files of a flow the directory then holds; report in the form of step 9 for nothing written. Otherwise write with the Write tool:
 
 - `FLOW.md` and `SOURCES.md`, as shown, with `> version: 1` as the first line of `SOURCES.md`;
 - `REMOVED.md`, empty;
@@ -151,6 +151,13 @@ Next: propositions:prop-proofread, for a sequential reading by a reader who has 
 ```
 
 The report gives no verdict on the flow as a whole: it says which checks were made by reading and what they found.
+
+When it stopped in step 2 or step 8, nothing was written, and the report is:
+
+```
+<directory>: nothing was written. It holds <the files of a flow it holds>.
+Next: <flow:flow-revise | no skill: the author decides what to do with the directory>
+```
 
 ## What this skill is not for
 
