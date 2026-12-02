@@ -54,7 +54,10 @@ VERIFY="$SCRIPTS/validate-verification.py"
 for f in "$VALIDATOR" "$VSTRUCT" "$VERIFY"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 ```
 
-Then establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says, and name the ledger's files:
+Then establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says, and name the ledger's files.
+When the request gives no path, the conventional layout is tried before asking:
+`manuscript/propositions/` for `LEDGER` and `manuscript/main.tex` for `MAIN`; the report says
+which paths were used. When they are not there, ask as `scripts-and-paths.md` says.
 
 ```bash
 JSONL="$LEDGER/main.jsonl"

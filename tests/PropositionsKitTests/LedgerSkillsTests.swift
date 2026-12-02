@@ -314,3 +314,19 @@ struct LedgerSetupTests {
         #expect(!refresh.contains("--meta \"$LEDGER/_meta.json\""))
     }
 }
+
+/// The validate and refresh operations of the retired ledger skill took the conventional layout
+/// when no path was given; the skills that took them over keep that, in their own text, and say
+/// which paths were used (the shared setup file has no default, and other skills read it).
+struct ConventionalLayoutTests {
+    static let sentence = "When the request gives no path, the conventional layout is tried before asking: "
+        + "`manuscript/propositions/` for `LEDGER` and `manuscript/main.tex` for `MAIN`; the report says which paths "
+        + "were used. When they are not there, ask as `scripts-and-paths.md` says."
+
+    @Test(arguments: [("prop-validate", "## What runs, for which files"), ("prop-sync", "## Refresh location drift")])
+    func `The conventional layout is tried before asking`(skill: String, nextSection: String) throws {
+        let text = try LedgerSkill.text(skill)
+        let setup = LedgerSkill.flat(try LedgerSkill.section(text, from: "## Resolve", to: nextSection))
+        #expect(setup.contains(Self.sentence), "\(skill) does not say that the conventional layout is tried first")
+    }
+}

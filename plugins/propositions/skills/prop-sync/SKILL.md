@@ -46,7 +46,10 @@ TEX="$MAIN"
 META="$LEDGER/_meta.json"   # optional, schema v1.2+
 ```
 
-`LEDGER` and `MAIN` are established as `scripts-and-paths.md` says. This skill's own text says
+`LEDGER` and `MAIN` are established as `scripts-and-paths.md` says. When the request gives no
+path, the conventional layout is tried before asking: `manuscript/propositions/` for `LEDGER`
+and `manuscript/main.tex` for `MAIN`; the report says which paths were used. When they are not
+there, ask as `scripts-and-paths.md` says. This skill's own text says
 what it does without `_meta.json`, in place of the stop of `scripts-and-paths.md`: a refresh of
 drifted locations needs `main.jsonl` and the manuscript, not `_meta.json`, and runs on a ledger
 directory without it; a revision stops there and points to `/propositions:prop-onboard`, as
