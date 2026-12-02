@@ -47,11 +47,11 @@ The propositions plugin SHALL ship exactly the eighteen skills of the table belo
 
 ### Requirement: Retired skill names are not used
 
-The names `prop-ledger`, `prop-construct`, `prop-construct-batch`, `prop-outline`, `prop-analyze`, `prop-clarity-audit` and `prop-manuscript-audit` SHALL NOT appear in a tracked file of the repository, as a skill directory, in a `SKILL.md`, in a description, in a test, in documentation or in a specification, except in these places and no others: `CHANGELOG.md`; the directory `openspec/changes/archive/`; the `@trace` comment blocks of the files under `openspec/specs/`, which record the paths of past changes. The operation labels `Operation A`, `Operation B`, `Operation C` and `Operation D` of the retired skill `prop-ledger` SHALL NOT appear either, with the same exceptions. `CHANGELOG.md` SHALL hold a table that gives, for each retired name and each of its modes or operations, the skill that replaces it.
+The names `prop-ledger`, `prop-construct`, `prop-construct-batch`, `prop-outline`, `prop-analyze`, `prop-clarity-audit` and `prop-manuscript-audit` SHALL NOT appear in a tracked file of the repository, as a skill directory, in a `SKILL.md`, in a description, in a test, in documentation or in a specification, except in these places and no others: `CHANGELOG.md`; the directory `openspec/changes/archive/`; the `@trace` comment blocks of the files under `openspec/specs/`, which record the paths of past changes; and this specification, `openspec/specs/skill-division/spec.md`, which names them in order to retire them. A specification under `openspec/specs/` for which an open change under `openspec/changes/` holds a delta is searched in the form that delta gives it, that is, once the change is archived; until then that specification and the open change's directory are left out of the search. The operation labels `Operation A`, `Operation B`, `Operation C` and `Operation D` of the retired skill `prop-ledger` SHALL NOT appear either, with the same exceptions. `CHANGELOG.md` SHALL hold a table that gives, for each retired name and each of its modes or operations, the skill that replaces it.
 
 #### Scenario: A search finds no retired name
 
-- **WHEN** the tracked files are searched for each of the seven names as a whole word and for the four operation labels, with the three excepted places left out
+- **WHEN** the tracked files are searched for each of the seven names as a whole word and for the four operation labels, with the four excepted places left out
 - **THEN** nothing is found
 
 ##### Example: names that only begin like a retired name
@@ -62,6 +62,14 @@ The names `prop-ledger`, `prop-construct`, `prop-construct-batch`, `prop-outline
 | `prop-outline-draft` | no | a new skill; the retired name is followed by a hyphen |
 | `prop-construct-batch` | yes | retired |
 | `prop-audit` | no | a new skill |
+
+#### Scenario: A specification with a pending delta is searched after the archive
+
+- **GIVEN** an open change under `openspec/changes/` that holds a delta for the specification `article-analysis`
+- **WHEN** the tracked files are searched before that change is archived
+- **THEN** `openspec/specs/article-analysis/spec.md` and the change's directory are left out, and a specification without a delta in that change is searched
+- **WHEN** the change has been archived
+- **THEN** `openspec/specs/article-analysis/spec.md` is searched like any other file
 
 #### Scenario: The change log maps every retired name
 

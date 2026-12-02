@@ -47,7 +47,17 @@
 
 `prop-proofread` 這次接手三套已經存在的程序：逐命題的走查（Mode A、Mode B）、綱要的前提檢查（前五種由 `outline-checker` 判）、可讀性的整節掃讀（九種卡點）。每套的輸出格式照現在的：走查寫 `.proofread/` 的清單與 verdict，前提檢查回報六種發現，掃讀列出卡點。不引入共用的判定紀錄格式；那是 #164 的事。
 
-前提檢查有兩個呼叫者：作者要求審綱要時由 `prop-proofread` 跑；核可前由 `prop-approve` 自己跑（嵌在核可裡，不是另叫一個 skill）。兩個 agent 檔的「Dispatch only from…」那一行要跟著改：`outline-checker` 由 `prop-proofread` 與 `prop-approve` 派，`outline-point-reader` 由 `prop-write` 派。
+前提檢查有兩個呼叫者：作者要求審綱要時由 `prop-proofread` 跑；核可前由 `prop-approve` 自己跑（嵌在核可裡，不是另叫一個 skill）。兩個 agent 檔的「Dispatch only from…」那一行要跟著改：`outline-checker` 由 `prop-proofread` 與 `prop-approve` 派，`outline-point-reader` 由 `prop-write` 與 `prop-reorganize` 派（照綱要寫一段、整份重寫各派一次）。
+
+### 綱要的本文整份搬成一份共用檔，指令只搬一次
+
+`.claude/rules/swift-is-the-implementation-language.md` 的例外第 4 類只准一份檔有綱要的那些 jq 與 shell 指令：`prop-outline/SKILL.md`，並明寫不得在別的 skill 或文件比照新增，要加由維護者決定。這個 change 刪掉那份檔，所以指令一定要換地方，例外也一定要改寫；能選的只有改動多小。
+
+做法：`prop-outline/SKILL.md` 的本文整份搬成 `plugins/propositions/docs/skill-setup/outline-actions.md`（拿掉 frontmatter，改 skill 名稱與「六個 action 各歸哪個 skill」那張表，其餘逐字不動）。`prop-outline-draft`、`prop-outline-revise`、`prop-approve` 以及 `prop-proofread` 的前提檢查、`prop-status` 的綱要狀態，各自在 SKILL.md 寫明那一種請求、自己的保證（只寫哪幾個綱要檔、只有作者明說才算核可等），再讀這份檔照對應的那一節做。例外第 4 類改成點名這一份檔，16 項工作與指令內容不變，沒有新增指令；有一項檢查比對舊檔的每一段指令在新檔逐字出現恰好一次。
+
+這樣指令仍然只在一份檔裡，例外的清單仍然只有一列。沒有採用的做法：把指令分到三個新 skill 與幾份共用檔（清單會變成五到八列，而且前提檢查有兩個呼叫者，勢必有共用檔）。
+
+例外怎麼改寫照那條規則是維護者的決定；這裡寫的是協調者提的最小改法，合併前要維護者確認。
 
 ### prop-fix 的輸入是既有的發現
 
