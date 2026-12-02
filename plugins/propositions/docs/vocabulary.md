@@ -2,7 +2,7 @@
 
 The definitions and boundary notes of every value live in
 `plugins/propositions/docs/STRUCTURE.md`; that file is the reference. This file is
-the decision procedure the construct skill follows when it labels a ledger
+the decision procedure `propositions:prop-annotate` follows when it labels a ledger
 (format 2.0: a dependency tree in three levels). The three tables below list the
 same values in the same order as the validator, and a test keeps them identical.
 Moves and paragraph types are the exception: their values and definitions live in

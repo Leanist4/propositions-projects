@@ -184,7 +184,7 @@ a paragraph root, position 11 is a root with two `also` entries.)
   its explanation hangs on it (`reason`). It has no head.
 - **Scope and condition fragments** ("Under such circumstances,") hang on the
   clause they qualify with `specification`; there is no separate condition
-  relation. The construct skill's `references/vocabulary.md` lists the other
+  relation. `docs/vocabulary.md` lists the other
   settled patterns (assumption lists, case splits, proofs).
 - Clause-level propositions have heads too. When the ledger splits one sentence
   into two propositions, one is the head of the other; the clearest connectives

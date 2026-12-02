@@ -30,7 +30,7 @@ allowed-tools:
 The ledger says what each proposition claims. This skill adds how the article is built, in
 three layers that together decide what the next proposition should do (format 2.0 and
 vocabularies: `docs/STRUCTURE.md` in this plugin; decision procedure:
-`skills/prop-construct/references/vocabulary.md`):
+`docs/vocabulary.md`):
 
 | Layer | Question | Where it is recorded |
 |---|---|---|
@@ -122,7 +122,7 @@ labels those two fields and leaves the tree alone.
 
 ### A2 — Read, and start from the paragraph plan
 
-Read `skills/prop-construct/references/vocabulary.md` and `catalog/vocabulary.yaml` of this plugin
+Read `docs/vocabulary.md` and `catalog/vocabulary.yaml` of this plugin
 (`$PLUGIN_ROOT/catalog/vocabulary.yaml`). Then read the manuscript and the ledger together in reading
 order (the `main.jsonl` line order, retired propositions skipped). Note every sentence that
 promises something (a question, an aim, a hypothesis, "organized as follows", "We now …"),
@@ -155,12 +155,12 @@ python3 "$MIGRATE" --jsonl "$LEDGER/main.jsonl" --tex "$MAIN" --out-dir "$STAGE"
 
 Write `$STAGE/discourse.jsonl` — one record per non-retired proposition, in ledger order — and
 `$STAGE/structure.json` (`structure_version` `"2.0"`, thesis, sections with `parent`,
-paragraphs). Follow `skills/prop-construct/references/vocabulary.md`: per paragraph its root, then per proposition
+paragraphs). Follow `docs/vocabulary.md`: per paragraph its root, then per proposition
 its head (inside the paragraph, before or after it), its relation, what it opens and
 discharges, any `also`, and its `move`; per paragraph after a section's first its head
 paragraph and relation; every paragraph's `type`, once its sentences are labelled; per
 subsection its `parent`. Put a `note` on every close call and nowhere else, written as
-`runner-up: <the other choice>; lost because <reason>` (`skills/prop-construct/references/vocabulary.md`, "Recording
+`runner-up: <the other choice>; lost because <reason>` (`docs/vocabulary.md`, "Recording
 the decision"). For a draft that has not stated its thesis yet, `thesis` is `[]`.
 
 Every record gets a `move` and every paragraph a `type`, from `catalog/vocabulary.yaml`. A
@@ -307,7 +307,7 @@ Batches hold whole paragraphs (at most 60 propositions unless a paragraph is lon
 
 Dispatch in parallel, one per `input-NN.json`, pinned to a cheaper model when there are many. Give each one:
 
-- the path of its input file and of `skills/prop-construct/references/vocabulary.md` of this plugin;
+- the path of its input file and of `docs/vocabulary.md` of this plugin;
 - the output path `output-NN.json` and the format in the `structure-batch.py` docstring;
 - this instruction: choose heads for the tree as the text reads, and never move a head only to avoid a crossing. Keep a crossing and add a `note`.
 - the instruction that `note` is only for close calls, written as `runner-up: <the other choice>; lost because <reason>`, and that most propositions have none. When you write the subagent's prompt, do not list `note` as a field every proposition fills, and do not show it on every entry of an example: a note on every record makes A5's list of close calls the whole article (#34).
@@ -363,7 +363,7 @@ python3 "$SCRIPTS/structure-batch.py" split --moves-only --jsonl "$LEDGER/main.j
 
 - its input file `input-NN.json`;
 - `catalog/vocabulary.yaml` of this plugin (`$PLUGIN_ROOT/catalog/vocabulary.yaml`);
-- `skills/prop-construct/references/vocabulary.md` of this plugin, section "Moves and paragraph types";
+- `docs/vocabulary.md` of this plugin, section "Moves and paragraph types";
 - the output path `output-NN.json` and this format, with an entry for every proposition and paragraph of
   the batch:
 

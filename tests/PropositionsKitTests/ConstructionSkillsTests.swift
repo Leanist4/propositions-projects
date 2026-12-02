@@ -2,9 +2,10 @@ import Foundation
 import Testing
 
 /// The skills of the structure and writing family after the division (#165): annotating how the
-/// sentences of a manuscript relate, saying how one paragraph is built, and saying what the next
-/// sentence is to do. Each is text a model follows, so these tests pin what it must say: the one
-/// request it claims, its guarantees, and which skill does the next thing.
+/// sentences of a manuscript relate, saying how one paragraph is built, saying what the next
+/// sentence is to do, writing the next paragraph, and rewriting a finished manuscript from its
+/// outline. Each is text a model follows, so these tests pin what it must say: the one request it
+/// claims, its guarantees, and which skill does the next thing.
 ///
 /// Specs: openspec/changes/idd-165-prop-skills-by-action/specs/article-construction/spec.md,
 /// skill-division/spec.md.
@@ -25,6 +26,8 @@ enum ConstructionSkill {
         "prop-annotate": "### A1 ",
         "prop-next": "### N1 ",
         "prop-structure": "### E1 ",
+        "prop-write": "### W1 ",
+        "prop-reorganize": "**G1 ",
     ]
 }
 
@@ -32,10 +35,12 @@ enum ConstructionSkill {
 /// the skill of the request" (task 4.1).
 struct ConstructionRoutingTests {
     // spec-example: article-construction / the five requests
-    /// The requests of the example whose skills this task creates, each with its skill.
+    /// The five requests of the example, each with its skill.
     static let requests = [
         "prop-annotate": "annotate the structure of this manuscript",
         "prop-next": "say what the next sentence is to do",
+        "prop-write": "write the next paragraph",
+        "prop-reorganize": "rewrite the manuscript from its approved outline",
         "prop-structure": "how do the sentences of this paragraph relate",
     ]
     static let skills = requests.keys.sorted()
@@ -193,5 +198,147 @@ struct AnnotateSkillTests {
         let taken = try #require(text.range(of: #"LEDGER_SHA=$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)"#))
         let compared = try #require(text.range(of: #"= "$LEDGER_SHA" ] || echo "main.jsonl CHANGED — stop and report""#))
         #expect(taken.lowerBound < compared.lowerBound)
+    }
+}
+
+/// `propositions:prop-write`: write the next paragraph (task 4.2, requirements "Write mode writes
+/// one paragraph through the write commands, behind one confirmation", "Write mode writes from an
+/// approved outline record, read back by a reader" and "Write mode and reorganize mode follow the
+/// article file, the plan of commitments and the destinations").
+struct WriteSkillTests {
+    static let commit = #""${CLI[@]}" write commit --stage "$STAGE""#
+
+    @Test func `The gates run on the copies before the one question, and the commit comes after it`() throws {
+        let text = try LedgerSkill.text("prop-write")
+        let w7 = try LedgerSkill.section(text, from: "### W7 ", to: "### W8 ")
+        for gate in [#""${CLI[@]}" write check --stage "$STAGE""#,
+                     #"python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$STAGE/ledger/_meta.json" --tex "<staged main file>""#,
+                     "--discourse \"<staged discourse.jsonl>\" --partial",
+                     #""${CLI[@]}" cite-order --jsonl "<staged ledger>" --tex "<staged main file>""#] {
+            #expect(w7.contains(gate), "W7 does not run \(gate)")
+        }
+        let w8 = LedgerSkill.flat(try LedgerSkill.section(text, from: "### W8 ", to: "### W9 "))
+        #expect(w8.contains("Then ask once (AskUserQuestion): write it, change something, or stop."))
+        #expect(w8.contains("If anything in the copies changes afterwards, run W7 again and ask again."))
+        let ask = try #require(text.range(of: "### W8 "))
+        let commit = try #require(text.range(of: Self.commit))
+        #expect(ask.lowerBound < commit.lowerBound, "the commit comes before the question")
+    }
+
+    @Test func `The commit writes nothing unless the files are as they were`() throws {
+        let flat = LedgerSkill.flat(try LedgerSkill.text("prop-write"))
+        #expect(flat.contains("only through `propositions write commit`, which writes nothing unless the files are as they were when the copies were made"))
+        #expect(flat.contains("Never invent a result, a number or a citation."))
+    }
+
+    @Test func `The reader of a paragraph written from the outline is the agent`() throws {
+        let o4 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-write"), from: "**O4 ", to: "**O5 "))
+        #expect(o4.contains("dispatch the agent `propositions:outline-point-reader`"))
+        #expect(o4.contains("they are a reader's judgment, not a check"))
+    }
+
+    /// An unapproved section is approved with the approving skill; a wrong plan is changed with
+    /// the revising skill and approved again, not here.
+    @Test func `The outline is approved and revised by the outline skills`() throws {
+        let text = try LedgerSkill.text("prop-write")
+        let o1 = LedgerSkill.flat(try LedgerSkill.section(text, from: "**O1 ", to: "**O2 "))
+        #expect(o1.contains("is approved first, with `/propositions:prop-approve`"))
+        let o2 = LedgerSkill.flat(try LedgerSkill.section(text, from: "**O2 ", to: "**O3 "))
+        #expect(o2.contains("`/propositions:prop-outline-revise`") && o2.contains("`/propositions:prop-approve`") && o2.contains("not here"))
+    }
+
+    @Test func `The lengths are reported after a paragraph from the outline`() throws {
+        let o5 = try LedgerSkill.section(try LedgerSkill.text("prop-write"), from: "**O5 ", to: "## Report")
+        #expect(o5.contains(#""${CLI[@]}" outline length "$OUTDIR" --jsonl "$LEDGER/main.jsonl" --tex "$MAIN""#))
+    }
+
+    /// The default between a suggestion and a written paragraph is the next-sentence skill.
+    @Test func `An unclear request belongs to the next-sentence skill`() throws {
+        let opening = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-write"), from: "# ", to: "## Resolve scripts and paths"))
+        #expect(opening.contains("When it is unclear whether the user wants a suggestion or a written paragraph, it is `/propositions:prop-next`"))
+    }
+}
+
+/// `propositions:prop-reorganize`: rewrite a finished manuscript from its revised outline (task
+/// 4.2, requirement "Reorganize mode rewrites a finished manuscript from its revised outline").
+struct ReorganizeSkillTests {
+    @Test func `The plan is made and approved by the outline skills, not here`() throws {
+        let g1 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-reorganize"), from: "**G1 ", to: "**G2 "))
+        #expect(g1.contains("`/propositions:prop-outline-revise`") && g1.contains("`/propositions:prop-approve`"))
+        #expect(g1.contains("not here"))
+    }
+
+    @Test func `Five gates run on the copies`() throws {
+        let g7 = try LedgerSkill.section(try LedgerSkill.text("prop-reorganize"), from: "**G7 ", to: "**G8 ")
+        for gate in [#""${CLI[@]}" write check --stage "$STAGE""#, #"python3 "$VALIDATOR" --jsonl "<staged ledger>""#,
+                     #"python3 "$VSTRUCT" --jsonl "<staged ledger>""#, #""${CLI[@]}" revise check --jsonl "<staged ledger>""#,
+                     #""${CLI[@]}" cite-order --jsonl "<staged ledger>""#] {
+            #expect(g7.contains(gate), "G7 does not run \(gate)")
+        }
+        #expect(LedgerSkill.flat(g7).contains("All five have to pass"))
+    }
+
+    @Test func `The readers are dispatched together before one question, and the commit comes after it`() throws {
+        let text = try LedgerSkill.text("prop-reorganize")
+        let g8 = LedgerSkill.flat(try LedgerSkill.section(text, from: "**G8 ", to: "**G9 "))
+        #expect(g8.contains("dispatch them together"))
+        #expect(g8.contains("Ask once (AskUserQuestion): write it, change something, or stop."))
+        let ask = try #require(text.range(of: "**G8 "))
+        let commit = try #require(text.range(of: WriteSkillTests.commit))
+        #expect(ask.lowerBound < commit.lowerBound)
+    }
+
+    /// The launcher is named in the skill's own text, because only a SKILL.md receives the data directory.
+    @Test func `It sets the launcher in its own text and keeps the phrasing comparison`() throws {
+        let text = try LedgerSkill.text("prop-reorganize")
+        #expect(text.contains(#"CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")"#))
+        #expect(text.contains(#""${CLI[@]}" phrasing --tex "$MAIN" --article <the article file>"#))
+    }
+
+    /// The steps it borrows are named with the skill that holds them.
+    @Test func `It names the skills whose steps it runs`() throws {
+        let text = try LedgerSkill.text("prop-reorganize")
+        let g4 = LedgerSkill.flat(try LedgerSkill.section(text, from: "**G4 ", to: "**G5 "))
+        #expect(g4.contains("`/propositions:prop-sync` (R1 to R6 there"))
+        let g5 = LedgerSkill.flat(try LedgerSkill.section(text, from: "**G5 ", to: "**G6 "))
+        #expect(g5.contains("as `/propositions:prop-annotate` does (A2 to A4)"))
+    }
+}
+
+/// The vocabulary, the reader agent and the two old skills after the division (task 4.2).
+struct ConstructionFilesTests {
+    static let plugin = repositoryRoot.appendingPathComponent("plugins/propositions")
+    static let vocabulary = "plugins/propositions/docs/vocabulary.md"
+    static let agent = "plugins/propositions/agents/outline-point-reader.md"
+    static let family = ["prop-annotate", "prop-structure", "prop-next", "prop-write", "prop-reorganize"]
+
+    @Test func `The vocabulary is a document of the plugin`() throws {
+        #expect(FileManager.default.fileExists(atPath: repositoryRoot.appendingPathComponent(Self.vocabulary).path))
+        let annotate = try LedgerSkill.text("prop-annotate")
+        #expect(annotate.contains("`docs/vocabulary.md`"))
+        #expect(!annotate.contains("references/vocabulary.md"))
+    }
+
+    @Test func `The two old skills are gone`() {
+        for name in [SkillDivision.construct, SkillDivision.constructBatch] {
+            #expect(!SkillDivision.isDirectory(Self.plugin.appendingPathComponent("skills").appendingPathComponent(name)),
+                    "the skills directory still holds \(name)")
+        }
+    }
+
+    @Test func `The reader is dispatched from the writing and the reorganizing skills`() throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent(Self.agent), encoding: .utf8)
+        let description = SkillDivision.frontmatter(text)["description"] ?? ""
+        #expect(description.contains("propositions:prop-write") && description.contains("propositions:prop-reorganize"))
+        #expect(description.contains("Dispatch only from"))
+    }
+
+    static let finalForm = family.map { "plugins/propositions/skills/\($0)/SKILL.md" }
+        + [vocabulary, agent, "tests/PropositionsKitTests/ConstructionSkillsTests.swift"]
+
+    @Test(arguments: finalForm)
+    func `Files of this family hold no retired name`(rel: String) throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8)
+        #expect(SkillDivision.retiredNames(in: rel + "\n" + text) == [])
     }
 }
