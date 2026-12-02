@@ -12,8 +12,8 @@ import Foundation
 /// - `retiredNames(in:)`: the retired skill names and operation labels in a text, matched as the
 ///   search of task 7.2 matches them.
 /// - `retiredNameHits`: the same over a list of files, with the excepted places left out.
-/// - `tables` and `tableRows`: the markdown tables of a text and the cells of their rows, and
-///   `lookupNames`: the skill names in one cell.
+/// - `tables` and `tableRows`: the markdown tables of a text (a header, a delimiter line and rows)
+///   and the cells of their rows, and `skillCellNames`: the names in one cell of a Skill column.
 /// - `*Problems`: one list of problems per requirement; an empty list means it holds.
 ///
 /// The retired names are never written out in this file or in the tests: those files are
@@ -198,26 +198,40 @@ enum SkillDivision {
         tables(text).flatMap { $0 }
     }
 
-    /// The markdown tables of `text`, each as the cells of its rows, separator rows left out. A
-    /// table is a run of consecutive lines that begin with `|`.
+    /// The markdown tables of `text`, each as the cells of its header and its rows, the delimiter
+    /// line left out. A table is a header line, a delimiter line (`|---|…`) under it, and the lines
+    /// that begin with `|` after them; lines that begin with `|` with no delimiter under the first
+    /// are not a table.
     static func tables(_ text: String) -> [[[String]]] {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map { String($0).trimmed }
         var tables: [[[String]]] = []
-        var current: [[String]]?
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
-            let stripped = String(line).trimmed
-            guard stripped.hasPrefix("|") else {
-                if let table = current { tables.append(table); current = nil }
+        var index = 0
+        while index < lines.count {
+            guard lines[index].hasPrefix("|"), index + 1 < lines.count, isDelimiter(lines[index + 1]) else {
+                index += 1
                 continue
             }
-            let cells = stripped.trimmingCharacters(in: CharacterSet(charactersIn: "|"))
-                .split(separator: "|", omittingEmptySubsequences: false).map { String($0).trimmed }
-            let filled = cells.filter { !$0.isEmpty }
-            if current == nil { current = [] }
-            if !filled.isEmpty, filled.allSatisfy({ $0.wholeMatch(of: /:?-+:?/) != nil }) { continue }
-            current?.append(cells)
+            var table = [cells(lines[index])]
+            index += 2
+            while index < lines.count, lines[index].hasPrefix("|") {
+                table.append(cells(lines[index]))
+                index += 1
+            }
+            tables.append(table)
         }
-        if let table = current { tables.append(table) }
         return tables
+    }
+
+    /// The cells of one table line.
+    static func cells(_ line: String) -> [String] {
+        line.trimmingCharacters(in: CharacterSet(charactersIn: "|"))
+            .split(separator: "|", omittingEmptySubsequences: false).map { String($0).trimmed }
+    }
+
+    /// Whether a line is the delimiter line of a table.
+    static func isDelimiter(_ line: String) -> Bool {
+        let filled = line.hasPrefix("|") ? cells(line).filter { !$0.isEmpty } : []
+        return !filled.isEmpty && filled.allSatisfy { $0.wholeMatch(of: /:?-+:?/) != nil }
     }
 
     /// Every skill name (`prop-` and its hyphenated words) in `text`, in order.
@@ -243,10 +257,14 @@ enum SkillDivision {
 
     /// Requirement "A lookup table lists the skills by what they work on". `skillNames` are the
     /// names of the skill directories; one table has to name exactly these, each of them one of
-    /// the eighteen. A name is a `prop-` name or any name written `propositions:<name>`, so that a
-    /// cell naming another skill or an agent of the plugin is found too.
+    /// the eighteen. The names are read from the column whose header is "Skill" (or "Skills"),
+    /// and only from it: a name in that column that is not one of the eighteen is named whether or
+    /// not it begins with `prop-`, and a skill mentioned only in another column does not appear.
     static func lookupTableProblems(_ documentText: String, skillNames: [String]) -> [String] {
-        let naming = tables(documentText).map { table in Set(table.flatMap { $0 }.flatMap(lookupNames)) }.filter { !$0.isEmpty }
+        let naming = tables(documentText).compactMap { table -> Set<String>? in
+            guard let column = table.first?.firstIndex(where: { $0.lowercased() == "skill" || $0.lowercased() == "skills" }) else { return nil }
+            return Set(table.dropFirst().flatMap { $0.count > column ? skillCellNames($0[column]) : [] })
+        }.filter { !$0.isEmpty }
         let inTable = naming.reduce(into: Set<String>()) { $0.formUnion($1) }
         let expected = Set(skillNames).intersection(skills)
         var problems = naming.count == 1 ? [] : ["the skill names are in \(naming.count) tables, not one"]
@@ -257,9 +275,15 @@ enum SkillDivision {
         return problems
     }
 
-    /// The skill names in one cell: the `prop-` names, and every name written `propositions:<name>`.
-    static func lookupNames(_ cell: String) -> [String] {
-        skillNames(in: cell) + cell.matches(of: /propositions:([a-z0-9][a-z0-9-]*)/).map { String($0.1) }
+    /// The names in one cell of the Skill column: each item between commas, without backticks, a
+    /// leading `/` or the plugin's `propositions:` prefix.
+    static func skillCellNames(_ cell: String) -> [String] {
+        cell.split(separator: ",").map { item in
+            var name = item.trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "`")))
+            if name.hasPrefix("/") { name.removeFirst() }
+            if name.hasPrefix("propositions:") { name.removeFirst("propositions:".count) }
+            return name
+        }.filter { !$0.isEmpty }
     }
 
     /// Mode or operation words of the retired names, each in the description of the skill that

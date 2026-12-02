@@ -350,14 +350,38 @@ struct SkillDivisionTests {
         #expect(problems == ["the skill names are in 2 tables, not one"], "\(problems)")
     }
 
-    /// A cell may name a skill of this plugin that is not one of the eighteen without the `prop-`
-    /// prefix, such as an agent of the plugin: it is named.
-    @Test func `A name in the table that is not one of the eighteen is named`() throws {
+    /// A Skill cell may name something that is not one of the eighteen without the `prop-` prefix,
+    /// such as an agent of the plugin, written with its plugin or bare: it is named.
+    @Test(arguments: ["`propositions:outline-checker`", "`outline-checker`", "outline-checker"])
+    func `A name in the table that is not one of the eighteen is named`(cell: String) throws {
         let tree = try Self.eighteen()
         let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
-        let text = Self.lookupTable(SkillDivision.skills) + "| the outline | `propositions:outline-checker` |\n"
+        let text = Self.lookupTable(SkillDivision.skills) + "| the outline | \(cell) |\n"
         let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
         #expect(problems.count == 1 && problems[0].contains("outline-checker"), "\(problems)")
+    }
+
+    /// A table is a header line, a delimiter line and rows: lines that begin with `|` and have no
+    /// delimiter under their first line are not a table, so the names in them are not counted.
+    @Test func `Pipe lines without a delimiter are not a table`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let cells = SkillDivision.skills.map { "`propositions:\($0)`" }.joined(separator: ", ")
+        let text = "# Skills\n\nStart from `propositions:prop-status`.\n\n| Works on | Skills |\n| the whole article | \(cells) |\n"
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
+        #expect(problems.first == "the skill names are in 0 tables, not one", "\(problems)")
+        #expect(problems.count == 1 + SkillDivision.skills.count, "\(problems)")
+    }
+
+    /// Names are read from the Skill column only: a skill mentioned in another column does not
+    /// count as appearing in the table.
+    @Test func `A skill named only in another column does not appear`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let text = Self.lookupTable(SkillDivision.skills.filter { $0 != "prop-fix" })
+            + "| fix what `propositions:prop-fix` would fix | `propositions:prop-validate` |\n"
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
+        #expect(problems == ["prop-fix: a skill directory that the table does not name"], "\(problems)")
     }
 
     @Test func `A name in the table without a directory is named`() throws {
