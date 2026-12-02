@@ -257,7 +257,7 @@ def test_current_snapshot_gives_no_warning(tmp_path):
 def test_multifile_without_parts_key_stays_quiet(tmp_path):
     # spec-example: multifile-manuscript-support / a multi-file ledger without the key stays quiet
     main = make_multifile_repo(tmp_path)
-    jsonl, meta = write_ledger(tmp_path, [base_prop(**QUIET_PROP)])  # no parts, as Operation D scaffolds it
+    jsonl, meta = write_ledger(tmp_path, [base_prop(**QUIET_PROP)])  # no parts, as prop-onboard scaffolds it
     before = meta.read_bytes()
     res = run_validator(jsonl, meta, main, "--strict")
     assert res.returncode == 0, res.stdout + res.stderr
@@ -329,7 +329,7 @@ def test_invalid_meta_json_is_a_parse_error_and_unchanged(tmp_path):
     assert meta.read_bytes() == before
 
 
-# ---------- Operation B (refresh) file-aware ----------
+# ---------- the location refresh (refresh-prop-locations.py) file-aware ----------
 
 
 def test_refresh_dry_run_is_file_aware(tmp_path):

@@ -1,0 +1,328 @@
+import Foundation
+
+/// Helpers for the tests of the division of the propositions skills (#165).
+///
+/// Spec: openspec/changes/idd-165-prop-skills-by-action/specs/skill-division/spec.md.
+///
+/// The functions take a directory or a text, so that a test can run them on a temporary copy as
+/// well as on the repository's own tree:
+///
+/// - `skillDirectories`: the directories under a skills directory that hold a SKILL.md.
+/// - `frontmatter`: the top-level keys of a SKILL.md's frontmatter.
+/// - `retiredNames(in:)`: the retired skill names and operation labels in a text, matched as the
+///   search of task 7.2 matches them.
+/// - `retiredNameHits`: the same over a list of files, with the excepted places left out.
+/// - `tableRows` and `skillNamesInTables`: the cells of markdown tables, and the skill names in them.
+/// - `*Problems`: one list of problems per requirement; an empty list means it holds.
+///
+/// The retired names are never written out in this file or in the tests: those files are
+/// tracked, and the search for retired names reads them too. The names are built from their parts.
+enum SkillDivision {
+    /// The eighteen skills, in the order of the table of the requirement "The plugin ships one
+    /// skill for each request".
+    static let skills = [
+        "prop-onboard",
+        "prop-extract",
+        "prop-sync",
+        "prop-validate",
+        "prop-audit",
+        "prop-proofread",
+        "prop-fix",
+        "prop-clarify",
+        "prop-annotate",
+        "prop-structure",
+        "prop-next",
+        "prop-write",
+        "prop-reorganize",
+        "prop-outline-draft",
+        "prop-outline-revise",
+        "prop-approve",
+        "prop-status",
+        "prop-all",
+    ]
+
+    private static let prefix = "prop-"
+    static let ledger = prefix + "ledger"
+    static let construct = prefix + "construct"
+    static let constructBatch = prefix + "construct-batch"
+    static let outline = prefix + "outline"
+    static let analyze = prefix + "analyze"
+    static let clarityAudit = prefix + "clarity-audit"
+    static let manuscriptAudit = prefix + "manuscript-audit"
+    /// The seven retired skill names.
+    static let retired = [ledger, construct, constructBatch, outline, analyze, clarityAudit, manuscriptAudit]
+    /// The four operation labels of the retired ledger skill.
+    static let labels = ["A", "B", "C", "D"].map { "Operation " + $0 }
+
+    /// The change that divides the skills names the retired skills in order to retire them. Its
+    /// directory is left out of the search only while it exists: once the change is archived it
+    /// lies under openspec/changes/archive/, which is left out anyway.
+    static let openChange = "openspec/changes/idd-165-prop-skills-by-action"
+
+    // MARK: - Skills and their frontmatter
+
+    /// The names of the directories under `skillsDirectory` that hold a SKILL.md, sorted.
+    static func skillDirectories(_ skillsDirectory: URL) -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: skillsDirectory.path)) ?? []
+        return names.filter { name in
+            var isDirectory: ObjCBool = false
+            let skill = skillsDirectory.appendingPathComponent(name).appendingPathComponent("SKILL.md")
+            return FileManager.default.fileExists(atPath: skill.path, isDirectory: &isDirectory) && !isDirectory.boolValue
+        }.sorted()
+    }
+
+    /// The SKILL.md of `name` under `skillsDirectory`, or the empty text when it cannot be read.
+    static func skillText(_ skillsDirectory: URL, _ name: String) -> String {
+        let url = skillsDirectory.appendingPathComponent(name).appendingPathComponent("SKILL.md")
+        return (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+    }
+
+    private static let blockIndicators: Set<String> = [">", ">-", ">+", "|", "|-", "|+"]
+
+    /// The top-level keys of a SKILL.md's frontmatter, each value as one string.
+    ///
+    /// Enough YAML for these files: `key: value` lines, quoted values, and block scalars (`>-`,
+    /// `|` and the like) or lists whose lines are indented under their key; the lines of a block
+    /// are joined with spaces. A file without frontmatter has no keys, so a missing `name` is
+    /// reported, not taken from the directory.
+    static func frontmatter(_ text: String) -> [String: String] {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        guard let first = lines.first, first.trimmed == "---" else { return [:] }
+        guard let end = lines.indices.dropFirst().first(where: { lines[$0].trimmed == "---" }) else { return [:] }
+        var keys: [String: String] = [:]
+        var key: String?
+        for line in lines[1..<end] where !line.trimmed.isEmpty {
+            if let head = line.first, head != " ", head != "\t", let colon = line.firstIndex(of: ":") {
+                let name = String(line[..<colon]).trimmed
+                var value = String(line[line.index(after: colon)...]).trimmed
+                if blockIndicators.contains(value) {
+                    value = ""
+                } else if value.count >= 2, let open = value.first, open == value.last, open == "\"" || open == "'" {
+                    value = String(value.dropFirst().dropLast())
+                }
+                keys[name] = value
+                key = name
+            } else if let key {
+                keys[key] = "\(keys[key] ?? "") \(line.trimmed)".trimmed
+            }
+        }
+        return keys
+    }
+
+    // MARK: - Retired names
+
+    /// Every retired skill name and operation label in `text`, in order.
+    ///
+    /// A name is matched as the search of task 7.2 matches it (`git grep -P`): it ends at a word
+    /// boundary that is not a hyphen, because a retired name followed by a hyphen is the
+    /// beginning of another name (the outline-draft skill is not the outline skill); nothing is
+    /// asked of the character before it, so a name right after an escape such as `\n` in a string
+    /// literal is found. The longer names come first, so that the construct batch skill is
+    /// reported as itself, not as the construct skill.
+    static func retiredNames(in text: String) -> [String] {
+        text.matches(of: retiredPattern()).map { String(text[$0.range]) }
+    }
+
+    private static func alternatives(_ words: [String]) -> String {
+        words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+    }
+
+    private static func retiredPattern() -> Regex<AnyRegexOutput> {
+        let names = alternatives(retired.sorted { $0.count > $1.count })
+        // The pattern is built from the constants above; it cannot fail to compile.
+        return try! Regex("(?:\(names))\\b(?!-)|(?:\(alternatives(labels)))\\b").wordBoundaryKind(.simple)
+    }
+
+    /// The specification that names the retired skills in order to retire them.
+    static let retiringSpecification = "openspec/specs/skill-division/spec.md"
+
+    /// The capabilities for which the open change holds a delta: the names of the directories
+    /// under its `specs/`. None once the change's directory is gone.
+    static func pendingCapabilities(root: URL) -> Set<String> {
+        let specs = root.appendingPathComponent(openChange).appendingPathComponent("specs")
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: specs.path)) ?? []
+        return Set(names.filter { isDirectory(specs.appendingPathComponent($0)) })
+    }
+
+    /// Whether the tracked file `rel` lies in a place where retired names may appear.
+    ///
+    /// The four places of the requirement are `CHANGELOG.md`, the directory
+    /// `openspec/changes/archive/`, the `@trace` blocks of the files under `openspec/specs/`
+    /// (`searchableText` removes them), and `openspec/specs/skill-division/spec.md`. While the
+    /// change that retires the names is open, its directory is left out too, and so is each
+    /// specification it holds a delta for: such a specification is searched in the form the
+    /// delta gives it, once the change is archived. `pending` is `pendingCapabilities(root:)`.
+    static func isExcepted(_ rel: String, root: URL, pending: Set<String>? = nil) -> Bool {
+        if rel == "CHANGELOG.md" || rel.hasPrefix("openspec/changes/archive/") || rel == retiringSpecification { return true }
+        guard isDirectory(root.appendingPathComponent(openChange)) else { return false }
+        if rel.hasPrefix(openChange + "/") { return true }
+        return (pending ?? pendingCapabilities(root: root)).contains { rel.hasPrefix("openspec/specs/\($0)/") }
+    }
+
+    static func isDirectory(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
+    /// The text of the tracked file `rel` in which retired names may not appear.
+    static func searchableText(_ rel: String, _ text: String) -> String {
+        guard rel.hasPrefix("openspec/specs/") else { return text }
+        return text.replacing(try! Regex(#"(?s)<!--\s*@trace\b.*?-->"#), with: "")
+    }
+
+    /// For each file of `paths` (relative to `root`), the retired names its path or text holds.
+    ///
+    /// Files in an excepted place are left out. A path that is a symbolic link or not a regular
+    /// file (a tracked file deleted from the work tree) is searched by its path only. Text is
+    /// read as UTF-8, and a byte that is not UTF-8 does not stop the search.
+    static func retiredNameHits(root: URL, paths: [String]) -> [String: [String]] {
+        var hits: [String: [String]] = [:]
+        let pending = pendingCapabilities(root: root)
+        for rel in paths where !isExcepted(rel, root: root, pending: pending) {
+            var found = retiredNames(in: rel)
+            let path = root.appendingPathComponent(rel).path
+            let type = (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType
+            if type == .typeRegular, let data = FileManager.default.contents(atPath: path) {
+                found += retiredNames(in: searchableText(rel, String(decoding: data, as: UTF8.self)))
+            }
+            if !found.isEmpty { hits[rel] = Array(Set(found)).sorted() }
+        }
+        return hits
+    }
+
+    // MARK: - Tables
+
+    /// The cells of every row of every markdown table in `text`, separator rows left out.
+    static func tableRows(_ text: String) -> [[String]] {
+        var rows: [[String]] = []
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let stripped = String(line).trimmed
+            guard stripped.hasPrefix("|") else { continue }
+            let cells = stripped.trimmingCharacters(in: CharacterSet(charactersIn: "|"))
+                .split(separator: "|", omittingEmptySubsequences: false).map { String($0).trimmed }
+            let filled = cells.filter { !$0.isEmpty }
+            if !filled.isEmpty, filled.allSatisfy({ $0.wholeMatch(of: /:?-+:?/) != nil }) { continue }
+            rows.append(cells)
+        }
+        return rows
+    }
+
+    /// Every skill name (`prop-` and its hyphenated words) in `text`, in order.
+    static func skillNames(in text: String) -> [String] {
+        text.matches(of: /\bprop-[a-z0-9]+(?:-[a-z0-9]+)*/.wordBoundaryKind(.simple)).map { String(text[$0.range]) }
+    }
+
+    /// The skill names in the cells of the markdown tables of `text`.
+    static func skillNamesInTables(_ text: String) -> Set<String> {
+        Set(tableRows(text).flatMap { $0 }.flatMap { skillNames(in: $0) })
+    }
+
+    // MARK: - The requirements
+
+    /// Requirement "The plugin ships one skill for each request", for one skills directory.
+    static func skillDivisionProblems(_ skillsDirectory: URL) -> [String] {
+        let present = skillDirectories(skillsDirectory)
+        var problems = present.filter { !skills.contains($0) }.map { "\($0): a skill directory that is not one of the eighteen" }
+        problems += skills.filter { !present.contains($0) }.map { "\($0): one of the eighteen skills, with no directory that holds a SKILL.md" }
+        for name in present {
+            let declared = frontmatter(skillText(skillsDirectory, name))["name"]
+            if declared != name {
+                problems.append("\(name): its SKILL.md declares the name \(declared.map { "'\($0)'" } ?? "None")")
+            }
+        }
+        return problems
+    }
+
+    /// Requirement "A lookup table lists the skills by what they work on". `skillNames` are the
+    /// names of the skill directories; the table has to name exactly these.
+    static func lookupTableProblems(_ documentText: String, skillNames: [String]) -> [String] {
+        let inTable = skillNamesInTables(documentText)
+        let expected = Set(skillNames)
+        return expected.subtracting(inTable).sorted().map { "\($0): a skill directory that the table does not name" }
+            + inTable.subtracting(expected).sorted().map { "\($0): named in the table, but no skill directory has that name" }
+    }
+
+    /// Mode or operation words of the retired names, each in the description of the skill that
+    /// now answers that request (requirement "Descriptions carry the words of the request").
+    static let modeWords: [(skill: String, word: String)] = [
+        ("prop-structure", "explain"),
+        ("prop-next", "next"),
+        ("prop-reorganize", "reorganize"),
+        ("prop-onboard", "onboard"),
+        ("prop-sync", "revision"),
+    ]
+
+    /// Requirement "Descriptions carry the words of the request", for one skills directory.
+    static func descriptionProblems(_ skillsDirectory: URL) -> [String] {
+        let names = skillDirectories(skillsDirectory)
+        let descriptions = Dictionary(uniqueKeysWithValues: names.map {
+            ($0, frontmatter(skillText(skillsDirectory, $0))["description"] ?? "")
+        })
+        var problems = skills.filter { descriptions[$0] == nil }
+            .map { "\($0): one of the eighteen skills, with no SKILL.md to hold a description" }
+        for name in names {
+            let description = descriptions[name] ?? ""
+            if description.isEmpty { problems.append("\(name): its SKILL.md has no description") }
+            for retiredName in Set(retiredNames(in: description)).sorted() {
+                problems.append("\(name): the description names \(retiredName), a retired name")
+            }
+        }
+        for (name, word) in modeWords {
+            guard let description = descriptions[name], !description.isEmpty else { continue }
+            let pattern = try! Regex("\\b\(NSRegularExpression.escapedPattern(for: word))\\b")
+                .wordBoundaryKind(.simple).ignoresCase()
+            if description.firstMatch(of: pattern) == nil {
+                problems.append("\(name): the description does not contain the word '\(word)'")
+            }
+        }
+        return problems
+    }
+
+    /// The rows that CHANGELOG.md owes (requirement "Retired skill names are not used"): for each
+    /// old skill, how many of its modes or operations go to another skill.
+    static let changelogRows: [(skill: String, rows: Int)] = [
+        (ledger, 4),  // the four operations
+        (construct, 5),  // the five modes
+        (constructBatch, 2),  // the two paths
+        (outline, 6),  // the six actions
+        (analyze, 2),  // the state determination and the run
+        (clarityAudit, 3),  // the three uses
+        (manuscriptAudit, 1),
+        ("prop-extract", 1),  // the revision mode
+        ("prop-proofread", 1),  // Step 5
+    ]
+
+    /// The scenario "The change log maps every retired name", for the text of a change log.
+    ///
+    /// A row of a table counts for an old skill when its first cell names that skill and another
+    /// cell names one of the eighteen skills other than it. A row whose first cell names an old
+    /// skill and whose other cells name no skill of the eighteen is a problem: it maps the name to
+    /// nothing. A row that sends a skill to itself (a name that stays) does not count.
+    static func changelogProblems(_ text: String) -> [String] {
+        let olds = Set(changelogRows.map(\.skill))
+        var counts = Dictionary(uniqueKeysWithValues: changelogRows.map { ($0.skill, 0) })
+        var problems: [String] = []
+        for row in tableRows(text) {
+            let named = skillNames(in: row.first ?? "").filter { olds.contains($0) }
+            guard let old = named.first else { continue }
+            if Set(named).count > 1 {
+                problems.append("a row names more than one old skill in its first cell: \(row.joined(separator: " | "))")
+                continue
+            }
+            let new = Set(row.dropFirst().flatMap { skillNames(in: $0) }.filter { skills.contains($0) })
+            if new.isEmpty {
+                problems.append("\(old): a row names no skill that replaces it: \(row.joined(separator: " | "))")
+            } else if !new.subtracting([old]).isEmpty {
+                counts[old, default: 0] += 1
+            }
+        }
+        for (old, expected) in changelogRows where counts[old] != expected {
+            problems.append("\(old): \(counts[old] ?? 0) rows map it to a new skill, \(expected) expected (one for each mode or operation)")
+        }
+        return problems
+    }
+}
+
+extension String {
+    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+}

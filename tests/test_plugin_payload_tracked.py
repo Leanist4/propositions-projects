@@ -267,70 +267,22 @@ def test_no_orphan_skill_outside_published_entries():
     )
 
 
-# ---------- docs/skill-setup/ (Spectra change idd-165-prop-skills-by-action, task 1.2) ----------
-
-SKILL_SETUP = REPO_ROOT / "plugins" / "propositions" / "docs" / "skill-setup"
-SKILL_SETUP_REL = "plugins/propositions/docs/skill-setup"
-FENCE = re.compile(r"^\s*(```|~~~)")
+ONBOARD_SKILL = REPO_ROOT / "plugins" / "propositions" / "skills" / "prop-onboard" / "SKILL.md"
 
 
-def test_skill_setup_files_are_tracked():
-    """The setup text that skills read first must reach a clone (#165).
-
-    A skill whose first step reads a file under `docs/skill-setup/` stops when the file
-    cannot be read, so a file that is on the author's disk and not in the index breaks every
-    skill that names it, in every installed copy, and nothing on the author's disk shows it.
-    Names that begin with a dot (`.DS_Store`) are not setup text and are left out.
-    """
-    _require_git_work_tree()
-    assert (SKILL_SETUP / "README.md").is_file(), f"{SKILL_SETUP_REL}/README.md does not exist"
-    tracked = _tracked_paths()
-    untracked = sorted(
-        _rel(path)
-        for path in SKILL_SETUP.rglob("*")
-        if path.is_file() and not path.name.startswith(".") and _rel(path) not in tracked
-    )
-    assert not untracked, (
-        "files under docs/skill-setup/ that are not tracked by git (a skill that reads one "
-        "stops in every installed copy):\n" + "\n".join(f"  {path}" for path in untracked)
-    )
-
-
-def test_skill_setup_commands_do_not_rely_on_skill_substitution():
-    """No command in a setup file writes `${CLAUDE_PLUGIN_ROOT}` or `${CLAUDE_PLUGIN_DATA}` (#165).
-
-    Claude Code replaces those names only in the text of a SKILL.md when it loads it, and the
-    Bash tool's environment holds neither. Copied from a file a skill reads later, the plugin
-    root falls back to a cached copy of the plugin and the launcher gets no data directory, so
-    the skill sets both in its own text and the setup files use what it set.
-    """
-    offenders = []
-    for path in sorted(SKILL_SETUP.rglob("*.md")):
-        fenced = False
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if FENCE.match(line):
-                fenced = not fenced
-            elif fenced and ("CLAUDE_PLUGIN_ROOT" in line or "CLAUDE_PLUGIN_DATA" in line):
-                offenders.append(f"  {_rel(path)}:{number}: {line.strip()}")
-    assert not offenders, "commands in setup files that name a variable only a SKILL.md gets:\n" + "\n".join(offenders)
-
-
-PROPOSITIONS_SKILL =REPO_ROOT / "plugins" / "propositions" / "skills" / "prop-ledger" / "SKILL.md"
-
-
-def test_operation_d_scaffolds_an_empty_ledger():
-    """A new manuscript must get from Operation D to extraction (#41).
+def test_onboarding_scaffolds_an_empty_ledger():
+    """A new manuscript must get from onboarding to extraction (#41).
 
     The validator, the coverage check and extract all open `main.jsonl`, and
     extract's Step 2 raises FileNotFoundError without it. Nothing on an author's
     disk reveals this: the reference manuscripts' ledgers were not built by
-    Operation D.
+    the onboarding skill.
     """
-    section = PROPOSITIONS_SKILL.read_text(encoding="utf-8").split("## Operation D", 1)[1]
+    section = ONBOARD_SKILL.read_text(encoding="utf-8").split("# Onboard a manuscript that has no ledger yet", 1)[1]
     listing, rest = section.split("**Dry-run listing.**", 1)[1].split("**Scaffold on confirm.**", 1)
     scaffold = rest.split("**Hand off.**", 1)[0]
-    assert "`main.jsonl`" in listing, "the dry-run listing must show every file D creates"
-    assert "empty `main.jsonl`" in scaffold, "Operation D must create the ledger file"
+    assert "`main.jsonl`" in listing, "the dry-run listing must show every file onboarding creates"
+    assert "empty `main.jsonl`" in scaffold, "onboarding must create the ledger file"
 
 
 # ---------- propositions:prop-analyze (Spectra change add-analyze-entry-skill) ----------

@@ -279,7 +279,7 @@ def test_retired_props_are_not_candidates(tmp_path):
 
 
 def test_empty_ledger_reports_the_range_as_uncovered(tmp_path):
-    # Operation D leaves an empty main.jsonl (#41): nothing is a candidate, so
+    # Onboarding (prop-onboard) leaves an empty main.jsonl (#41): nothing is a candidate, so
     # every sentence in the range is reported, and analyze reads that as
     # ledger-incomplete.
     tex = tex_with({5: "The effect was small."})
