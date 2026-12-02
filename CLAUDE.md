@@ -37,7 +37,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 | Skill | What |
 |-------|------|
-| `/propositions:prop-status` | 整篇文章做到哪裡:從檔案判斷七種狀態之一,報告下一步由哪個 skill 做;到 `ready` 時讀出句子之間的關係並報告;有綱要時也報告哪些節仍照通過時的內容。不呼叫任何 skill、不寫任何檔案;從稿件出發、不知道下一步時先用它(#40) |
+| `/propositions:prop-status` | 整篇文章做到哪裡:從檔案判斷七種狀態之一,報告下一步由哪個 skill 做;到 `ready` 時讀出句子之間的關係並報告;有綱要時也報告哪些節仍照通過時的內容。不呼叫任何 skill、不寫入 repository 的任何檔案(它的暫存檔寫在暫存目錄);從稿件出發、不知道下一步時先用它(#40) |
 | `/propositions:prop-all` | 整篇跑下一步:用同一套判定找出狀態,呼叫對應的 skill 跑下一個還沒完成的步驟,再判斷一次,直到 `ready` 或停下,最後報告(不存進度檔,重跑就接續)。`prop-proofread`、`prop-audit`、`prop-clarify` 要明確要求才跑。本身不寫任何檔案,寫入都在被呼叫的 skill 裡確認,不代使用者回答確認(#40) |
 | `/propositions:prop-onboard` | onboard 無 ledger 的新稿:scaffold 釘版 SCHEMA/EXTRACTION-PROMPT + `_meta.json` + 空的 `main.jsonl`,dry-run gated;之後交給 `/propositions:prop-extract` |
 | `/propositions:prop-validate` | 機械軸,只檢查、不改檔:對存在的檔依序跑 R1-R13 validator 確認 jsonl ↔ tex bijection(v1.6 起 file-aware,支援 multi-file `\input` 樹)與引用方向(`propositions cite-order`)、結構附檔的 S1–S9、綱要檔的格式檢查(`propositions outline check`)、驗證紀錄的 V1–V6(`validate-verification.py`) |

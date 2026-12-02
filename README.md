@@ -61,7 +61,8 @@ The repository and marketplace were renamed from `propositions` to `propositions
 # Inside your manuscript repo (with manuscript/main.tex + manuscript/propositions/main.jsonl)
 
 /propositions:prop-status       # the whole article: says how far it has got and which skill
-                                 # does the next thing. Writes nothing, invokes no skill.
+                                 # does the next thing. Writes nothing to the repository (its
+                                 # scratch files go to a stage directory), invokes no skill.
 /propositions:prop-all          # runs the next unfinished steps through the skills below, and
                                  # reports. Stops at every write. prop-proofread, prop-audit and
                                  # prop-clarify run only when asked.

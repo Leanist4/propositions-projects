@@ -6,9 +6,9 @@ that is `ready`. It is not a skill: each of the two skills reads it, and in this
 is the skill that reads it. `prop-status` reports the state and invokes no skill; `prop-all` acts
 on it.
 
-The skill that reads this file has already run, in its own text, the lines that set
-`PLUGIN_ROOT`, `SCRIPTS` and `STAGE` (`README.md` of this directory says why the line that sets
-`PLUGIN_ROOT` is not here).
+The skill that reads this file runs, in its own text, the lines that set `PLUGIN_ROOT`, `SCRIPTS`
+and `STAGE` before the commands of this file (`README.md` of this directory says why the line that
+sets `PLUGIN_ROOT` is not here).
 
 ## The ledger and the manuscript
 

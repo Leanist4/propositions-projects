@@ -5,7 +5,7 @@ description: >-
   ledger, ledger invalid, ledger incomplete, no structure, structure invalid, no moves, ready), the
   read-out and the report once it is ready, which sections of its outline stand as approved and
   what has changed since, and which skill does the next thing. It invokes no skill and writes
-  nothing. Start here from a manuscript when the next skill is not known. Use whenever the user
+  nothing to the repository; its scratch files go to the stage directory. Start here from a manuscript when the next skill is not known. Use whenever the user
   wants a paper analyzed as a whole or asks how far it has got ("分析這篇文章", "整篇分析",
   "這篇做到哪裡了", "analyze this paper", "where am I", "what is done", "status", "which sections are
   approved", "what changed in the outline since I approved it", "start here") — even if they never
@@ -28,7 +28,7 @@ and which skill does the next thing. From a manuscript, when the next skill is n
 here.
 
 It invokes no skill and writes nothing to the repository: not the manuscript, the ledger, the
-sidecars or the outline files. It names the next skill and does not run it; running the next
+sidecars or the outline files; its scratch files go to the stage directory. It names the next skill and does not run it; running the next
 steps is `propositions:prop-all`.
 
 How the state is determined, the read-out and the report are shared with `propositions:prop-all`,
@@ -53,7 +53,9 @@ Follow "Determine the state" of the shared file, with "Coverage: read the runs".
 state and what decided it: for `ledger-invalid` and `structure-invalid`, the validator's failures;
 for `ledger-incomplete`, the sections with counted runs. List the uncovered runs not counted, by
 location. A command that exits with an error (exit 2) decides no state: report what it printed,
-and assume no state.
+and assume no state. A ledger scaffolded before version 0.10.0 has `_meta.json` but no
+`main.jsonl`, and the validator exits 2: tell the user to create an empty `main.jsonl` and run this
+skill again; this skill creates nothing.
 
 ## The outline
 
@@ -89,7 +91,7 @@ Changing the outline is `propositions:prop-outline-revise`, and approving it is
 ## The read-out and the report
 
 In state `ready`, give the read-out and the report as "Read-out" and "Report" of the shared file
-say. This skill runs no step and writes no file: item 1 gives the state reached and no steps run,
+say. This skill runs no step and writes no file to the repository: item 1 gives the state reached and no steps run,
 and item 8 names no file. For item 9, name the three steps that `propositions:prop-all` runs only
 on request, `propositions:prop-proofread`, `propositions:prop-audit` and `propositions:prop-clarify`:
 none of them has run here.
@@ -103,5 +105,5 @@ Do not invoke it. The user runs it, or asks `propositions:prop-all` to run the n
 ## Compare the fingerprints
 
 Whatever the state, end with the comparison of the fingerprints that closes "Read-out" of the
-shared file (in state `ready` the read-out has already run it). This skill writes nothing, so the
-diff must be empty; if it is not, say so before anything else.
+shared file (in state `ready` the read-out has already run it). This skill writes nothing to the
+repository, so the diff must be empty; if it is not, say so before anything else.

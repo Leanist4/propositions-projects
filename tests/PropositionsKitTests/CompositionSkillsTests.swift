@@ -56,6 +56,21 @@ enum CompositionSkill {
 
 /// The shared procedure (task 6.1, design "prop-status 與 prop-all 共用一套狀態判定").
 struct ArticleStateFileTests {
+    /// The order is stated once: each skill reads the shared file first and then runs its own
+    /// lines, and the shared file says that those lines come before its commands, not that they
+    /// have run before it is read.
+    @Test func `The shared file and its readers state one order`() throws {
+        let opening = LedgerSkill.flat(try LedgerSkill.section(try CompositionSkill.sharedText(), from: "# ", to: "\n## "))
+        #expect(!opening.contains("has already run"), "\(opening)")
+        #expect(opening.contains("before the commands of this file"), "\(opening)")
+        for skill in CompositionSkill.skills {
+            let text = LedgerSkill.flat(try LedgerSkill.text(skill))
+            let read = try #require(text.range(of: "first read that file"), "\(skill) does not say that it reads the shared file first")
+            let lines = try #require(text.range(of: "```bash"))
+            #expect(read.lowerBound < lines.lowerBound, "\(skill) runs its lines before it reads the shared file")
+        }
+    }
+
     @Test(.enabled(if: SkillDivisionTests.trackedFiles != nil, "git cannot say which files are tracked"))
     func `The shared file exists, is tracked, and is not a skill`() throws {
         #expect(try #require(SkillDivisionTests.trackedFiles).contains(CompositionSkill.sharedRel),
@@ -225,6 +240,31 @@ struct StatusSkillTests {
         }
         #expect(flat.contains("the manuscript has no outline"))
         #expect(!flat.contains("\"approve\"") && !flat.contains("\"revise\""))
+    }
+
+    /// A scaffold older than 0.10.0 has `_meta.json` and no `main.jsonl`: status tells the user
+    /// what to do, as the retired entry point did, and creates nothing itself.
+    @Test func `It tells the user how to go on from a scaffold without main.jsonl`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-status"), from: "\n## Determine the state\n", to: "\n## "))
+        #expect(section.contains("A ledger scaffolded before version 0.10.0 has `_meta.json` but no `main.jsonl`"))
+        #expect(section.contains("tell the user to create an empty `main.jsonl` and run this skill again"))
+        #expect(section.contains("this skill creates nothing"))
+    }
+
+    /// Its fingerprints and its read-out are files in the stage directory, so what it does not
+    /// write is the repository: no sentence about status says that it writes no file at all.
+    @Test func `It says it writes nothing to the repository, not nothing at all`() throws {
+        let unqualified = /[Ww]rites (nothing|no file)(?! to the repository)/
+        let skill = LedgerSkill.flat(try LedgerSkill.text("prop-status"))
+        #expect(skill.matches(of: unqualified).isEmpty, "prop-status: \(skill.matches(of: unqualified).map { String(skill[$0.range]) })")
+        #expect(skill.contains("its scratch files go to the stage directory"))
+        let readme = LedgerSkill.flat(try String(contentsOf: repositoryRoot.appendingPathComponent("README.md"), encoding: .utf8))
+        let quickStart = try #require(readme.range(of: "/propositions:prop-status"))
+        let line = String(readme[quickStart.lowerBound...].prefix(160))
+        #expect(line.matches(of: unqualified).isEmpty && line.contains("Writes nothing to the repository"), "README.md: \(line)")
+        let claude = try String(contentsOf: repositoryRoot.appendingPathComponent("CLAUDE.md"), encoding: .utf8)
+        let row = try #require(claude.split(separator: "\n").first { $0.hasPrefix("| `/propositions:prop-status` |") })
+        #expect(!row.contains("不寫任何檔案") && row.contains("不寫入 repository"), "CLAUDE.md: \(row)")
     }
 
     /// The section of the outline file that names the skill of status names this one.
