@@ -12,6 +12,7 @@ Covers spec `multifile-manuscript-support`:
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -153,15 +154,60 @@ def test_prefixed_location_passes_r1_r13(tmp_path):
     assert res.returncode == 0, res.stdout + res.stderr
 
 
+# Which rules the validator before the v1.6 upgrade (the parent of commit
+# 5102e3e) failed on the ledger of the test below: none. Recorded once by
+# running that validator on the same files; it exited 0. It listed the prop
+# under R13 as un-anchorable (it read `L1317` without a file name as
+# malformed), which is not a failure.
+PRE_UPGRADE_FAILED = {
+    "R1": False, "R1.5": False, "R2": False, "R3": False, "R4": False,
+    "R7": False, "R8": False, "R9": False, "R10": False, "R11": False,
+    "R12": False, "R13": False,
+}
+PRE_UPGRADE_EXIT = 0
+
+
+def rules_reported(out: str) -> set[str]:
+    """The rules with a status line such as `[PASS] R13 ...`."""
+    return {
+        m.group(1)
+        for m in re.finditer(r"^\[(?:PASS|WARN|SKIP|FAIL)\] (R\d+(?:\.\d+)?) ", out, re.M)
+    }
+
+
+def rules_failed(out: str) -> set[str]:
+    """The rules listed in the `=== N ERROR(s) ===` block."""
+    _, header, errors = out.partition(" ERROR(s) ===\n")
+    if not header:
+        return set()
+    return {m.group(1) for m in re.finditer(r"^  \[(R\d+(?:\.\d+)?)\] ", errors, re.M)}
+
+
 def test_unprefixed_location_still_means_main_file(tmp_path):
-    """Backward compat: unprefixed location anchors in the main file itself."""
-    main = make_multifile_repo(tmp_path)
+    # spec-example: multifile-manuscript-support / backward-compatible unprefixed location
+    """A v1.5 ledger with `location: L1317` and `source.file: main.tex`: every
+    rule passes or fails as it did before the upgrade."""
+    main = tmp_path / "main.tex"
+    main.write_text(
+        "\\documentclass{article}\n"
+        "\\newtheorem{theorem}{Theorem}\n"
+        "\\begin{document}\n"
+        + "% filler line\n" * 1313
+        + f"{MAIN_SENTENCE}\n"
+        "\\end{document}\n"
+    )
+    assert main.read_text().splitlines()[1316] == MAIN_SENTENCE  # line 1317
     jsonl, meta = write_ledger(
         tmp_path,
-        [base_prop(text=MAIN_SENTENCE, location="L4", asserts=["paper scope"])],
+        [base_prop(text=MAIN_SENTENCE, location="L1317", asserts=["paper scope"])],
+        schema_version="1.5",
     )
     res = run_validator(jsonl, meta, main)
-    assert res.returncode == 0, res.stdout + res.stderr
+    out = res.stdout + res.stderr
+    assert res.returncode == PRE_UPGRADE_EXIT, out
+    assert rules_reported(out) == set(PRE_UPGRADE_FAILED), out
+    failed = rules_failed(out)
+    assert {rule: rule in failed for rule in PRE_UPGRADE_FAILED} == PRE_UPGRADE_FAILED, out
 
 
 def test_prefix_on_sub_v16_ledger_fails_with_upgrade_hint(tmp_path):
