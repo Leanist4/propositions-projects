@@ -47,7 +47,7 @@ struct FlowPluginCheckTests {
 
     // spec-example: flow-skills / jq '.version' file.json
     @Test func `A planted jq span in a document is one problem`() throws {
-        let document = "# Format\n\nRead the version with `jq '.x' f.json` first.\n"
+        let document = "# Format\n\nRead the version with `jq '.version' file.json` first.\n"
         let tree = try Self.plugin(["docs/FLOW.md": document])
         let problems = FlowPlugin.executableProblems(tree.root)
         #expect(problems.count == 1 && problems[0].hasPrefix("docs/FLOW.md:3:"), "\(problems)")
@@ -370,8 +370,8 @@ struct FlowPluginTreeTests {
         #expect(names.contains("propositions"), "dependencies: \(dependencies)")
     }
 
-    /// The entry waits for the first skill: tests/test_marketplace_entries.py refuses an entry
-    /// whose directory ships no skill and no script, and the plugin's shell (task 1.3) has neither.
+    /// The entry is listed since the plugin ships its skills: tests/test_marketplace_entries.py
+    /// refuses an entry whose directory ships no skill and no script.
     @Test func `The marketplace lists flow at the version of its manifest`() throws {
         let marketplace = try Self.json(FlowPlugin.marketplace)
         let entries = marketplace["plugins"] as? [[String: Any]] ?? []
@@ -456,6 +456,11 @@ struct FlowPluginTreeTests {
         let phrases = FlowPlugin.functionPoints + [
             FlowPlugin.removedHeading, FlowPlugin.reportName,
             "An id that has left the flow is not given to another position",
+            // Scenarios "A reworded position keeps its id" and "A new position takes an unused number".
+            "A position keeps its id when it is reworded and when it moves to another idea",
+            "A new position takes the next integer that has not been used for that letter and integer in the flow file or in the removed file",
+            "When the ids K3.1 to K3.6 are in the flow file and K3.7 is in the removed file, a position added to idea K3b is K3.8",
+            "A reworded K3.4 still begins - K3.4 |",
             "REMOVED.md", "DECISIONS.md", "APPROVALS.md", "readers/",
             "the time with its UTC offset", "the SHA-256 of FLOW.md and of SOURCES.md", "the author's statement verbatim",
             "v3-read-main-1.md", "v3-read-appendix-B-2.md", "v4-sentences-K1-K9-1.md",
@@ -522,6 +527,30 @@ struct FlowPluginTreeTests {
             ["`K3.4a`", "position", "no", "no letter after the number"],
         ]
         #expect(FlowPlugin.table(in: text, firstColumn: ids.map { $0[0] }) == ids)
+    }
+
+    // spec-example: flow-file / lines of the two files side by side
+    // spec-example: flow-file / where an id is after a revision
+    @Test func `The format document carries the two tables of the two files`() throws {
+        let text = try Self.text(FlowPlugin.formatDocument)
+        let sideBySide = [
+            ["(none)", "`> version: 3`"],
+            ["`# Section 2. Setting`", "`# Section 2. Setting`"],
+            ["(none)", "`> hands on: To Section 3: the withdrawal date.`"],
+            ["`## K3 Why the timetable changed`", "(none)"],
+            ["`> point: The timetable changed because the second ferry was withdrawn.`", "(none)"],
+            ["`- K3.4 \\| claim \\| The second ferry was withdrawn in March.`",
+             "`- K3.4 \\| ledger: 0198f3a2; v3: reworded (2026-12-02, version 3)`"],
+            ["`- K3.8 \\| transition \\| The next section asks what replaced it.`",
+             "`- K3.8 \\| new; v3: added (2026-12-02, version 3)`"],
+        ]
+        #expect(FlowPlugin.table(in: text, firstColumn: sideBySide.map { $0[0] }) == sideBySide)
+        let afterRevision = [
+            ["`K3.4`", "reworded", "one line", "one line", "none"],
+            ["`K3.5`", "dropped", "none", "none", "position line and source line"],
+            ["`K3.6`", "moved to idea `K4`", "one line, under `K4`", "one line", "none"],
+        ]
+        #expect(FlowPlugin.table(in: text, firstColumn: afterRevision.map { $0[0] }) == afterRevision)
     }
 
     // MARK: The templates (task 2.2)
@@ -607,6 +636,13 @@ struct FlowPluginTreeTests {
             // Rules added after the review (F1 to F3, F7, F17, F18).
             "When that directory already holds any file of a flow (FLOW.md, SOURCES.md, REMOVED.md, DECISIONS.md, APPROVALS.md, or a directory readers/), stop here",
             "say which of them it holds",
+            // A directory that holds a file of a flow but no FLOW.md: no skill is named, as
+            // flow-status says of the same directory (G1); flow-revise has no rule for it.
+            "When the directory of the flow already holds FLOW.md, it writes nothing, says which files of a flow it found, and names flow:flow-revise",
+            "When the directory holds another file of a flow but no FLOW.md, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory",
+            "When FLOW.md is among them, say that a flow exists in that directory and name flow:flow-revise, the skill that makes its next version",
+            "When FLOW.md is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory",
+            "say which one appeared, and name a skill or none as step 2 says for a directory that holds it",
             "look at the directory of the flow again, immediately before writing",
             "has appeared there since step 2, write nothing, say which one appeared",
             "A claim is kept when some position states it and the source line of that position names where it comes from",
@@ -628,6 +664,12 @@ struct FlowPluginTreeTests {
         if FlowPlugin.plain(text).contains(FlowPlugin.plain("ask for the date when the conversation does not give it")) {
             problems.append("flow-draft still asks for the date in step 8")
         }
+        for retired in ["or any other file of a flow, it writes nothing, says which file it found, and names flow:flow-revise",
+                        "say which of them it holds and that a flow exists in that directory, and name flow:flow-revise",
+                        "say which one appeared, and name flow:flow-revise"]
+        where FlowPlugin.plain(text).contains(FlowPlugin.plain(retired)) {
+            problems.append("flow-draft still sends a directory without FLOW.md to flow:flow-revise: '\(retired)'")
+        }
         if FlowPlugin.toolList(text).contains(where: { $0.hasPrefix("Bash") }) { problems.append("flow-draft: allowed-tools holds Bash") }
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
@@ -645,6 +687,7 @@ struct FlowPluginTreeTests {
             "leaves every position line that no comment touches unchanged byte for byte",
             "adds a version tag naming the comment to the source line of each position it changes",
             "moves dropped positions to REMOVED.md",
+            "A reworded position keeps its id",
             "raises the version line by one",
             "does not change the body of a theorem-like environment without the author's word for that environment",
             FlowPlugin.judge,
@@ -714,6 +757,16 @@ struct FlowPluginTreeTests {
             "ask for it before reading",
         ], in: text).map { "flow-approve does not say '\($0)'" }
         problems += FlowPlugin.missingWords(["HIGH"], in: text).map { "flow-approve does not name the severity \($0)" }
+        let replies = [
+            ["\"I approve this flow.\"", "yes"],
+            ["\"Version 4 is approved; go on to the sentences.\"", "yes"],
+            ["\"continue\"", "no"],
+            ["\"fine\"", "no"],
+            ["the second option of a list the skill offered", "no"],
+        ]
+        if FlowPlugin.table(in: text, firstColumn: replies.map { $0[0] }) != replies {
+            problems.append("flow-approve lacks the table of replies \(replies)")
+        }
         let tools = FlowPlugin.toolList(text)
         for tool in ["Agent", "Task", "Skill", "AskUserQuestion"] where tools.contains(tool) {
             problems.append("flow-approve: allowed-tools holds \(tool)")
@@ -820,6 +873,13 @@ struct FlowPluginTreeTests {
         let text = try Self.agent("flow-reader")
         let absent = FlowPlugin.missingWords(FlowPlugin.kinds + FlowPlugin.severities, in: text) + FlowPlugin.missing([
             "these eight kinds and no other", "never looking ahead", "SOURCES.md", "questions still open",
+            // The example of the specification, in the words the agent shares with it.
+            "a symbol used before the position that defines it",
+            "a claim whose reason is not given before the next claim builds on it",
+            "an example placed before the question it illustrates",
+            "a topic closed in one idea", "says again what an earlier position said, with no new use",
+            "the same quantity given two different signs", "a point that states more than its positions support",
+            "cannot parse the sentence",
         ], in: text)
         #expect(absent.isEmpty, "flow-reader lacks \(absent)")
     }
@@ -830,6 +890,7 @@ struct FlowPluginTreeTests {
         let absent = FlowPlugin.missingWords(FlowPlugin.results, in: text) + FlowPlugin.missing(FlowPlugin.items + [
             "these five items and no other", "every point and every position", "K2.4 | ok",
             "K2 point | finding 1 |", "K3 point | cannot-tell 5 | no recorded comment",
+            "K2.3 | finding 2 | \"its inequality\": none named in K2.3 or before",
         ], in: text)
         #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
         // The checker reads the decisions file by the field labels of the format document.
@@ -857,6 +918,7 @@ struct FlowPluginTreeTests {
         let absent = FlowPlugin.missing(parts + [
             "read from the first line of the file to the end of the range", "report on the range only",
             "does not hold", "not read |",
+            "For an appendix, first read the main sections as context, without reporting on them",
             // J6: another file named in the task message gets the one-line reply.
             "when the task message names any other file, do not read it: read nothing",
         ], in: text)

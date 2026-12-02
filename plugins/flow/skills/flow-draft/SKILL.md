@@ -45,7 +45,7 @@ It writes, in the directory of the flow and only after the author's agreement, f
 - It writes `new` in the sources of every position that says something the base text does not, and it lists those new positions and any problem it found in the base text for the author.
 - It does not state a result, a number or a citation that neither the base text nor the author supplied.
 - It writes the files only after showing the author what it will write and receiving the author's agreement.
-- It does not overwrite a flow that exists: a change to an existing flow is a revision. When the directory of the flow already holds `FLOW.md`, or any other file of a flow, it writes nothing, says which file it found, and names `flow:flow-revise`.
+- It does not overwrite a flow that exists: a change to an existing flow is a revision. When the directory of the flow already holds `FLOW.md`, it writes nothing, says which files of a flow it found, and names `flow:flow-revise`. When the directory holds another file of a flow but no `FLOW.md`, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
 - It checks its draft by reading and says, check by check, that no command checked it. It does not report a flow as valid, verified or passed.
 
@@ -73,7 +73,7 @@ Step 0 above.
 
 The author names what to lay out: an article, a section or one idea, and from which base text. When the author has not named the directory of the flow and the base text is a manuscript, use a directory `flow/` beside the manuscript's main file, and say so in step 7. When there is no manuscript and the author has not named the directory, ask the author for it before going on.
 
-When that directory already holds any file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), stop here: write nothing, say which of them it holds and that a flow exists in that directory, and name `flow:flow-revise`, the skill that makes its next version. A new flow of one idea or one section goes in a directory of its own.
+When that directory already holds any file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), stop here: write nothing and say which of them it holds. When `FLOW.md` is among them, say that a flow exists in that directory and name `flow:flow-revise`, the skill that makes its next version. When `FLOW.md` is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory. A new flow of one idea or one section goes in a directory of its own.
 
 ### 3. Read the base text and the ledger
 
@@ -124,7 +124,7 @@ Then ask whether to write these files and, when the conversation does not give t
 
 ### 8. Write the four files and read them back
 
-After the agreement, and only then: when the date for the heading of the entry of `DECISIONS.md` is still missing after the author's reply to step 7, write none of the four files and ask for it. Once the date is settled, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, write nothing, say which one appeared, and name `flow:flow-revise`. Otherwise write with the Write tool:
+After the agreement, and only then: when the date for the heading of the entry of `DECISIONS.md` is still missing after the author's reply to step 7, write none of the four files and ask for it. Once the date is settled, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, write nothing, say which one appeared, and name a skill or none as step 2 says for a directory that holds it. Otherwise write with the Write tool:
 
 - `FLOW.md` and `SOURCES.md`, as shown, with `> version: 1` as the first line of `SOURCES.md`;
 - `REMOVED.md`, empty;
