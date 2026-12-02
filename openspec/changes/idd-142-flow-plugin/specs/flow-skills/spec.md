@@ -62,12 +62,17 @@ No file under `plugins/flow/` SHALL be a source file (`.py`, `.sh`, `.swift`, or
 
 ### Requirement: What no command checks is said in the output
 
-Each skill that reads a flow SHALL check, by reading, that both files follow the format, that ids are unique, that every position has one source line, and, in a revision, that every id of the previous version is in the flow file or the removed file. Its output SHALL say, for each of these, that no command checked it. A skill SHALL NOT report a flow as valid, verified or passed.
+Each skill of the `flow` plugin that reads a flow SHALL check, by reading, that both files follow the format, that ids are unique, that every position has one source line, and, in a revision, that every id of the previous version is in the flow file or the removed file. Its output SHALL say, for each of these, that no command checked it. `propositions:prop-proofread` reads only the version line of a flow itself and makes none of these checks; its output SHALL say that no command checked the format of the flow files and that it did not check them by reading. A skill SHALL NOT report a flow as valid, verified or passed.
 
 #### Scenario: The output names the checks that were read
 
 - **WHEN** `flow:flow-status` reads a flow and finds no format problem
 - **THEN** its output says that it found none by reading and that no command checked the format, the ids or the source lines
+
+#### Scenario: The judging skill says it did not check
+
+- **WHEN** `propositions:prop-proofread` finishes a sequential reading of a flow
+- **THEN** its output says that no command checked the format of the flow files and that it did not check them by reading
 
 ### Requirement: Drafting keeps every claim of the base text
 
