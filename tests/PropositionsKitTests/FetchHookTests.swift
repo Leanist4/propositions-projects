@@ -422,7 +422,7 @@ struct FetchHookTests {
             if start.hasPrefix("```") || start.hasPrefix("~~~") { fenced.toggle(); continue }
             guard fenced else { continue }
             if counts[line] != nil { counts[line, default: 0] += 1; continue }
-            if names.contains(where: line.contains) || start.hasPrefix("propositions")
+            if names.contains(where: line.contains) || start.wholeMatch(of: /propositions(?:[\s;|&<>()`].*)?/) != nil
                 || line.hasSuffix("\\") && line.contains("propositions") {
                 problems.append("a command line other than the launcher calls: \(line)")
             }
@@ -462,12 +462,20 @@ struct FetchHookTests {
         "```bash\npropositions;\n```",
         "```bash\npropositions|tee out.txt\n```",
         "~~~\n  propositions&&true\n~~~",
+        "```bash\npropositions&&x\n```",
     ])
     func `A second way of calling the tool in the skill is found`(block: String) throws {
         let skill = "Text.\n\n\(Self.bothCalls)\n\(block)\n"
         #expect(!Self.launcherProblems(in: skill).isEmpty)
         #expect(Self.launcherProblems(in: "Text.\n\n\(Self.bothCalls)").isEmpty)
         #expect(!Self.launcherProblems(in: "No call at all.\n").isEmpty)
+    }
+
+    /// "Starts with `propositions`" means the command name: the word followed by the end of the
+    /// line, white space or a shell operator. A longer word, such as a variable, is not a call.
+    @Test(arguments: ["```bash\npropositions_tmp=1\n```", "```bash\npropositionsX --jsonl a\n```"])
+    func `A longer word that begins with propositions is not a call of the tool`(block: String) {
+        #expect(Self.launcherProblems(in: "Text.\n\n\(Self.bothCalls)\n\(block)\n") == [])
     }
 
     /// Each of the two calls is required inside a fence: missing, written only in prose, or
