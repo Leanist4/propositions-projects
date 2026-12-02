@@ -35,6 +35,6 @@ command in a file here writes either name:
 - Each Bash call is a new shell. The lines of a file here run in the same call as the skill's
   `PLUGIN_ROOT` line, after it.
 
-`tests/test_plugin_payload_tracked.py` checks that every file here is tracked by git (a file
+`tests/PropositionsKitTests/SkillDivisionTests.swift` checks that every file here is tracked by git (a file
 that is not never reaches an installed copy, and every skill that names it stops) and that no
 command in a file here names either variable.
