@@ -99,7 +99,7 @@
 **驗收**
 
 - 全部 pytest 與 Swift 測試通過。
-- 新測試 `tests/test_skill_division.py`：skill 目錄恰好是十八個名稱且各自宣告自己的名稱；七個舊名稱在允許的三處以外搜不到（`prop-outline-draft` 不算 `prop-outline`）；`SKILLS.md` 的表與 skill 目錄一致；`CHANGELOG.md` 每個舊操作一列；每個描述含它的模式字、不含舊名稱。
+- 新測試 `tests/PropositionsKitTests/SkillDivisionTests.swift`（Swift；repo 的規則要求新的測試寫成 Swift）：skill 目錄恰好是十八個名稱且各自宣告自己的名稱；七個舊名稱在允許的三處以外搜不到（`prop-outline-draft` 不算 `prop-outline`）；`SKILLS.md` 的表與 skill 目錄一致；`CHANGELOG.md` 每個舊操作一列；每個描述含它的模式字、不含舊名稱。
 - `spectra validate` 通過；封存後 `openspec/specs/` 裡四份規格的 Purpose 段落不再點名舊 skill。
 - #166 的十處逐條核對。
 

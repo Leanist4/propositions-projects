@@ -121,7 +121,9 @@
     - plugins/propositions/docs/skill-setup/
     - plugins/propositions/docs/SKILLS.md
     - plugins/propositions/docs/vocabulary.md
-    - tests/test_skill_division.py
+    - tests/PropositionsKitTests/SkillDivisionTests.swift
+    - tests/PropositionsKitTests/SkillDivisionCase.swift
+    - tests/PropositionsKitTests/LedgerSkillsTests.swift
     - CHANGELOG.md
   - Removed:
     - plugins/propositions/skills/prop-ledger/
