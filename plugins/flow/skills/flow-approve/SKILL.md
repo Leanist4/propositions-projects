@@ -47,13 +47,18 @@ It appends an approval entry only when the author, in the message being answered
 4. the absence of findings;
 5. an answer chosen from a list of options.
 
-| The author's message, after version 4 was shown | An entry is appended |
-| ----------------------------------------------- | -------------------- |
+In the first five rows the message is the author's reply after version 4 was shown.
+
+| The author's message | An entry is appended |
+| -------------------- | -------------------- |
 | "I approve this flow." | yes |
 | "Version 4 is approved; go on to the sentences." | yes |
 | "continue" | no |
 | "fine" | no |
 | the second option of a list the skill offered | no |
+| "I approve this flow.", in the message that asked for this skill, before version 4 was shown | no |
+
+The last row is the first of the five: by the time the author is asked, after the flow has been shown, the message that asked for this skill is an earlier message, and it approved no flow that had been shown.
 
 An approval is of the whole flow. A statement that approves some sections or some ideas only is not a statement of approval of the flow that was shown, and no entry is written for it. This skill never offers a list of options to choose an approval from: it asks in plain words and waits for the author's own words.
 
@@ -61,7 +66,7 @@ An approval is of the whole flow. A statement that approves some sections or som
 
 - It appends an approval entry only when the author, in the message being answered, states approval of the flow that was shown; the five statements above do not count.
 - It does not record an approval of a version that is incomplete under the four conditions of a version.
-- It shows the author the findings of severity HIGH that no later version or decision has answered before asking; such findings do not prevent the approval.
+- It shows the author the findings of severity HIGH that no later version or decision has answered before asking, answered as the last section of the format document defines it; such findings do not prevent the approval.
 - It records an approval of the whole flow only, with the two SHA-256 values as they were shown.
 - It only appends: it does not change or remove an earlier entry of `APPROVALS.md`.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
@@ -112,12 +117,7 @@ Decide each from the records, as the last section of the format document says. W
 
 ### 4. Collect the unanswered HIGH findings
 
-Read the reports in `readers/`. A finding of severity `HIGH` is answered in two cases only:
-
-- the position it names was changed after the reading in answer to it: the tag of that change on the position's source line, or the entry of `DECISIONS.md` that records the change, names the report;
-- an entry of `DECISIONS.md` records the author's word on it.
-
-List every `HIGH` finding that is not answered, with its report and its position. When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge. These findings are shown to the author; they do not prevent the approval.
+Read the reports in `readers/`. List every finding of severity `HIGH` that is not answered, as the last section of the format document says, with its report and its position. When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge. These findings are shown to the author; they do not prevent the approval.
 
 ### 5. Compute the two values
 
@@ -125,7 +125,7 @@ Run `shasum -a 256 FLOW.md SOURCES.md` with the directory of the flow as the wor
 
 ### 6. Show and ask
 
-Show the author, in the reply: the directory, the version, the paths of the `FLOW.md` and the `SOURCES.md` whose values are shown, the two SHA-256 values, that the four conditions hold, the unanswered `HIGH` findings (or that there are none), any format problem found in step 2, and the checks made by reading, as in step 9. Then ask, in plain words, whether the author approves this flow, version and values as shown, and wait for the author's reply. Do not offer a list of options. When the conversation does not give the time of day, ask in the same question for the time to record, so that the approval and the time come in one reply. When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing.
+Show the author, in the reply: the directory, the version, the paths of the `FLOW.md` and the `SOURCES.md` whose values are shown, the two SHA-256 values, that the four conditions hold, the unanswered `HIGH` findings (or that there are none), any format problem found in step 2, and the checks made by reading, as in step 9. Then ask, in plain words, whether the author approves this flow, version and values as shown, and wait for the author's reply. Do not offer a list of options. When the conversation does not give the time of day, ask in the same question for the time to record, so that the approval and the time come in one reply. When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing. When the message that asked for this skill already states approval, say in the same reply that no entry is written for it: it came before the flow, its version and its two values were shown, and an approval is recorded only from the author's reply to what was shown.
 
 ### 7. Read the author's reply (most important step)
 
