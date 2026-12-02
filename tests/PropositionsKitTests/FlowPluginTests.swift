@@ -242,7 +242,7 @@ struct FlowPluginCheckTests {
     // spec-example: flow-file / lines of the two files side by side
     @Test func `Every position has one source line`() {
         let sources = Self.flow("> version: 3", "# Section 2. Setting", "> hands on: To Section 3: the withdrawal date.",
-                                "- K3.1 | new", "- K3.2 | manuscript: Section 2, first paragraph", "- K3.4 | ledger: 0198f3a2; v3: reworded after comment 12")
+                                "- K3.1 | new", "- K3.2 | manuscript: Section 2, first paragraph", "- K3.4 | ledger: 0198f3a2; v3: reworded (2026-12-02, version 3)")
         #expect(FlowPlugin.sourcesProblems(flow: Self.threePositions, sources: sources) == [])
     }
 

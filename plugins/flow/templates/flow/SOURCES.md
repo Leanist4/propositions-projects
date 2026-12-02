@@ -6,8 +6,8 @@
 - A1.1 | new
 - A2.1 | manuscript: Section 1, first paragraph; cited work: Harbour Office (2025), p. 4
 - A2.2 | ledger: 0198f3a2
-- A2.3 | manuscript: Section 1, last sentence; v2: reworded after the comment of 2026-11-30 10:15
-- A2.4 | new; v2: added after the comment of 2026-11-30 10:15
+- A2.3 | manuscript: Section 1, last sentence; v2: reworded (2026-11-30 10:15 +08:00, version 1)
+- A2.4 | new; v2: added (2026-11-30 10:15 +08:00, version 1)
 
 # Section 2. Setting
 > displays: Figure 1, the timetable before and after March, serves B1.
