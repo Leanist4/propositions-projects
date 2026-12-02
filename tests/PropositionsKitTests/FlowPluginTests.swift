@@ -822,6 +822,54 @@ struct FlowPluginTreeTests {
         #expect(absent.isEmpty, "the sequential reading of prop-proofread does not name the scopes \(absent)")
     }
 
+    /// The rules of judging a flow added after the review: a range lies within one part and the
+    /// corrections are read once for each line `Read again in:` (J1); a reading that answers such a
+    /// line is saved under its name (J2); a reply that is not a finished report is not saved (J3).
+    @Test func `prop-proofread reads one part at a time and saves only finished reports`() throws {
+        let section = try Self.judging()
+        let absent = FlowPlugin.missing([
+            // J1
+            "one line Read again in: for each part of the flow that holds a changed idea",
+            "a range of ideas lies within one part of the flow",
+            "run one reading for each part, each over the ideas of the range in that part and each by a fresh reader",
+            "run one sequential reading for each line Read again in:",
+            "when there is no such line, say so and run no reading",
+            "a sentence check takes one range of ideas, which may run across parts, and one checker",
+            // J2
+            "a reading that answers a line Read again in: is saved under the name that line gives",
+            "that reading has been made: say so",
+            "only when the author asks for one",
+            // J3
+            "does not end with its line Read:, it is not a finished report",
+            "holds no line that gives a point or a position its result, it is not a finished report",
+            "show the author what came back",
+            "neither is a reply that is not a finished report",
+        ], in: section)
+        #expect(absent.isEmpty, "the section Judging a flow of prop-proofread lacks \(absent)")
+        let plain = FlowPlugin.plain(section)
+        for old in [
+            "compare the name of the report with the name that line gives",
+            "when there is no such entry, or more than one, ask",
+            "has a line read again in: with the name of the report",
+        ] {
+            #expect(!plain.contains(old), "the section Judging a flow still says '\(old)'")
+        }
+    }
+
+    /// Requirement "What no command checks is said in the output", scenario "The judging skill says
+    /// it did not check": each procedure says so in its reply (J4).
+    @Test(arguments: ["### The sequential reading", "### The sentence check"])
+    func `Each judging procedure says that nothing checked the format`(heading: String) throws {
+        let part = try LedgerSkill.section(try Self.judging(), from: heading, to: "\n### ")
+        let absent = FlowPlugin.missing([
+            "no command checked the format of the flow files",
+            "this skill did not check them by reading either",
+            "of SOURCES.md it reads only the version line",
+            "flow:flow-status reports those checks",
+        ], in: part)
+        #expect(absent.isEmpty, "\(heading) of prop-proofread lacks \(absent)")
+    }
+
     /// Requirement "Judging a flow belongs to prop-proofread and is done by agents that can only
     /// read", scenario "The reader is not given the sources": each sentence of a procedure that
     /// says what the task message holds is, flattened, the expected sentence (T5).
