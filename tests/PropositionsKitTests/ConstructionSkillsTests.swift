@@ -155,6 +155,15 @@ struct AnnotateSkillTests {
         #"python3 "$SCRIPTS/structure-batch.py" merge --moves-only"#,
     ]
 
+    /// "check the structure" meant annotate in the retired construction skill; in this description
+    /// it is worded so that it is not a request to validate sidecars that exist (prop-validate's).
+    @Test func `Its description does not claim validating the sidecars`() throws {
+        let description = LedgerSkill.flat(try ConstructionSkill.description("prop-annotate"))
+        #expect(!description.contains("\"check the structure\","), "\(description)")
+        #expect(description.contains("\"check the structure\" meaning annotate it"), "\(description)")
+        #expect(description.contains("validating sidecars that exist is /propositions:prop-validate"), "\(description)")
+    }
+
     @Test func `The batched path and the moves-only path are in the skill`() throws {
         let text = try LedgerSkill.text("prop-annotate")
         for command in Self.splitAndMerge {

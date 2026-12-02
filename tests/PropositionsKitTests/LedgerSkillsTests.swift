@@ -286,6 +286,18 @@ struct ExtractSkillTests {
         #expect(text.contains("propositions:prop-sync"))
     }
 
+    /// Text with no ledger entries yet is extracted; text whose entries exist and must follow a
+    /// change is the sync skill's. The two descriptions claim disjoint requests.
+    @Test func `Its description and the sync skill's claim disjoint text`() throws {
+        let extract = LedgerSkill.flat(try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-extract"))["description"]))
+        let sync = LedgerSkill.flat(try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-sync"))["description"]))
+        #expect(!extract.contains("a rewritten passage that needs re-extraction"), "\(extract)")
+        #expect(extract.contains("text that has no ledger entries yet"), "\(extract)")
+        #expect(extract.contains("ledger entries that exist") && extract.contains("/propositions:prop-sync"), "\(extract)")
+        #expect(sync.contains("its ledger entries exist and must follow the change"), "\(sync)")
+        #expect(sync.contains("text that has no ledger entries yet") && sync.contains("/propositions:prop-extract"), "\(sync)")
+    }
+
     @Test func `A manuscript without a ledger is sent to onboarding`() throws {
         #expect(try LedgerSkill.text("prop-extract").contains("propositions:prop-onboard"))
     }

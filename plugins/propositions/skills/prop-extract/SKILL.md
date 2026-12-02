@@ -6,11 +6,11 @@ description: >-
   (main.jsonl) behind two mechanical gates: the R1-R13 validator (nothing fabricated) and a
   per-character coverage check (nothing left out). Use whenever the user wants text of a
   manuscript turned into propositions: "拆成 propositions", "把這段拆成命題", "抽 prop",
-  "extract propositions", "decompose this paragraph", "add this section to the ledger", or a
-  rewritten passage that needs re-extraction — even if they never name this skill. Works for
+  "extract propositions", "decompose this paragraph", "add this section to the ledger", for text
+  that has no ledger entries yet — even if they never name this skill. Works for
   mathematical manuscripts and for empirical (e.g. psychology) manuscripts via the ledger's
-  profile. Not for validating an existing ledger (/propositions:prop-validate), bringing a ledger
-  up to a manuscript that changed (/propositions:prop-sync), the semantic walk
+  profile. Not for validating an existing ledger (/propositions:prop-validate), bringing ledger
+  entries that exist up to text that changed (/propositions:prop-sync), the semantic walk
   (/propositions:prop-proofread), or prose clarity (/propositions:prop-clarify).
 allowed-tools:
   - Read

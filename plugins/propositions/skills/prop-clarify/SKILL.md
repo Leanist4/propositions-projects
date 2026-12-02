@@ -6,8 +6,8 @@ description: >-
   term, definition-away-from-use, claim-without-reason, notation clash, non-standard terminology)
   and rewrite the passage self-contained, in one request. Trigger when the reader stalls on a
   technical passage: unclear / abrupt / "太突兀" / "看不懂" / "怎麼來的" / "這是正式說法嗎" /
-  "難連結", "hard to read", "整理 / tidy this derivation", or "is this the same as <standard
-  result>". Needs no ledger. Reach for it even for a single sentence, over an ad-hoc inline
+  "難連結", "hard to read", "整理 / tidy this derivation", "organize this passage", or "is this the
+  same as <standard result>". Needs no ledger. Reach for it even for a single sentence, over an ad-hoc inline
   rewrite. Not for listing where a reader stalls across a whole section without rewriting (the
   readability sweep of /propositions:prop-proofread), fixing the stumbles such a sweep listed
   (/propositions:prop-fix), per-proposition correctness (/propositions:prop-proofread), or how

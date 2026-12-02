@@ -28,7 +28,7 @@ struct SkillDivisionTests {
 
     /// A SKILL.md for `name` whose frontmatter declares `declared` (default: `name`).
     static func skill(_ name: String, description: String? = nil, declared: String? = nil) -> String {
-        let description = description ?? "Answers the request of \(name): explain, next, reorganize, onboard, revision."
+        let description = description ?? "Answers the request of \(name): explain, next, reorganize, onboard, revision, organize."
         return "---\nname: \(declared ?? name)\ndescription: >-\n  \(description)\nallowed-tools:\n  - Read\n---\n\n# \(name)\n"
     }
 

@@ -250,6 +250,7 @@ enum SkillDivision {
         ("prop-reorganize", "reorganize"),
         ("prop-onboard", "onboard"),
         ("prop-sync", "revision"),
+        ("prop-clarify", "organize"),
     ]
 
     /// Requirement "Descriptions carry the words of the request", for one skills directory.

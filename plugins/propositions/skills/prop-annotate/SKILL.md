@@ -8,7 +8,8 @@ description: >-
   propositions or more, or one not in reading order, is annotated in batches by subagents, and
   sidecars whose tree already exists get only their moves and paragraph types. Use whenever a
   user wants to annotate the structure of this manuscript ("標註文章結構", "annotate the article
-  structure", "check the structure", section roles, "整篇標註", "分批標註", "annotate the whole paper
+  structure", "check the structure" meaning annotate it (validating sidecars that exist is
+  /propositions:prop-validate), section roles, "整篇標註", "分批標註", "annotate the whole paper
   in batches"), to put its ledger in reading order first ("帳冊順序不對", "reorder the ledger"), to
   label the moves only ("只標步驟", "label the moves only"), or asks whether the manuscript keeps
   what it promises ("organized as follows" followed, "we now examine" carried out: "研究問題有沒有回答到",

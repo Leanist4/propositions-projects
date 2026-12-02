@@ -5,12 +5,13 @@ description: >-
   after lines were added or removed in the tex (refresh-prop-locations.py, dry-run gated), or,
   after a revision, run the revise commands of the plugin's tool (relocate, retire, redirect,
   reading order, the gates, a second reading of the claim types), each write shown as a dry run
-  and made only on confirmation. Use when the manuscript changed after its ledger was extracted:
+  and made only on confirmation. Use when the manuscript changed after its ledger was extracted
+  and its ledger entries exist and must follow the change:
   "改版了", "重抽", "the paper was rewritten", "the paper was revised", "bring the ledger up to
   the revision", "refresh the locations", "re-anchor the ledger", or when the R13 location-drift
   WARN spikes after editing the tex — even if they never name this skill. Not for checking a
-  ledger (/propositions:prop-validate), or for splitting one new passage into propositions
-  (/propositions:prop-extract).
+  ledger (/propositions:prop-validate), or for splitting text that has no ledger entries yet into
+  propositions (/propositions:prop-extract).
 allowed-tools:
   - Read
   - Write
