@@ -1498,7 +1498,7 @@ def main():
     # The validator only reads `_meta.json` (issue 146): measuring a ledger must
     # not change it. A snapshot that differs from the resolved tree is one
     # warning naming the files resolved now. A missing or null `parts` is no
-    # snapshot: no tool writes the field (the Operation D template has none), so
+    # snapshot: no tool writes the field (the onboarding template has none), so
     # warning on its absence would never stop. The warning is a named exception
     # in .claude/rules/swift-is-the-implementation-language.md (category 6).
     snapshot_warnings: list[tuple[str, str]] = []

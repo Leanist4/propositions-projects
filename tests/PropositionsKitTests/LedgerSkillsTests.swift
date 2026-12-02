@@ -258,3 +258,32 @@ struct ExtractSkillTests {
         #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-extract")) == [])
     }
 }
+
+/// The ledger skill is gone, and the files of its family no longer use its name or its four
+/// operation labels (task 2.4). `tests/test_plugin_payload_tracked.py` is not in the list: its
+/// assertions about the entry-point skill read that skill's text, which task 6.1 moves.
+struct LedgerFamilyTests {
+    static let family = [
+        "plugins/propositions/skills/prop-onboard/SKILL.md",
+        "plugins/propositions/skills/prop-validate/SKILL.md",
+        "plugins/propositions/skills/prop-sync/SKILL.md",
+        "plugins/propositions/skills/prop-extract/SKILL.md",
+        "plugins/propositions/templates/ledger/README.md",
+        "plugins/propositions/templates/ledger/_smoke_tests/README.md",
+        "plugins/propositions/scripts/validate-propositions.py",
+        "tests/test_multifile_support.py",
+        "tests/test_validate_propositions.py",
+        "tests/test_check_extraction_coverage.py",
+    ]
+
+    @Test func `The ledger skill directory is gone`() {
+        #expect(!SkillDivision.isDirectory(LedgerSkill.skills.appendingPathComponent(SkillDivision.ledger)))
+    }
+
+    @Test(arguments: family)
+    func `A file of the family holds neither the ledger skill's name nor an operation label`(rel: String) throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8)
+        let found = SkillDivision.retiredNames(in: text).filter { $0 == SkillDivision.ledger || SkillDivision.labels.contains($0) }
+        #expect(found.isEmpty, "\(rel): \(found)")
+    }
+}

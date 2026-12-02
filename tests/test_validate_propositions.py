@@ -2246,7 +2246,7 @@ def test_r9_default_env_types_still_work_without_newtheorem():
 
 
 def test_empty_ledger_from_a_fresh_scaffold_passes(tmp_path):
-    """Operation D leaves an empty main.jsonl; it must validate so extract can start (#41)."""
+    """Onboarding (prop-onboard) leaves an empty main.jsonl; it must validate so extract can start (#41)."""
     jsonl, meta, tex = write_fixture(
         tmp_path, [], "\\section{Results}\nThe effect was small.\n", schema_version="1.7"
     )
