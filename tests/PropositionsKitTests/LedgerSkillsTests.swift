@@ -274,6 +274,14 @@ struct SyncSkillTests {
         // that still matches): the playbook points to it and states no rule of its own.
         #expect(!stage4.contains("一律標 `retired`") && !stage4.contains("把找不到的舊 prop 標"), "\(stage4)")
         #expect(stage4.contains("照它的 R1 到 R4 判斷"), "\(stage4)")
+        // The whole decision goes to the procedure (which old propositions stand, which are retired
+        // and what replaces them), and no other sentence of stage 4 says when one is retired: a
+        // sentence that names `retired` is that one or the one about the fields of a retirement.
+        #expect(stage4.contains("哪些舊 prop 仍在稿件裡、 留著不退役，哪些標 `retired`、由哪些新 prop 取代，照它的 R1 到 R4 判斷"), "\(stage4)")
+        for sentence in stage4.split(separator: "。").map(String.init) where sentence.contains("`retired`") {
+            #expect(sentence.contains("照它的 R1 到 R4 判斷") || sentence.trimmed.hasPrefix("退役的 prop 標 `retired`（v1.4+ 欄位"),
+                    "a sentence of stage 4 says when a proposition is retired: \(sentence)")
+        }
     }
 }
 

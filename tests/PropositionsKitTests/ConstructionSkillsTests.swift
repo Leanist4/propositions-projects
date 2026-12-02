@@ -215,6 +215,7 @@ struct AnnotateSkillTests {
         // The comparison cannot tell the reorder from another change, and only A6 runs it.
         #expect(!a6.contains("that change is the reorder"), "\(a6)")
         #expect(a6.contains("it cannot show whether the reorder is the only change"), "\(a6)")
+        #expect(a6.contains("it cannot show whether the reorder is the only change. Say so in the report."), "\(a6)")
         let setup = LedgerSkill.flat(try LedgerSkill.section(text, from: "Record the ledger's fingerprint", to: "```"))
         #expect(!setup.contains("every exit path compares it"), "\(setup)")
         #expect(setup.contains("A6 compares it once the sidecars are written, and no other stop of this skill compares it"), "\(setup)")

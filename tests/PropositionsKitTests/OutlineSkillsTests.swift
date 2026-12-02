@@ -147,6 +147,10 @@ struct OutlineActionsFileTests {
         #expect(!opening.contains("A step that sends the reader to an action another skill owns is carried out with that skill:"), "\(opening)")
         #expect(opening.contains("A step that sends the reader to an action whose section is not in the reading skill's own list of sections"), "\(opening)")
         #expect(opening.contains("A section that the reading skill's own list includes is followed in place, by that skill."), "\(opening)")
+        // Where the step goes: the skill that owns the action, as the table of "Pick the action" names it.
+        #expect(opening.contains("A step that sends the reader to an action whose section is not in the reading skill's own list of sections "
+                                 + "to follow (as step 6 of \"approve\" sends it to revise) is carried out with the skill that owns that action, "
+                                 + "which the table under \"Pick the action\" names."), "\(opening)")
     }
 
     /// Each action a step of the shared file sends a reader to resolves one way: in place when the
