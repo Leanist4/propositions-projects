@@ -12,8 +12,9 @@ import Foundation
 /// - `retiredNames(in:)`: the retired skill names and operation labels in a text, matched as the
 ///   search of task 7.2 matches them.
 /// - `retiredNameHits`: the same over a list of files, with the excepted places left out.
-/// - `tables` and `tableRows`: the markdown tables of a text (a header, a delimiter line and rows)
-///   and the cells of their rows, and `skillCellNames`: the names in one cell of a Skill column.
+/// - `tables` and `tableRows`: the markdown tables of a text (a header, a delimiter line with as
+///   many cells, and rows) and the cells of their rows, split at bars that are not escaped, and
+///   `skillCellNames`: the names in one cell of a Skill column.
 /// - `*Problems`: one list of problems per requirement; an empty list means it holds.
 ///
 /// The retired names are never written out in this file or in the tests: those files are
@@ -199,15 +200,16 @@ enum SkillDivision {
     }
 
     /// The markdown tables of `text`, each as the cells of its header and its rows, the delimiter
-    /// line left out. A table is a header line, a delimiter line (`|---|…`) under it, and the lines
-    /// that begin with `|` after them; lines that begin with `|` with no delimiter under the first
-    /// are not a table.
+    /// line left out. A table is a header line, a delimiter line (`|---|…`) under it with as many
+    /// cells as the header, and the lines that begin with `|` after them; lines that begin with `|`
+    /// with no such delimiter under the first are not a table.
     static func tables(_ text: String) -> [[[String]]] {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map { String($0).trimmed }
         var tables: [[[String]]] = []
         var index = 0
         while index < lines.count {
-            guard lines[index].hasPrefix("|"), index + 1 < lines.count, isDelimiter(lines[index + 1]) else {
+            guard lines[index].hasPrefix("|"), index + 1 < lines.count, isDelimiter(lines[index + 1]),
+                  cells(lines[index + 1]).count == cells(lines[index]).count else {
                 index += 1
                 continue
             }
@@ -222,10 +224,10 @@ enum SkillDivision {
         return tables
     }
 
-    /// The cells of one table line.
+    /// The cells of one table line, split at every bar that is not escaped; an escaped bar (`\|`)
+    /// stays in its cell as written. The flow tests read table rows the same way.
     static func cells(_ line: String) -> [String] {
-        line.trimmingCharacters(in: CharacterSet(charactersIn: "|"))
-            .split(separator: "|", omittingEmptySubsequences: false).map { String($0).trimmed }
+        FlowPlugin.cells(line)
     }
 
     /// Whether a line is the delimiter line of a table.

@@ -287,14 +287,15 @@ struct SkillDivisionTests {
         #expect(problems.count == 2, "\(problems)")
     }
 
-    /// The replacing skill has to be in the cell the header names "New skill": a row whose New
-    /// skill cell names another skill, and that mentions the right one in another cell, is named.
+    /// The replacing skill has to be in the cell the header names "New skill", wherever that column
+    /// is: here it is the fourth, and the third column names the right skill in every row. A row
+    /// whose New skill cell names another skill is named, so the check does not read the third
+    /// column, or any cell other than the one under "New skill".
     @Test func `The replacing skill counts only in the New skill cell`() {
-        let text = "| Old skill | Mode or operation | New skill | Notes |\n|---|---|---|---|\n"
+        let text = "| Old skill | Mode or operation | Notes | New skill |\n|---|---|---|---|\n"
             + Self.changelogExample.map { row in
-                let notes = row.0 == SkillDivision.construct && row.1 == "explain" ? "once `propositions:prop-structure`" : ""
                 let new = row.0 == SkillDivision.construct && row.1 == "explain" ? "prop-next" : row.2
-                return "| `\(row.0)` | \(row.1) | `propositions:\(new)` | \(notes) |\n"
+                return "| `\(row.0)` | \(row.1) | once `propositions:\(row.2)` | `propositions:\(new)` |\n"
             }.joined()
         let problems = SkillDivision.changelogProblems(text)
         #expect(problems.count == 1 && problems[0].hasPrefix("\(SkillDivision.construct): the row for explain does not name prop-structure"),
@@ -371,6 +372,30 @@ struct SkillDivisionTests {
         let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
         #expect(problems.first == "the skill names are in 0 tables, not one", "\(problems)")
         #expect(problems.count == 1 + SkillDivision.skills.count, "\(problems)")
+    }
+
+    /// A delimiter line with another number of cells than the header line does not make a table
+    /// (GitHub's table extension recognizes none then), so the names under it are not counted.
+    @Test func `A delimiter line with another number of cells is not a table`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let text = Self.lookupTable(SkillDivision.skills).replacingOccurrences(of: "|---|---|", with: "|---|---|---|")
+        #expect(SkillDivision.tables("| a | b |\n|---|---|---|\n| c | d |\n").isEmpty)
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
+        #expect(problems.first == "the skill names are in 0 tables, not one", "\(problems)")
+        #expect(problems.count == 1 + SkillDivision.skills.count, "\(problems)")
+    }
+
+    /// A bar written `\|` is part of its cell: it does not split the row, so the Skill column of
+    /// that row is still the column under the header "Skills".
+    @Test func `An escaped bar does not split a cell`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        #expect(SkillDivision.cells(#"| the ledger \| the sidecars | `propositions:prop-validate` |"#)
+                == [#"the ledger \| the sidecars"#, "`propositions:prop-validate`"])
+        let text = Self.lookupTable(SkillDivision.skills) + #"| the ledger \| the sidecars | `propositions:prop-validate` |"# + "\n"
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
+        #expect(problems == [], "\(problems)")
     }
 
     /// Names are read from the Skill column only: a skill mentioned in another column does not

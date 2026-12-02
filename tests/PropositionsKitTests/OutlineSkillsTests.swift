@@ -147,6 +147,10 @@ struct OutlineActionsFileTests {
         #expect(!opening.contains("A step that sends the reader to an action another skill owns is carried out with that skill:"), "\(opening)")
         #expect(opening.contains("A step that sends the reader to an action whose section is not in the reading skill's own list of sections"), "\(opening)")
         #expect(opening.contains("A section that the reading skill's own list includes is followed in place, by that skill."), "\(opening)")
+        // Where the step goes: the skill that owns the action, as the table of "Pick the action" names it.
+        #expect(opening.contains("A step that sends the reader to an action whose section is not in the reading skill's own list of sections "
+                                 + "to follow (as step 6 of \"approve\" sends it to revise) is carried out with the skill that owns that action, "
+                                 + "which the table under \"Pick the action\" names."), "\(opening)")
     }
 
     /// Each action a step of the shared file sends a reader to resolves one way: in place when the
@@ -195,6 +199,16 @@ struct OutlineActionsFileTests {
         let today = LedgerSkill.flat(try LedgerSkill.section(text, from: "\n## What is checked today\n", to: "\n## "))
         #expect(!today.contains("the author's reading stands in for the rest"), "\(today)")
         #expect(today.contains("`propositions outline check`, which `/propositions:prop-validate` runs, is the format check of the outline files; what the premise check judges stays with its agent."), "\(today)")
+        // Having said that, the section describes none of the agent's judgments: a sentence of it
+        // that names the premise check or an agent is one of these four, and no other.
+        let allowed = ["The task message for the agent of the premise check is held to the same rule",
+                       "Each time the premise check runs, and after a revision that wrote one,",
+                       "When derive or draft has written locators, and each time the premise check runs,",
+                       "`propositions outline check`, which `/propositions:prop-validate` runs, is the format check"]
+        for sentence in today.components(separatedBy: ". ") where sentence.contains("premise check") || sentence.contains("agent") {
+            #expect(allowed.contains { sentence.trimmed.hasPrefix($0) },
+                    "a sentence of \"What is checked today\" speaks of the premise check or its agent: \(sentence)")
+        }
     }
 
     @Test(arguments: OutlineSkill.readers)

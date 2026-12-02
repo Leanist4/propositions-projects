@@ -417,6 +417,50 @@ struct StepsOnRequestTests {
     }
 }
 
+/// The Example "who does what after a sweep" of requirement "A skill that judges does not fix":
+/// each request goes to the skill of its row, and each row's files change as the Example says.
+struct SweepThenFixTests {
+    // spec-example: skill-division / who does what after a sweep
+    /// Row 1: "read section 3 and tell me where a reader stalls" is `prop-proofread`, and no file
+    /// changes: the sweep lists the stumbles and rewrites nothing.
+    @Test func `A sweep of a section is proofread and changes no file`() throws {
+        let text = try LedgerSkill.text("prop-proofread")
+        let description = SkillDivision.frontmatter(text)["description"] ?? ""
+        #expect(description.contains("where does a reader stall") && description.contains("rewrites nothing"), "\(description)")
+        #expect(description.contains("fixes nothing"), "\(description)")
+        let sweep = LedgerSkill.flat(try LedgerSkill.section(text, from: "\n## Readability sweep\n", to: "\n## "))
+        #expect(sweep.contains("Output: the list of the stumbles found"), "\(sweep)")
+        #expect(sweep.contains("The sweep does not rewrite"), "\(sweep)")
+    }
+
+    /// Row 2: "fix the stalls you found in section 3" is `prop-fix`, and the manuscript changes
+    /// after confirmation: each stumble is rewritten, shown, and written only once the author confirms.
+    @Test func `Fixing the stalls of a sweep changes the manuscript after confirmation`() throws {
+        let text = try LedgerSkill.text("prop-fix")
+        let description = SkillDivision.frontmatter(text)["description"] ?? ""
+        #expect(description.contains("fix the stalls you found"), "\(description)")
+        let stumbles = LedgerSkill.flat(try LedgerSkill.section(text, from: "\n### Stumbles from the readability sweep\n", to: "\n### "))
+        #expect(stumbles.contains("Each stumble is rewritten by § Procedure of `rewriting-method.md`"), "\(stumbles)")
+        #expect(stumbles.contains("The rewrite is shown, and written only after the author confirms it"), "\(stumbles)")
+    }
+
+    /// Row 3: "this paragraph is hard to read" is `prop-clarify`, and the passage is rewritten as
+    /// the rewriting method says: explained first, then edited, then compiled.
+    @Test func `A hard paragraph is clarified by the rewriting method`() throws {
+        let text = try LedgerSkill.text("prop-clarify")
+        let description = SkillDivision.frontmatter(text)["description"] ?? ""
+        #expect(description.contains("hard to read") && description.contains("rewrite the passage"), "\(description)")
+        let rewrite = LedgerSkill.flat(try LedgerSkill.section(text, from: "\n## Diagnose and rewrite\n", to: "\n## "))
+        #expect(rewrite.contains("rewrite it by § Procedure of `rewriting-method.md`"), "\(rewrite)")
+        let procedure = LedgerSkill.flat(try LedgerSkill.section(try CheckingSkill.setupText(CheckingSkill.rewriting), from: "\n## Procedure\n", to: "\n## "))
+        let explain = try #require(procedure.range(of: "**Explain the mathematics first, in chat.** Before touching the manuscript"), "\(procedure)")
+        let edit = try #require(procedure.range(of: "**Rewrite to anchor.**"), "\(procedure)")
+        let compile = try #require(procedure.range(of: "compile (build → bib → build → build)"), "\(procedure)")
+        #expect(explain.lowerBound < edit.lowerBound && edit.lowerBound < compile.lowerBound,
+                "the procedure does not explain first, then edit, then compile")
+    }
+}
+
 /// The retired clarity and audit skills are gone, and the files of this family name none of the
 /// retired skills.
 struct CheckingFamilyTests {

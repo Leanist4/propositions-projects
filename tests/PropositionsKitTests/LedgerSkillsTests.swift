@@ -129,7 +129,37 @@ struct ValidateSkillTests {
         #expect(!tools.contains("Write") && !tools.contains("Edit"), "allowed-tools: \(tools)")
     }
 
+    /// The validators of the table of input files, by the short name the Example uses, with the
+    /// words that name each in its row.
+    static let validatorRows = [("ledger validator", "the ledger validator"), ("cite-order", "propositions cite-order"),
+                                ("structure validator", "the structure validator"),
+                                ("outline check", "the format check of the outline"),
+                                ("verification validator", "the verification validator")]
+
     // spec-example: skill-division / what runs for which files
+    /// The Example's rows: the files in the ledger directory, and the validators that run. A
+    /// validator runs when every input file its row of the table names is there; the manuscript
+    /// `MAIN` is there in every row.
+    @Test(arguments: [
+        (["main.jsonl", "_meta.json"], ["ledger validator", "cite-order"]),
+        (["main.jsonl", "_meta.json", "structure.json", "discourse.jsonl"],
+         ["ledger validator", "cite-order", "structure validator"]),
+        (["main.jsonl", "_meta.json", "structure.json", "discourse.jsonl", "verification.jsonl"],
+         ["ledger validator", "cite-order", "structure validator", "verification validator"]),
+    ])
+    func `The validators that run for the files of a row of the Example`(files: [String], expected: [String]) throws {
+        let table = try LedgerSkill.section(try LedgerSkill.text("prop-validate"), from: "| Validator | Its input files |", to: "\n\n")
+        var inputs: [String: Set<String>] = [:]
+        for row in SkillDivision.tableRows(table).dropFirst() where row.count == 2 {
+            guard let name = Self.validatorRows.first(where: { row[0].contains($0.1) })?.0 else { continue }
+            inputs[name] = Set(row[1].matches(of: /`([^`]+)`/).map { String($0.1) })
+        }
+        #expect(Set(inputs.keys) == Set(Self.validatorRows.map(\.0)), "the table of input files: \(inputs)")
+        let present = Set(files + ["MAIN"])
+        let run = Self.validatorRows.map(\.0).filter { inputs[$0].map { !$0.isEmpty && $0.isSubset(of: present) } ?? false }
+        #expect(run == expected, "with \(files) the table runs \(run)")
+    }
+
     /// Scenario "A missing file is reported as not present": each validator is run only on the
     /// files that exist, and one whose input is not there is reported as not run.
     @Test func `A validator whose input is absent is reported as not run`() throws {
@@ -274,6 +304,14 @@ struct SyncSkillTests {
         // that still matches): the playbook points to it and states no rule of its own.
         #expect(!stage4.contains("一律標 `retired`") && !stage4.contains("把找不到的舊 prop 標"), "\(stage4)")
         #expect(stage4.contains("照它的 R1 到 R4 判斷"), "\(stage4)")
+        // The whole decision goes to the procedure (which old propositions stand, which are retired
+        // and what replaces them), and no other sentence of stage 4 says when one is retired: a
+        // sentence that names `retired` is that one or the one about the fields of a retirement.
+        #expect(stage4.contains("哪些舊 prop 仍在稿件裡、 留著不退役，哪些標 `retired`、由哪些新 prop 取代，照它的 R1 到 R4 判斷"), "\(stage4)")
+        for sentence in stage4.split(separator: "。").map(String.init) where sentence.contains("`retired`") {
+            #expect(sentence.contains("照它的 R1 到 R4 判斷") || sentence.trimmed.hasPrefix("退役的 prop 標 `retired`（v1.4+ 欄位"),
+                    "a sentence of stage 4 says when a proposition is retired: \(sentence)")
+        }
     }
 }
 
