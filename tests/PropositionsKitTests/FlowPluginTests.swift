@@ -642,6 +642,35 @@ struct FlowPluginTreeTests {
         #expect(absent.isEmpty, "the sequential reading of prop-proofread does not name the scopes \(absent)")
     }
 
+    /// The sentences of `text` that say what a task message holds, each on one line.
+    static func taskMessageSentences(_ text: String) -> [String] {
+        let flat = text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
+        return flat.components(separatedBy: ". ").filter { $0.contains("message holds") }
+    }
+
+    /// The files of a flow that `sentence` names, in the order of `FlowPlugin.flowFiles`.
+    static func flowFilesNamed(in sentence: String) -> [String] {
+        FlowPlugin.flowFiles.filter { sentence.contains("`\($0)`") }
+    }
+
+    /// Requirement "Judging a flow belongs to prop-proofread and is done by agents that can only
+    /// read", scenario "The reader is not given the sources": the reader's task message names
+    /// `FLOW.md` and no other file of a flow; the checker's names `FLOW.md` and `DECISIONS.md`.
+    @Test(arguments: [
+        ["### The sequential reading", "FLOW.md"],
+        ["### The sentence check", "FLOW.md", "DECISIONS.md"],
+    ])
+    func `The task message of a flow procedure names the files the specification allows and no other`(row: [String]) throws {
+        let part = try LedgerSkill.section(try Self.judging(), from: row[0], to: "\n### ")
+        let sentences = Self.taskMessageSentences(part)
+        #expect(!sentences.isEmpty, "\(row[0]) has no sentence that says what the task message holds")
+        for sentence in sentences {
+            #expect(Self.flowFilesNamed(in: sentence) == Array(row.dropFirst()), "\(row[0]): the task message names other files: \(sentence)")
+            #expect(sentence.hasSuffix("and nothing else") || sentence.hasSuffix("and nothing else."), "\(row[0]): the sentence does not end with 'and nothing else': \(sentence)")
+        }
+    }
+
     @Test func `prop-proofread names the request to judge a flow in its description`() throws {
         let description = SkillDivision.frontmatter(try FlowPlugin.read(FlowPlugin.proofread))["description"] ?? ""
         #expect(description.firstMatch(of: /\bflow\b/.ignoresCase()) != nil, "the description of prop-proofread does not name a flow")
