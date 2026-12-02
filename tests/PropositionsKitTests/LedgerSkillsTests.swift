@@ -60,6 +60,15 @@ struct OnboardSkillTests {
         #expect(handOff.contains("never extracts"))
     }
 
+    /// Scenario "scaffold on a bare manuscript repo": the skill applies when no ledger exists at the
+    /// chosen placement layer, the layer its refusal to overwrite checks, and not only when the
+    /// repository holds no ledger anywhere.
+    @Test func `It applies when the chosen placement layer holds no ledger`() throws {
+        let opening = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "\n# Onboard", to: "**Flow"))
+        #expect(opening.contains("at the placement layer chosen in step 2"))
+        #expect(!opening.contains("anywhere"))
+    }
+
     /// Scenario "refuse to overwrite an existing ledger": the skills to use instead are named.
     @Test func `It refuses to overwrite a ledger and names the skills for one`() throws {
         let refuse = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "**Refuse to overwrite.**",
