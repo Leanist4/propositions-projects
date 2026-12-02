@@ -16,6 +16,12 @@
       "source": "./plugins/tschema-check",
       "description": "Source-fidelity review for documents written from source material: three-layer method (sentence truth conditions, relations, logic) plus a validator that checks statements against the document and quoted evidence against the external source.",
       "version": "0.1.0"
+    },
+    {
+      "name": "flow",
+      "source": "./plugins/flow",
+      "description": "Plan an article as a flow before its sentences are written: lay out the flow, make its next version from the author's comments, record the author's approval, and report which version it is at and what is missing. Judging a flow is done by propositions:prop-proofread. Depends on propositions.",
+      "version": "0.1.0"
     }
   ]
 }

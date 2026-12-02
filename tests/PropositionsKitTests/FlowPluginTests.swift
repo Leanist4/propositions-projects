@@ -291,16 +291,14 @@ struct FlowPluginTreeTests {
 
     /// The entry waits for the first skill: tests/test_marketplace_entries.py refuses an entry
     /// whose directory ships no skill and no script, and the plugin's shell (task 1.3) has neither.
-    @Test func `The marketplace lists flow at the version of its manifest`() {
-        withKnownIssue("idd-142: true after task 3.1, which ships the first skill with the entry") {
-            let marketplace = try Self.json(FlowPlugin.marketplace)
-            let entries = marketplace["plugins"] as? [[String: Any]] ?? []
-            #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow"])
-            let entry = try #require(entries.first { $0["name"] as? String == "flow" })
-            #expect(entry["source"] as? String == "./plugins/flow")
-            let manifest = try Self.json(FlowPlugin.manifest)
-            #expect(entry["version"] as? String == manifest["version"] as? String)
-        }
+    @Test func `The marketplace lists flow at the version of its manifest`() throws {
+        let marketplace = try Self.json(FlowPlugin.marketplace)
+        let entries = marketplace["plugins"] as? [[String: Any]] ?? []
+        #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow"])
+        let entry = try #require(entries.first { $0["name"] as? String == "flow" })
+        #expect(entry["source"] as? String == "./plugins/flow")
+        let manifest = try Self.json(FlowPlugin.manifest)
+        #expect(entry["version"] as? String == manifest["version"] as? String)
     }
 
     @Test func `The README says what the plugin does and what it does not check`() throws {
@@ -440,27 +438,25 @@ struct FlowPluginTreeTests {
     }
 
     /// Requirement "Drafting keeps every claim of the base text", and the manuscript without a ledger.
-    @Test func `flow-draft keeps every claim, marks what is new and does not overwrite`() {
-        withKnownIssue("idd-142: true after task 3.1") {
-            let text = try Self.skill("flow-draft")
-            var problems = FlowPlugin.commonSkillProblems("flow-draft", text)
-            problems += FlowPlugin.missing([
-                "keeps every claim of the base text in some position",
-                "keeps the body of each theorem-like environment unchanged as one position",
-                "[lemma <label>: <name>]",
-                "writes new in the sources of every position that says something the base text does not",
-                "lists those new positions and any problem it found in the base text for the author",
-                "does not state a result, a number or a citation that neither the base text nor the author supplied",
-                "writes the files only after showing the author what it will write and receiving the author's agreement",
-                "does not overwrite a flow that exists",
-                "flow:flow-revise",
-                "sources cannot cite ledger propositions",
-                "propositions:prop-onboard", "propositions:prop-extract", "propositions:prop-validate",
-                "writes no ledger file",
-            ], in: text).map { "flow-draft does not say '\($0)'" }
-            if FlowPlugin.toolList(text).contains(where: { $0.hasPrefix("Bash") }) { problems.append("flow-draft: allowed-tools holds Bash") }
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+    @Test func `flow-draft keeps every claim, marks what is new and does not overwrite`() throws {
+        let text = try Self.skill("flow-draft")
+        var problems = FlowPlugin.commonSkillProblems("flow-draft", text)
+        problems += FlowPlugin.missing([
+            "keeps every claim of the base text in some position",
+            "keeps the body of each theorem-like environment unchanged as one position",
+            "[lemma <label>: <name>]",
+            "writes new in the sources of every position that says something the base text does not",
+            "lists those new positions and any problem it found in the base text for the author",
+            "does not state a result, a number or a citation that neither the base text nor the author supplied",
+            "writes the files only after showing the author what it will write and receiving the author's agreement",
+            "does not overwrite a flow that exists",
+            "flow:flow-revise",
+            "sources cannot cite ledger propositions",
+            "propositions:prop-onboard", "propositions:prop-extract", "propositions:prop-validate",
+            "writes no ledger file",
+        ], in: text).map { "flow-draft does not say '\($0)'" }
+        if FlowPlugin.toolList(text).contains(where: { $0.hasPrefix("Bash") }) { problems.append("flow-draft: allowed-tools holds Bash") }
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     // spec-example: flow-skills / what a version accepts
