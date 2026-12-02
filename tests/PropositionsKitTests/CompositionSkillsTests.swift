@@ -248,7 +248,8 @@ struct StatusSkillTests {
         let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-status"), from: "\n## Determine the state\n", to: "\n## "))
         #expect(section.contains("A ledger scaffolded before version 0.10.0 has `_meta.json` but no `main.jsonl`"))
         #expect(section.contains("tell the user to create an empty `main.jsonl` and run this skill again"))
-        #expect(section.contains("this skill creates nothing"))
+        #expect(!section.contains("this skill creates nothing"), "\(section)")
+        #expect(section.contains("this skill creates no file in the repository (its scratch files go to the stage directory)"))
     }
 
     /// Its fingerprints and its read-out are files in the stage directory, so what it does not

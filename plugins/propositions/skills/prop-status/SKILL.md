@@ -55,7 +55,8 @@ for `ledger-incomplete`, the sections with counted runs. List the uncovered runs
 location. A command that exits with an error (exit 2) decides no state: report what it printed,
 and assume no state. A ledger scaffolded before version 0.10.0 has `_meta.json` but no
 `main.jsonl`, and the validator exits 2: tell the user to create an empty `main.jsonl` and run this
-skill again; this skill creates nothing.
+skill again; this skill creates no file in the repository (its scratch files go to the stage
+directory).
 
 ## The outline
 
