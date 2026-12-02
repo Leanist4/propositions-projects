@@ -7,6 +7,13 @@ recorded in the git history and the issues they name.
 
 ## [Unreleased]
 
+### Fixed
+
+- `flow:flow-draft` no longer names `flow:flow-revise` for a directory that holds files of a flow
+  but no `FLOW.md`. It writes nothing, says which files it found and names no skill, as
+  `flow:flow-status` already does for the same directory; `flow:flow-revise` has no rule for a
+  directory without `FLOW.md` (issue 142).
+
 ## [0.24.0] - 2026-12-02
 
 The marketplace publishes a third plugin, `flow` 0.1.0 (`plugins/flow/`), for the flow of an
