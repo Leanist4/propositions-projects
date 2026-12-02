@@ -321,6 +321,15 @@ struct ProofreadPremiseCheckTests {
         #expect(LedgerSkill.flat(section).contains(CheckingSkill.stop))
     }
 
+    /// Step 4 of "approve" holds the rule for showing what a finding takes from a record or from
+    /// the agent, and says it holds also when check is run on its own: the standalone check names it.
+    @Test func `The standalone check follows the rule for showing record and agent text`() throws {
+        let flat = LedgerSkill.flat(try OutlineSkill.procedure("prop-proofread"))
+        #expect(flat.contains("the rule in step 4 of \"approve\""), "the premise check does not name the rule of step 4 of approve")
+        let approve = LedgerSkill.flat(try LedgerSkill.section(try OutlineSkill.sharedText(), from: "\n## approve", to: "\n5. "))
+        #expect(approve.contains("also when check is run on its own"))
+    }
+
     @Test func `It needs the outline files and not a ledger`() throws {
         #expect(LedgerSkill.flat(try OutlineSkill.procedure("prop-proofread")).contains("the premise check needs the outline's section file and paragraph file, in a git repository, and not a ledger"))
     }

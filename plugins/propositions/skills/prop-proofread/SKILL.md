@@ -1,7 +1,7 @@
 ---
 name: prop-proofread
 description: >-
-  Examine a ledger, a section or an outline item by item and record a judgment for each; fixes nothing. Three procedures. The per-proposition semantic walk, JSONL-driven, in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for clinical cohorts, experiments, surveys and simulation studies, where claims rest on data rather than on prior propositions. And the readability sweep of a section or derivation, which lists where a reader stalls, by the nine stumble categories with the place of each, and rewrites nothing ("proofread this derivation", "read §3 and check it's coherent", "where does a reader stall"). And the premise check of an outline before the author reads it, which reports findings of six kinds, the sixth established by commands and the first five judged by the agent outline-checker ("check this outline", "examine the outline before I read it", "審綱要"). Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-validate (mechanical R1-R13 gate) and /propositions:prop-audit (cross-artifact drift). Fixing the findings is /propositions:prop-fix; rewriting one passage the author points at is /propositions:prop-clarify. Not for daily micro-edits (use the validator + sync rule).
+  Examine a ledger, a section or an outline item by item and record a judgment for each; fixes nothing. Three procedures. The per-proposition semantic walk, JSONL-driven, in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for clinical cohorts, experiments, surveys and simulation studies, where claims rest on data rather than on prior propositions. And the readability sweep of a section or derivation, which lists where a reader stalls, by the nine stumble categories with the place of each, and rewrites nothing ("proofread this derivation", "read §3 and check it's coherent", "where does a reader stall"). And the premise check of an outline before the author reads it, which reports findings of six kinds, the sixth established by commands and the first five judged by the agent outline-checker ("check this outline", "examine the outline before I read it", "審綱要"). Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-validate (mechanical R1-R13 gate) and /propositions:prop-audit (cross-artifact drift). Fixing the findings is /propositions:prop-fix; rewriting one passage the author points at is /propositions:prop-clarify. Not for daily micro-edits (use the sync rule with /propositions:prop-validate and /propositions:prop-sync).
 allowed-tools:
   - Read
   - Write
@@ -277,7 +277,9 @@ with no trace.
 /propositions:prop-validate   # R1-R13 must be green (or WARN-only) before walking
 ```
 
-A walk on a JSONL that fails R1/R7/R8 wastes effort — fix mechanical drift first.
+A walk on a JSONL that fails R1/R7/R8 wastes effort — the mechanical drift is fixed first, by the
+route that the triage of `/propositions:prop-validate` gives each failure (a ledger behind its
+manuscript is brought up with `/propositions:prop-sync`); this skill does not fix it.
 
 Then settle the mode (§ Pick the mode first). Announce it: *"Mode B (empirical) — claims rest
 on artifacts, walking E1-E10."* Running the wrong mode yields a clean report that means nothing.
@@ -348,8 +350,8 @@ enough, because a stale log is exactly what E1 is looking for:
 Do E6 **last and across props**, not per-prop: it is the only layer whose finding lives in the
 *difference* between two places in the manuscript.
 
-Mark `[x]` (CLEAN on every layer walked), `[~]` (finding — detail in the § Findings ledger), or `[-]`
-(out of scope).
+Mark `[x]` (CLEAN on all six layers in Mode A, or on every layer of the Mode B walk), `[~]`
+(finding — detail in the § Findings ledger), or `[-]` (out of scope).
 
 ### Step 4: Findings ledger
 
@@ -400,7 +402,9 @@ actions write" and "What this skill keeps, and what it does not"; "How commands 
 "Resolve paths", with "The root is the repository of the outline directory" and "The lines that
 begin every call"; "The write check"; "Locators: do they resolve"; "References to another
 outline: do they resolve"; "check", with the section file and the paragraph file themselves
-(`"$SEC"` and `"$PAR"`); and "Hard rules".
+(`"$SEC"` and `"$PAR"`); the rule in step 4 of "approve" for showing what a finding takes from
+the agent's report or from a record (the fenced code block, and control characters written as
+code points), which holds also when check is run on its own; and "Hard rules".
 
 The output is the one the check has always had: the findings of six kinds, each with the section
 it concerns. The sixth kind is established by the commands. The first five are judged by the
@@ -442,7 +446,8 @@ Two practical consequences:
 ## When NOT to use
 
 - Daily micro-edit → the R1-R13 validator + sync rule is cheaper
-- Pre-extraction phase (no JSONL yet) → run `/propositions:prop-extract` first
+- Pre-extraction phase (no JSONL yet) → for the walk, run `/propositions:prop-extract` first;
+  the readability sweep and the premise check need no ledger
 - Commentary-only sections → a heuristic scan suffices; deep-walk ROI is ~0%
 - Empirical manuscript with no re-runnable analysis artifacts → Mode B cannot do E1/E4/E7;
   say so explicitly rather than reporting a clean walk

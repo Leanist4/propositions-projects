@@ -95,7 +95,32 @@ struct ProofreadJudgesOnlyTests {
         let step0 = try LedgerSkill.section(text, from: "### Step 0:", to: "### Step 1:")
         #expect(step0.contains("/propositions:prop-validate   # R1-R13 must be green (or WARN-only) before walking"))
         let notUse = LedgerSkill.flat(try LedgerSkill.section(text, from: "## When NOT to use", to: "\n## "))
-        #expect(notUse.contains("Pre-extraction phase (no JSONL yet) → run `/propositions:prop-extract` first"))
+        #expect(notUse.contains("Pre-extraction phase (no JSONL yet) → for the walk, run `/propositions:prop-extract` first"))
+        #expect(notUse.contains("the readability sweep and the premise check need no ledger"))
+    }
+
+    /// The skill fixes nothing, so Step 0 says who fixes the mechanical drift it finds, and that
+    /// this skill does not; the skill that brings a ledger up to its manuscript is named.
+    @Test func `Step 0 sends mechanical drift to the skills that fix it`() throws {
+        let step0 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-proofread"), from: "### Step 0:", to: "### Step 1:"))
+        #expect(!step0.contains("fix mechanical drift first"), "\(step0)")
+        #expect(step0.contains("the triage of `/propositions:prop-validate`") && step0.contains("`/propositions:prop-sync`"))
+        #expect(step0.contains("this skill does not fix it"))
+    }
+
+    /// Mode A walks six layers; the Mode B walk has its own list. The clean mark names both.
+    @Test func `A clean mark means all six layers in Mode A`() throws {
+        let step3 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-proofread"), from: "### Step 3:", to: "### Step 4:"))
+        #expect(step3.contains("CLEAN on all six layers in Mode A, or on every layer of the Mode B walk"), "\(step3)")
+    }
+
+    /// Daily micro-edits are the sync rule's, with the skills that validate and that bring a
+    /// ledger up to its manuscript.
+    @Test func `The description names the skills for daily micro-edits`() throws {
+        let description = try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["description"])
+        let microEdits = try #require(description.range(of: "Not for daily micro-edits"))
+        let tail = description[microEdits.lowerBound...]
+        #expect(tail.contains("/propositions:prop-validate") && tail.contains("/propositions:prop-sync") && tail.contains("sync rule"), "\(tail)")
     }
 
     @Test func `It holds no retired name or operation label`() throws {
