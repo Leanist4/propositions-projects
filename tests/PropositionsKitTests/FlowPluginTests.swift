@@ -347,41 +347,61 @@ struct FlowPluginTreeTests {
     // MARK: The format document (task 2.1)
 
     // spec-example: flow-file / the five kinds of line
-    @Test func `The format document gives the five kinds of line as the specification does`() {
-        withKnownIssue("idd-142: true after task 2.1") {
-            let text = try Self.text(FlowPlugin.formatDocument)
-            #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.flowKindNames) == FlowPlugin.flowKinds)
-        }
+    @Test func `The format document gives the five kinds of line as the specification does`() throws {
+        let text = try Self.text(FlowPlugin.formatDocument)
+        #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.flowKindNames) == FlowPlugin.flowKinds)
     }
 
-    @Test func `The format document gives the four kinds of line of the sources file as the specification does`() {
-        withKnownIssue("idd-142: true after task 2.1") {
-            let text = try Self.text(FlowPlugin.formatDocument)
-            #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.sourceKinds.map { $0[0] }) == FlowPlugin.sourceKinds)
-        }
+    @Test func `The format document gives the four kinds of line of the sources file as the specification does`() throws {
+        let text = try Self.text(FlowPlugin.formatDocument)
+        #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.sourceKinds.map { $0[0] }) == FlowPlugin.sourceKinds)
     }
 
-    @Test func `The format document gives the nine roles as the specification does`() {
-        withKnownIssue("idd-142: true after task 2.1") {
-            let text = try Self.text(FlowPlugin.formatDocument)
-            #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.roleNames) == FlowPlugin.roles)
-        }
+    @Test func `The format document gives the nine roles as the specification does`() throws {
+        let text = try Self.text(FlowPlugin.formatDocument)
+        #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.roleNames) == FlowPlugin.roles)
     }
 
     /// Requirement "The format is written in one document": the rest of what it states.
-    @Test func `The format document states the ids, the exceptions, the files and the report names`() {
-        withKnownIssue("idd-142: true after task 2.1") {
-            let text = try Self.text(FlowPlugin.formatDocument)
-            let phrases = FlowPlugin.functionPoints + [
-                FlowPlugin.removedHeading, FlowPlugin.reportName,
-                "An id that has left the flow is not given to another position",
-                "REMOVED.md", "DECISIONS.md", "APPROVALS.md", "readers/",
-                "the time with its UTC offset", "the SHA-256 of FLOW.md and of SOURCES.md", "the author's statement verbatim",
-                "v3-read-main-1.md", "v3-read-appendix-B-2.md", "v4-sentences-K1-K9-1.md",
-            ] + FlowPlugin.decisionFields
-            let absent = FlowPlugin.missing(phrases, in: text)
-            #expect(absent.isEmpty, "docs/FLOW.md lacks \(absent)")
-        }
+    @Test func `The format document states the ids, the exceptions, the files and the report names`() throws {
+        let text = try Self.text(FlowPlugin.formatDocument)
+        let phrases = FlowPlugin.functionPoints + [
+            FlowPlugin.removedHeading, FlowPlugin.reportName,
+            "An id that has left the flow is not given to another position",
+            "REMOVED.md", "DECISIONS.md", "APPROVALS.md", "readers/",
+            "the time with its UTC offset", "the SHA-256 of FLOW.md and of SOURCES.md", "the author's statement verbatim",
+            "v3-read-main-1.md", "v3-read-appendix-B-2.md", "v4-sentences-K1-K9-1.md",
+        ] + FlowPlugin.decisionFields
+        let absent = FlowPlugin.missing(phrases, in: text)
+        #expect(absent.isEmpty, "docs/FLOW.md lacks \(absent)")
+    }
+
+    // spec-example: flow-file / lines that are and are not in the format
+    // spec-example: flow-file / ids that are and are not well formed
+    @Test func `The format document carries the examples of the specification`() throws {
+        let text = try Self.text(FlowPlugin.formatDocument)
+        let lines = [
+            ["`# A ferry timetable study: the flow`", "yes", "title"],
+            ["`# Section 2. Setting`", "yes", "section"],
+            ["`# Appendix B. Proofs`", "yes", "section"],
+            ["`## K3 Why the timetable changed`", "yes", "idea"],
+            ["`## K3b The winter exception`", "yes", "idea split off from K3"],
+            ["`> point: The timetable changed because the second ferry was withdrawn.`", "yes", "point"],
+            ["`- K3.4 \\| claim \\| The second ferry was withdrawn in March.`", "yes", "position"],
+            ["`> version: 3`", "no", "the version is kept in the sources file"],
+            ["`> hands on: To Section 3: the withdrawal date.`", "no", "section notes are kept in the sources file"],
+            ["`- K3.4 \\| claim \\| The second ferry was withdrawn in March. \\|\\| ledger: 0198f3a2`", "no", "sources are kept in the sources file"],
+            ["`### K3.4`", "no", "not one of the five kinds"],
+        ]
+        #expect(FlowPlugin.table(in: text, firstColumn: lines.map { $0[0] }) == lines)
+        let ids = [
+            ["`K3`", "idea", "yes", ""], ["`K3b`", "idea", "yes", "split off from K3"],
+            ["`K03`", "idea", "yes", "read as written; leading zeros are not removed"],
+            ["`k3`", "idea", "no", "lower-case letter first"], ["`K3.4`", "position", "yes", "under K3 or K3b"],
+            ["`K3b.4`", "position", "no", "a position id drops the lower-case letter"],
+            ["`K3.4a`", "position", "no", "no letter after the number"],
+        ]
+        #expect(FlowPlugin.table(in: text, firstColumn: ids.map { $0[0] }) == ids)
     }
 
     // MARK: The templates (task 2.2)
