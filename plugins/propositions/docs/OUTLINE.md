@@ -7,8 +7,8 @@ outline, changes it, and approves it; only then is text written from it.
 
 An outline can be built from a finished manuscript, so that a large
 restructuring is decided on sentences instead of on pages, or from a title and
-ideas. Each of the six actions on an outline is carried out by one skill, named
-in "The six actions of the skill": `/propositions:prop-outline-draft` makes the
+ideas. "The six actions of the skill" names the skill that carries out each of
+the six actions on an outline: `/propositions:prop-outline-draft` makes the
 outline, `/propositions:prop-outline-revise` changes it, and
 `/propositions:prop-approve` records its approval. Below, "the skill" is the skill
 of the action concerned.
