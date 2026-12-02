@@ -189,7 +189,7 @@ Where an id is after a revision:
 - Left for the author: none.
 ```
 
-Corrections made after a reading are recorded in an entry of their own. Its `Author's words:` field names the report the corrections answer in place of a quotation, and, once another reader has read the corrections, the entry gains a line `Read again in:` with the name of that reader's report under `readers/`.
+Corrections made after a reading are recorded in an entry of their own. Its `Author's words:` field names the report the corrections answer in place of a quotation, or quotes the author when the author asked for the change. The entry also has a line `Read again in:` with the name of the report that the reading of the corrected ideas is to be saved as under `readers/`: a sequential reading whose scope is the first and last corrected idea.
 
 ## Readers' reports, readers/
 
@@ -231,5 +231,5 @@ A version is complete when four conditions hold; the skills that ask about a ver
 
 - The changes the version called for are the items `Applied:` and `To do in version <integer>:` of the entries of `DECISIONS.md` for that version. A changed position carries the tag of the version in its source line; a dropped position is in `REMOVED.md` under a heading of the version.
 - A sequential reading of the whole flow is a report `v<version>-read-main-<integer>.md`, and one report `v<version>-read-appendix-<letter>-<integer>.md` for each appendix of `FLOW.md`. Each comes from a reader who had read no earlier version: `propositions:prop-proofread` gives each reading a fresh reader.
-- The corrections made after that reading have been read by another reader when every entry of the version that records such corrections has a line `Read again in:` naming a report that is in `readers/`. A version with no such entry has nothing to read again.
+- The corrections made after that reading have been read by another reader when, for every entry of the version that records such corrections, the report its line `Read again in:` names is in `readers/`. A version with no such entry has nothing to read again.
 - An item listed as to do for the version is done when the files show it, and is left when a later entry of `DECISIONS.md` quotes the author's word to leave it.

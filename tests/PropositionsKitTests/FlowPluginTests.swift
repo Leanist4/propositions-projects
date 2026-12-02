@@ -460,33 +460,31 @@ struct FlowPluginTreeTests {
     }
 
     // spec-example: flow-skills / what a version accepts
-    @Test func `flow-revise starts a version only when the previous one is complete`() {
-        withKnownIssue("idd-142: true after task 3.2") {
-            let text = try Self.skill("flow-revise")
-            var problems = FlowPlugin.commonSkillProblems("flow-revise", text)
-            problems += FlowPlugin.missing(FlowPlugin.conditions + [
-                FlowPlugin.revisionCheck,
-                "only these four are asked",
-                "only corrections of errors of fact, of mathematics and of citation",
-                "records the author's comments verbatim in DECISIONS.md before changing the flow",
-                "leaves every position line that no comment touches unchanged byte for byte",
-                "adds a version tag naming the comment to the source line of each position it changes",
-                "moves dropped positions to REMOVED.md",
-                "raises the version line by one",
-                "does not change the body of a theorem-like environment without the author's word for that environment",
-                FlowPlugin.judge,
-            ], in: text).map { "flow-revise does not say '\($0)'" }
-            let rows = FlowPlugin.tables(text).flatMap { $0 }
-            let expected = [
-                ["a date a reader found wrong against the cited page", "version 3"],
-                ["a sign error in a derivation", "version 3"],
-                ["the author's wish to move an example later", "version 4"],
-                ["the author's wish to move an example later, with the words \"apply it now\"", "version 3"],
-            ]
-            problems += expected.filter { !rows.contains($0) }.map { "flow-revise lacks the row \($0)" }
-            if FlowPlugin.toolList(text).contains(where: { $0.hasPrefix("Bash") }) { problems.append("flow-revise: allowed-tools holds Bash") }
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+    @Test func `flow-revise starts a version only when the previous one is complete`() throws {
+        let text = try Self.skill("flow-revise")
+        var problems = FlowPlugin.commonSkillProblems("flow-revise", text)
+        problems += FlowPlugin.missing(FlowPlugin.conditions + [
+            FlowPlugin.revisionCheck,
+            "only these four are asked",
+            "only corrections of errors of fact, of mathematics and of citation",
+            "records the author's comments verbatim in DECISIONS.md before changing the flow",
+            "leaves every position line that no comment touches unchanged byte for byte",
+            "adds a version tag naming the comment to the source line of each position it changes",
+            "moves dropped positions to REMOVED.md",
+            "raises the version line by one",
+            "does not change the body of a theorem-like environment without the author's word for that environment",
+            FlowPlugin.judge,
+        ], in: text).map { "flow-revise does not say '\($0)'" }
+        let rows = FlowPlugin.tables(text).flatMap { $0 }
+        let expected = [
+            ["a date a reader found wrong against the cited page", "version 3"],
+            ["a sign error in a derivation", "version 3"],
+            ["the author's wish to move an example later", "version 4"],
+            ["the author's wish to move an example later, with the words \"apply it now\"", "version 3"],
+        ]
+        problems += expected.filter { !rows.contains($0) }.map { "flow-revise lacks the row \($0)" }
+        if FlowPlugin.toolList(text).contains(where: { $0.hasPrefix("Bash") }) { problems.append("flow-revise: allowed-tools holds Bash") }
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     // spec-example: flow-skills / replies and whether they approve
