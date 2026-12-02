@@ -14,8 +14,15 @@ article: its plan written as the sequence of steps a reader takes (issue 142). I
 out a flow (`flow:flow-draft`), make its next version from the author's comments
 (`flow:flow-revise`), record the author's approval (`flow:flow-approve`) and say which version a
 flow is at and what it still lacks (`flow:flow-status`). It depends on `propositions` and changes
-none of its files. It ships no executable code: its skills check the files of a flow by reading
-them and say in their output that no command checked them. Judging a flow is done by
+none of its files. It ships no executable code: its skills check the files of a flow by reading them
+and say in their output that no command checked them. Two of the four conditions of a complete
+version concern readings: the main sections and each appendix of the flow have been read from the
+top by readers who had read no earlier version, and every change made to `FLOW.md` after that
+reading has been read again by another reader, one reading for each part of the flow that holds a
+changed idea; the entry of `DECISIONS.md` that records such a change names, in one line
+`Read again in:` for each part, the report that reading is saved as. An entry of `DECISIONS.md` is
+headed by its date, the time of day with its UTC offset only when the conversation gives it, and
+the version; no skill guesses a time or runs a command for one. Judging a flow is done by
 `propositions:prop-proofread`, which this version of `propositions` extends.
 
 ### Added
@@ -24,7 +31,11 @@ them and say in their output that no command checked them. Judging a flow is don
   sequential reading, in which a reader who has not seen the flow reads it from the top and reports
   findings of eight kinds, and the sentence check of every point and position of a range of ideas
   against five items. It saves their reports under `readers/` of the flow and changes no other
-  file of the flow.
+  file of the flow. A reading that answers a line `Read again in:` is saved under the name that line
+  gives; when that name is already taken, the skill says that the reading has been made and saves
+  a further one, under the next free integer, only when the author asks for one. A reply that is not
+  a finished report, such as an empty one or a reading that does not end with its line `Read:`, is
+  not saved: the author is shown what came back and told that it is to be run again.
 - Two agents that only read, dispatched by those procedures: `propositions:flow-reader`, which
   reads the main sections, one appendix or a range of ideas, and
   `propositions:flow-sentence-checker`.
