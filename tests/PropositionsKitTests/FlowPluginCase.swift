@@ -2,10 +2,8 @@ import Foundation
 
 /// Guards of the `flow` plugin (Spectra change idd-142-flow-plugin, #142).
 ///
-/// Specs: openspec/changes/idd-142-flow-plugin/specs/flow-file/spec.md and
-/// specs/flow-skills/spec.md. The expected forms, lists and sentences are written here as
-/// constants, copied from those specifications, so that the tests keep working when the change
-/// is archived and its directory moves.
+/// Specs: openspec/specs/flow-file/spec.md and openspec/specs/flow-skills/spec.md. The expected
+/// forms, lists and sentences are written here as constants, copied from those specifications.
 ///
 /// The checking functions take a directory or a text, so that a test can run them on a temporary
 /// copy as well as on the repository's own tree. The tests of the tree state what is true when the
