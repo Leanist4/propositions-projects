@@ -18,7 +18,7 @@ The ledger schema (v1.6+) SHALL accept `location` values of the form `<relpath>.
 ##### Example: backward-compatible unprefixed location
 
 - **GIVEN** a v1.5 ledger whose props all use `location: L1317` style with `source.file: main.tex`
-- **WHEN** the v1.6 validator runs Operation A on it
+- **WHEN** the v1.6 validator runs on it
 - **THEN** every rule (R1-R13) produces the same pass/fail results as the pre-upgrade validator
 
 #### Scenario: prefix on an old-schema ledger fails loudly
@@ -78,7 +78,7 @@ The validator SHALL compare the snapshot with the resolved tree whenever `--meta
 
 ##### Example: a multi-file ledger without the key stays quiet
 
-- **GIVEN** the same manuscript and a `_meta.json` whose `source` has no `parts`, as Operation D scaffolds it
+- **GIVEN** the same manuscript and a `_meta.json` whose `source` has no `parts`, as `propositions:prop-onboard` scaffolds it
 - **WHEN** the validator runs with `--strict` and nothing else warns
 - **THEN** it exits 0, no output line begins `[WARN] source.parts`, and `_meta.json` is unchanged
 
@@ -93,29 +93,6 @@ The validator SHALL compare the snapshot with the resolved tree whenever `--meta
 - **GIVEN** a single-file manuscript and a `_meta.json` whose `source.parts` is `["parts/old.tex"]`
 - **WHEN** the validator runs with `--meta`
 - **THEN** a line beginning `[WARN] source.parts` says the tree has no part files, and `_meta.json` still lists `parts/old.tex`
-
-
-<!-- @trace
-source: idd-146-validator-meta-read-only
-updated: 2026-11-25
-code:
-  - plugins/propositions/.claude-plugin/plugin.json
-  - .claude-plugin/marketplace.json
-  - docs/SCHEMA.md
-  - plugins/propositions/scripts/validate-propositions.py
-tests:
-  - tests/test_multifile_support.py
--->
-<!-- @trace
-source: idd-146-fix1
-updated: 2026-11-27
-code:
-  - plugins/propositions/README.md
-  - docs/SCHEMA.md
-  - plugins/propositions/scripts/validate-propositions.py
-tests:
-  - tests/test_multifile_support.py
--->
 
 ---
 ### Requirement: Location prefix outside the input tree fails

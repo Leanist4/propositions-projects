@@ -17,8 +17,8 @@ An output file is:
      "paragraphs": {"<id>": {"head": "<paragraph id>"|null, "relation": str|null}}}
 Fields in [brackets] are optional. Give a `note` only on a close call, written
 as "runner-up: <the other choice>; lost because <reason>", and leave it out
-otherwise: most propositions have none (references/vocabulary.md of the
-construct skill, "Recording the decision").
+otherwise: most propositions have none (docs/vocabulary.md of the
+plugin, "Recording the decision").
 
 With --moves-only the tree is left alone and only moves are annotated. `split`
 adds to each proposition its `head` (the head's position, null for a paragraph

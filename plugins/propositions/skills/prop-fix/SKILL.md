@@ -1,0 +1,125 @@
+---
+name: prop-fix
+description: >-
+  Fix the findings of an examination or an audit that the author names, and nothing else (the
+  "ship fixes" step that the proofread walk used to end with). Its input is a closed list:
+  findings of the per-proposition walk, findings of the premise check of an outline, stumbles
+  from the readability sweep, and items of an audit report that are to be fixed. Each finding is
+  routed to its edit (the ledger, the manuscript and its sibling files, or an issue to file),
+  shown first, and written only after the author confirms it. Use when the author says "fix these
+  findings", "fix the stalls you found", "ship fixes", "apply the fixes", "修這幾個" after an
+  examination or an audit. Does not look for problems of its own: examining is
+  /propositions:prop-proofread and /propositions:prop-audit; rewriting one passage the author
+  points at is /propositions:prop-clarify.
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Grep
+  - Glob
+  - Bash
+  - AskUserQuestion
+---
+
+# Fix — the findings the author names
+
+This skill changes files only for findings the author names. It does not look for problems of
+its own: it reports no finding beyond the ones it was given.
+
+## Its input: these four sources and no other
+
+The findings come from these four sources and no other:
+
+1. Findings of the per-proposition walk of `propositions:prop-proofread` (Mode A: L1-L5 and
+   location; Mode B: E1-E10 and location), as the § Findings table of its
+   `.proofread/<file>.md` checklist records each one, or the `audit-finding` issue the walk
+   escalated it to (its Step 4).
+2. Findings of the premise check of an outline.
+3. Stumbles from the readability sweep of `propositions:prop-proofread`, each with its category
+   and its place.
+4. Items of an audit report by `propositions:prop-audit` that are to be fixed.
+
+When the request names no findings, ask the author which ones to fix (AskUserQuestion). This
+skill does not examine the manuscript to find some: that is `propositions:prop-proofread` or
+`propositions:prop-audit`.
+
+## Each fix is shown before it is written
+
+For each finding the author names, choose the edit by its route below, show the change (the
+diff of the ledger, the manuscript or the sibling file, or the title and body of the issue to
+file), and write it only after the author confirms it (AskUserQuestion). A finding whose fix the
+author declines is left as it is, and nothing is written for it.
+
+## Routes
+
+### Findings of the per-proposition walk
+
+These routes are the walk's former Step 5, moved from `propositions:prop-proofread`; Mode A
+(derivation, L1-L5) and Mode B (empirical, E1-E10) are the walk's two modes there. Where a route
+says to re-validate, run `/propositions:prop-validate` after the edit.
+
+Route each finding through `manuscript-jsonl-sync.md`:
+
+- L1 / L3 cite-completeness → jsonl-only edit (add the missing UUID)
+- L2 misclassification → fix `prop.claim_type`, then re-validate
+- L4 "COMPRESS" (a camera-ready candidate: the prose is terser than the claim) → expand wording in main.tex, then sync `prop.text`
+- L5 mismatch → fix `evidence_class`, verify against the schema
+
+Mode B routes differently, because most findings are **not** ledger edits:
+
+- E1 value drift → fix the prose to match the artifact, **and sweep every sibling file**
+  (cover letter, highlights, slides, lay summary). A value fixed in one place and not the
+  others is the same finding re-opened.
+- E2 not computable → this is an authors' decision, not an edit. Record
+  `evidence_class: not_computable`, surface it, and **do not** silently reword the claim into
+  something the data does support — that substitutes your judgement for theirs.
+- E3 / E4 figure findings → regenerate from the model, or withdraw the figure. Never patch the
+  caption to match a figure you have not verified.
+- E5 → either estimate the contrast, or restate it descriptively. Say which was done.
+- E6 → weaken the assertion to the test's outcome. The title is the highest-yield surface.
+- E7 → disclose the analytic N; do not quietly change the stated cohort.
+- E8 → resolve what the variable *is* before touching any sentence that uses it.
+
+After each prose correction the value is re-checked against the artifact, as § Mode B ROI and
+§ Provenance of `propositions:prop-proofread` say; that re-check is a pass of its walk, not of
+this skill.
+
+**Discipline**: E2, E5, E7 and E8 change what the paper claims. Those belong to the authors.
+Produce the evidence and the options; do not decide.
+
+Commit with a cross-link to the `.proofread` ledger entry.
+
+### Findings of the premise check of an outline
+
+A finding of the premise check is fixed by revising the outline, which is
+`propositions:prop-outline-revise`; its procedure is not repeated here, and this skill does not
+edit the outline files.
+
+### Stumbles from the readability sweep
+
+First read `${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/reader-stumbles.md` (the nine reader
+stumbles, and the fix of each) and `${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/rewriting-method.md`
+(how a stumble is rewritten). When either cannot be read, stop and name the file that is
+missing; do not rebuild its text.
+
+Each stumble is rewritten by § Procedure of `rewriting-method.md`, one stumble at a time, with
+the fix that `reader-stumbles.md` gives for its category, keeping to § Voice and honesty of
+`rewriting-method.md`.
+The rewrite is shown, and written only after the author confirms it, as every fix here is.
+
+### Items of an audit report
+
+An item of a `propositions:prop-audit` report follows that report's triage (its Step 3 and
+Step 4); the author names the items to fix. An issue the audit already filed for an item is not
+filed again. An item whose fix is a manuscript or ledger edit is
+shown and confirmed like the others, and a ledger edit is re-validated through
+`/propositions:prop-validate`.
+
+## Cross-link
+
+- `/propositions:prop-proofread` — the walk and the readability sweep whose findings this fixes
+- `/propositions:prop-audit` — the audit whose items this fixes
+- `/propositions:prop-validate` — re-validation after a ledger edit
+- `/propositions:prop-clarify` — rewrites one passage the author points at, without a sweep
+- `/propositions:prop-outline-revise` — revises the outline for a finding of the premise check
+- Rule [`../../rules/manuscript-jsonl-sync.md`](../../rules/manuscript-jsonl-sync.md) — sync discipline for L1/L3/L4 fixes

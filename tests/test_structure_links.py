@@ -222,14 +222,14 @@ def test_a_malformed_catalog_is_an_input_error(tmp_path: Path, text: str) -> Non
 
 # ---------- next mode's move hint (Spectra change add-next-mode-move-hint) ----------
 
-SKILL = REPO_ROOT / "plugins" / "propositions" / "skills" / "prop-construct" / "SKILL.md"
+SKILL = REPO_ROOT / "plugins" / "propositions" / "skills" / "prop-next" / "SKILL.md"
 STATE = REPO_ROOT / "plugins" / "propositions" / "scripts" / "structure-state.py"
 VALIDATE = REPO_ROOT / "plugins" / "propositions" / "scripts" / "validate-structure.py"
 
 
 def next_mode() -> str:
     text = SKILL.read_text(encoding="utf-8")
-    return " ".join(text[text.index("## Next mode"):text.index("## Explain mode")].split())
+    return " ".join(text[text.index("### N1"):text.index("## Report")].split())
 
 
 def test_next_mode_no_longer_refuses_the_catalog() -> None:
@@ -243,7 +243,7 @@ def test_next_mode_reads_the_last_move_with_the_sentence_query() -> None:
 
 def test_next_mode_queries_the_whole_catalog() -> None:
     raw = SKILL.read_text(encoding="utf-8")
-    section = raw[raw.index("## Next mode"):raw.index("## Explain mode")]
+    section = raw[raw.index("### N1"):raw.index("## Report")]
     calls = [line for line in section.splitlines() if '"$LINKS" catalog' in line]
     assert len(calls) == 1, calls
     assert "--kind next" in calls[0] and "--format json" in calls[0]

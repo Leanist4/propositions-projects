@@ -7,13 +7,18 @@ outline, changes it, and approves it; only then is text written from it.
 
 An outline can be built from a finished manuscript, so that a large
 restructuring is decided on sentences instead of on pages, or from a title and
-ideas. It is written by the skill `/propositions:prop-outline`.
+ideas. "The six actions of the skill" names the skill that carries out each of
+the six actions on an outline: `/propositions:prop-outline-draft` makes the
+outline, `/propositions:prop-outline-revise` changes it, and
+`/propositions:prop-approve` records its approval. Below, "the skill" is the skill
+of the action concerned.
 
 Two things are outside this document. Manuscript text is written from an outline
-by `/propositions:prop-construct` (see "Writing text from the outline"); the outline
-skill writes nothing to the manuscript. No validator of the outline files exists yet (issue #78): apart
+by `/propositions:prop-write` and `/propositions:prop-reorganize` (see "Writing text from the outline"); the skills
+of the outline actions write nothing to the manuscript. The outline actions run no validator of the outline files: apart
 from the few checks listed under "What is checked today", the rules below are
-kept by the skill and by the reader.
+kept by the skill and by the reader, and by the format check
+`propositions outline check` (issue #78), which `/propositions:prop-validate` runs.
 
 ## The three files
 
@@ -823,14 +828,14 @@ reads as an instruction.
 
 ## The six actions of the skill
 
-| Action | Reads | Writes |
-|---|---|---|
-| derive | A finished manuscript | The section and paragraph files, after the author agrees |
-| draft | A title and ideas, or an outline the author supplies | The section and paragraph files, after the author agrees |
-| revise | The outline files and the author's instructions | The section and paragraph files |
-| check | The section file, the paragraph file and the files their locators name | Nothing |
-| approve | The outline files and the author's reply | One line added to the approvals file |
-| status | The three outline files | Nothing |
+| Action | Skill | Reads | Writes |
+|---|---|---|---|
+| derive | `/propositions:prop-outline-draft` | A finished manuscript | The section and paragraph files, after the author agrees |
+| draft | `/propositions:prop-outline-draft` | A title and ideas, or an outline the author supplies | The section and paragraph files, after the author agrees |
+| revise | `/propositions:prop-outline-revise` | The outline files and the author's instructions | The section and paragraph files |
+| check | `/propositions:prop-proofread`, and `/propositions:prop-approve` before an approval | The section file, the paragraph file and the files their locators name | Nothing |
+| approve | `/propositions:prop-approve` | The outline files and the author's reply | One line added to the approvals file |
+| status | `/propositions:prop-status` | The three outline files | Nothing |
 
 In the repository the skill writes no other file: not the manuscript, not
 the ledger, not the structure sidecars and not the verification records. Its
@@ -1236,7 +1241,7 @@ Status reports every paragraph record whose `section` names no section record,
 and the approve action appends nothing while there is one.
 
 That is all: the checks of a write, the resolving of locators, and what status
-reports. Until issue #78 no tool checks whether a required key is missing
+reports. The skills do not check whether a required key is missing
 (a record whose `points` is missing or an empty list, a point without `text`, a
 section record without `says`), whether a record
 that carries `carry` has `from`, what `lines` and `commit` hold, whether an
@@ -1246,14 +1251,16 @@ the last one, so the check of a write, status and an approval all see that
 one), whether a
 `parent`
 names a section record on an earlier line, or whether the groups of paragraph
-records are in the order of the section file; only the author's reading stands
-in for these. Whether a `uses` entry names a record or a point on an earlier
+records are in the order of the section file.
+`propositions outline check`, which `/propositions:prop-validate` runs, is the
+format check of the outline files; what the premise check judges stays with its
+agent. Whether a `uses` entry names a record or a point on an earlier
 line is one of the five kinds the premise check's agent judges.
 
 ## Writing text from the outline
 
-Text is written from the outline one paragraph record at a time, by the write mode of
-`/propositions:prop-construct`, through `propositions write prepare --outline <directory>
+Text is written from the outline one paragraph record at a time, by
+`/propositions:prop-write`, through `propositions write prepare --outline <directory>
 --outline-paragraph <id>`, `write check` and `write commit` (issue #51). Prepare stages nothing
 unless the outline passes `propositions outline check`, the id names exactly one paragraph record,
 that record does not carry `dropped`, and its section stands as approved (see "When a section
@@ -1278,8 +1285,8 @@ directory, `outline-trace.jsonl`:
 This file is the only tie between a paragraph record and text. The id of a paragraph record and
 the id of a paragraph in `structure.json` have the same shape (`p-1`) and say nothing about each
 other: `p-1` here is not `p-1` there. Neither the ledger nor the structure sidecars change format
-for it. No skill writes the file except through `write commit`; the outline skill reads and
-writes only the three files. `propositions outline trace <directory> --jsonl <ledger>` lists the
+for it. No skill writes the file except through `write commit`; the skills of the outline actions read
+and write only the three files. `propositions outline trace <directory> --jsonl <ledger>` lists the
 records with the location of each proposition and reports a record that names no paragraph
 record, a proposition that is not exactly one live proposition of the ledger, or a proposition
 recorded twice.
@@ -1308,7 +1315,7 @@ One optional file, `article.json`, holds what is true of the whole article and n
 section. It is a JSON object in the directory of the outline files, which is the directory of
 the ledger; a manuscript with a ledger and no outline can have one too. It is not an outline
 file: no approval record copies it, and changing it does not change whether a section stands as
-approved. The outline skill does not write it; the author does. Every key is optional, and a
+approved. No skill of the outline actions writes it; the author does. Every key is optional, and a
 key that is not defined here is left alone.
 
 | Key | Value |
