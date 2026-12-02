@@ -422,7 +422,7 @@ struct FetchHookTests {
             if start.hasPrefix("```") || start.hasPrefix("~~~") { fenced.toggle(); continue }
             guard fenced else { continue }
             if counts[line] != nil { counts[line, default: 0] += 1; continue }
-            if names.contains(where: line.contains) || start.wholeMatch(of: /propositions(?:[\s;|&<>()`].*)?/) != nil
+            if names.contains(where: line.contains) || start.wholeMatch(of: /propositions(?:[\s;|&<>()].*)?/) != nil
                 || line.hasSuffix("\\") && line.contains("propositions") {
                 problems.append("a command line other than the launcher calls: \(line)")
             }
@@ -472,8 +472,11 @@ struct FetchHookTests {
     }
 
     /// "Starts with `propositions`" means the command name: the word followed by the end of the
-    /// line, white space or a shell operator. A longer word, such as a variable, is not a call.
-    @Test(arguments: ["```bash\npropositions_tmp=1\n```", "```bash\npropositionsX --jsonl a\n```"])
+    /// line, white space or a shell operator. A longer word, such as a variable, is not a call. A
+    /// backquote is not a shell operator: a command substitution written right after the word
+    /// makes it part of a longer word.
+    @Test(arguments: ["```bash\npropositions_tmp=1\n```", "```bash\npropositionsX --jsonl a\n```",
+                      "```bash\npropositions`printf X` --jsonl a\n```"])
     func `A longer word that begins with propositions is not a call of the tool`(block: String) {
         #expect(Self.launcherProblems(in: "Text.\n\n\(Self.bothCalls)\n\(block)\n") == [])
     }
