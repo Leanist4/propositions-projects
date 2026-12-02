@@ -625,7 +625,8 @@ struct FlowPluginTreeTests {
             "do not guess a time and do not run a command for it",
             "Author's words: always quotes the author",
             "A position is its position line with its continuation lines",
-            "keeps one tag of that version, extended with the second change and its entry",
+            // One tag per version for every kind of change, stated once for all the bullets (G4).
+            "A source line holds one tag for each version: a position changed more than once in the same version, by rewording, by a move or by both, keeps one tag of that version, extended with the later change and its entry",
             "new when its content is in no base text",
             "takes an id the format allows that FLOW.md, REMOVED.md and DECISIONS.md do not name",
             "An idea id that has left the flow is not given to another idea",
@@ -637,7 +638,8 @@ struct FlowPluginTreeTests {
             "ask for it before reading",
         ], in: text).map { "flow-revise does not say '\($0)'" }
         let plainText = FlowPlugin.plain(text)
-        for retired in ["names the report the corrections answer in place of a quotation", "the reading named under Read again in"]
+        for retired in ["names the report the corrections answer in place of a quotation", "the reading named under Read again in",
+                        "A position changed a second time in the same version"]
         where plainText.contains(FlowPlugin.plain(retired)) {
             problems.append("flow-revise still says '\(retired)'")
         }
