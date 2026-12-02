@@ -37,13 +37,13 @@ flow 的做法記在 #142（方法）、#144（觀念的主命題）、#148（�
 
 `propositions` 不依賴 `flow`，只裝 `propositions` 時 `prop-proofread` 也要能審一份 flow 檔，所以 `flow-reader` 與 `flow-sentence-checker` 放在 `plugins/propositions/agents/`，寫法照既有的 `outline-checker`（只由指定的 skill 派、只拿路徑）。
 
-它們讀不到 `plugins/flow/docs/FLOW.md`，所以定義裡自己寫明用得到的部分：讀者拿哪個檔、哪個檔永遠不給、`FLOW.md` 的五種行。這幾行與格式文件逐字相同，由 repo 的守衛比對。其餘的格式（來源檔、編號規則、被移出的位置、核可紀錄）只有 `flow` 的 skill 用得到，只寫在格式文件。
+它們讀不到 `plugins/flow/docs/FLOW.md`，所以定義裡自己寫明用得到的部分：讀者拿哪個檔、哪個檔永遠不給、`FLOW.md` 的五種行與位置的接續行。五種行的寫法與格式文件逐字相同，由 repo 的守衛比對。其餘的格式（來源檔、編號規則、被移出的位置、核可紀錄）只有 `flow` 的 skill 用得到，只寫在格式文件。
 
 ### FLOW.md 只放讀者看得到的，來源另放一份檔
 
 盲讀者不能看到來源、節的說明與版本紀錄。實作的那份檔把來源寫在位置同一行的 ` || ` 之後，再用腳本去掉；照搬的話，審查的 skill 每次都要先跑一段指令產生讀者版本，而 repo 的規則對「把兩個工具接起來、裡面帶一段替換式」的指令算不算程式沒有明文（規則第 4 類例外正是為了綱要的同類指令而設，並寫明不得比照新增）。
 
-所以分成兩個檔：`FLOW.md` 只有標題、章節、觀念、主命題、位置五種行；`SOURCES.md` 放版本、節的說明、每個位置的一行來源。讀者拿到的是 `FLOW.md` 本身，不需要指令。另外的好處：兩版之間 `FLOW.md` 的差異只有內容的改動，版本標記都在來源檔；位置的內容裡可以出現任何字元。
+所以分成兩個檔：`FLOW.md` 只有標題、章節、觀念、主命題、位置五種行，以及位置的接續行；`SOURCES.md` 放版本、節的說明、每個位置的一行來源。讀者拿到的是 `FLOW.md` 本身，不需要指令。另外的好處：兩版之間 `FLOW.md` 的差異只有內容的改動，版本標記都在來源檔；位置的內容裡可以出現任何字元。
 
 代價是兩個檔要一起改。「每個位置恰好一行來源、順序相同」寫成規格，第一版由 skill 讀檔核對並寫明沒有指令檢查，機械檢查列為下一個 change。既有的那份檔要轉一次才能用（把每行 ` || ` 之後的部分搬到來源檔），轉換不在這裡。
 
@@ -57,7 +57,7 @@ flow 的做法記在 #142（方法）、#144（觀念的主命題）、#148（�
 
 盲讀者的每一則發現屬於八類之一：`FORWARD`（用到後面才給的東西）、`GAP`（少一步）、`ORDER`（順序不對）、`RETURN`（講完的事又回來講）、`REPEAT`（重複而沒有新的用處）、`CONTRA`（兩處相牴觸）、`OVERCLAIM`（說得比支持的多）、`WORDING`（措辭讓人讀不懂），各帶 `HIGH`、`MEDIUM`、`LOW`，並寫成讀者在那裡會問的一句話。這八類是實作第十六版時用的那一組，是協調者的做法，不是作者定的清單。
 
-逐句檢查的五項照 #164 正文的候選：一句只有一個主要命題；指涉在這一句與它之前的句子裡說得出名字；指出缺口或批評時，說出問題是什麼、原來的結論受不受影響；位置裡的每一條線索不是寫在主命題裡、就是有紀錄說明不放；句子照作者留下的意見做了、而且沒有多做。每一句的結果是 `ok`、`finding`（附第幾項）或 `cannot-tell`，報告逐句列出，沒列到的就是沒看過（#164 要看得出哪些句子還沒看過、可以分段跑）。
+逐句檢查的五項照 #164 正文的候選：一句只有一個主要命題；指涉在這一句與它之前的句子裡說得出名字；指出缺口或批評時，說出問題是什麼、原來的結論受不受影響；位置裡的每一條線索不是寫在主命題裡、就是有紀錄說明不放；句子照作者留下的意見做了、而且沒有多做。每一句的結果是 `ok`、`finding`（附第幾項）或 `cannot-tell`，報告為每個主命題與每個位置各列一行，沒列到的就是沒看過（#164 要看得出哪些句子還沒看過、可以分段跑）。
 
 作者定的是「由 agent 逐句判定、審的是 flow 的每一句話」。主命題與位置兩層都走、五項寫在 agent 裡而不是設定檔，是協調者的讀法。
 
@@ -66,7 +66,7 @@ flow 的做法記在 #142（方法）、#144（觀念的主命題）、#148（�
 作者的規則（#149）：flow 一次改一個版本，一個版本要做的事全部做完，才改下一個版本。`flow-revise` 開新版之前先看前一版的完成條件，有沒做完的就不開，並列出還缺什麼。完成條件只有四項：
 
 1. 這一版要改的都已經改進檔案；
-2. 整份 flow 由一位沒讀過先前任何版本的讀者照順序讀過；
+2. 整份 flow 由沒讀過先前任何版本的讀者照順序讀過：正文由一位讀，每個附錄各由另一位讀；
 3. 讀完之後做的更正，由另一位讀者讀過；
 4. `DECISIONS.md` 裡這一版列為要做的每一項，都做了，或有作者說不做的話。
 
@@ -92,12 +92,12 @@ flow 的做法記在 #142（方法）、#144（觀念的主命題）、#148（�
 
 ## Implementation Contract
 
-- `plugins/flow/docs/FLOW.md` 是格式的唯一出處：`FLOW.md` 的五種行、`SOURCES.md` 的四種行、編號規則、九個角色、`REMOVED.md`、`DECISIONS.md`、`APPROVALS.md`、讀者報告的檔名。`flow` 的 skill 引用它，不重抄表格。
+- `plugins/flow/docs/FLOW.md` 是格式的唯一出處：`FLOW.md` 的五種行與接續行、`SOURCES.md` 的四種行、編號規則、九個角色、`REMOVED.md`、`DECISIONS.md`、`APPROVALS.md`、讀者報告的檔名。`flow` 的 skill 引用它，不重抄表格。
 - `flow` 的每個 SKILL.md：frontmatter 的 `name` 等於目錄名；描述寫那一句請求與使用者會說的字；本文寫它讀什麼、寫什麼、不做什麼、下一步是哪個 skill。`flow-status` 的 `allowed-tools` 沒有 Write、Edit、Agent。
 - `flow-reader` 與 `flow-sentence-checker`：frontmatter 的工具只有 `Read`；定義裡寫明只由 `propositions:prop-proofread` 派、只拿哪幾個檔、輸出的格式。
 - `prop-proofread`：加一節「審一份 flow」，列兩套程序、各派哪個 agent、任務訊息只給哪些路徑、報告存在哪裡；描述加上這個請求的字；既有三套程序的文字不動。`propositions` 的版本照 repo 的慣例升一級。
 - `flow-draft`、`flow-revise` 改 `FLOW.md`、`SOURCES.md`、`REMOVED.md`、`DECISIONS.md`；`prop-proofread` 只寫 `readers/` 底下的報告；`flow-approve` 只追加 `APPROVALS.md`；`flow-status` 不寫檔。
-- 完成的判定：`swift test` 與 `python3 -m pytest tests/ -q` 通過；`claude plugin validate` 對兩個 plugin 沒有錯誤；`spectra validate idd-142-flow-plugin` 通過；範本的 `FLOW.md` 每一行都是五種行之一，範本的 `SOURCES.md` 對每個位置恰好一行。
+- 完成的判定：`swift test` 與 `python3 -m pytest tests/ -q` 通過；`claude plugin validate` 對兩個 plugin 沒有錯誤；`spectra validate idd-142-flow-plugin` 通過；範本的 `FLOW.md` 每一行都是五種行之一、位置的接續行或空行，範本的 `SOURCES.md` 對每個位置恰好一行。
 - 範圍內：`plugins/flow/`、`plugins/propositions/` 的兩個 agent、`prop-proofread`、技能對照表與版本、marketplace 的條目、根目錄的 README、CLAUDE.md、CHANGELOG、Swift 守衛。範圍外：`propositions` 的腳本、hook、其他 skill、Swift package 的原始碼、既有的 flow 檔。
 
 ## Risks / Trade-offs
@@ -107,5 +107,17 @@ flow 的做法記在 #142（方法）、#144（觀念的主命題）、#148（�
 - 核心 plugin 因此認得 flow 檔（兩個 agent 與 `prop-proofread` 的一節），而 `flow` 是另一個 plugin → 這是照作者採用的分工表的結果；agent 寫的五種行由守衛與格式文件比對，不會各改各的。
 - 四個 skill 的分法、兩套判定的清單、完成條件的四項是協調者的讀法 → proposal 與本檔逐處標明；合併前由作者確認。
 - 依賴宣告的行為（裝 `flow` 時自動裝 `propositions`）沒有在這個 marketplace 實測過 → 這個 change 只跑 `claude plugin validate`，不在任何人的機器上安裝；實際安裝時的行為列為未實測，寫在 README 的已知限制。
-- 這個 change 疊在 #165 的分支上，而 #165 還沒有封存 → 規格的 delta 在 #165 封存後重產並對照（工作單第 1.1 項）；在那之前不開始實作。
+- 這個 change 疊在 #165 的分支上 → #165 封存之後才併進來，`skill-division` 的 delta 用腳本從封存後的主規格產生，只改兩處、其餘逐字不動（工作單第 1.1 項），之後才開始實作。
 - 整篇 flow 可能上千個位置 → `prop-proofread` 讓作者指定範圍（整份、某幾節、某幾個觀念）；盲讀預設正文一位讀者、每個附錄另一位。
+
+## 審查後的修正
+
+獨立審查之後，協調者做了下面七項決定，每項一行；它們不是作者定的。
+
+- F5：一個版本照順序讀過之後，對 `FLOW.md` 的任何改動（更正、這一版欠的項目、當場套用的意見）都記在帶 `Read again in:` 的紀錄裡，有改動觀念的每一部分（正文、每個附錄）各一行；第三項完成條件是這些行點名的報告都在 `readers/`。理由是規格要求正文與每個附錄由不同的讀者讀。
+- F6：`Author's words:` 一律逐字引作者的話；更正時引作者要求更正的話，所回答的報告寫在 `Read as:`，不再拿報告名稱代替引文。
+- F7：plugin 取不到當下的時刻，所以紀錄的標題寫日期、對話給了時刻才寫時刻與 UTC 偏移、再寫版本；同一天同一版本又沒有時刻時，標題末尾加括號裡的序號，讓每個標題只指一筆。不猜時刻，也不跑指令取時刻。
+- J1：照順序的盲讀，一個範圍只在一部分之內；作者指定的範圍跨兩部分時，每部分各讀一次、各由一位新讀者讀。「更正後的觀念再讀一次」對報告還不在 `readers/` 的每一行 `Read again in:` 各讀一次，沒有這樣的行就說沒有。逐句檢查不受此限，一個範圍可以跨部分，由一位檢查者做。
+- J2：回答一行 `Read again in:` 的讀法，存成那一行給的名字；那個名字已經在 `readers/` 時，表示這次讀法已經做過，說出來，作者要求時才以下一個空著的整數另存一份。
+- J3：不是完成報告的回覆不存：讀者的回覆是空的或不以 `Read:` 那一行結尾，檢查者的回覆是空的或沒有一行給出結果；把回來的內容給作者看，並說要重跑。
+- J4：兩套判定程序的回覆都說明沒有指令檢查 flow 檔的格式，這個 skill 也沒有讀檔檢查（`SOURCES.md` 只讀版本那一行），這些檢查由 `flow:flow-status` 報告。

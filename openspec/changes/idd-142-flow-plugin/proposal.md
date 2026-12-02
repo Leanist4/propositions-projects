@@ -30,9 +30,9 @@
 
 兩個 agent 都只有 Read，放在 `propositions`（`propositions` 不依賴 `flow`，只裝 `propositions` 時 `prop-proofread` 也要能跑）。盲讀與逐句檢查都算「審這份 flow」、所以同屬一個 skill，是協調者的讀法：#164 把兩者怎麼分工列為待決。
 
-**flow 的格式定成一種寫法**（`plugins/flow/docs/FLOW.md`）。`FLOW.md` 只放讀者看得到的東西，五種行：標題、章節、觀念、主命題、位置。來源、版本與節的說明放在旁邊的 `SOURCES.md`，每個位置一行。讀者拿到的就是 `FLOW.md` 本身，不需要任何指令去產生「讀者版本」。實作過的那份檔把來源寫在位置同一行、另用腳本去掉；這裡分成兩個檔。
+**flow 的格式定成一種寫法**（`plugins/flow/docs/FLOW.md`）。`FLOW.md` 只放讀者看得到的東西，五種行：標題、章節、觀念、主命題、位置，以及位置的接續行。來源、版本與節的說明放在旁邊的 `SOURCES.md`，每個位置一行。讀者拿到的就是 `FLOW.md` 本身，不需要任何指令去產生「讀者版本」。實作過的那份檔把來源寫在位置同一行、另用腳本去掉；這裡分成兩個檔。
 
-**規格**：新增 `flow-file`、`flow-skills`；修改 `umbrella-marketplace-layout`（另開 plugin 的條件明列 flow 這一個例外）。#165 新增的 `skill-division` 有兩條也要跟著改（`prop-proofread` 那一列的對象加上 flow；「三套程序」改成五套）；那份規格在 #165 封存之後才存在，delta 到時候從主規格用腳本產生（工作單第 1.1 項）。
+**規格**：新增 `flow-file`、`flow-skills`；修改 `umbrella-marketplace-layout`（另開 plugin 的條件明列 flow 這一個例外）。#165 新增的 `skill-division` 有兩條也要跟著改（`prop-proofread` 那一列的對象加上 flow；「三套程序」改成五套）；#165 封存之後，這份 delta 用腳本從封存後的主規格產生，只改這兩處（工作單第 1.1 項）。
 
 ## Non-Goals (optional)
 
@@ -55,10 +55,11 @@
 ### Modified Capabilities
 
 - `umbrella-marketplace-layout`: 什麼時候另開一個 plugin 目錄
+- `skill-division`: `prop-proofread` 審的對象加上 flow，它主持的程序從三套改成五套
 
 ## Impact
 
-- Affected specs: 新增 `flow-file`、`flow-skills`；修改 `umbrella-marketplace-layout`；#165 封存後再修改 `skill-division`
+- Affected specs: 新增 `flow-file`、`flow-skills`；修改 `umbrella-marketplace-layout`、`skill-division`（#165 封存後產生的 delta）
 - Affected code:
   - New:
     - plugins/flow/.claude-plugin/plugin.json
@@ -74,6 +75,7 @@
     - plugins/flow/templates/flow/DECISIONS.md
     - plugins/propositions/agents/flow-reader.md
     - plugins/propositions/agents/flow-sentence-checker.md
+    - tests/PropositionsKitTests/FlowPluginCase.swift
     - tests/PropositionsKitTests/FlowPluginTests.swift
   - Modified:
     - plugins/propositions/skills/prop-proofread/SKILL.md
@@ -83,5 +85,6 @@
     - README.md
     - CLAUDE.md
     - CHANGELOG.md
-    - tests/test_marketplace_entries.py
+    - tests/PropositionsKitTests/CheckingSkillsTests.swift
+    - tests/PropositionsKitTests/OutlineSkillsTests.swift
   - Removed: (none)
