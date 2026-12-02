@@ -420,6 +420,8 @@ def test_analyze_reports_what_the_article_owes_as_a_finding():
 def test_analyze_runs_three_steps_only_on_request():
     section = _analyze_section("Steps that run only on request")
     rows = re.findall(r"^\| `/propositions:([a-z-]+)` \|", section, flags=re.M)
+    # The entry point's present text; task 6.1 moves it. The final names (prop-proofread,
+    # prop-audit, prop-clarify) are a known issue in tests/PropositionsKitTests/CheckingSkillsTests.swift.
     assert rows == ["prop-proofread", "prop-manuscript-audit", "prop-clarity-audit"]
     assert "only when the user asks" in " ".join(section.split())
 

@@ -1,7 +1,7 @@
 ---
 name: prop-proofread
 description: >-
-  JSONL-driven per-proposition semantic walk in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for clinical cohorts, experiments, surveys and simulation studies, where claims rest on data rather than on prior propositions. Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-ledger (mechanical R1-R13 gate) and /propositions:prop-manuscript-audit (cross-artifact drift). Not for daily micro-edits (use the validator + sync rule).
+  Examine a ledger or a section item by item and record a judgment for each; fixes nothing. Two procedures. The per-proposition semantic walk, JSONL-driven, in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for clinical cohorts, experiments, surveys and simulation studies, where claims rest on data rather than on prior propositions. And the readability sweep of a section or derivation, which lists where a reader stalls, by the nine stumble categories with the place of each, and rewrites nothing ("proofread this derivation", "read §3 and check it's coherent", "where does a reader stall"). Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-validate (mechanical R1-R13 gate) and /propositions:prop-audit (cross-artifact drift). Fixing the findings is /propositions:prop-fix; rewriting one passage the author points at is /propositions:prop-clarify. Not for daily micro-edits (use the validator + sync rule).
 allowed-tools:
   - Read
   - Write
@@ -12,9 +12,21 @@ allowed-tools:
   - AskUserQuestion
 ---
 
-# Proofread — Per-Proposition Semantic Walk
+# Proofread — examine item by item and record a judgment
 
-Where `/propositions:prop-ledger` asks "is the JSONL mechanically well-formed", this skill asks
+This skill examines and records judgments; it fixes nothing. It hosts these procedures:
+
+1. **The per-proposition semantic walk** over a ledger, in Mode A (derivation) or Mode B
+   (empirical): § Pick the mode first through § Procedure, Steps 0 to 4. Output: the
+   `.proofread/<file>.md` checklist with its § Findings table, verdicts through
+   `scripts/proofread-to-verification.py`, and, for severe findings, an `audit-finding` issue.
+2. **The readability sweep** of a section or derivation: § Readability sweep. Output: the list
+   of the stumbles found, by the nine categories, with the place of each.
+
+Neither procedure changes the manuscript, the ledger or the structure sidecars. Fixing the
+findings the author names is `propositions:prop-fix`.
+
+Where `/propositions:prop-validate` asks "is the JSONL mechanically well-formed", this skill asks
 the semantic question a machine cannot: **is each claim true, faithfully stated, and actually
 supported by what it rests on.** It is a guided per-proposition walk, not a script — the value is
 the human/LLM judgment at each layer.
@@ -53,7 +65,7 @@ manuscripts (a theory section plus an experiment) run both, section by section.
 | L5 | Is `evidence_class` consistent with `claim_type`? (derived needs cites; axiomatic truly an axiom; verified has an external proof) | schema-aware heuristic + judgment |
 | location | Does `location.line` match the actual main.tex line range? | mechanical — the R13 check in the validator |
 
-L1, L2, and location are backed by the bundled `/propositions:prop-ledger` validator (R1-R13);
+L1, L2, and location are backed by the bundled `/propositions:prop-validate` validator (R1-R13);
 run it first so this walk can focus on L3/L4/L5, which no script can decide.
 
 ### Mode A ROI: where findings actually hide
@@ -257,7 +269,7 @@ with no trace.
 ### Step 0: Prerequisite — mechanical gate, then pick the mode
 
 ```
-/propositions:prop-ledger   # R1-R13 must be green (or WARN-only) before walking
+/propositions:prop-validate   # R1-R13 must be green (or WARN-only) before walking
 ```
 
 A walk on a JSONL that fails R1/R7/R8 wastes effort — fix mechanical drift first.
@@ -341,34 +353,29 @@ severity. Escalate to a separate `audit-finding` GitHub issue when severity ≥ 
 cite-completeness OR ≥ 10 props are affected (per the `code-and-manuscript-sync.md` cluster
 discipline).
 
-### Step 5: Ship fixes
+The walk reports findings on E2, E5, E7 and E8 without deciding them: they change what the
+paper claims, and those belong to the authors. Fixing the findings the author names is
+`propositions:prop-fix`, which routes each one to its edit.
 
-Route each finding through `manuscript-jsonl-sync.md`:
+## Readability sweep
 
-- L1 / L3 cite-completeness → jsonl-only edit (add the missing UUID)
-- L2 misclassification → fix `prop.claim_type`, then re-validate
-- L4 "COMPRESS" (a camera-ready candidate: the prose is terser than the claim) → expand wording in main.tex, then sync `prop.text`
-- L5 mismatch → fix `evidence_class`, verify against the schema
+Can a human reader follow the prose? The sweep answers this for a section or a derivation, when
+the request is to look it over rather than to rewrite one passage the author points at (that is
+`propositions:prop-clarify`):
 
-Mode B routes differently, because most findings are **not** ledger edits:
+- "proofread this derivation", "read §3 and check it's coherent". Sweep for stumbles.
 
-- E1 value drift → fix the prose to match the artifact, **and sweep every sibling file**
-  (cover letter, highlights, slides, lay summary). A value fixed in one place and not the
-  others is the same finding re-opened.
-- E2 not computable → this is an authors' decision, not an edit. Record
-  `evidence_class: not_computable`, surface it, and **do not** silently reword the claim into
-  something the data does support — that substitutes your judgement for theirs.
-- E3 / E4 figure findings → regenerate from the model, or withdraw the figure. Never patch the
-  caption to match a figure you have not verified.
-- E5 → either estimate the contrast, or restate it descriptively. Say which was done.
-- E6 → weaken the assertion to the test's outcome. The title is the highest-yield surface.
-- E7 → disclose the analytic N; do not quietly change the stated cohort.
-- E8 → resolve what the variable *is* before touching any sentence that uses it.
+First read `${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/reader-stumbles.md` (the nine reader
+stumbles). When it cannot be read, stop and name the file that is missing; do not rebuild its
+text. Steps 0 to 4 above are the walk's: the sweep reads the prose, not the ledger, and does not
+use them.
 
-**Discipline**: E2, E5, E7 and E8 change what the paper claims. Those belong to the authors.
-Produce the evidence and the options; do not decide.
-
-Commit with a cross-link to the `.proofread` ledger entry.
+Read the section as someone meeting it cold. At each place where you would stop, name the
+category of `reader-stumbles.md` that the stumble falls under and the exact missing link.
+Output: the list of the stumbles found, each with its category (1 to 9), its place (the file and
+line, or the section) and the missing link. The sweep does not rewrite: the fix of each category
+is applied by `propositions:prop-fix` to the stumbles of this list that the author names, not
+here.
 
 ## What a clean walk does and does not establish
 
@@ -403,7 +410,7 @@ Two practical consequences:
 ## When NOT to use
 
 - Daily micro-edit → the R1-R13 validator + sync rule is cheaper
-- Pre-extraction phase (no JSONL yet) → run `/propositions:prop-ledger` (Operation C) first
+- Pre-extraction phase (no JSONL yet) → run `/propositions:prop-extract` first
 - Commentary-only sections → a heuristic scan suffices; deep-walk ROI is ~0%
 - Empirical manuscript with no re-runnable analysis artifacts → Mode B cannot do E1/E4/E7;
   say so explicitly rather than reporting a clean walk
@@ -463,7 +470,8 @@ the ROI numbers above.
 
 ## Cross-link
 
-- `/propositions:prop-ledger` — the mechanical R1-R13 gate this walk assumes has passed
-- `/propositions:prop-manuscript-audit` — cross-doc R1-R4 drift
+- `/propositions:prop-validate` — the mechanical R1-R13 gate this walk assumes has passed
+- `/propositions:prop-audit` — cross-doc R1-R4 drift
+- `/propositions:prop-fix` — fixes the findings of the walk and the stumbles of the sweep that the author names
 - Rule [`../../rules/manuscript-jsonl-sync.md`](../../rules/manuscript-jsonl-sync.md) — sync discipline for L1/L3/L4 fixes
 - [`../../docs/VERIFICATION.md`](../../docs/VERIFICATION.md) — record walk results as `method=proofread` verdicts via `scripts/proofread-to-verification.py`
