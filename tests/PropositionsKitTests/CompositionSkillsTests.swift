@@ -108,7 +108,40 @@ struct ArticleStateFileTests {
         #expect(try CompositionSkill.stateOrder() == CompositionSkill.states)
     }
 
+    /// What a row of the Example says about the files, as the facts the first four states test,
+    /// each with the words of its "Holds when" cell.
+    static let factOf = [("no-ledger", "`$LEDGER/_meta.json` is missing", "no _meta.json"),
+                         ("ledger-invalid", "`validate-propositions.py` exits non-zero", "the ledger validator fails"),
+                         ("ledger-incomplete", "the coverage check leaves uncovered sentences of the body", "uncovered sentences"),
+                         ("no-structure", "`structure.json` or `discourse.jsonl` is missing", "no structure.json")]
+
     // spec-example: article-analysis / one manuscript, two skills
+    /// The Example's rows: the files present, as the facts of the first four states, decide the
+    /// state `prop-status` reports, the first state of the table whose "Holds when" holds; and
+    /// `prop-all` does first what that state's action says: invoke a skill, or stop and point to one.
+    @Test(arguments: [
+        (["no _meta.json"], "no-ledger", "`/propositions:prop-onboard`", false),
+        (["the ledger validator fails"], "ledger-invalid", "`/propositions:prop-validate`", true),
+        (["no structure.json"], "no-structure", "`/propositions:prop-annotate`", false),
+    ])
+    func `The files of a row of the Example decide its state and what prop-all does first`(
+        facts: [String], state: String, skill: String, stops: Bool) throws {
+        let rows = try CompositionSkill.stateRows()
+        for (name, holds, _) in Self.factOf {
+            #expect(rows[name]?.first?.contains(holds) == true, "\(name) does not hold when \(holds): \(rows[name] ?? [])")
+        }
+        let order = try CompositionSkill.stateOrder()
+        let first = order.first { name in Self.factOf.first { $0.0 == name }.map { facts.contains($0.2) } ?? false }
+        #expect(first == state, "the first state that holds is \(first ?? "none"), not \(state)")
+        let action = try #require(rows[state]?.last)
+        #expect(action.contains(skill), "the action of \(state) does not name \(skill): \(action)")
+        #expect(action.hasPrefix("Stop") == stops, "the action of \(state): \(action)")
+        let all = LedgerSkill.flat(try LedgerSkill.text("prop-all"))
+        let stopList = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-all"), from: "\n## When to stop\n", to: "Do not retry"))
+        #expect(all.contains("Invoke the skill in the table"), "prop-all does not invoke the skill of the table")
+        #expect(stopList.contains("`\(state)`") == stops, "prop-all's stop list and \(state): \(stopList)")
+    }
+
     /// Requirement "Each state has one action": the Action column names the skill of each state.
     @Test(arguments: [
         ("no-ledger", ["`/propositions:prop-onboard`"]),
