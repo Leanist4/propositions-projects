@@ -49,4 +49,4 @@
 - `plugins/flow/docs/FLOW.md`、`plugins/flow/skills/*/SKILL.md`、`plugins/flow/templates/flow/DECISIONS.md`
 - `plugins/propositions/skills/prop-proofread/SKILL.md`、`plugins/propositions/skills/prop-annotate/SKILL.md`、`plugins/propositions/docs/skill-setup/article-state.md`、`plugins/propositions/agents/flow-sentence-checker.md`
 - `CLAUDE.md` 一句、`CHANGELOG.md` 的 `[Unreleased]`
-- `tests/PropositionsKitTests/FlowPluginTests.swift`、`FlowPluginCase.swift`、`ConstructionSkillsTests.swift`、`CompositionSkillsTests.swift`
+- `tests/PropositionsKitTests/FlowPluginTests.swift`、`ConstructionSkillsTests.swift`、`CompositionSkillsTests.swift`，新增 `FlowSecondReadingTests.swift`
