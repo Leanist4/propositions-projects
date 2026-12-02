@@ -80,18 +80,8 @@ Only on explicit confirm:
 python3 "$REFRESH" --jsonl "$JSONL" --tex "$TEX"   # idempotent — a second run reports 0 updated
 ```
 
-Then re-run the ledger validator to confirm R13 dropped toward 0:
-
-```bash
-if [ -f "$META" ]; then
-  python3 "$VALIDATOR" --jsonl "$JSONL" --meta "$META" --tex "$TEX"
-else
-  python3 "$VALIDATOR" --jsonl "$JSONL" --tex "$TEX"
-fi
-```
-
-The locator is windowed with a
-degeneracy guard: if a prop's normalized text is not uniquely anchorable within `MAX_SPAN`, it
+Then run the validation of `/propositions:prop-validate` to confirm R13 dropped toward 0. The
+locator is windowed with a degeneracy guard: if a prop's normalized text is not uniquely anchorable within `MAX_SPAN`, it
 returns `anchor_failed` rather than guessing — any uncertainty is a loud failure, never a
 silent mis-write. Residual un-anchorable props need to be split, or to use a range-form
 `Lx-Ly` location.
@@ -121,7 +111,7 @@ confirms it (AskUserQuestion), as everywhere in this plugin.
 |------|---------|------|
 | R1. Find every text again | `"${CLI[@]}" revise relocate --jsonl="$LEDGER/main.jsonl" --tex="$MAIN"`, then with `--write` | mechanical |
 | R2. Look at what is missing | run the validator on the ledger; a missing proposition that R1 still matches after its normalisation (math, macros) stands in the paper and is not retired | judgment |
-| R3. Extract the new text | for each range that the coverage check reports as uncovered, Steps 3–9 of `/propositions:prop-extract` on that range, the coverage check run on the ledger with the new propositions | judgment |
+| R3. Extract the new text | for each range that the coverage check reports as uncovered, after the reference of the ledger's profile is loaded as Step 1 of `/propositions:prop-extract` says, Steps 3–9 of that skill on that range, the coverage check run on the ledger with the new propositions | judgment |
 | R4. Retire what is gone | `"${CLI[@]}" revise retire --jsonl="$LEDGER/main.jsonl" --retire <old>=<new>,<new> … --since=<date> --reason=<text>`, then with `--write`: for each missing proposition, the new propositions that say what it said, or none when it was deleted; a new proposition in another document's ledger is written `<ledger>#<id>`, the path relative to this ledger's directory; that ledger has to hold it already (the receiving document is revised first), and on a staged copy `retire`, `redirect` and `check` get `--ledger-dir=<directory of the original ledger>` | judgment, then mechanical |
 | R5. Follow the citations | `"${CLI[@]}" revise redirect --jsonl="$LEDGER/main.jsonl" --tex="$MAIN"`, then with `--write` (on a staged copy add `--ledger-dir`, as in R4); a citation of a proposition replaced only in another ledger is dropped | mechanical |
 | R6. Put the ledger in reading order | `"${CLI[@]}" ledger-order --jsonl="$LEDGER/main.jsonl" --tex="$MAIN"`, then with `--write` | mechanical |

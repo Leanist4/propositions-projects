@@ -214,6 +214,25 @@ struct SyncSkillTests {
         #expect(row.contains("propositions:prop-extract"))
     }
 
+    /// Steps 3–9 of the extraction skill draw their vocabulary from the reference its Step 1
+    /// loads; the revision mode had it because it was in the same skill, and R3 now says so.
+    @Test func `The reference of the profile is loaded before the new text is extracted`() throws {
+        let row = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-sync"), from: "| R3. Extract the new text |", to: "\n"))
+        let reference = try #require(row.range(of: "Step 1"), "R3 does not say that Step 1 loads the reference first")
+        let steps = try #require(row.range(of: "Steps 3–9"))
+        #expect(reference.lowerBound < steps.lowerBound)
+        #expect(row.contains("reference"))
+    }
+
+    /// The old refresh re-ran the whole validation, the citation direction with it; the gate
+    /// after a refresh is the validation of `propositions:prop-validate`, whose commands stay there.
+    @Test func `A location refresh is gated by the validation of prop-validate`() throws {
+        let refresh = try LedgerSkill.section(try LedgerSkill.text("prop-sync"), from: "## Refresh location drift", to: "\n## ")
+        let afterWrite = LedgerSkill.flat(try LedgerSkill.section(refresh, from: "Only on explicit confirm"))
+        #expect(afterWrite.contains("`/propositions:prop-validate`"))
+        #expect(!refresh.contains(#"python3 "$VALIDATOR""#), "the refresh runs the ledger validator alone as its gate")
+    }
+
     @Test func `A revision is done on four conditions`() throws {
         let text = LedgerSkill.flat(try LedgerSkill.text("prop-sync"))
         let done = try #require(text.range(of: "Done means:"))
@@ -305,12 +324,15 @@ struct LedgerSetupTests {
     }
 
     /// The location refresh never needed `_meta.json`: it runs on a ledger directory without it,
-    /// and the validator run after it takes `--meta` only when the file is there.
+    /// and the validation run after it, that of `propositions:prop-validate`, takes `--meta` only
+    /// when the file is there.
     @Test func `A location refresh runs without _meta.json`() throws {
         let text = try LedgerSkill.text("prop-sync")
         #expect(LedgerSkill.flat(text).contains("a refresh of drifted locations needs `main.jsonl` and the manuscript, not `_meta.json`"))
         let refresh = try LedgerSkill.section(text, from: "## Refresh location drift", to: "\n## ")
-        #expect(refresh.contains("if [ -f \"$META\" ]; then"))
+        #expect(refresh.contains("`/propositions:prop-validate`"))
+        #expect(LedgerSkill.flat(try LedgerSkill.text("prop-validate"))
+            .contains("a ledger directory without `_meta.json` is still validated (the ledger validator runs without `--meta`)"))
         #expect(!refresh.contains("--meta \"$LEDGER/_meta.json\""))
     }
 }
