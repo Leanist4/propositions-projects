@@ -600,23 +600,49 @@ struct FlowPluginTreeTests {
         #expect(untracked.isEmpty, "agents that git does not track: \(untracked)")
     }
 
-    // MARK: Files of other tasks
-
-    /// The section of prop-proofread for judging a flow (task 4.1, the part of prop-proofread).
-    @Test func `prop-proofread judges a flow with the two agents and changes none of its files`() {
-        withKnownIssue("idd-142: true after the section of prop-proofread for judging a flow (task 4.1)") {
-            let text = try FlowPlugin.read(FlowPlugin.proofread)
-            let absent = FlowPlugin.missingWords(FlowPlugin.kinds + FlowPlugin.severities + FlowPlugin.results, in: text)
-                + FlowPlugin.missing(FlowPlugin.agents + FlowPlugin.items + FlowPlugin.flowFiles + ["readers/"], in: text)
-            #expect(absent.isEmpty, "prop-proofread lacks \(absent)")
-        }
+    // spec-example: flow-skills / the reader takes the main sections, one appendix, or the
+    // corrected ideas (a version is complete only when its corrections have been read again)
+    @Test func `The reader takes the main sections, one appendix or a range of ideas`() throws {
+        let text = try Self.agent("flow-reader")
+        let description = SkillDivision.frontmatter(text)["description"] ?? ""
+        let parts = ["the main sections", "one appendix", "a range of ideas", "first and last idea id"]
+        let absentFromDescription = FlowPlugin.missing(parts, in: description)
+        #expect(absentFromDescription.isEmpty, "the description of flow-reader lacks \(absentFromDescription)")
+        let absent = FlowPlugin.missing(parts + [
+            "read from the first line of the file to the end of the range", "report on the range only",
+            "does not hold", "not read |",
+        ], in: text)
+        #expect(absent.isEmpty, "flow-reader lacks \(absent)")
     }
 
-    @Test func `prop-proofread names the request to judge a flow in its description`() {
-        withKnownIssue("idd-142: true after the section of prop-proofread for judging a flow (task 4.1)") {
-            let description = SkillDivision.frontmatter(try FlowPlugin.read(FlowPlugin.proofread))["description"] ?? ""
-            #expect(description.firstMatch(of: /\bflow\b/.ignoresCase()) != nil, "the description of prop-proofread does not name a flow")
-        }
+    // MARK: Files of other tasks
+
+    static func judging() throws -> String {
+        try LedgerSkill.section(try FlowPlugin.read(FlowPlugin.proofread), from: "\n## Judging a flow\n", to: "\n## ")
+    }
+
+    /// The section of prop-proofread for judging a flow (task 4.1, the part of prop-proofread).
+    @Test func `prop-proofread judges a flow with the two agents and changes none of its files`() throws {
+        let section = try Self.judging()
+        let absent = FlowPlugin.missingWords(FlowPlugin.kinds + FlowPlugin.severities + FlowPlugin.results, in: section)
+            + FlowPlugin.missing(FlowPlugin.agents + FlowPlugin.items + FlowPlugin.flowFiles + [
+                "readers/", "a fresh agent for every reading", "and nothing else",
+                "the only files of a flow it writes are the reports under readers/",
+                "a reply that examined nothing is not saved under readers/",
+            ], in: section)
+        #expect(absent.isEmpty, "the section Judging a flow of prop-proofread lacks \(absent)")
+    }
+
+    /// The scopes of a report name, as the format document gives them, in the sequential reading.
+    @Test func `The sequential reading of prop-proofread names the three scopes`() throws {
+        let reading = try LedgerSkill.section(try Self.judging(), from: "### The sequential reading", to: "\n### ")
+        let absent = ["`main`", "`appendix-<letter>`", "`<first idea>-<last idea>`"].filter { !reading.contains($0) }
+        #expect(absent.isEmpty, "the sequential reading of prop-proofread does not name the scopes \(absent)")
+    }
+
+    @Test func `prop-proofread names the request to judge a flow in its description`() throws {
+        let description = SkillDivision.frontmatter(try FlowPlugin.read(FlowPlugin.proofread))["description"] ?? ""
+        #expect(description.firstMatch(of: /\bflow\b/.ignoresCase()) != nil, "the description of prop-proofread does not name a flow")
     }
 
     @Test func `The skill table of propositions names the request to judge a flow`() {
