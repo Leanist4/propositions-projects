@@ -61,6 +61,23 @@ struct FlowPluginCheckTests {
         #expect(problems.count == 1 && problems[0].contains("python3"), "\(problems)")
     }
 
+    /// An entry the walk cannot list or a file it cannot read is reported, not skipped, so that the
+    /// check of the plugin's text cannot pass over what it did not see (T3).
+    @Test(.disabled(if: geteuid() == 0, "the superuser reads a file whatever its permissions"))
+    func `An unreadable directory and an unreadable file are each one problem`() throws {
+        let tree = try Self.plugin(["locked/inner.md": "Text.\n", "docs/closed.md": "Text.\n"])
+        let locked = tree.root.appendingPathComponent("locked").path
+        let closed = tree.root.appendingPathComponent("docs/closed.md").path
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: closed)
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: closed)
+        let problems = FlowPlugin.executableProblems(tree.root)
+        #expect(problems.sorted() == ["docs/closed.md: cannot be read", "locked: cannot be listed"], "\(problems)")
+    }
+
     @Test(arguments: [
         ("`propositions outline check`", 1),
         ("`git diff -- FLOW.md`", 1),
@@ -81,6 +98,7 @@ struct FlowPluginCheckTests {
         ("`> point: — (function: road map)`", 0),
         ("`shasum -a 256 FLOW.md SOURCES.md`", 0),
         ("\\`git status\\` is not code", 0),
+        ("`touch FLOW.md`", 1),
     ])
     func `What counts as a command line`(text: String, expected: Int) {
         #expect(FlowPlugin.commandProblems("Some text \(text) here.\n", file: "x.md").count == expected)
@@ -145,6 +163,25 @@ struct FlowPluginCheckTests {
             let number = text.split(separator: "\n").count
             #expect(problems.count == 1 && problems[0].hasPrefix("line \(number):"), "\(problems)")
         }
+    }
+
+    /// The title line is the first line of the flow file: a blank line before it, and a file with
+    /// no title line, are each one problem (T1).
+    @Test func `A blank first line or a missing title line is one problem`() {
+        let body = Self.flow(Self.title, "# Section 2. Setting", Self.idea, Self.point, Self.position)
+        let blank = FlowPlugin.flowProblems("\n" + body)
+        #expect(blank.count == 1 && blank[0].hasPrefix("line 1:"), "\(blank)")
+        #expect(FlowPlugin.flowProblems("") == ["the file has no title line"])
+        #expect(FlowPlugin.flowProblems("\n\n") == ["the file has no title line"])
+        let untitled = FlowPlugin.flowProblems(Self.flow("# Section 2. Setting", Self.idea, Self.point, Self.position))
+        #expect(untitled.count == 1 && untitled[0].hasPrefix("line 1:"), "\(untitled)")
+    }
+
+    /// A point line states a point: `> point: ` with nothing after it is one problem (T2).
+    @Test(arguments: ["> point: ", "> point:    "])
+    func `A point line with nothing after it is one problem`(line: String) {
+        let problems = FlowPlugin.flowProblems(Self.flow(Self.title, "# Section 2. Setting", Self.idea, line))
+        #expect(problems.count == 1 && problems[0].hasPrefix("line 4:"), "\(problems)")
     }
 
     @Test func `A continuation line follows its position`() {
@@ -224,6 +261,15 @@ struct FlowPluginCheckTests {
         #expect(FlowPlugin.sourcesProblems(flow: Self.threePositions, sources: noVersion).count == 2)
     }
 
+    /// The version line is the first line of the sources file: a blank line before it, and a file
+    /// with no version line, are each one problem (T1).
+    @Test func `A blank first line or a missing version line of the sources file is one problem`() {
+        let sources = Self.flow("> version: 3", "# Section 2. Setting", "- K3.1 | new", "- K3.2 | new", "- K3.4 | new")
+        let blank = FlowPlugin.sourcesProblems(flow: Self.threePositions, sources: "\n" + sources)
+        #expect(blank.count == 1 && blank[0].hasPrefix("line 1:"), "\(blank)")
+        #expect(FlowPlugin.sourcesProblems(flow: Self.flow(Self.title), sources: "") == ["the file has no version line"])
+    }
+
     // MARK: Tables, frontmatter and forms
 
     @Test func `A table cell keeps an escaped bar`() {
@@ -253,17 +299,52 @@ struct FlowPluginCheckTests {
         #expect(FlowPlugin.agentForms(changed) != FlowPlugin.documentForms(document))
     }
 
-    @Test func `A skill that restates a table or calls a flow valid is named`() {
+    /// A skill text that states everything `commonSkillProblems` asks for.
+    static func skillText() -> String {
         let description = "Lay out the flow of an article, a section or one idea; judging is \(FlowPlugin.judge)."
         var skill = "---\nname: flow-draft\ndescription: >-\n  \(description)\nallowed-tools:\n  - Read\n---\n\n"
         skill += "Read `${CLAUDE_PLUGIN_ROOT}/docs/FLOW.md`; when it cannot be read, stop and name the file.\n"
-        skill += FlowPlugin.everySkillSays.joined(separator: ". ") + ". " + FlowPlugin.readingChecks.joined(separator: ". ") + ".\n"
+        let sentences = FlowPlugin.everySkillSays + FlowPlugin.perCheckClauses + FlowPlugin.readingChecks
+        return skill + sentences.joined(separator: ". ") + ".\n"
+    }
+
+    @Test func `A skill that restates a table or calls a flow valid is named`() {
+        let skill = Self.skillText()
         #expect(FlowPlugin.commonSkillProblems("flow-draft", skill) == [])
         let table = skill + "\n| Role | Does |\n|---|---|\n| claim | x |\n| scope | y |\n"
         #expect(FlowPlugin.commonSkillProblems("flow-draft", table).count == 1)
         #expect(FlowPlugin.commonSkillProblems("flow-draft", skill + "The flow is valid.\n").count == 1)
         let bash = skill.replacingOccurrences(of: "  - Read\n", with: "  - Read\n  - Bash\n")
         #expect(FlowPlugin.commonSkillProblems("flow-draft", bash).count == 1)
+    }
+
+    /// Each report form gives every check made by reading with its own clause (T6).
+    @Test(arguments: FlowPlugin.perCheckClauses)
+    func `A skill that drops the clause of one check is named`(clause: String) {
+        let skill = Self.skillText().replacingOccurrences(of: clause, with: "no command checked it")
+        let problems = FlowPlugin.commonSkillProblems("flow-draft", skill)
+        #expect(problems.count == 1 && problems[0].contains(clause), "\(problems)")
+    }
+
+    /// The tools of a skill are its list exactly, so that a frontmatter without the key fails (T4).
+    @Test func `The tools of a skill are compared with its list exactly`() {
+        let skill = "---\nname: flow-status\nallowed-tools:\n  - Read\n  - Glob\n  - Grep\n  - \(FlowPlugin.shasumPermission)\n---\n"
+        #expect(FlowPlugin.toolProblems("flow-status", skill) == [])
+        #expect(FlowPlugin.toolProblems("flow-status", "---\nname: flow-status\n---\n").count == 1)
+        let extra = skill.replacingOccurrences(of: "  - Read\n", with: "  - Read\n  - Write\n")
+        #expect(FlowPlugin.toolProblems("flow-status", extra).count == 1)
+    }
+
+    /// The task message sentence is compared whole, after flattening its line breaks, so that a
+    /// file named without backticks is caught (T5).
+    @Test func `A task message sentence is compared with the expected sentence whole`() {
+        let row = FlowPlugin.taskMessages[0]
+        let wrapped = row[1].replacingOccurrences(of: " and the part", with: "\n   and the part")
+        let part = "\(row[0])\n\n2. Dispatch the agent `propositions:flow-reader`.\n   \(wrapped).\n   The main sections are read by one reader.\n"
+        #expect(FlowPlugin.taskMessageProblems(part, expected: row[1]) == [])
+        let planted = part.replacingOccurrences(of: "the part to examine", with: "the part to examine with SOURCES.md")
+        #expect(FlowPlugin.taskMessageProblems(planted, expected: row[1]).count == 1)
+        #expect(FlowPlugin.taskMessageProblems("\(row[0])\n\nNo sentence here.\n", expected: row[1]).count == 1)
     }
 }
 
@@ -313,6 +394,15 @@ struct FlowPluginTreeTests {
         try #require(SkillDivision.isDirectory(FlowPlugin.root), "plugins/flow does not exist")
         let problems = FlowPlugin.executableProblems(FlowPlugin.root)
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
+    }
+
+    /// The walk of the plugin directory finds the files it is known to hold, so that the check
+    /// above cannot pass on an empty walk (T3).
+    @Test func `The walk of the plugin directory finds its known files`() throws {
+        let listing = FlowPlugin.listing(FlowPlugin.root)
+        let known = ["README.md", "docs/FLOW.md"] + FlowPlugin.skills.map { "skills/\($0)/SKILL.md" }
+        #expect(known.filter { !listing.files.contains($0) } == [], "\(listing.files)")
+        #expect(listing.problems == [])
     }
 
     /// The check of the plugin's own text, on a copy with one thing planted at a time (task 1.2).
@@ -441,6 +531,7 @@ struct FlowPluginTreeTests {
     @Test func `flow-draft keeps every claim, marks what is new and does not overwrite`() throws {
         let text = try Self.skill("flow-draft")
         var problems = FlowPlugin.commonSkillProblems("flow-draft", text)
+        problems += FlowPlugin.toolProblems("flow-draft", text)
         problems += FlowPlugin.missing([
             "keeps every claim of the base text in some position",
             "keeps the body of each theorem-like environment unchanged as one position",
@@ -463,6 +554,7 @@ struct FlowPluginTreeTests {
     @Test func `flow-revise starts a version only when the previous one is complete`() throws {
         let text = try Self.skill("flow-revise")
         var problems = FlowPlugin.commonSkillProblems("flow-revise", text)
+        problems += FlowPlugin.toolProblems("flow-revise", text)
         problems += FlowPlugin.missing(FlowPlugin.conditions + [
             FlowPlugin.revisionCheck,
             "only these four are asked",
@@ -491,6 +583,7 @@ struct FlowPluginTreeTests {
     @Test func `flow-approve records only the author's statement in the current message`() throws {
         let text = try Self.skill("flow-approve")
         var problems = FlowPlugin.commonSkillProblems("flow-approve", text)
+        problems += FlowPlugin.toolProblems("flow-approve", text)
         problems += FlowPlugin.missing(FlowPlugin.nonApprovals + FlowPlugin.conditions + [
             "only these five",
             "in the message being answered",
@@ -511,6 +604,7 @@ struct FlowPluginTreeTests {
     @Test func `flow-status runs nothing and writes nothing`() throws {
         let text = try Self.skill("flow-status")
         var problems = FlowPlugin.commonSkillProblems("flow-status", text)
+        problems += FlowPlugin.toolProblems("flow-status", text)
         problems += FlowPlugin.missing(FlowPlugin.conditions + [
             "author to decide",
             "stands as approved",
@@ -642,33 +736,14 @@ struct FlowPluginTreeTests {
         #expect(absent.isEmpty, "the sequential reading of prop-proofread does not name the scopes \(absent)")
     }
 
-    /// The sentences of `text` that say what a task message holds, each on one line.
-    static func taskMessageSentences(_ text: String) -> [String] {
-        let flat = text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
-        return flat.components(separatedBy: ". ").filter { $0.contains("message holds") }
-    }
-
-    /// The files of a flow that `sentence` names, in the order of `FlowPlugin.flowFiles`.
-    static func flowFilesNamed(in sentence: String) -> [String] {
-        FlowPlugin.flowFiles.filter { sentence.contains("`\($0)`") }
-    }
-
     /// Requirement "Judging a flow belongs to prop-proofread and is done by agents that can only
-    /// read", scenario "The reader is not given the sources": the reader's task message names
-    /// `FLOW.md` and no other file of a flow; the checker's names `FLOW.md` and `DECISIONS.md`.
-    @Test(arguments: [
-        ["### The sequential reading", "FLOW.md"],
-        ["### The sentence check", "FLOW.md", "DECISIONS.md"],
-    ])
+    /// read", scenario "The reader is not given the sources": each sentence of a procedure that
+    /// says what the task message holds is, flattened, the expected sentence (T5).
+    @Test(arguments: FlowPlugin.taskMessages)
     func `The task message of a flow procedure names the files the specification allows and no other`(row: [String]) throws {
         let part = try LedgerSkill.section(try Self.judging(), from: row[0], to: "\n### ")
-        let sentences = Self.taskMessageSentences(part)
-        #expect(!sentences.isEmpty, "\(row[0]) has no sentence that says what the task message holds")
-        for sentence in sentences {
-            #expect(Self.flowFilesNamed(in: sentence) == Array(row.dropFirst()), "\(row[0]): the task message names other files: \(sentence)")
-            #expect(sentence.hasSuffix("and nothing else") || sentence.hasSuffix("and nothing else."), "\(row[0]): the sentence does not end with 'and nothing else': \(sentence)")
-        }
+        let problems = FlowPlugin.taskMessageProblems(part, expected: row[1])
+        #expect(problems.isEmpty, "\(row[0]): \(problems)")
     }
 
     @Test func `prop-proofread names the request to judge a flow in its description`() throws {

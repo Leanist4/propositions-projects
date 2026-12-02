@@ -130,7 +130,6 @@ enum FlowPlugin {
     static let everySkillSays = [
         "does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript",
         "does not report a flow as valid, verified or passed",
-        "no command checked",
     ]
     /// The checks a skill makes by reading, item by item (requirement "What no command checks is
     /// said in the output").
@@ -139,7 +138,26 @@ enum FlowPlugin {
         "ids are unique",
         "every position has one source line",
     ]
+    /// The clause each of those checks carries in the report forms of the skills.
+    static let perCheckClauses = [
+        "no command checked the format",
+        "no command checked the ids",
+        "no command checked the source lines",
+    ]
     static let revisionCheck = "every id of the previous version is in the flow file or the removed file"
+    /// The `allowed-tools` of each skill, as its frontmatter lists them.
+    static let allowedTools: [String: [String]] = [
+        "flow-draft": ["Read", "Glob", "Grep", "Write"],
+        "flow-revise": ["Read", "Glob", "Grep", "Write", "Edit"],
+        "flow-approve": ["Read", "Glob", "Grep", "Write", "Edit", shasumPermission],
+        "flow-status": ["Read", "Glob", "Grep", shasumPermission],
+    ]
+    /// The sentence of each judging procedure of prop-proofread that says what the task message
+    /// holds, as the section heading and the sentence without its final full stop.
+    static let taskMessages: [[String]] = [
+        ["### The sequential reading", "The task message holds the path of `FLOW.md` and the part to examine, and nothing else"],
+        ["### The sentence check", "The task message holds the path of `FLOW.md`, the path of `DECISIONS.md`, and the range of ideas to examine by its first and last idea id, and nothing else"],
+    ]
     /// The fields of an entry of DECISIONS.md, as the format document names them.
     static let decisionFields = ["Author's words:", "Read as:", "Applied:", "Not applied, and why:", "To do in version", "Left for the author:"]
 
@@ -339,7 +357,7 @@ enum FlowPlugin {
         "python3", "python", "bash", "sh", "zsh", "fish", "jq", "sed", "awk", "grep", "rg", "cat", "cp", "mv", "rm",
         "find", "git", "shasum", "sha256sum", "propositions", "swift", "node", "npx", "npm", "ruby", "perl", "env",
         "xargs", "curl", "wget", "osascript", "pip", "pip3", "uv", "chmod", "ln", "mkdir", "tee", "gh", "claude",
-        "cd", "ls", "head", "tail", "echo", "printf", "date",
+        "cd", "ls", "head", "tail", "echo", "printf", "date", "touch",
     ]
     static let scriptSuffixes = [".py", ".sh", ".swift", ".pl", ".rb", ".js", ".bash", ".zsh"]
     /// Shell words that come before the command they run; they are set aside like assignments.
@@ -407,15 +425,32 @@ enum FlowPlugin {
     // MARK: - Files of a plugin
 
     /// The regular files under `directory`, relative to it, sorted.
-    static func files(_ directory: URL) -> [String] {
-        guard let walker = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey]) else { return [] }
-        var files: [String] = []
+    static func files(_ directory: URL) -> [String] { listing(directory).files }
+
+    /// The regular files under `directory`, relative to it, sorted, and the entries that could not
+    /// be listed or examined, each as one problem.
+    static func listing(_ directory: URL) -> (files: [String], problems: [String]) {
         let base = directory.resolvingSymlinksInPath().path
-        for case let url as URL in walker {
-            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
-            files.append(String(url.resolvingSymlinksInPath().path.dropFirst(base.count + 1)))
+        func relative(_ url: URL) -> String {
+            let path = url.resolvingSymlinksInPath().path
+            return path.hasPrefix(base + "/") ? String(path.dropFirst(base.count + 1)) : path
         }
-        return files.sorted()
+        var problems: [String] = []
+        let walker = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey]) { url, _ in
+            problems.append("\(relative(url)): cannot be listed")
+            return true
+        }
+        guard let walker else { return ([], ["\(directory.path): cannot be listed"]) }
+        var files: [String] = []
+        for case let url as URL in walker {
+            do {
+                guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+                files.append(relative(url))
+            } catch {
+                problems.append("\(relative(url)): cannot be examined")
+            }
+        }
+        return (files.sorted(), problems.sorted())
     }
 
     static let sourceExtensions: Set<String> = ["py", "sh", "swift"]
@@ -423,12 +458,18 @@ enum FlowPlugin {
 
     /// Requirement "The flow plugin ships no executable code", for one plugin directory: every
     /// source file (by extension, or a first line that is a shebang), and every command line of
-    /// its documents other than the one allowed. One problem per file or per command line.
+    /// its documents other than the one allowed. One problem per file or per command line. A
+    /// directory the walk cannot list and a file it cannot read are each one problem, so that the
+    /// check does not pass over what it did not see.
     static func executableProblems(_ directory: URL) -> [String] {
-        var problems: [String] = []
-        for rel in files(directory) {
+        let walk = listing(directory)
+        var problems = walk.problems
+        for rel in walk.files {
             let url = directory.appendingPathComponent(rel)
-            let data = FileManager.default.contents(atPath: url.path) ?? Data()
+            guard let data = FileManager.default.contents(atPath: url.path) else {
+                problems.append("\(rel): cannot be read")
+                continue
+            }
             if sourceExtensions.contains(url.pathExtension) || data.starts(with: Array("#!".utf8)) {
                 problems.append("\(rel): a source file")
             } else if documentExtensions.contains(url.pathExtension.lowercased()) {
@@ -469,6 +510,7 @@ enum FlowPlugin {
         var previousLine: String?
         var lastNonBlank: String?  // "idea", "position", "continuation" or another kind
         var ideaWaiting: (id: String, line: Int)?
+        var blankFirstLine = false
         for (index, line) in lines(text).enumerated() {
             let number = index + 1
             defer { previousLine = line }
@@ -478,21 +520,27 @@ enum FlowPlugin {
                     problems.append("line \(idea.line): idea \(idea.id) has no point: the line after it is not a point line")
                 }
             }
-            if line.trimmed.isEmpty { continue }
+            if line.trimmed.isEmpty {
+                if number == 1 { blankFirstLine = true }
+                continue
+            }
+            // The first line that is not blank stands for the title line; a blank line before it is
+            // one problem, and a first line that is not the title is another.
+            if lastNonBlank == nil {
+                if line.wholeMatch(of: /# \S.*: the flow/) != nil {
+                    if blankFirstLine { problems.append("line 1: a blank line before the title line; the title line is the first line") }
+                    lastNonBlank = "title"
+                } else {
+                    problems.append("line \(number): the first line is not the title line: \(line)")
+                    lastNonBlank = "other"
+                }
+                continue
+            }
             if line.hasPrefix("  ") {
                 if lastNonBlank == "position" || lastNonBlank == "continuation" {
                     lastNonBlank = "continuation"
                 } else {
                     problems.append("line \(number): a continuation line that follows no position")
-                }
-                continue
-            }
-            if number == 1 {
-                if line.wholeMatch(of: /# \S.*: the flow/) != nil {
-                    lastNonBlank = "title"
-                } else {
-                    problems.append("line 1: the first line is not the title line: \(line)")
-                    lastNonBlank = "other"
                 }
                 continue
             }
@@ -509,7 +557,9 @@ enum FlowPlugin {
                 if previousLine.map({ $0.hasPrefix("## ") }) != true {
                     problems.append("line \(number): a point line that does not follow its idea line immediately")
                 }
-                if point.hasPrefix("—"), !functionPoints.contains(line) {
+                if String(point).trimmed.isEmpty {
+                    problems.append("line \(number): a point line that states no point")
+                } else if point.hasPrefix("—"), !functionPoints.contains(line) {
                     problems.append("line \(number): a function point other than road map and data availability: \(line)")
                 }
                 lastNonBlank = "point"
@@ -532,6 +582,7 @@ enum FlowPlugin {
         if let idea = ideaWaiting {
             problems.append("line \(idea.line): idea \(idea.id) has no point: it is the last line")
         }
+        if lastNonBlank == nil { problems.append("the file has no title line") }
         return problems
     }
 
@@ -560,14 +611,22 @@ enum FlowPlugin {
         var sections: [String] = []
         var seen: [(id: String, section: Int)] = []
         var previous: String?
+        var blankFirstLine = false
         for (index, line) in lines(sources).enumerated() {
             let number = index + 1
-            if line.trimmed.isEmpty { continue }
+            if line.trimmed.isEmpty {
+                if number == 1 { blankFirstLine = true }
+                continue
+            }
             let isVersion = line.wholeMatch(of: /> version: [0-9]+/) != nil
-            if number == 1 {
-                if !isVersion { problems.append("line 1: the first line is not the version line: \(line)") }
+            // The first line that is not blank stands for the version line, as in `flowProblems`.
+            if previous == nil {
                 previous = "version"
-                if isVersion { continue }
+                if isVersion {
+                    if blankFirstLine { problems.append("line 1: a blank line before the version line; the version line is the first line") }
+                    continue
+                }
+                problems.append("line \(number): the first line is not the version line: \(line)")
             }
             if isVersion {
                 problems.append("line \(number): a second version line")
@@ -588,6 +647,7 @@ enum FlowPlugin {
                 problems.append("line \(number): not one of the four kinds of line: \(line)")
             }
         }
+        if previous == nil { problems.append("the file has no version line") }
         let expected = outline(flow)
         if sections != expected.sections {
             problems.append("the section lines are not those of FLOW.md, in its order")
@@ -638,10 +698,35 @@ enum FlowPlugin {
         return tools
     }
 
+    /// The problem of a skill's `allowed-tools`: the list differs from `allowedTools`, or is absent.
+    static func toolProblems(_ name: String, _ text: String) -> [String] {
+        guard let expected = allowedTools[name] else { return ["\(name): no list of allowed-tools is expected for it"] }
+        let tools = toolList(text)
+        if tools.isEmpty { return ["\(name): the frontmatter lists no allowed-tools"] }
+        return tools == expected ? [] : ["\(name): allowed-tools are \(tools), not \(expected)"]
+    }
+
+    /// The sentences of `text` that say what a task message holds, each flattened to one line and
+    /// without its final full stop.
+    static func taskMessageSentences(_ text: String) -> [String] {
+        let flat = text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
+        return flat.components(separatedBy: ". ").filter { $0.contains("message holds") }
+            .map { $0.trimmed.hasSuffix(".") ? String($0.trimmed.dropLast()) : $0.trimmed }
+    }
+
+    /// The problems of the task-message sentences of one judging procedure: every such sentence,
+    /// flattened, is `expected` exactly, so that a file named in any form is caught.
+    static func taskMessageProblems(_ part: String, expected: String) -> [String] {
+        let sentences = taskMessageSentences(part)
+        if sentences.isEmpty { return ["no sentence says what the task message holds"] }
+        return sentences.filter { $0 != expected }.map { "the task message sentence differs: \($0)" }
+    }
+
     /// Problems every skill of the plugin shares: it reads the format document first and stops when
     /// it cannot; it restates no table of the format; it names the request in its description,
-    /// with `propositions:prop-proofread`; it says the sentences of `everySkillSays` and the checks
-    /// it makes by reading; and it calls nothing valid, verified or passed outside the sentence that
+    /// with `propositions:prop-proofread`; it says the sentences of `everySkillSays`, the checks
+    /// it makes by reading and the clause each check carries (`perCheckClauses`); and it calls nothing valid, verified or passed outside the sentence that
     /// says it does not.
     static func commonSkillProblems(_ name: String, _ text: String) -> [String] {
         var problems: [String] = []
@@ -658,7 +743,7 @@ enum FlowPlugin {
         if missing(["cannot be read, stop and name the file"], in: text).count == 1 {
             problems.append("\(name): it does not say that it stops and names the file when the format document cannot be read")
         }
-        problems += missing(everySkillSays + readingChecks, in: text).map { "\(name): it does not say '\($0)'" }
+        problems += missing(everySkillSays + readingChecks + perCheckClauses, in: text).map { "\(name): it does not say '\($0)'" }
         problems += tableProblems(name, text)
         let rest = plain(text).replacingOccurrences(of: plain(everySkillSays[1]), with: "")
         if rest.firstMatch(of: /\b(valid|verified|passed)\b/) != nil {
