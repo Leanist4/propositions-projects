@@ -199,6 +199,16 @@ struct OutlineActionsFileTests {
         let today = LedgerSkill.flat(try LedgerSkill.section(text, from: "\n## What is checked today\n", to: "\n## "))
         #expect(!today.contains("the author's reading stands in for the rest"), "\(today)")
         #expect(today.contains("`propositions outline check`, which `/propositions:prop-validate` runs, is the format check of the outline files; what the premise check judges stays with its agent."), "\(today)")
+        // Having said that, the section describes none of the agent's judgments: a sentence of it
+        // that names the premise check or an agent is one of these four, and no other.
+        let allowed = ["The task message for the agent of the premise check is held to the same rule",
+                       "Each time the premise check runs, and after a revision that wrote one,",
+                       "When derive or draft has written locators, and each time the premise check runs,",
+                       "`propositions outline check`, which `/propositions:prop-validate` runs, is the format check"]
+        for sentence in today.components(separatedBy: ". ") where sentence.contains("premise check") || sentence.contains("agent") {
+            #expect(allowed.contains { sentence.trimmed.hasPrefix($0) },
+                    "a sentence of \"What is checked today\" speaks of the premise check or its agent: \(sentence)")
+        }
     }
 
     @Test(arguments: OutlineSkill.readers)

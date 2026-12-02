@@ -1254,8 +1254,7 @@ names a section record on an earlier line, or whether the groups of paragraph
 records are in the order of the section file.
 `propositions outline check`, which `/propositions:prop-validate` runs, is the
 format check of the outline files; what the premise check judges stays with its
-agent. Whether a `uses` entry names a record or a point on an earlier
-line is one of the five kinds the premise check's agent judges.
+agent.
 
 ## Writing text from the outline
 
