@@ -166,14 +166,41 @@ struct FixSkillTests {
         #expect(audit.contains("`propositions:prop-audit`") && audit.contains("shown and confirmed"))
     }
 
-    @Test func `It reads the shared files first and stops when one is missing`() throws {
+    /// Only the route for stumbles uses the two shared files, so that route's first step reads
+    /// them (README.md of skill-setup); a ledger fix or an audit item does not stop without them.
+    @Test func `The route for stumbles reads the shared files first and stops when one is missing`() throws {
         let text = try LedgerSkill.text("prop-fix")
-        let input = try #require(text.range(of: "## Its input"))
+        let opening = try LedgerSkill.section(text, from: "\n# Fix", to: "## Its input")
+        let stumbles = try LedgerSkill.section(text, from: "### Stumbles from the readability sweep", to: "\n### ")
+        let firstStep = try #require(stumbles.range(of: "Each stumble is rewritten"))
         for file in CheckingSkill.setupFiles {
-            let named = try #require(text.range(of: CheckingSkill.named(file)), "prop-fix does not name \(file)")
-            #expect(named.lowerBound < input.lowerBound, "prop-fix names \(file) after its first section")
+            #expect(!opening.contains(file), "prop-fix reads \(file) before its input, for every route")
+            let named = try #require(stumbles.range(of: CheckingSkill.named(file)), "the route for stumbles does not name \(file)")
+            #expect(named.lowerBound < firstStep.lowerBound, "the route for stumbles names \(file) after its first step")
         }
-        #expect(LedgerSkill.flat(text).contains(CheckingSkill.stop))
+        #expect(LedgerSkill.flat(stumbles).contains(CheckingSkill.stop))
+        #expect(LedgerSkill.flat(stumbles).contains("§ Voice and honesty of `\(CheckingSkill.rewriting)`"))
+    }
+
+    /// The old Step 5 routed every finding of the walk, one it escalated to an issue as well.
+    @Test func `A finding the walk escalated to an issue is an input`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-fix"), from: "## Its input", to: "\n## "))
+        #expect(section.contains("or the `audit-finding` issue the walk escalated it to"), "\(section)")
+    }
+
+    /// The walk re-checks a value against its artifact after every prose correction (§ Mode B ROI,
+    /// § Provenance of prop-proofread); the Mode B routes that make the correction point there.
+    @Test func `A Mode B correction points to the walk's re-check`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-fix"), from: "Mode B routes differently", to: "**Discipline**"))
+        #expect(section.contains("re-checked against the artifact"))
+        #expect(section.contains("§ Mode B ROI") && section.contains("§ Provenance") && section.contains("`propositions:prop-proofread`"))
+    }
+
+    /// The audit files an issue for each Definite or Likely item (its Step 4); following that
+    /// triage here does not file it a second time.
+    @Test func `An issue the audit filed is not filed again`() throws {
+        let audit = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-fix"), from: "### Items of an audit report", to: "\n## "))
+        #expect(audit.contains("is not filed again"), "\(audit)")
     }
 
     @Test func `It holds no retired name or operation label`() throws {

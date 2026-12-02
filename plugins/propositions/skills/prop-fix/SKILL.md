@@ -23,11 +23,6 @@ allowed-tools:
 
 # Fix — the findings the author names
 
-First read `${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/reader-stumbles.md` (the nine reader
-stumbles, and the fix of each) and `${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/rewriting-method.md`
-(how a stumble is rewritten); the route for stumbles below uses both. When either cannot be
-read, stop and name the file that is missing; do not rebuild its text.
-
 This skill changes files only for findings the author names. It does not look for problems of
 its own: it reports no finding beyond the ones it was given.
 
@@ -37,7 +32,8 @@ The findings come from these four sources and no other:
 
 1. Findings of the per-proposition walk of `propositions:prop-proofread` (Mode A: L1-L5 and
    location; Mode B: E1-E10 and location), as the § Findings table of its
-   `.proofread/<file>.md` checklist records them.
+   `.proofread/<file>.md` checklist records each one, or the `audit-finding` issue the walk
+   escalated it to (its Step 4).
 2. Findings of the premise check of an outline.
 3. Stumbles from the readability sweep of `propositions:prop-proofread`, each with its category
    and its place.
@@ -84,6 +80,10 @@ Mode B routes differently, because most findings are **not** ledger edits:
 - E7 → disclose the analytic N; do not quietly change the stated cohort.
 - E8 → resolve what the variable *is* before touching any sentence that uses it.
 
+After each prose correction the value is re-checked against the artifact, as § Mode B ROI and
+§ Provenance of `propositions:prop-proofread` say; that re-check is a pass of its walk, not of
+this skill.
+
 **Discipline**: E2, E5, E7 and E8 change what the paper claims. Those belong to the authors.
 Produce the evidence and the options; do not decide.
 
@@ -97,14 +97,21 @@ edit the outline files.
 
 ### Stumbles from the readability sweep
 
+First read `${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/reader-stumbles.md` (the nine reader
+stumbles, and the fix of each) and `${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/rewriting-method.md`
+(how a stumble is rewritten). When either cannot be read, stop and name the file that is
+missing; do not rebuild its text.
+
 Each stumble is rewritten by § Procedure of `rewriting-method.md`, one stumble at a time, with
-the fix that `reader-stumbles.md` gives for its category, keeping to § Voice and honesty there.
+the fix that `reader-stumbles.md` gives for its category, keeping to § Voice and honesty of
+`rewriting-method.md`.
 The rewrite is shown, and written only after the author confirms it, as every fix here is.
 
 ### Items of an audit report
 
 An item of a `propositions:prop-audit` report follows that report's triage (its Step 3 and
-Step 4); the author names the items to fix. An item whose fix is a manuscript or ledger edit is
+Step 4); the author names the items to fix. An issue the audit already filed for an item is not
+filed again. An item whose fix is a manuscript or ledger edit is
 shown and confirmed like the others, and a ledger edit is re-validated through
 `/propositions:prop-validate`.
 
