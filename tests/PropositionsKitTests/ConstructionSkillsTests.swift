@@ -212,6 +212,12 @@ struct AnnotateSkillTests {
         let a6 = LedgerSkill.flat(try LedgerSkill.section(text, from: "### A6 ", to: "## Annotate in batches"))
         #expect(a6.contains("nothing in `LEDGER` changes beyond a reorder confirmed in step 1 of the batched path"), "\(a6)")
         #expect(a6.contains("After a reorder confirmed in step 1 of the batched path, the comparison prints `main.jsonl CHANGED`"), "\(a6)")
+        // The comparison cannot tell the reorder from another change, and only A6 runs it.
+        #expect(!a6.contains("that change is the reorder"), "\(a6)")
+        #expect(a6.contains("it cannot show whether the reorder is the only change"), "\(a6)")
+        let setup = LedgerSkill.flat(try LedgerSkill.section(text, from: "Record the ledger's fingerprint", to: "```"))
+        #expect(!setup.contains("every exit path compares it"), "\(setup)")
+        #expect(setup.contains("A6 compares it once the sidecars are written, and no other stop of this skill compares it"), "\(setup)")
     }
 
     /// The fingerprint of the ledger is taken in the setup and compared in A6.

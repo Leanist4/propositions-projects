@@ -90,7 +90,8 @@ Establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says.
 If `LEDGER/_meta.json` is missing, the manuscript has no ledger: point to
 `/propositions:prop-onboard`, then `/propositions:prop-extract`.
 
-Record the ledger's fingerprint before doing anything else; every exit path compares it:
+Record the ledger's fingerprint before doing anything else; A6 compares it once the sidecars are
+written, and no other stop of this skill compares it:
 
 ```bash
 LEDGER_SHA=$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)
@@ -258,8 +259,7 @@ python3 "$VSTRUCT" --jsonl "$LEDGER/main.jsonl"        # add --partial for a dra
 ```
 
 After a reorder confirmed in step 1 of the batched path, the comparison prints `main.jsonl
-CHANGED`: that change is the reorder the author confirmed. Report it as such, and say that the
-comparison cannot show whether anything else changed `main.jsonl` after it.
+CHANGED`, and it cannot show whether the reorder is the only change. Say so in the report.
 
 ## Annotate in batches
 
