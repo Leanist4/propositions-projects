@@ -67,7 +67,8 @@ enum OutlineSkill {
     /// The fenced blocks of a markdown text, each as its lines between the fences with the
     /// indentation of every line removed, so that a block indented under a list item and the same
     /// block written flush are one block. A fence is three or more backticks or three or more
-    /// tildes; a block ends at a line of the same character, at least as many, and nothing else.
+    /// tildes; a block ends at a line of the same character, at least as many, and nothing else,
+    /// or, when no such line comes, at the end of the text.
     static func fencedBlocks(_ text: String) -> [String] {
         var blocks: [String] = []
         var current: [String]?
@@ -88,6 +89,7 @@ enum OutlineSkill {
                 current = []
             }
         }
+        if fence != nil { blocks.append((current ?? []).joined(separator: "\n")) }
         return blocks
     }
 
@@ -225,6 +227,9 @@ struct OutlineActionsFileTests {
         ("  ~~~\n  jq '.' f\n  ~~~\n", 1),
         ("```bash\njq '.' f\n```\n", 1),
         ("````\n~~~\njq '.' f\n~~~\n````\n", 1),
+        // A fence never closed runs to the end of the file, as markdown renders it.
+        ("```bash\njq -r '.id' outline-sections.jsonl\n", 1),
+        ("~~~\n  jq '.' f", 1),
         ("Run `jq` by hand.\n", 0),
     ])
     func `A jq program in a tilde or backtick fence is seen`(text: String, blocks: Int) {
