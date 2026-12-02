@@ -201,6 +201,19 @@ struct AnnotateSkillTests {
         }
     }
 
+    /// Step 1 of the batched path may put `main.jsonl` in reading order after its own
+    /// confirmation: the gate table says so, A6's refusal does not undo it, and A6 says what the
+    /// comparison of the fingerprint shows after it.
+    @Test func `The texts agree on the one write of the ledger`() throws {
+        let text = try LedgerSkill.text("prop-annotate")
+        let row = LedgerSkill.flat(try LedgerSkill.section(text, from: "| The skill alters the ledger |", to: "\n"))
+        #expect(!row.contains("it never writes `main.jsonl`"), "\(row)")
+        #expect(row.contains("it writes `main.jsonl` only to put it in reading order, in step 1 of the batched path after the author confirms"), "\(row)")
+        let a6 = LedgerSkill.flat(try LedgerSkill.section(text, from: "### A6 ", to: "## Annotate in batches"))
+        #expect(a6.contains("nothing in `LEDGER` changes beyond a reorder confirmed in step 1 of the batched path"), "\(a6)")
+        #expect(a6.contains("After a reorder confirmed in step 1 of the batched path, the comparison prints `main.jsonl CHANGED`"), "\(a6)")
+    }
+
     /// The fingerprint of the ledger is taken in the setup and compared in A6.
     @Test func `The fingerprint of the ledger is taken first and compared on writing`() throws {
         let text = try LedgerSkill.text("prop-annotate")

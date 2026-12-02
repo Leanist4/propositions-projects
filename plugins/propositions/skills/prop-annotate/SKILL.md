@@ -66,7 +66,7 @@ mechanical:
 | A `move` or paragraph `type` outside `catalog/vocabulary.yaml` | S9 rejects it; no order of moves is ever reported |
 | A record with no `move`, or a paragraph with no `type` | S9 allows it because both fields are optional, so the A5 summary counts them; this skill must bring both counts to 0 |
 | A half-finished annotation lands in the ledger directory | all drafting happens in a staging directory; the ledger directory changes only after the validator passes and the user confirms |
-| The skill alters the ledger | outside `/propositions:prop-write` it never writes `main.jsonl`, and its sha256 is compared before and after; `/propositions:prop-write` writes the manuscript, the ledger and the sidecars only through `propositions write commit`, after the author confirms |
+| The skill alters the ledger | outside `/propositions:prop-write` it writes `main.jsonl` only to put it in reading order, in step 1 of the batched path after the author confirms, and its sha256 is compared before and after; `/propositions:prop-write` writes the manuscript, the ledger and the sidecars only through `propositions write commit`, after the author confirms |
 
 ## Resolve scripts and paths
 
@@ -248,14 +248,18 @@ them. Say where the staged files are.
 ### A6 — Write only after confirmation
 
 Ask (AskUserQuestion) whether to write the staged sidecars into `LEDGER`. If the user
-declines, stop: nothing in `LEDGER` changes and the staged files stay in `$STAGE`. If the
-user confirms:
+declines, stop: nothing in `LEDGER` changes beyond a reorder confirmed in step 1 of the batched
+path, and the staged files stay in `$STAGE`. If the user confirms:
 
 ```bash
 cp "$STAGE/structure.json" "$STAGE/discourse.jsonl" "$LEDGER/"
 python3 "$VSTRUCT" --jsonl "$LEDGER/main.jsonl"        # add --partial for a draft
 [ "$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)" = "$LEDGER_SHA" ] || echo "main.jsonl CHANGED — stop and report"
 ```
+
+After a reorder confirmed in step 1 of the batched path, the comparison prints `main.jsonl
+CHANGED`: that change is the reorder the author confirmed. Report it as such, and say that the
+comparison cannot show whether anything else changed `main.jsonl` after it.
 
 ## Annotate in batches
 
