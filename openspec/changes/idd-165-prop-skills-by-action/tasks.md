@@ -1,7 +1,7 @@
 ## 1. 基礎
 
-- [ ] 1.1 新增 `tests/test_skill_division.py`，寫出最終狀態的斷言：skill 目錄恰好是十八個名稱且各自宣告自己的名稱（requirement「The plugin ships one skill for each request」）；七個舊名稱與四個操作代號在三處例外以外搜不到，`prop-outline-draft` 不算 `prop-outline`（「Retired skill names are not used」）；`plugins/propositions/docs/SKILLS.md` 的表與 skill 目錄一致（「A lookup table lists the skills by what they work on」）；每個描述含它的模式字、不含舊名稱（「Descriptions carry the words of the request」）。這些斷言先標成 `xfail(strict=True)`，照 design「分批搬移，最後才刪舊目錄」的做法。驗證：`pytest tests/test_skill_division.py` 回報這幾項是 xfailed，整個 `pytest tests/` 仍然通過。
-- [ ] 1.2 建立 `plugins/propositions/docs/skill-setup/`，放現在各 skill 開頭重複的文字：解析腳本與路徑、命令列工具怎麼呼叫，各一個檔（design「共用的設定文字只有一份」）。每次呼叫前的守衛只有綱要的 skill 有，不在這一項，隨 5.1 處理。完成時：這些檔被 git 追蹤，`tests/test_plugin_payload_tracked.py` 多一項斷言要求它們存在且被追蹤。驗證：`pytest tests/test_plugin_payload_tracked.py` 通過；把其中一個檔移出追蹤時那一項失敗。
+- [x] 1.1 新增 `tests/test_skill_division.py`，寫出最終狀態的斷言：skill 目錄恰好是十八個名稱且各自宣告自己的名稱（requirement「The plugin ships one skill for each request」）；七個舊名稱與四個操作代號在 requirement 列的例外以外搜不到，`prop-outline-draft` 不算 `prop-outline`（「Retired skill names are not used」）；`plugins/propositions/docs/SKILLS.md` 的表與 skill 目錄一致（「A lookup table lists the skills by what they work on」）；每個描述含它的模式字、不含舊名稱（「Descriptions carry the words of the request」）。這些斷言先標成 `xfail(strict=True)`，照 design「分批搬移，最後才刪舊目錄」的做法。驗證：`pytest tests/test_skill_division.py` 回報這幾項是 xfailed，整個 `pytest tests/` 仍然通過。
+- [x] 1.2 建立 `plugins/propositions/docs/skill-setup/`，放現在各 skill 開頭重複的文字：解析腳本與路徑、命令列工具怎麼呼叫，各一個檔（design「共用的設定文字只有一份」）。每次呼叫前的守衛只有綱要的 skill 有，不在這一項，隨 5.1 處理。完成時：這些檔被 git 追蹤，`tests/test_plugin_payload_tracked.py` 多一項斷言要求它們存在且被追蹤。驗證：`pytest tests/test_plugin_payload_tracked.py` 通過；把其中一個檔移出追蹤時那一項失敗。
 
 ## 2. ledger 一族
 
