@@ -147,10 +147,16 @@ struct OutlineActionsFileTests {
 
     /// `propositions outline check` exists and `propositions:prop-validate` runs it, so no text
     /// says that no format check or validator of the outline files exists; the outline actions'
-    /// own write check is the one they run.
+    /// own write check is the one they run. The specification is read in the delta while the
+    /// change is open, and in `openspec/specs/` once it is archived.
+    static var outlineSpecification: String {
+        SkillDivision.isDirectory(repositoryRoot.appendingPathComponent(SkillDivision.openChange))
+            ? "\(SkillDivision.openChange)/specs/article-outline/spec.md" : "openspec/specs/article-outline/spec.md"
+    }
+
     @Test(arguments: [
         OutlineSkill.sharedRel, "plugins/propositions/docs/OUTLINE.md", "plugins/propositions/README.md", "CLAUDE.md",
-        "openspec/changes/idd-165-prop-skills-by-action/specs/article-outline/spec.md",
+        outlineSpecification,
     ])
     func `No text says the outline files have no format check`(rel: String) throws {
         let text = LedgerSkill.flat(try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8))
