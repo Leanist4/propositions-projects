@@ -136,7 +136,7 @@ Do not reword the author's words. A comment in another language is quoted as wri
 Apply each comment or correction to the positions it touches, and to nothing else. For a new version, apply together with the new comments the items that earlier entries recorded under `To do in version <this version>`, and name each of them in `Applied:` or in `Not applied, and why:`. Use the Edit tool, one position or one line at a time, so that every other line keeps its bytes. A position is its position line with its continuation lines.
 
 - A position no comment touches keeps its position line and its continuation lines byte for byte: do not rewrap, re-punctuate, rename inside or renumber it.
-- A reworded position keeps its id. Its source line gains a tag `v<version>: <what changed> (<the heading of the entry of step 5>)`.
+- A reworded position keeps its id. Its source line gains a tag `v<version>: <what changed> (<the heading of the entry that holds the comment>)`. That entry is the entry of step 5 for a comment or a correction of this run, and the earlier entry for an item it recorded under `To do in version <this version>`.
 - A moved position keeps its id; its position line and its continuation lines move under its new idea, its source line moves to the same place in `SOURCES.md`, and the source line gains a tag.
 - A new position takes the next integer not used for that letter and integer in `FLOW.md` or in `REMOVED.md`. Its source line holds its sources, `new` when its content is in no base text, and a tag.
 - A source line holds one tag for each version: a position changed more than once in the same version, by rewording, by a move or by both, keeps one tag of that version, extended with the later change and its entry.
