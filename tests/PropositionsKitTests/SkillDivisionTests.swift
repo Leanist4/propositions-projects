@@ -19,7 +19,8 @@ import Testing
 ///
 /// - the eighteen directories, and the descriptions: task 6.1, which removed the last old
 ///   directory; these two hold now, without a wrapper;
-/// - the lookup table and the change log: task 7.1, which writes them;
+/// - the lookup table and the change log: task 7.1, which wrote them; these hold now, without a
+///   wrapper;
 /// - no retired name in a tracked file: task 7.2, which rewrites the last documents. While this
 ///   change is open, the specifications it holds deltas for are left out of the search, with the
 ///   change's directory; once it is archived they are searched in the form the deltas give them.
@@ -277,12 +278,10 @@ struct SkillDivisionTests {
         #expect(problems.count == 2, "\(problems)")
     }
 
-    @Test func `The change log maps every retired name`() {
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let text = try String(contentsOf: Self.changelog, encoding: .utf8)
-            let problems = SkillDivision.changelogProblems(text)
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+    @Test func `The change log maps every retired name`() throws {
+        let text = try String(contentsOf: Self.changelog, encoding: .utf8)
+        let problems = SkillDivision.changelogProblems(text)
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     // MARK: - A lookup table lists the skills by what they work on
@@ -314,12 +313,13 @@ struct SkillDivisionTests {
         #expect(problems.count == 1 && problems[0].contains("prop-check"), "\(problems)")
     }
 
-    @Test func `The lookup table names exactly the skill directories`() {
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let text = try String(contentsOf: Self.skillsDocument, encoding: .utf8)
-            let problems = SkillDivision.lookupTableProblems(text, skillNames: SkillDivision.skillDirectories(Self.skillsDirectory))
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+    @Test func `The lookup table names exactly the skill directories`() throws {
+        let text = try String(contentsOf: Self.skillsDocument, encoding: .utf8)
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: SkillDivision.skillDirectories(Self.skillsDirectory))
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
+        // "The document SHALL say that propositions:prop-status is where to start": before the table.
+        let beforeTable = text.split(separator: "\n").prefix { !String($0).trimmed.hasPrefix("|") }.joined(separator: "\n")
+        #expect(beforeTable.contains("propositions:prop-status"), "the text above the table does not say where to start from a manuscript")
     }
 
     // MARK: - Descriptions carry the words of the request
