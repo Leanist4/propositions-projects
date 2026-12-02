@@ -29,6 +29,15 @@ enum CheckingSkill {
 
     /// The sentence each skill of the family uses when a shared file cannot be read.
     static let stop = "stop and name the file that is missing"
+
+    /// The heading of the entry point's section that lists the steps run only on request.
+    static let onRequestHeading = "\n## Steps that run only on request\n"
+
+    /// The skills of the rows of the table in that section, in order: each row that begins with
+    /// a skill written as `/propositions:<name>`.
+    static func onRequestSkills(_ section: String) -> [String] {
+        section.matches(of: /^\| `\/propositions:([a-z-]+)` \|/.anchorsMatchLineEndings()).map { String($0.1) }
+    }
 }
 
 /// `propositions:prop-proofread` judges only (task 3.1, requirement "A skill that judges does not fix").
@@ -111,9 +120,9 @@ struct FixSkillTests {
         #expect(LedgerSkill.flat(try LedgerSkill.text("prop-fix")).contains("does not look for problems of its own"))
     }
 
-    // spec-example: skill-division / who does what after a sweep
     /// Scenario "Fixing starts from findings the author names": each edit is shown, and written
-    /// only after the author confirms it.
+    /// only after the author confirms it. This is the prop-fix row of the example "who does what
+    /// after a sweep"; the example's other rows are not asserted here.
     @Test func `Each fix is shown before it is written`() throws {
         let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-fix"),
                                                                from: "## Each fix is shown before it is written", to: "\n## "))
@@ -257,12 +266,93 @@ struct CheckingSetupTests {
     }
 }
 
-/// The retired clarity skill is gone, and the files of this family name none of the retired skills.
+/// `propositions:prop-audit`: audit the whole manuscript before submission (task 3.2). The steps
+/// of the retired audit skill are moved unchanged; the one addition is that items to be fixed go
+/// to prop-fix.
+struct AuditSkillTests {
+    @Test func `The audit skill declares its name`() throws {
+        #expect(SkillDivision.frontmatter(try LedgerSkill.text("prop-audit"))["name"] == "prop-audit")
+    }
+
+    /// Lines of the retired skill's three command blocks, moved as they were.
+    static let commands = [
+        #"RUNNER="$PLUGIN_ROOT/scripts/run-audit.sh""#,
+        #"MANUSCRIPT_ROOT="${1:-manuscript/}"      # dir holding main.tex + propositions/, not a single file"#,
+        #"( cd "$MANUSCRIPT_ROOT" && git status --short )     # expect empty"#,
+        #"env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$RUNNER" "$MANUSCRIPT_ROOT"   # R3 defaults --code-root to analysis/"#,
+    ]
+
+    @Test func `It runs the pre-flight and the orchestrator as before`() throws {
+        let text = try LedgerSkill.text("prop-audit")
+        var previous = text.startIndex
+        for command in Self.commands {
+            let found = try #require(text.range(of: command), "prop-audit does not run \(command)")
+            #expect(found.lowerBound > previous, "\(command) is out of order")
+            previous = found.lowerBound
+        }
+    }
+
+    /// Exit 2 from the orchestrator means the audit did not run, not that it found nothing.
+    @Test func `A missing pinned binary is reported as not run`() throws {
+        let flat = LedgerSkill.flat(try LedgerSkill.text("prop-audit"))
+        #expect(flat.contains("report the audit as not run, not as clean"))
+        #expect(flat.contains("`2` tool error"))
+    }
+
+    @Test func `Definite and Likely findings get an issue, and items to be fixed go to the fix skill`() throws {
+        let step4 = try LedgerSkill.section(try LedgerSkill.text("prop-audit"), from: "### Step 4:", to: "\n## ")
+        #expect(step4.contains("| Definite + Likely | file an `audit-finding` issue (`scope:manuscript` label) in the manuscript repo |"))
+        #expect(LedgerSkill.flat(step4).contains("`propositions:prop-fix`"))
+    }
+
+    @Test func `The ledger validator it names is the validation skill`() throws {
+        let text = try LedgerSkill.text("prop-audit")
+        #expect(text.contains("`/propositions:prop-validate` R1-R13 validator + sync rule is faster"))
+        #expect(text.contains("`/propositions:prop-validate` — in-file JSONL R1-R13 validation"))
+    }
+
+    @Test func `It holds no retired name or operation label`() throws {
+        #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-audit")) == [])
+    }
+}
+
+/// Requirement "Three steps run only on request" (article-analysis): the entry point runs
+/// prop-proofread, prop-audit and prop-clarify only when the user asks. The entry point is moved
+/// in task 6.1; until then the skill that states this names the retired skills, and
+/// `tests/test_plugin_payload_tracked.py` asserts that present text. This test states the final
+/// fact, on the skill that will hold it, and is a known issue until that skill does.
+struct StepsOnRequestTests {
+    static let skills = ["prop-proofread", "prop-audit", "prop-clarify"]
+
+    /// The reading of the section, on a text in the shape the entry point uses, so that the known
+    /// issue below fails for the missing skill and not for a reading that could never match.
+    @Test func `The rows of a section are read in order`() throws {
+        let text = "# Entry\n\(CheckingSkill.onRequestHeading)\nThese run only when the user asks.\n\n"
+            + "| Skill | What it answers | Needs |\n|---|---|---|\n"
+            + Self.skills.map { "| `/propositions:\($0)` | a question | a ledger |\n" }.joined()
+            + "\n## Report\n\n| `/propositions:prop-validate` | not a step | none |\n"
+        let section = try LedgerSkill.section(text, from: CheckingSkill.onRequestHeading, to: "\n## ")
+        #expect(CheckingSkill.onRequestSkills(section) == Self.skills)
+        #expect(LedgerSkill.flat(section).contains("only when the user asks"))
+    }
+
+    @Test func `The entry point runs the three checking skills only on request`() {
+        withKnownIssue("idd-165: true when task 6.1 moves the entry point") {
+            let section = try LedgerSkill.section(try LedgerSkill.text("prop-all"), from: CheckingSkill.onRequestHeading, to: "\n## ")
+            #expect(CheckingSkill.onRequestSkills(section) == Self.skills)
+            #expect(LedgerSkill.flat(section).contains("only when the user asks"))
+        }
+    }
+}
+
+/// The retired clarity and audit skills are gone, and the files of this family name none of the
+/// retired skills.
 struct CheckingFamilyTests {
     static let family = [
         "plugins/propositions/skills/prop-proofread/SKILL.md",
         "plugins/propositions/skills/prop-fix/SKILL.md",
         "plugins/propositions/skills/prop-clarify/SKILL.md",
+        "plugins/propositions/skills/prop-audit/SKILL.md",
         "plugins/propositions/docs/skill-setup/README.md",
         "plugins/propositions/docs/skill-setup/reader-stumbles.md",
         "plugins/propositions/docs/skill-setup/rewriting-method.md",
@@ -271,6 +361,10 @@ struct CheckingFamilyTests {
 
     @Test func `The clarity skill directory is gone`() {
         #expect(!SkillDivision.isDirectory(LedgerSkill.skills.appendingPathComponent(SkillDivision.clarityAudit)))
+    }
+
+    @Test func `The manuscript audit skill directory is gone`() {
+        #expect(!SkillDivision.isDirectory(LedgerSkill.skills.appendingPathComponent(SkillDivision.manuscriptAudit)))
     }
 
     @Test(arguments: family)
