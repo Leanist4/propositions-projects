@@ -793,8 +793,35 @@ struct FlowPluginTreeTests {
         let absent = FlowPlugin.missing(parts + [
             "read from the first line of the file to the end of the range", "report on the range only",
             "does not hold", "not read |",
+            // J6: another file named in the task message gets the one-line reply.
+            "when the task message names any other file, do not read it: read nothing",
         ], in: text)
         #expect(absent.isEmpty, "flow-reader lacks \(absent)")
+        #expect(!FlowPlugin.plain(text).contains("say so in the first line of your report"),
+                "flow-reader still reports another file in the first line of a report")
+        // J7: each finding of the example is one question, in one sentence.
+        let findings = text.split(separator: "\n").filter { line in
+            FlowPlugin.kinds.contains { line.hasPrefix("\($0) | ") && !line.contains("<") }
+        }
+        #expect(!findings.isEmpty, "flow-reader has no example finding")
+        for line in findings {
+            let question = String(line.split(separator: "|").last ?? "").trimmed
+            // A sentence ends at '.', '?' or '!' followed by a space; an id such as K5.1 does not.
+            let inner = String(question.dropLast())
+            let more = [". ", "? ", "! "].contains { inner.contains($0) }
+            #expect(!more && question.hasSuffix("?"), "the example finding is not one question: \(line)")
+        }
+    }
+
+    /// The sentence checker examines nothing for a range whose last idea comes before its first, and a
+    /// point of a function form holds no proposition (J5).
+    @Test func `The sentence checker refuses a reversed range and exempts a function point`() throws {
+        let text = try Self.agent("flow-sentence-checker")
+        let absent = FlowPlugin.missing(FlowPlugin.functionPoints + [
+            "or the last idea of the range comes before its first",
+            "it holds no proposition: items 1 and 4 do not apply to it",
+        ], in: text)
+        #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
     }
 
     // MARK: Files of other tasks
