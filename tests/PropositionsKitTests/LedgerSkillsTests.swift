@@ -270,6 +270,10 @@ struct SyncSkillTests {
         let stage4 = LedgerSkill.flat(try LedgerSkill.section(playbook, from: "## 階段 4", to: "**Worked example"))
         #expect(!stage4.contains("先把該節的舊 prop 標 `retired`，再**用 `/propositions:prop-extract` 重抽**"), "\(stage4)")
         #expect(stage4.contains("`/propositions:prop-sync` 的改版程序"), "\(stage4)")
+        // Which old propositions stand and which are retired is that procedure's (its R2 keeps one
+        // that still matches): the playbook points to it and states no rule of its own.
+        #expect(!stage4.contains("一律標 `retired`") && !stage4.contains("把找不到的舊 prop 標"), "\(stage4)")
+        #expect(stage4.contains("照它的 R1 到 R4 判斷"), "\(stage4)")
     }
 }
 
