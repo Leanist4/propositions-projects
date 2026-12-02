@@ -94,6 +94,29 @@ The validator SHALL compare the snapshot with the resolved tree whenever `--meta
 - **WHEN** the validator runs with `--meta`
 - **THEN** a line beginning `[WARN] source.parts` says the tree has no part files, and `_meta.json` still lists `parts/old.tex`
 
+
+<!-- @trace
+source: idd-146-validator-meta-read-only
+updated: 2026-11-25
+code:
+  - plugins/propositions/.claude-plugin/plugin.json
+  - .claude-plugin/marketplace.json
+  - docs/SCHEMA.md
+  - plugins/propositions/scripts/validate-propositions.py
+tests:
+  - tests/test_multifile_support.py
+-->
+<!-- @trace
+source: idd-146-fix1
+updated: 2026-11-27
+code:
+  - plugins/propositions/README.md
+  - docs/SCHEMA.md
+  - plugins/propositions/scripts/validate-propositions.py
+tests:
+  - tests/test_multifile_support.py
+-->
+
 ---
 ### Requirement: Location prefix outside the input tree fails
 

@@ -222,3 +222,15 @@ No executable check: the mode is instructions that a model follows; the commands
 
 - **WHEN** the user asks to re-extract a revised manuscript
 - **THEN** the skill runs the revision procedure and ends with the four conditions of done, or says which one is not met
+
+<!-- @trace
+source: idd-56-skill-mode
+updated: 2026-11-21
+code:
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - .claude-plugin/marketplace.json
+  - propositions-projects.code-workspace
+  - plugins/propositions/hooks/cli.lock
+  - CLAUDE.md
+  - plugins/propositions/.claude-plugin/plugin.json
+-->

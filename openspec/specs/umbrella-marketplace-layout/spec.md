@@ -54,6 +54,14 @@ The repository SHALL host all plugin content under `plugins/<name>/` directories
 - **WHEN** each is given to the validator's `retired_problem` and to the Swift package
 - **THEN** both take the same values for a block that retires its proposition
 
+
+<!-- @trace
+source: idd-46-fix4
+updated: 2026-11-19
+code:
+  - propositions-projects.code-workspace
+-->
+
 ---
 ### Requirement: Root-level CI entry shims preserve the pinned path contract
 

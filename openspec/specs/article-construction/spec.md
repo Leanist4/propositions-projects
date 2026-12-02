@@ -289,6 +289,19 @@ No executable check: the mode is instructions that a model follows; the commands
 - **THEN** the skill writes it through `propositions write commit` and reports what was written, where the originals are, and every placeholder left
 
 ---
+
+<!-- @trace
+source: idd-49-skill-mode
+updated: 2026-11-21
+code:
+  - propositions-projects.code-workspace
+  - .claude-plugin/marketplace.json
+  - CLAUDE.md
+  - plugins/propositions/.claude-plugin/plugin.json
+  - plugins/propositions/skills/prop-construct/SKILL.md
+  - plugins/propositions/hooks/cli.lock
+-->
+
 ### Requirement: Write mode writes from an approved outline record, read back by a reader
 
 `propositions:prop-write` SHALL, when the author asks to write from the outline, take its plan from one paragraph record of the outline: by default the first record in the paragraph file that does not carry `dropped`, whose section stands as approved (`propositions outline status`), and that `outline-trace.jsonl` does not name (`propositions outline trace`); another record only when the author names it. When there is none, the skill stops and says that the section has to be approved with `propositions:prop-approve`. The paragraph says the record's points in order and nothing the points do not say; a point with `pending` gets `{PENDING: <its pending text>}`; a record that carries `carry` is the block its `from` names, copied with only the changes its `edits` lists; the first record of a section whose heading is not in the draft comes with that heading line (`write prepare --heading`). `write prepare` runs with `--outline` and `--outline-paragraph`.
@@ -303,6 +316,20 @@ No executable check: the mode is instructions that a model follows; the commands
 - **THEN** the skill writes it through `write commit` with `--outline`, shows the reader's findings before asking, and `outline trace` lists the record afterwards
 
 ---
+
+<!-- @trace
+source: idd-51-skill-mode
+updated: 2026-11-21
+code:
+  - plugins/propositions/hooks/cli.lock
+  - propositions-projects.code-workspace
+  - .claude-plugin/marketplace.json
+  - plugins/propositions/agents/outline-point-reader.md
+  - plugins/propositions/.claude-plugin/plugin.json
+  - plugins/propositions/skills/prop-construct/SKILL.md
+  - CLAUDE.md
+-->
+
 ### Requirement: Reorganize mode rewrites a finished manuscript from its revised outline
 
 The `propositions:prop-reorganize` skill SHALL rewrite a finished manuscript from an outline revised with `propositions:prop-outline-revise` and approved as a whole with `propositions:prop-approve`, through `propositions write prepare --rewrite`, behind one confirmation. It stops unless `propositions outline status` shows every section and the order of sections standing as approved. In the staged copies it writes the sections in the outline's order, each paragraph from one record: a record that carries `carry` is its `from` block copied with only its `edits`; any other says its points, keeping as written each sentence of its `from` passages that still says a point; `pending` points get placeholders; what is not a paragraph (preamble, title, bibliography) stays. It brings the staged ledger up with the revision procedure of `propositions:prop-sync`, retiring a proposition that is not found again with the new propositions of the record whose `from` names its passage as replacements (none when no record names it); rebuilds the two structure sidecars by the annotation procedure of `propositions:prop-annotate`; writes `outline-map.jsonl`; runs `write check`, the ledger validator, the structure validator, `revise check` and `cite-order` on the copies; dispatches `propositions:outline-point-reader` for each paragraph written from a record that does not carry `carry`; shows the author the diff of every changed file, the counts of propositions found again, retired and added, the placeholders and the readers' findings; asks once; and runs `write commit` on confirmation, reporting where the originals are (`backup/restore.jsonl`) and running `outline trace` after it. A change to the copies after the question runs the gates and the readers again and asks again.
@@ -315,6 +342,19 @@ No executable check: the mode is instructions that a model follows; the commands
 - **THEN** the skill writes the rewritten manuscript, the ledger and the sidecars through `write commit`, and `outline trace` lists one record per paragraph record
 
 ---
+
+<!-- @trace
+source: idd-115-skill-mode
+updated: 2026-11-21
+code:
+  - .claude-plugin/marketplace.json
+  - propositions-projects.code-workspace
+  - plugins/propositions/hooks/cli.lock
+  - plugins/propositions/skills/prop-construct/SKILL.md
+  - CLAUDE.md
+  - plugins/propositions/.claude-plugin/plugin.json
+-->
+
 ### Requirement: Write mode and reorganize mode follow the article file, the plan of commitments and the destinations
 
 `propositions:prop-write` SHALL read the `banned` list of the staged `article.json`, when `write prepare` copied one, before it writes the paragraph, and not write those phrasings; when `write check` reports one, it rewords the paragraph and does not change `article.json`.
@@ -331,6 +371,30 @@ No executable check: the modes are instructions that a model follows; the comman
 - **THEN** the skill prepares with the supplement's main file, ledger and sidecars, and the trace record carries `"part": "supplement"`
 
 ---
+
+<!-- @trace
+source: idd-120-skills
+updated: 2026-11-22
+code:
+  - propositions-projects.code-workspace
+-->
+
+<!-- @trace
+source: idd-133-fix2
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - plugins/propositions/skills/prop-construct/SKILL.md
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/CLI.swift
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - CLAUDE.md
+-->
+
 ### Requirement: Write mode puts each example, definition and result after its question
 
 In write mode (including when it writes from an outline record) and in reorganize mode, the skill SHALL, for each example, definition or result it writes, do one of two things: place it after text that raises the question it answers, earlier in the paragraph or anywhere before it (the obligation group `motivation`, axiom `academic-writing/A2_motivated_by_prefix`); or, when nothing before it raises that question, write the sentence that raises it first or tell the author that nothing does. A sentence written to raise a question SHALL only restate what the agreed paragraph already argues; one that would state a choice, a gap or a claim the author has not made is a placeholder. When writing from an outline record, whose points fix the order, the skill SHALL tell the author instead of reordering the points. What it tells the author, and each sentence it wrote to raise such a question, is shown with the paragraph (in reorganize mode, with the rewrite), before the author confirms the write.
