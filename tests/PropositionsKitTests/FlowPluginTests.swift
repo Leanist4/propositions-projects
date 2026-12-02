@@ -695,9 +695,27 @@ struct FlowPluginTreeTests {
             "An entry can carry several lines Read again in:, one for each part of the flow it changed; name each report that is missing",
             "each reading named by a line Read again in: whose report is not in readers/",
             "each report named by a line Read again in: that is not in readers/",
+            // The directory is asked for before step 1 looks at it, and a directory without FLOW.md is one of two cases (G1).
+            "When it holds no file of a flow (FLOW.md, SOURCES.md, REMOVED.md, DECISIONS.md, APPROVALS.md, or a directory readers/), there is no flow to report on: say so and name flow:flow-draft",
+            "When it holds no FLOW.md but holds another of them, say which it holds, that there is no flow to report on, and that flow:flow-draft writes nothing in a directory that holds a file of a flow",
+            "Name no skill: the author decides what to do with the directory",
         ], in: text).map { "flow-status does not say '\($0)'" }
         if FlowPlugin.plain(text).contains(FlowPlugin.plain("the reading named under Read again in:")) {
             problems.append("flow-status still names one reading under Read again in:")
+        }
+        let asking = FlowPlugin.plain("ask for it before reading")
+        let stepOne = try LedgerSkill.section(text, from: "### 1. Read the format", to: "\n### ")
+        let stepTwo = try LedgerSkill.section(text, from: "### 2. Read the files", to: "\n### ")
+        if !FlowPlugin.plain(stepOne).contains(asking) { problems.append("flow-status: step 1 does not ask for the directory") }
+        if FlowPlugin.plain(stepTwo).contains(asking) { problems.append("flow-status: step 2 still asks for the directory") }
+        let nextRows = FlowPlugin.tables(text).flatMap { $0 }.map { $0.map(FlowPlugin.plain) }
+        for row in [["no file of a flow in the directory", "`flow:flow-draft`"],
+                    ["no `FLOW.md` in the directory, but another file of a flow", "nothing in this plugin"]]
+        where !nextRows.contains(row.map(FlowPlugin.plain)) {
+            problems.append("flow-status lacks the row \(row)")
+        }
+        if nextRows.contains(["no `FLOW.md` in the directory", "`flow:flow-draft`"].map(FlowPlugin.plain)) {
+            problems.append("flow-status still sends a directory without FLOW.md to flow:flow-draft in every case")
         }
         let tools = FlowPlugin.toolList(text)
         for tool in ["Write", "Edit", "Agent", "Task", "Skill", "NotebookEdit"] where tools.contains(tool) {

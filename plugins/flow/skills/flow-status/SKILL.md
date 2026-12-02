@@ -69,11 +69,14 @@ Create these tasks with TaskCreate before starting, all at once, and mark each o
 
 ### 1. Read the format
 
-Step 0 above. When the directory holds no `FLOW.md`, there is no flow to report on: say so and name `flow:flow-draft`.
+When the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading.
+
+Step 0 above. Then look at the directory of the flow:
+
+- When it holds no file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), there is no flow to report on: say so and name `flow:flow-draft`.
+- When it holds no `FLOW.md` but holds another of them, say which it holds, that there is no flow to report on, and that `flow:flow-draft` writes nothing in a directory that holds a file of a flow. Name no skill: the author decides what to do with the directory.
 
 ### 2. Read the files and check them by reading
-
-When the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading.
 
 Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md`, and list `readers/`. Check by reading, against the format document, and note what you find:
 
@@ -83,7 +86,7 @@ Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md`, a
 
 ### 3. The four conditions
 
-Decide each condition from the records, as the last section of the format document says: the entries of `DECISIONS.md` for the version and their tags in `SOURCES.md` for conditions 1 and 4, the names of the reports in `readers/` for conditions 2 and 3. For each condition that does not hold, say what is missing: for example, no report `v3-read-main-<integer>.md`, or a report that a line `Read again in:` of an entry for the version names is not in `readers/`. An entry can carry several lines `Read again in:`, one for each part of the flow it changed; name each report that is missing.
+Decide each condition from the records, as the last section of the format document says. For each condition that does not hold, say what is missing: for example, no report `v3-read-main-<integer>.md`, or a report that a line `Read again in:` of an entry for the version names is not in `readers/`. An entry can carry several lines `Read again in:`, one for each part of the flow it changed; name each report that is missing.
 
 ### 4. Positions the author has to decide
 
@@ -99,7 +102,8 @@ Name the one skill that does the next thing, and do not run it:
 
 | What the reading found | Next |
 |---|---|
-| no `FLOW.md` in the directory | `flow:flow-draft` |
+| no file of a flow in the directory | `flow:flow-draft` |
+| no `FLOW.md` in the directory, but another file of a flow | nothing in this plugin |
 | no sequential reading of the whole flow for the version | `propositions:prop-proofread`, a sequential reading of the main sections and of each appendix |
 | a reading of the corrections still missing | `propositions:prop-proofread`, each reading named by a line `Read again in:` whose report is not in `readers/` |
 | a change, an item to do, or a format problem still in the files | `flow:flow-revise`, within the version, or the author's word to leave the item |
