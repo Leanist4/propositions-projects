@@ -66,19 +66,34 @@ enum OutlineSkill {
 
     /// The fenced blocks of a markdown text, each as its lines between the fences with the
     /// indentation of every line removed, so that a block indented under a list item and the same
-    /// block written flush are one block.
+    /// block written flush are one block. A fence is three or more backticks or three or more
+    /// tildes; a block ends at a line of the same character, at least as many, and nothing else.
     static func fencedBlocks(_ text: String) -> [String] {
         var blocks: [String] = []
         var current: [String]?
+        var fence: (character: Character, count: Int)?
         for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
             let stripped = line.drop(while: { $0 == " " || $0 == "\t" })
-            if stripped.hasPrefix("```") {
-                if let lines = current { blocks.append(lines.joined(separator: "\n")); current = nil } else { current = [] }
-            } else if current != nil {
-                current?.append(String(stripped))
+            let run = stripped.prefix(while: { $0 == stripped.first })
+            if let open = fence {
+                if run.first == open.character, run.count >= open.count, stripped.dropFirst(run.count).allSatisfy(\.isWhitespace) {
+                    blocks.append((current ?? []).joined(separator: "\n"))
+                    current = nil
+                    fence = nil
+                } else {
+                    current?.append(String(stripped))
+                }
+            } else if let first = run.first, first == "`" || first == "~", run.count >= 3 {
+                fence = (first, run.count)
+                current = []
             }
         }
         return blocks
+    }
+
+    /// The number of fenced blocks of `text` that run `jq`.
+    static func jqBlocks(_ text: String) -> Int {
+        fencedBlocks(text).filter { $0.firstMatch(of: /\bjq\b/.wordBoundaryKind(.simple)) != nil }.count
     }
 
     /// A text with the indentation of every line removed, as `fencedBlocks` removes it.
@@ -164,10 +179,21 @@ struct OutlineActionsFileTests {
 
     @Test func `No SKILL.md runs jq`() throws {
         for (name, text) in try OutlineSkill.allSkills() {
-            for block in OutlineSkill.fencedBlocks(text) {
-                #expect(block.firstMatch(of: /\bjq\b/.wordBoundaryKind(.simple)) == nil, "\(name) runs jq in a command block")
-            }
+            #expect(OutlineSkill.jqBlocks(text) == 0, "\(name) runs jq in a command block")
         }
+    }
+
+    /// A command fence is three backticks or three tildes, indented or not: a jq program in either
+    /// is seen, and one in prose is not a command block.
+    @Test(arguments: [
+        ("~~~bash\njq -r '.id' outline-sections.jsonl\n~~~\n", 1),
+        ("  ~~~\n  jq '.' f\n  ~~~\n", 1),
+        ("```bash\njq '.' f\n```\n", 1),
+        ("````\n~~~\njq '.' f\n~~~\n````\n", 1),
+        ("Run `jq` by hand.\n", 0),
+    ])
+    func `A jq program in a tilde or backtick fence is seen`(text: String, blocks: Int) {
+        #expect(OutlineSkill.jqBlocks("# Skill\n\n" + text) == blocks, "\(text)")
     }
 
     /// Exception 4 of the Swift rule names the shared file, and the number of command blocks it

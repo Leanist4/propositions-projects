@@ -422,7 +422,7 @@ struct FetchHookTests {
             if start.hasPrefix("```") || start.hasPrefix("~~~") { fenced.toggle(); continue }
             guard fenced else { continue }
             if counts[line] != nil { counts[line, default: 0] += 1; continue }
-            if names.contains(where: line.contains) || line.wholeMatch(of: /\s*propositions(\s.*)?/) != nil
+            if names.contains(where: line.contains) || start.hasPrefix("propositions")
                 || line.hasSuffix("\\") && line.contains("propositions") {
                 problems.append("a command line other than the launcher calls: \(line)")
             }
@@ -458,6 +458,10 @@ struct FetchHookTests {
         "```bash\n\(outlineCheckCall)\n```",
         "```bash\nbash \"$PLUGIN_ROOT/hooks/run-cli.sh\" \"${CLAUDE_PLUGIN_DATA}\" outline check  -- \"$LEDGER\"\n```",
         "```bash\npropositions outline check -- \"$LEDGER\"\n```",
+        // A line that starts with `propositions` and goes on with a shell operator, not a space.
+        "```bash\npropositions;\n```",
+        "```bash\npropositions|tee out.txt\n```",
+        "~~~\n  propositions&&true\n~~~",
     ])
     func `A second way of calling the tool in the skill is found`(block: String) throws {
         let skill = "Text.\n\n\(Self.bothCalls)\n\(block)\n"

@@ -12,7 +12,8 @@ import Foundation
 /// - `retiredNames(in:)`: the retired skill names and operation labels in a text, matched as the
 ///   search of task 7.2 matches them.
 /// - `retiredNameHits`: the same over a list of files, with the excepted places left out.
-/// - `tableRows` and `skillNamesInTables`: the cells of markdown tables, and the skill names in them.
+/// - `tables` and `tableRows`: the markdown tables of a text and the cells of their rows, and
+///   `lookupNames`: the skill names in one cell.
 /// - `*Problems`: one list of problems per requirement; an empty list means it holds.
 ///
 /// The retired names are never written out in this file or in the tests: those files are
@@ -194,27 +195,34 @@ enum SkillDivision {
 
     /// The cells of every row of every markdown table in `text`, separator rows left out.
     static func tableRows(_ text: String) -> [[String]] {
-        var rows: [[String]] = []
+        tables(text).flatMap { $0 }
+    }
+
+    /// The markdown tables of `text`, each as the cells of its rows, separator rows left out. A
+    /// table is a run of consecutive lines that begin with `|`.
+    static func tables(_ text: String) -> [[[String]]] {
+        var tables: [[[String]]] = []
+        var current: [[String]]?
         for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
             let stripped = String(line).trimmed
-            guard stripped.hasPrefix("|") else { continue }
+            guard stripped.hasPrefix("|") else {
+                if let table = current { tables.append(table); current = nil }
+                continue
+            }
             let cells = stripped.trimmingCharacters(in: CharacterSet(charactersIn: "|"))
                 .split(separator: "|", omittingEmptySubsequences: false).map { String($0).trimmed }
             let filled = cells.filter { !$0.isEmpty }
+            if current == nil { current = [] }
             if !filled.isEmpty, filled.allSatisfy({ $0.wholeMatch(of: /:?-+:?/) != nil }) { continue }
-            rows.append(cells)
+            current?.append(cells)
         }
-        return rows
+        if let table = current { tables.append(table) }
+        return tables
     }
 
     /// Every skill name (`prop-` and its hyphenated words) in `text`, in order.
     static func skillNames(in text: String) -> [String] {
         text.matches(of: /\bprop-[a-z0-9]+(?:-[a-z0-9]+)*/.wordBoundaryKind(.simple)).map { String(text[$0.range]) }
-    }
-
-    /// The skill names in the cells of the markdown tables of `text`.
-    static func skillNamesInTables(_ text: String) -> Set<String> {
-        Set(tableRows(text).flatMap { $0 }.flatMap { skillNames(in: $0) })
     }
 
     // MARK: - The requirements
@@ -234,12 +242,24 @@ enum SkillDivision {
     }
 
     /// Requirement "A lookup table lists the skills by what they work on". `skillNames` are the
-    /// names of the skill directories; the table has to name exactly these.
+    /// names of the skill directories; one table has to name exactly these, each of them one of
+    /// the eighteen. A name is a `prop-` name or any name written `propositions:<name>`, so that a
+    /// cell naming another skill or an agent of the plugin is found too.
     static func lookupTableProblems(_ documentText: String, skillNames: [String]) -> [String] {
-        let inTable = skillNamesInTables(documentText)
-        let expected = Set(skillNames)
-        return expected.subtracting(inTable).sorted().map { "\($0): a skill directory that the table does not name" }
-            + inTable.subtracting(expected).sorted().map { "\($0): named in the table, but no skill directory has that name" }
+        let naming = tables(documentText).map { table in Set(table.flatMap { $0 }.flatMap(lookupNames)) }.filter { !$0.isEmpty }
+        let inTable = naming.reduce(into: Set<String>()) { $0.formUnion($1) }
+        let expected = Set(skillNames).intersection(skills)
+        var problems = naming.count == 1 ? [] : ["the skill names are in \(naming.count) tables, not one"]
+        problems += expected.subtracting(inTable).sorted().map { "\($0): a skill directory that the table does not name" }
+        problems += inTable.subtracting(expected).sorted().map {
+            "\($0): named in the table, but it is not one of the eighteen skills, or no skill directory has that name"
+        }
+        return problems
+    }
+
+    /// The skill names in one cell: the `prop-` names, and every name written `propositions:<name>`.
+    static func lookupNames(_ cell: String) -> [String] {
+        skillNames(in: cell) + cell.matches(of: /propositions:([a-z0-9][a-z0-9-]*)/).map { String($0.1) }
     }
 
     /// Mode or operation words of the retired names, each in the description of the skill that
@@ -279,29 +299,42 @@ enum SkillDivision {
         return problems
     }
 
-    /// The rows that CHANGELOG.md owes (requirement "Retired skill names are not used"): for each
-    /// old skill, how many of its modes or operations go to another skill.
-    static let changelogRows: [(skill: String, rows: Int)] = [
-        (ledger, 4),  // the four operations
-        (construct, 5),  // the five modes
-        (constructBatch, 2),  // the two paths
-        (outline, 6),  // the six actions
-        (analyze, 2),  // the state determination and the run
-        (clarityAudit, 3),  // the three uses
-        (manuscriptAudit, 1),
-        ("prop-extract", 1),  // the revision mode
-        ("prop-proofread", 1),  // Step 5
+    /// Each mode or operation that the scenario "The change log maps every retired name" lists,
+    /// with the skill the specification gives that request (the table of requirement "The plugin
+    /// ships one skill for each request", and the requirements that move each mode): the old
+    /// skill, a word or phrase of its row's mode cell, and the skill that replaces it. The words
+    /// are the names the old skills gave their modes (an operation label, a mode, a path, an
+    /// action, a section heading of the retired entry point, a use of the clarity skill).
+    static let changelogModes: [(skill: String, mode: String, replacement: String)] = [
+        (ledger, labels[0], "prop-validate"), (ledger, labels[1], "prop-sync"),
+        (ledger, labels[2], "prop-extract"), (ledger, labels[3], "prop-onboard"),
+        (construct, "annotate", "prop-annotate"), (construct, "explain", "prop-structure"),
+        (construct, "next", "prop-next"), (construct, "write", "prop-write"),
+        (construct, "reorganize", "prop-reorganize"),
+        (constructBatch, "batched", "prop-annotate"), (constructBatch, "moves only", "prop-annotate"),
+        (outline, "derive", "prop-outline-draft"), (outline, "draft", "prop-outline-draft"),
+        (outline, "revise", "prop-outline-revise"), (outline, "check", "prop-proofread"),
+        (outline, "approve", "prop-approve"), (outline, "status", "prop-status"),
+        (analyze, "determine the state", "prop-status"), (analyze, "act on the state", "prop-all"),
+        (clarityAudit, "reactive", "prop-clarify"), (clarityAudit, "proactive", "prop-proofread"),
+        (clarityAudit, "organize", "prop-clarify"),
+        (manuscriptAudit, "audit", "prop-audit"),
+        ("prop-extract", "revision mode", "prop-sync"),
+        ("prop-proofread", "Step 5", "prop-fix"),
     ]
 
     /// The scenario "The change log maps every retired name", for the text of a change log.
     ///
-    /// A row of a table counts for an old skill when its first cell names that skill and another
-    /// cell names one of the eighteen skills other than it. A row whose first cell names an old
-    /// skill and whose other cells name no skill of the eighteen is a problem: it maps the name to
-    /// nothing. A row that sends a skill to itself (a name that stays) does not count.
+    /// A row of a table belongs to an old skill when its first cell names that skill and another
+    /// cell names one of the eighteen skills other than it; its second cell is its mode. A row
+    /// whose first cell names an old skill and whose other cells name no skill of the eighteen is a
+    /// problem: it maps the name to nothing. A row that sends a skill to itself (a name that stays)
+    /// is left out. Each mode of `changelogModes` needs exactly one row, and that row names the
+    /// skill that replaces it in a cell after the mode; a row whose mode is none of them, or more
+    /// than one, is named too. So a repeated row does not make up for a missing one.
     static func changelogProblems(_ text: String) -> [String] {
-        let olds = Set(changelogRows.map(\.skill))
-        var counts = Dictionary(uniqueKeysWithValues: changelogRows.map { ($0.skill, 0) })
+        let olds = Set(changelogModes.map(\.skill))
+        var rowsOf: [String: [[String]]] = [:]
         var problems: [String] = []
         for row in tableRows(text) {
             let named = skillNames(in: row.first ?? "").filter { olds.contains($0) }
@@ -314,13 +347,35 @@ enum SkillDivision {
             if new.isEmpty {
                 problems.append("\(old): a row names no skill that replaces it: \(row.joined(separator: " | "))")
             } else if !new.subtracting([old]).isEmpty {
-                counts[old, default: 0] += 1
+                rowsOf[old, default: []].append(row)
             }
         }
-        for (old, expected) in changelogRows where counts[old] != expected {
-            problems.append("\(old): \(counts[old] ?? 0) rows map it to a new skill, \(expected) expected (one for each mode or operation)")
+        func modes(of row: [String], _ old: String) -> [String] {
+            let cell = row.count > 1 ? row[1] : ""
+            return changelogModes.filter { $0.skill == old && containsPhrase(cell, $0.mode) }.map(\.mode)
+        }
+        for (old, mode, replacement) in changelogModes {
+            let matching = (rowsOf[old] ?? []).filter { modes(of: $0, old).contains(mode) }
+            if matching.isEmpty {
+                problems.append("\(old): no row for \(mode)")
+            } else if matching.count > 1 {
+                problems.append("\(old): \(matching.count) rows for \(mode), one expected")
+            } else if !matching[0].dropFirst(2).flatMap({ skillNames(in: $0) }).contains(replacement) {
+                problems.append("\(old): the row for \(mode) does not name \(replacement): \(matching[0].joined(separator: " | "))")
+            }
+        }
+        for (old, rows) in rowsOf.sorted(by: { $0.key < $1.key }) {
+            for row in rows where modes(of: row, old).count != 1 {
+                problems.append("\(old): a row is for \(modes(of: row, old).count) of its modes, one expected: \(row.joined(separator: " | "))")
+            }
         }
         return problems
+    }
+
+    /// Whether `phrase` occurs in `text` as whole words, ignoring case.
+    static func containsPhrase(_ text: String, _ phrase: String) -> Bool {
+        let pattern = try! Regex("\\b\(NSRegularExpression.escapedPattern(for: phrase))\\b").wordBoundaryKind(.simple).ignoresCase()
+        return text.firstMatch(of: pattern) != nil
     }
 }
 

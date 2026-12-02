@@ -237,7 +237,7 @@ struct SkillDivisionTests {
         (SkillDivision.construct, "next", "prop-next"),
         (SkillDivision.construct, "write", "prop-write"),
         (SkillDivision.construct, "reorganize", "prop-reorganize"),
-        (SkillDivision.constructBatch, "batches", "prop-annotate"),
+        (SkillDivision.constructBatch, "the batched path", "prop-annotate"),
         (SkillDivision.constructBatch, "moves only", "prop-annotate"),
         (SkillDivision.outline, "derive", "prop-outline-draft"),
         (SkillDivision.outline, "draft", "prop-outline-draft"),
@@ -245,27 +245,54 @@ struct SkillDivisionTests {
         (SkillDivision.outline, "check", "prop-proofread"),
         (SkillDivision.outline, "approve", "prop-approve"),
         (SkillDivision.outline, "status", "prop-status"),
-        (SkillDivision.analyze, "state", "prop-status"),
-        (SkillDivision.analyze, "run", "prop-all"),
+        (SkillDivision.analyze, "determine the state", "prop-status"),
+        (SkillDivision.analyze, "act on the state", "prop-all"),
         (SkillDivision.clarityAudit, "reactive", "prop-clarify"),
-        (SkillDivision.clarityAudit, "tidy", "prop-clarify"),
-        (SkillDivision.clarityAudit, "sweep", "prop-proofread"),
-        (SkillDivision.manuscriptAudit, "audit", "prop-audit"),
+        (SkillDivision.clarityAudit, "organize: tidy", "prop-clarify"),
+        (SkillDivision.clarityAudit, "proactive: sweep", "prop-proofread"),
+        (SkillDivision.manuscriptAudit, "the audit", "prop-audit"),
         ("prop-extract", "revision mode", "prop-sync"),
         ("prop-proofread", "Step 5", "prop-fix"),
     ]
 
     @Test func `A change log with a row for each mode passes`() {
-        #expect(SkillDivision.changelogRows.map(\.rows).reduce(0, +) == Self.changelogExample.count)
+        #expect(SkillDivision.changelogModes.count == Self.changelogExample.count)
         #expect(SkillDivision.changelogProblems(Self.changelog(Self.changelogExample)) == [])
+    }
+
+    /// The scenario "The change log maps every retired name" counts the modes of each old skill;
+    /// the list the check reads has that many for each.
+    @Test func `The list of modes has the number the specification gives each old skill`() {
+        let counts = Dictionary(grouping: SkillDivision.changelogModes, by: \.skill).mapValues(\.count)
+        #expect(counts == [SkillDivision.ledger: 4, SkillDivision.construct: 5, SkillDivision.constructBatch: 2,
+                           SkillDivision.outline: 6, SkillDivision.analyze: 2, SkillDivision.clarityAudit: 3,
+                           SkillDivision.manuscriptAudit: 1, "prop-extract": 1, "prop-proofread": 1])
     }
 
     @Test func `A change log without a row or a replacement is named`() {
         let rows = Self.changelogExample.filter { !($0.0 == SkillDivision.outline && $0.1 == "status") }
         let problems = SkillDivision.changelogProblems(Self.changelog(rows) + "| `\(SkillDivision.analyze)` | report | (gone) |\n")
-        #expect(problems.contains { $0.hasPrefix("\(SkillDivision.outline): 5 rows") }, "\(problems)")
+        #expect(problems.contains { $0.hasPrefix("\(SkillDivision.outline): no row for status") }, "\(problems)")
         #expect(problems.contains { $0.hasPrefix("\(SkillDivision.analyze): a row names no skill") }, "\(problems)")
         #expect(problems.count == 2, "\(problems)")
+    }
+
+    /// A repeated row does not make up for a missing one: the count of rows is right, and the
+    /// missing mode and the repeated one are both named.
+    @Test func `A repeated row does not make up for a missing one`() {
+        let rows = Self.changelogExample.map { $0.0 == SkillDivision.outline && $0.1 == "status" ? (SkillDivision.outline, "derive", "prop-outline-draft") : $0 }
+        let problems = SkillDivision.changelogProblems(Self.changelog(rows))
+        #expect(problems.contains { $0.hasPrefix("\(SkillDivision.outline): no row for status") }, "\(problems)")
+        #expect(problems.contains { $0.hasPrefix("\(SkillDivision.outline): 2 rows for derive") }, "\(problems)")
+        #expect(problems.count == 2, "\(problems)")
+    }
+
+    /// A row that maps a mode to another skill than the one the specification gives it is named.
+    @Test func `A mode mapped to the wrong skill is named`() {
+        let rows = Self.changelogExample.map { $0.0 == SkillDivision.construct && $0.1 == "explain" ? (SkillDivision.construct, "explain", "prop-next") : $0 }
+        let problems = SkillDivision.changelogProblems(Self.changelog(rows))
+        #expect(problems == ["\(SkillDivision.construct): the row for explain does not name prop-structure: "
+                             + "`\(SkillDivision.construct)` | explain | `propositions:prop-next`"], "\(problems)")
     }
 
     @Test func `The change log maps every retired name`() throws {
@@ -294,6 +321,29 @@ struct SkillDivisionTests {
         let problems = SkillDivision.lookupTableProblems(Self.lookupTable(SkillDivision.skills.filter { $0 != "prop-fix" }),
                                                          skillNames: directories)
         #expect(problems.count == 1 && problems[0].contains("prop-fix"), "\(problems)")
+    }
+
+    /// The requirement asks for one table: names spread over two tables are named, even when
+    /// together they are the eighteen.
+    @Test func `Names spread over two tables are named`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let half = SkillDivision.skills.count / 2
+        let first = Self.lookupTable(Array(SkillDivision.skills.prefix(half)))
+        let second = "\nMore.\n\n| Works on | Skills |\n|---|---|\n| the outline | "
+            + SkillDivision.skills.dropFirst(half).map { "`propositions:\($0)`" }.joined(separator: ", ") + " |\n"
+        let problems = SkillDivision.lookupTableProblems(first + second, skillNames: directories)
+        #expect(problems == ["the skill names are in 2 tables, not one"], "\(problems)")
+    }
+
+    /// A cell may name a skill of this plugin that is not one of the eighteen without the `prop-`
+    /// prefix, such as an agent of the plugin: it is named.
+    @Test func `A name in the table that is not one of the eighteen is named`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let text = Self.lookupTable(SkillDivision.skills) + "| the outline | `propositions:outline-checker` |\n"
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
+        #expect(problems.count == 1 && problems[0].contains("outline-checker"), "\(problems)")
     }
 
     @Test func `A name in the table without a directory is named`() throws {
