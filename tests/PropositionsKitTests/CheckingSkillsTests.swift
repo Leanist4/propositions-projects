@@ -1,0 +1,281 @@
+import Foundation
+import Testing
+
+/// The checking family after the division (#165): `prop-proofread` examines and records a
+/// judgment for each item and fixes nothing, `prop-fix` fixes the findings the author names,
+/// `prop-clarify` rewrites the one passage the author points at, and `prop-audit` audits the
+/// whole manuscript. Each is text a model follows, so these tests pin what it must say: its
+/// name, its guarantees, and which skill does the next thing.
+///
+/// Specs: openspec/changes/idd-165-prop-skills-by-action/specs/skill-division/spec.md
+/// (requirement "A skill that judges does not fix"), article-analysis/spec.md ("Three steps run
+/// only on request").
+///
+/// The retired names are not written out here: this file is tracked, and the search for retired
+/// names reads it too. `SkillDivision` builds them from their parts.
+enum CheckingSkill {
+    static let setupDirectory = "plugins/propositions/docs/skill-setup"
+    /// The two files the checking family shares: the nine reader stumbles, and the rewriting method.
+    static let stumbles = "reader-stumbles.md"
+    static let rewriting = "rewriting-method.md"
+    static let setupFiles = [stumbles, rewriting]
+
+    /// How a SKILL.md names a shared file, for Claude Code to replace the plugin root when it loads it.
+    static func named(_ file: String) -> String { "${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/\(file)" }
+
+    static func setupText(_ file: String) throws -> String {
+        try String(contentsOf: repositoryRoot.appendingPathComponent("\(setupDirectory)/\(file)"), encoding: .utf8)
+    }
+
+    /// The sentence each skill of the family uses when a shared file cannot be read.
+    static let stop = "stop and name the file that is missing"
+}
+
+/// `propositions:prop-proofread` judges only (task 3.1, requirement "A skill that judges does not fix").
+struct ProofreadJudgesOnlyTests {
+    @Test func `The proofread skill declares its name`() throws {
+        #expect(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["name"] == "prop-proofread")
+    }
+
+    /// The walk's former Step 5 routed each finding to an edit; those routes are prop-fix's now.
+    @Test func `It has no fixing step`() throws {
+        let text = try LedgerSkill.text("prop-proofread")
+        let flat = LedgerSkill.flat(text)
+        #expect(!text.contains("### Step 5"), "the skill still has a Step 5")
+        for route in ["Ship fixes", "Route each finding through", "Mode B routes differently",
+                      "Commit with a cross-link to the `.proofread` ledger entry."] {
+            #expect(!flat.contains(route), "the skill still routes fixes: \(route)")
+        }
+        #expect(flat.contains("Fixing the findings the author names is `propositions:prop-fix`"))
+    }
+
+    @Test func `It names the walk and the readability sweep`() throws {
+        let text = try LedgerSkill.text("prop-proofread")
+        #expect(text.contains("**The per-proposition semantic walk**"))
+        #expect(text.contains("**The readability sweep**"))
+        #expect(text.contains("\n## Readability sweep\n"))
+        let description = try #require(SkillDivision.frontmatter(text)["description"])
+        #expect(description.contains("per-proposition semantic walk") && description.contains("readability sweep"), "\(description)")
+    }
+
+    /// The sweep is the "Proactive" use of the retired clarity skill without its rewrite: it lists.
+    @Test func `The sweep reads the stumbles, stops without them, and rewrites nothing`() throws {
+        let sweep = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-proofread"),
+                                                             from: "\n## Readability sweep\n", to: "\n## "))
+        #expect(sweep.contains(CheckingSkill.named(CheckingSkill.stumbles)))
+        #expect(sweep.contains(CheckingSkill.stop))
+        #expect(sweep.contains("The sweep does not rewrite"))
+        #expect(sweep.contains("its category") && sweep.contains("its place"))
+        #expect(!sweep.contains(CheckingSkill.rewriting), "the sweep reads the rewriting method")
+    }
+
+    /// The rule that E2, E5, E7 and E8 belong to the authors went to prop-fix with the routes; the
+    /// walk still says that it reports them without deciding.
+    @Test func `Findings that change what the paper claims are reported, not decided`() throws {
+        let flat = LedgerSkill.flat(try LedgerSkill.text("prop-proofread"))
+        #expect(flat.contains("The walk reports findings on E2, E5, E7 and E8 without deciding them"))
+    }
+
+    @Test func `The gate and the extraction it points to are the new skills`() throws {
+        let text = try LedgerSkill.text("prop-proofread")
+        let step0 = try LedgerSkill.section(text, from: "### Step 0:", to: "### Step 1:")
+        #expect(step0.contains("/propositions:prop-validate   # R1-R13 must be green (or WARN-only) before walking"))
+        let notUse = LedgerSkill.flat(try LedgerSkill.section(text, from: "## When NOT to use", to: "\n## "))
+        #expect(notUse.contains("Pre-extraction phase (no JSONL yet) → run `/propositions:prop-extract` first"))
+    }
+
+    @Test func `It holds no retired name or operation label`() throws {
+        #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-proofread")) == [])
+    }
+}
+
+/// `propositions:prop-fix`: fix the findings of an examination or an audit (task 3.1, design
+/// "prop-fix 的輸入是既有的發現").
+struct FixSkillTests {
+    @Test func `The fix skill declares its name`() throws {
+        #expect(SkillDivision.frontmatter(try LedgerSkill.text("prop-fix"))["name"] == "prop-fix")
+    }
+
+    /// The input is a closed list: these four sources and no other, in this order.
+    @Test func `It takes findings from exactly four sources`() throws {
+        let section = try LedgerSkill.section(try LedgerSkill.text("prop-fix"), from: "## Its input", to: "\n## ")
+        let items = section.split(separator: "\n").map(String.init).filter { $0.firstMatch(of: #/^\d+\. /#) != nil }
+        #expect(items.count == 4, "\(items)")
+        for (item, source) in zip(items, ["per-proposition walk", "premise check", "readability sweep", "audit report"]) {
+            #expect(item.contains(source), "\(item) does not name \(source)")
+        }
+        #expect(LedgerSkill.flat(section).contains("these four sources and no other"))
+    }
+
+    @Test func `It does not look for problems of its own`() throws {
+        #expect(LedgerSkill.flat(try LedgerSkill.text("prop-fix")).contains("does not look for problems of its own"))
+    }
+
+    // spec-example: skill-division / who does what after a sweep
+    /// Scenario "Fixing starts from findings the author names": each edit is shown, and written
+    /// only after the author confirms it.
+    @Test func `Each fix is shown before it is written`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-fix"),
+                                                               from: "## Each fix is shown before it is written", to: "\n## "))
+        #expect(section.contains("write it only after the author confirms it"))
+        #expect(section.contains("AskUserQuestion"))
+    }
+
+    /// The lines of the walk's former Step 5, moved as they were.
+    static let walkRoutes = [
+        "Route each finding through `manuscript-jsonl-sync.md`:",
+        "- L1 / L3 cite-completeness → jsonl-only edit (add the missing UUID)",
+        "- L2 misclassification → fix `prop.claim_type`, then re-validate",
+        "- L5 mismatch → fix `evidence_class`, verify against the schema",
+        "Mode B routes differently, because most findings are **not** ledger edits:",
+        "- E7 → disclose the analytic N; do not quietly change the stated cohort.",
+        "- E8 → resolve what the variable *is* before touching any sentence that uses it.",
+        "**Discipline**: E2, E5, E7 and E8 change what the paper claims. Those belong to the authors.",
+        "Produce the evidence and the options; do not decide.",
+        "Commit with a cross-link to the `.proofread` ledger entry.",
+    ]
+
+    @Test func `The routes of the walk are moved whole`() throws {
+        let text = try LedgerSkill.text("prop-fix")
+        for line in Self.walkRoutes { #expect(text.contains(line), "prop-fix lacks the route line: \(line)") }
+        #expect(text.contains("`/propositions:prop-validate`"), "re-validation does not name the validation skill")
+    }
+
+    /// The three sources the walk's routes do not cover each have a route of their own.
+    @Test func `Every other source has its route`() throws {
+        let text = try LedgerSkill.text("prop-fix")
+        let premise = LedgerSkill.flat(try LedgerSkill.section(text, from: "### Findings of the premise check", to: "\n### "))
+        #expect(premise.contains("`propositions:prop-outline-revise`"))
+        let stumbles = LedgerSkill.flat(try LedgerSkill.section(text, from: "### Stumbles from the readability sweep", to: "\n### "))
+        #expect(stumbles.contains(CheckingSkill.rewriting) && stumbles.contains(CheckingSkill.stumbles))
+        let audit = LedgerSkill.flat(try LedgerSkill.section(text, from: "### Items of an audit report", to: "\n## "))
+        #expect(audit.contains("`propositions:prop-audit`") && audit.contains("shown and confirmed"))
+    }
+
+    @Test func `It reads the shared files first and stops when one is missing`() throws {
+        let text = try LedgerSkill.text("prop-fix")
+        let input = try #require(text.range(of: "## Its input"))
+        for file in CheckingSkill.setupFiles {
+            let named = try #require(text.range(of: CheckingSkill.named(file)), "prop-fix does not name \(file)")
+            #expect(named.lowerBound < input.lowerBound, "prop-fix names \(file) after its first section")
+        }
+        #expect(LedgerSkill.flat(text).contains(CheckingSkill.stop))
+    }
+
+    @Test func `It holds no retired name or operation label`() throws {
+        #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-fix")) == [])
+    }
+}
+
+/// `propositions:prop-clarify`: this passage is hard to read; rewrite it (task 3.1).
+struct ClarifySkillTests {
+    @Test func `The clarify skill declares its name`() throws {
+        #expect(SkillDivision.frontmatter(try LedgerSkill.text("prop-clarify"))["name"] == "prop-clarify")
+    }
+
+    /// Requirement "A skill that judges does not fix": it SHALL run without a ledger.
+    @Test func `It needs no ledger`() throws {
+        let text = try LedgerSkill.text("prop-clarify")
+        #expect(LedgerSkill.flat(text).contains("It needs no ledger"))
+        let description = try #require(SkillDivision.frontmatter(text)["description"])
+        #expect(description.contains("Needs no ledger"), "\(description)")
+    }
+
+    @Test func `It reads the stumbles and the rewriting method first and stops when one is missing`() throws {
+        let text = try LedgerSkill.text("prop-clarify")
+        let firstSection = try #require(text.range(of: "\n## "))
+        for file in CheckingSkill.setupFiles {
+            let named = try #require(text.range(of: CheckingSkill.named(file)), "prop-clarify does not name \(file)")
+            #expect(named.lowerBound < firstSection.lowerBound, "prop-clarify names \(file) after its first section")
+        }
+        #expect(LedgerSkill.flat(text).contains(CheckingSkill.stop))
+    }
+
+    @Test func `It keeps what it is not and when to organize`() throws {
+        let text = try LedgerSkill.text("prop-clarify")
+        #expect(text.contains("This is not grammar or style copy-editing."))
+        #expect(text.contains("\n## Organize last, not first\n"))
+    }
+
+    /// A sweep of a whole section is prop-proofread's, and fixing what it lists is prop-fix's.
+    @Test func `It names the skills that sweep and fix a sweep`() throws {
+        let text = LedgerSkill.flat(try LedgerSkill.text("prop-clarify"))
+        #expect(text.contains("`propositions:prop-proofread`") && text.contains("`propositions:prop-fix`"))
+    }
+
+    @Test func `It holds no retired name or operation label`() throws {
+        #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-clarify")) == [])
+    }
+}
+
+/// The two shared files of the checking family (task 3.1, design "共用的設定文字只有一份").
+struct CheckingSetupTests {
+    @Test(.enabled(if: SkillDivisionTests.trackedFiles != nil, "git cannot say which files are tracked"),
+          arguments: CheckingSkill.setupFiles)
+    func `The shared file exists and is tracked`(file: String) throws {
+        let rel = "\(CheckingSkill.setupDirectory)/\(file)"
+        #expect(FileManager.default.fileExists(atPath: repositoryRoot.appendingPathComponent(rel).path), "\(rel) does not exist")
+        #expect(try #require(SkillDivisionTests.trackedFiles).contains(rel), "\(rel) is not tracked by git")
+    }
+
+    @Test func `The stumbles file holds the nine categories in order`() throws {
+        let text = try CheckingSkill.setupText(CheckingSkill.stumbles)
+        var previous = text.startIndex
+        for number in 1...9 {
+            let found = try #require(text.range(of: "\n### \(number). "), "the stumbles file has no category \(number)")
+            #expect(found.lowerBound > previous, "category \(number) is out of order")
+            previous = found.lowerBound
+        }
+        #expect(text.range(of: "\n### 10. ") == nil)
+    }
+
+    @Test func `The rewriting method holds the five steps in order`() throws {
+        let text = try CheckingSkill.setupText(CheckingSkill.rewriting)
+        var previous = text.startIndex
+        for step in ["1. **Diagnose out loud.**", "2. **Explain the mathematics first, in chat.**", "3. **Rewrite to anchor.**",
+                     "4. **Verify — and remember that a clean compile is not proof.**", "5. **Confirm the connection actually lands.**"] {
+            let found = try #require(text.range(of: step), "the rewriting method lacks \(step)")
+            #expect(found.lowerBound > previous, "\(step) is out of order")
+            previous = found.lowerBound
+        }
+    }
+
+    @Test(arguments: CheckingSkill.setupFiles)
+    func `The directory's README lists the shared file`(file: String) throws {
+        let rows = SkillDivision.tableRows(try CheckingSkill.setupText("README.md"))
+        #expect(rows.contains { $0.first == "`\(file)`" }, "README.md of skill-setup does not list \(file)")
+    }
+
+    /// The shared text is read from its file, not copied into the skills.
+    @Test(arguments: ["prop-proofread", "prop-fix", "prop-clarify"])
+    func `No skill repeats the shared text`(skill: String) throws {
+        let text = try LedgerSkill.text(skill)
+        for line in ["### 1. Unanchored name or term", "### 9. Attribution the cited work itself contradicts",
+                     "1. **Diagnose out loud.**", "## Voice and honesty"] {
+            #expect(!text.contains(line), "\(skill) repeats \(line)")
+        }
+    }
+}
+
+/// The retired clarity skill is gone, and the files of this family name none of the retired skills.
+struct CheckingFamilyTests {
+    static let family = [
+        "plugins/propositions/skills/prop-proofread/SKILL.md",
+        "plugins/propositions/skills/prop-fix/SKILL.md",
+        "plugins/propositions/skills/prop-clarify/SKILL.md",
+        "plugins/propositions/docs/skill-setup/README.md",
+        "plugins/propositions/docs/skill-setup/reader-stumbles.md",
+        "plugins/propositions/docs/skill-setup/rewriting-method.md",
+        "tests/PropositionsKitTests/CheckingSkillsTests.swift",
+    ]
+
+    @Test func `The clarity skill directory is gone`() {
+        #expect(!SkillDivision.isDirectory(LedgerSkill.skills.appendingPathComponent(SkillDivision.clarityAudit)))
+    }
+
+    @Test(arguments: family)
+    func `A file of the family holds no retired name`(rel: String) throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8)
+        #expect(SkillDivision.retiredNames(in: text) == [], "\(rel)")
+    }
+}
