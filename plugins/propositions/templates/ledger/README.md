@@ -24,8 +24,9 @@ declarative claim 提煉成一行 JSONL，配 R1–R13 validator 保持稿件與
    沒有漏掉的文字、對合併後的副本跑 validator，你確認 diff 之後才寫入帳冊，最後以
    validator 閘門收尾，通過才算抽完。
 2. **日常**：改了 tex → `/propositions:prop-validate` 看 R13 漂移 → `/propositions:prop-sync`（dry-run 確認後）修位。
-3. **送審前**：`/propositions:prop-proofread`（語意）+ `/propositions:prop-manuscript-audit`
-   （跨檔案）+ `/propositions:prop-clarity-audit`（可讀性）。
+3. **送審前**：`/propositions:prop-proofread`（語意走查；也有可讀性掃讀）+ `/propositions:prop-audit`
+   （跨檔案）；要修的發現由 `/propositions:prop-fix` 在你確認後修，作者指出的難讀段落用
+   `/propositions:prop-clarify` 改寫。
 4. **大改版**（新 base / 章節重排）：`/propositions:prop-sync` 大範圍 re-anchor + 需要時先把舊 prop 標 `retired`、
    再用 `/propositions:prop-extract` 重抽該節；`retired` 欄位記錄停用的段落（見 SCHEMA.md §retired）。
 

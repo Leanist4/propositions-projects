@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The article outline holds what an article is planned to say before it is written: one sentence for each section and at least one sentence for each paragraph, together with the record of the author's approval. This capability defines the three outline files beside a manuscript's ledger and the skill that writes them.
+The article outline holds what an article is planned to say before it is written: one sentence for each section and at least one sentence for each paragraph, together with the record of the author's approval. This capability defines the three outline files beside a manuscript's ledger and the six actions on them, which the requirement "Each outline action belongs to one skill" assigns to `propositions:prop-outline-draft`, `propositions:prop-outline-revise`, `propositions:prop-approve`, `propositions:prop-proofread` and `propositions:prop-status`.
 
 ## Requirements
 

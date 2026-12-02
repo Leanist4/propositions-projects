@@ -21,7 +21,8 @@ import Testing
 ///   directory; these two hold now, without a wrapper;
 /// - the lookup table and the change log: task 7.1, which wrote them; these hold now, without a
 ///   wrapper;
-/// - no retired name in a tracked file: task 7.2, which rewrites the last documents. While this
+/// - no retired name in a tracked file: task 7.2, which rewrote the last documents; this holds
+///   now, without a wrapper. While this
 ///   change is open, the specifications it holds deltas for are left out of the search, with the
 ///   change's directory; once it is archived they are searched in the form the deltas give them.
 ///   The specification `openspec/specs/skill-division/spec.md` names the retired skills in order
@@ -225,11 +226,9 @@ struct SkillDivisionTests {
     @Test(.enabled(if: SkillDivisionTests.trackedFiles != nil, "git cannot say which files are tracked"))
     func `No tracked file uses a retired name`() throws {
         let tracked = try #require(Self.trackedFiles)
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let hits = SkillDivision.retiredNameHits(root: repositoryRoot, paths: tracked)
-            let report = hits.keys.sorted().map { "  \($0): \(hits[$0]!.joined(separator: ", "))" }.joined(separator: "\n")
-            #expect(hits.isEmpty, "retired names in tracked files:\n\(report)")
-        }
+        let hits = SkillDivision.retiredNameHits(root: repositoryRoot, paths: tracked)
+        let report = hits.keys.sorted().map { "  \($0): \(hits[$0]!.joined(separator: ", "))" }.joined(separator: "\n")
+        #expect(hits.isEmpty, "retired names in tracked files:\n\(report)")
     }
 
     static func changelog(_ rows: [(String, String, String)]) -> String {

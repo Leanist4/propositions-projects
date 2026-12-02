@@ -14,8 +14,8 @@ outline, `/propositions:prop-outline-revise` changes it, and
 of the action concerned.
 
 Two things are outside this document. Manuscript text is written from an outline
-by `/propositions:prop-write` and `/propositions:prop-reorganize` (see "Writing text from the outline"); the outline
-skill writes nothing to the manuscript. No validator of the outline files exists yet (issue #78): apart
+by `/propositions:prop-write` and `/propositions:prop-reorganize` (see "Writing text from the outline"); the skills
+of the outline actions write nothing to the manuscript. No validator of the outline files exists yet (issue #78): apart
 from the few checks listed under "What is checked today", the rules below are
 kept by the skill and by the reader.
 
@@ -1282,8 +1282,8 @@ directory, `outline-trace.jsonl`:
 This file is the only tie between a paragraph record and text. The id of a paragraph record and
 the id of a paragraph in `structure.json` have the same shape (`p-1`) and say nothing about each
 other: `p-1` here is not `p-1` there. Neither the ledger nor the structure sidecars change format
-for it. No skill writes the file except through `write commit`; the outline skill reads and
-writes only the three files. `propositions outline trace <directory> --jsonl <ledger>` lists the
+for it. No skill writes the file except through `write commit`; the skills of the outline actions read
+and write only the three files. `propositions outline trace <directory> --jsonl <ledger>` lists the
 records with the location of each proposition and reports a record that names no paragraph
 record, a proposition that is not exactly one live proposition of the ledger, or a proposition
 recorded twice.
@@ -1312,7 +1312,7 @@ One optional file, `article.json`, holds what is true of the whole article and n
 section. It is a JSON object in the directory of the outline files, which is the directory of
 the ledger; a manuscript with a ledger and no outline can have one too. It is not an outline
 file: no approval record copies it, and changing it does not change whether a section stands as
-approved. The outline skill does not write it; the author does. Every key is optional, and a
+approved. No skill of the outline actions writes it; the author does. Every key is optional, and a
 key that is not defined here is left alone.
 
 | Key | Value |

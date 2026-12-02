@@ -39,14 +39,14 @@ The repository and marketplace were renamed from `propositions` to `propositions
   claude plugin marketplace add PsychQuantHsu/propositions-projects
   ```
 
-- **Coming from the deprecated psychquant-claude-plugins `math-tools` plugin?** The four manuscript-QA skills (clarity-audit / proofread / manuscript-audit / propositions) now live in the core `propositions` plugin here. **Remove the old plugin before or right after installing the core plugin** — running both leaves two copies of the same-named skills installed:
+- **Coming from the deprecated psychquant-claude-plugins `math-tools` plugin?** The four manuscript-QA skills (clarity-audit / proofread / manuscript-audit / propositions) now live in the core `propositions` plugin here, divided among the skills that `plugins/propositions/docs/SKILLS.md` lists. **Remove the old plugin before or right after installing the core plugin** — running both leaves two copies of the same-named skills installed:
 
   ```bash
   claude plugin uninstall math-tools@psychquant-claude-plugins
   claude plugin install propositions@propositions-projects
   ```
 
-  After migrating, invoke the skills as `propositions:<skill>` — e.g. `/propositions:prop-proofread`, `/propositions:prop-manuscript-audit`. **This marketplace does not publish a `math-tools` plugin**; the name is reserved for genuinely math-only content (sympy substitution verification, Lean bridging) and will only appear here once such content exists.
+  After migrating, invoke the skills as `propositions:<skill>` — e.g. `/propositions:prop-proofread`, `/propositions:prop-audit`. `CHANGELOG.md` says which skill replaces each name the plugin used up to version 0.22.2. **This marketplace does not publish a `math-tools` plugin**; the name is reserved for genuinely math-only content (sympy substitution verification, Lean bridging) and will only appear here once such content exists.
 
 ### Coordinated changes tracked elsewhere (#2)
 
@@ -60,23 +60,32 @@ The repository and marketplace were renamed from `propositions` to `propositions
 ```bash
 # Inside your manuscript repo (with manuscript/main.tex + manuscript/propositions/main.jsonl)
 
-/propositions:prop-analyze            # the whole article: works out how far it has got, runs the next
-                                 # unfinished step, and reports. Stops at every write. proofread,
-                                 # manuscript-audit and clarity-audit run only when asked.
+/propositions:prop-status       # the whole article: says how far it has got and which skill
+                                 # does the next thing. Writes nothing, invokes no skill.
+/propositions:prop-all          # runs the next unfinished steps through the skills below, and
+                                 # reports. Stops at every write. prop-proofread, prop-audit and
+                                 # prop-clarify run only when asked.
 
 # Or run any one step directly:
-/propositions:prop-ledger       # the mechanical axis — three operations in one skill:
-                                 #   A validate      R1-R13 gates
-                                 #   B refresh       fix location drift (dry-run gated)
-                                 #   C extract       build a new / re-extracted JSONL
-/propositions:prop-proofread          # per-prop L1-L5 semantic walk (is each claim true & faithful?)
-/propositions:prop-manuscript-audit   # cross-artifact drift across tex / jsonl / code / bib
-/propositions:prop-clarity-audit      # prose readability — can a human reader follow it?
-/propositions:prop-outline            # plan before writing: one sentence per section
+/propositions:prop-onboard      # start on a manuscript with no ledger (scaffold, dry-run gated)
+/propositions:prop-extract      # split a passage into propositions
+/propositions:prop-validate     # the mechanical axis: R1-R13 gates and the other validators
+/propositions:prop-sync         # the manuscript changed: fix location drift, or bring the
+                                 # ledger up to a revision (each write dry-run gated)
+/propositions:prop-proofread    # per-prop L1-L5 semantic walk (is each claim true & faithful?);
+                                 # also the readability sweep and the outline's premise check
+/propositions:prop-fix          # fix the findings you name, after confirmation
+/propositions:prop-audit        # cross-artifact drift across tex / jsonl / code / bib
+/propositions:prop-clarify      # this passage is hard to read: rewrite it
+/propositions:prop-outline-draft  # plan before writing: one sentence per section
                                  # (outline-sections.jsonl), at least one per paragraph
-                                 # (outline-paragraphs.jsonl), approved by the author
-                                 # (outline-approvals.jsonl). Needs no ledger.
+                                 # (outline-paragraphs.jsonl). Needs no ledger.
+/propositions:prop-approve      # record the author's approval (outline-approvals.jsonl)
 ```
+
+The eighteen skills, by what they work on (the manuscript, the ledger, the structure sidecars,
+the outline, verification records, the whole article), are listed in
+[`plugins/propositions/docs/SKILLS.md`](plugins/propositions/docs/SKILLS.md).
 
 ## Architecture
 
@@ -121,17 +130,28 @@ propositions-projects/
 │   ├── propositions/        # the published plugin — everything below ships to installers
 │   │   ├── .claude-plugin/plugin.json
 │   │   ├── README.md
-│   │   ├── skills/          # user-invocable slash commands
-│   │   │   ├── propositions/SKILL.md      # validate / refresh locations / onboard
-│   │   │   ├── extract/SKILL.md           # text → propositions
-│   │   │   ├── proofread/SKILL.md         # per-prop L1-L5 semantic walk
-│   │   │   ├── manuscript-audit/SKILL.md  # cross-artifact drift
-│   │   │   ├── construct/SKILL.md         # article structure, explain, next
-│   │   │   ├── construct-batch/SKILL.md   # long-manuscript structure batches
-│   │   │   ├── outline/SKILL.md           # the outline: what the article will say, before it is written
-│   │   │   └── clarity-audit/SKILL.md     # prose readability
+│   │   ├── skills/          # user-invocable slash commands, one for each request (docs/SKILLS.md)
+│   │   │   ├── prop-onboard/SKILL.md        # scaffold a ledger for a manuscript without one
+│   │   │   ├── prop-extract/SKILL.md        # text → propositions
+│   │   │   ├── prop-sync/SKILL.md           # bring the ledger up to a changed manuscript
+│   │   │   ├── prop-validate/SKILL.md       # run every validator; changes nothing
+│   │   │   ├── prop-audit/SKILL.md          # cross-artifact drift
+│   │   │   ├── prop-proofread/SKILL.md      # per-prop semantic walk, readability sweep, outline premise check
+│   │   │   ├── prop-fix/SKILL.md            # fix the findings the author names
+│   │   │   ├── prop-clarify/SKILL.md        # rewrite one hard-to-read passage
+│   │   │   ├── prop-annotate/SKILL.md       # article structure (in batches for long manuscripts)
+│   │   │   ├── prop-structure/SKILL.md      # how the sentences of a paragraph relate
+│   │   │   ├── prop-next/SKILL.md           # what the next sentence is to do
+│   │   │   ├── prop-write/SKILL.md          # write the next paragraph
+│   │   │   ├── prop-reorganize/SKILL.md     # rewrite the manuscript from its approved outline
+│   │   │   ├── prop-outline-draft/SKILL.md  # derive or draft an outline
+│   │   │   ├── prop-outline-revise/SKILL.md # change the outline
+│   │   │   ├── prop-approve/SKILL.md        # record the author's approval
+│   │   │   ├── prop-status/SKILL.md         # how far the manuscript has got
+│   │   │   └── prop-all/SKILL.md            # run the next steps
 │   │   ├── agents/          # subagents that skills start
-│   │   │   └── outline-checker.md         # judges five of the six kinds of the outline's premise check; its only tool is Read
+│   │   │   ├── outline-checker.md         # judges five of the six kinds of the outline's premise check; its only tool is Read
+│   │   │   └── outline-point-reader.md    # reads a paragraph written from an outline record against its points; its only tool is Read
 │   │   ├── scripts/         # validator, audit, extraction and structure tooling
 │   │   │   ├── validate-propositions.py
 │   │   │   ├── refresh-prop-locations.py
@@ -151,17 +171,20 @@ propositions-projects/
 │   │   │   ├── manuscript-jsonl-sync.md
 │   │   │   ├── manuscript-consistency-audit.md
 │   │   │   └── code-and-manuscript-sync.md
-│   │   ├── templates/ledger/  # Operation D scaffold
+│   │   ├── templates/ledger/  # the scaffold that prop-onboard copies
 │   │   └── docs/
+│   │       ├── SKILLS.md          # the skills by what they work on
 │   │       ├── EXTRACTION-PROMPT.md
-│   │       ├── STRUCTURE.md, VERIFICATION.md, OBLIGATIONS.md, OUTLINE.md
-│   │       └── PLAYBOOK.md
+│   │       ├── STRUCTURE.md, VERIFICATION.md, OBLIGATIONS.md, OUTLINE.md, vocabulary.md
+│   │       ├── PLAYBOOK.md
+│   │       └── skill-setup/       # text several skills read first (one copy, not one in each)
 │   └── tschema-check/       # source-fidelity review (migrated from truth-conditions, #4)
 │       ├── .claude-plugin/plugin.json
 │       ├── README.md
 │       ├── skills/tschema-check/SKILL.md
 │       ├── scripts/validate-tschema.py
 │       └── docs/SCHEMA.md
+├── CHANGELOG.md             # changes by version; the skills that replace the old names
 ├── CLAUDE.md                # repo-level instructions
 ├── README.md                # this file
 ├── scripts/                 # forwarding shims into the plugin (pinned-CI entry points)
@@ -182,7 +205,7 @@ schema contract travels with each manuscript's ledger, so the plugin vendors no 
 
 - Python 3.10+
 - pytest 7+
-- `jq` and `realpath`, for `/propositions:prop-outline` only, which also needs `git`, as `/propositions:prop-manuscript-audit` and Operation D already do (its commands were run with jq 1.7.1 and 1.8.2 and git 2.54 and 2.55; the skill tests for the three tools before anything else, and stops when its `jq` cannot tell two long numbers apart, as versions before 1.7 cannot, when its `git` is older than 2.38, or when the system's `pwd` is in neither `/usr/bin` nor `/bin`)
+- `jq` and `realpath`, for the commands of the outline actions only (`plugins/propositions/docs/skill-setup/outline-actions.md`, which `/propositions:prop-outline-draft`, `/propositions:prop-outline-revise`, `/propositions:prop-approve`, the premise check of `/propositions:prop-proofread` and the outline status of `/propositions:prop-status` follow), which also need `git`, as `/propositions:prop-audit` and `/propositions:prop-onboard` already do (the commands were run with jq 1.7.1 and 1.8.2 and git 2.54 and 2.55; they test for the three tools before anything else, and stop when `jq` cannot tell two long numbers apart, as versions before 1.7 cannot, when `git` is older than 2.38, or when the system's `pwd` is in neither `/usr/bin` nor `/bin`)
 - LaTeX manuscript with `manuscript/main.tex` + `manuscript/propositions/main.jsonl` layout (paths configurable via skill args)
 - Schema versions v1.0 / v1.1 / v1.2 / v1.3
 

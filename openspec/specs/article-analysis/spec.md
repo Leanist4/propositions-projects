@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Article analysis is the `propositions:prop-analyze` skill, a single entry point for analyzing a whole LaTeX manuscript. It determines how far the manuscript has got, runs the next unfinished step through the existing skills, and reports the result, so that a user does not have to remember their order and preconditions.
+Article analysis is the entry point for a whole LaTeX manuscript, carried out by two skills: `propositions:prop-status` determines how far the manuscript has got and reports it, and `propositions:prop-all` runs the next unfinished step through the existing skills and reports the result, so that a user does not have to remember their order and preconditions. The requirement "Reading the state and running the next step are two skills" says which of the two "the skill" is in each requirement of this specification.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Article construction is the `propositions:prop-construct` skill. It annotates an existing manuscript with its article structure, and for a draft in progress it reports what the article still owes the reader and proposes what the next proposition could do. It exists so that the ledger can support writing a whole article, not only checking finished sentences.
+Article construction is carried out by five skills, one for each mode this specification names, as the requirement "Each construction request is its own skill" maps them: `propositions:prop-annotate` (annotation mode), `propositions:prop-structure` (explain mode), `propositions:prop-next` (next mode), `propositions:prop-write` (write mode) and `propositions:prop-reorganize` (reorganize mode). Together they annotate an existing manuscript with its article structure, and for a draft in progress they report what the article still owes the reader and propose what the next proposition could do. The capability exists so that the ledger can support writing a whole article, not only checking finished sentences.
 
 ## Requirements
 

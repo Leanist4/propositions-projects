@@ -341,7 +341,7 @@ findings, or leaves records, about units under an id of its own.
 | `structure:S1` to `S9` | `validate-structure.py` | `docs/STRUCTURE.md` |
 | `records:V1` to `V6` | `validate-verification.py` | `docs/VERIFICATION.md` |
 | `coverage:text` | `check-extraction-coverage.py` | The extract skill |
-| `order:ledger` | The dry run of `propositions ledger-order` | The construct-batch skill |
+| `order:ledger` | The dry run of `propositions ledger-order` | The batched path of the annotate skill (`propositions:prop-annotate`) |
 | `ledger:replaced-by` | `propositions revise check`, a command of the Swift package at the root of the repository, which reports each `retired.replaced_by` (schema v1.8) that does not name a live proposition, of the ledger or, for an item `{"ledger", "id"}` (v1.9), of the ledger it names | `docs/SCHEMA.md`, `retired` |
 | `order:cites` | `propositions cite-order`, a command of the Swift package at the root of the repository. A plugin session fetches the binary on macOS; where the pinned binary is not there the check does not run, and the entry is unverified | The spec `citation-order` |
 | `audit:R1`, `R2`, `R3` | `propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`, in that order. `audit:R2` stands for both rules of the citation audit, which it labels R2 and R2-bis | `rules/manuscript-consistency-audit.md` |
@@ -362,8 +362,10 @@ findings, or leaves records, about units under an id of its own.
 - The link catalog's currency check. Its subject is a file of this plugin, not
   a manuscript.
 - The checks of the `tschema-check` plugin. They belong to another plugin.
-- The stumble categories of the clarity audit, the counts in the construct
-  skill's summary and the states of the analyze skill. None of them leaves a
+- The stumble categories that `propositions:prop-clarify` and the readability
+  sweep of `propositions:prop-proofread` use, the counts in the summary of
+  `propositions:prop-annotate` and the states that `propositions:prop-status`
+  reports. None of them leaves a
   finding or a record for a unit under an id.
 - The `location` layer of the proofread walk. It is a spot-check of the field
   that `ledger:R13` checks, and the skill's layer table names R13 as its
