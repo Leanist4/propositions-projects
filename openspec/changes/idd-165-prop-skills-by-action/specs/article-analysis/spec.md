@@ -66,7 +66,7 @@ The skill SHALL run `check-extraction-coverage.py` on the lines between `\begin{
 
 ### Requirement: Three steps run only on request
 
-The default depth SHALL end at the `ready` read-out. `propositions:prop-proofread`, `propositions:prop-audit` and `propositions:prop-clarify` SHALL run only when the user asks for them. `propositions:prop-proofread` and `propositions:prop-audit` SHALL require a ledger that passes `validate-propositions.py`; `propositions:prop-clarify` SHALL run in any state. The report SHALL say what each step not run would answer.
+The default depth SHALL end at the `ready` read-out. `propositions:prop-proofread`, `propositions:prop-audit` and `propositions:prop-clarify` SHALL run only when the user asks for them. The walk over a ledger by `propositions:prop-proofread`, and `propositions:prop-audit`, SHALL require a ledger that passes `validate-propositions.py`; the readability sweep of `propositions:prop-proofread` and `propositions:prop-clarify` SHALL run in any state. The report SHALL say what each step not run would answer.
 
 #### Scenario: Default depth
 
