@@ -572,6 +572,20 @@ struct FlowPluginTreeTests {
             "sources cannot cite ledger propositions",
             "propositions:prop-onboard", "propositions:prop-extract", "propositions:prop-validate",
             "writes no ledger file",
+            // Rules added after the review (F1 to F3, F7, F17, F18).
+            "When that directory already holds any file of a flow (FLOW.md, SOURCES.md, REMOVED.md, DECISIONS.md, APPROVALS.md, or a directory readers/), stop here",
+            "say which of them it holds",
+            "look at the directory of the flow again, immediately before writing",
+            "has appeared there since step 2, write nothing, say which one appeared",
+            "A claim is kept when some position states it and the source line of that position names where it comes from",
+            "a claim of the base text that the ledger lacks is listed for the author, not dropped, and no ledger file is written for it",
+            "[<environment> <label>]", "[<environment>: <name>]", "[<environment>]",
+            "Nothing is made up for a missing label or name",
+            "the author's agreement is still to come, and is added to that field after the reply",
+            "the time of day with its UTC offset when the conversation gives it",
+            "do not guess a time and do not run a command for it",
+            "When there is no manuscript and the author has not named the directory, ask the author for it before going on",
+            "The ledger of a manuscript is the propositions/ directory that propositions:prop-onboard placed for it",
         ], in: text).map { "flow-draft does not say '\($0)'" }
         if FlowPlugin.toolList(text).contains(where: { $0.hasPrefix("Bash") }) { problems.append("flow-draft: allowed-tools holds Bash") }
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
@@ -640,6 +654,17 @@ struct FlowPluginTreeTests {
             "`\(FlowPlugin.shasum)`",
             "do not prevent the approval",
             "of the whole flow",
+            // Rules added after the review (F7, F12 to F14, F17, F18).
+            "The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9",
+            "A finding of severity HIGH is answered in two cases only",
+            "the position it names was changed after the reading in answer to it",
+            "names the report",
+            "an entry of DECISIONS.md records the author's word on it",
+            "When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge",
+            "the paths of the FLOW.md and the SOURCES.md whose values are shown",
+            "decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which",
+            "When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing",
+            "ask for it before reading",
         ], in: text).map { "flow-approve does not say '\($0)'" }
         problems += FlowPlugin.missingWords(["HIGH"], in: text).map { "flow-approve does not name the severity \($0)" }
         let tools = FlowPlugin.toolList(text)
@@ -661,7 +686,15 @@ struct FlowPluginTreeTests {
             "writes no file",
             "`\(FlowPlugin.shasum)`",
             FlowPlugin.judge,
+            // Rules added after the review (F5, F17).
+            "ask for it before reading",
+            "An entry can carry several lines Read again in:, one for each part of the flow it changed; name each report that is missing",
+            "each reading named by a line Read again in: whose report is not in readers/",
+            "each report named by a line Read again in: that is not in readers/",
         ], in: text).map { "flow-status does not say '\($0)'" }
+        if FlowPlugin.plain(text).contains(FlowPlugin.plain("the reading named under Read again in:")) {
+            problems.append("flow-status still names one reading under Read again in:")
+        }
         let tools = FlowPlugin.toolList(text)
         for tool in ["Write", "Edit", "Agent", "Task", "Skill", "NotebookEdit"] where tools.contains(tool) {
             problems.append("flow-status: allowed-tools holds \(tool)")

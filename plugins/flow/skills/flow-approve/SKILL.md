@@ -69,7 +69,7 @@ An approval is of the whole flow. A statement that approves some sections or som
 
 ## Steps
 
-Create these tasks with TaskCreate before starting, all at once, and mark each one as it is done. A step that does not apply is marked done with the reason.
+Create these tasks with TaskCreate before starting, all at once, and mark each one as it is done. A step that does not apply is marked done with the reason. When the TaskCreate tool is not available, go through the steps in order and name each step in the reply as it is done.
 
 | # | Task | Kind |
 |---|------|------|
@@ -89,6 +89,8 @@ Step 0 above.
 
 ### 2. Read the flow and check it by reading
 
+When the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading.
+
 Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md`, and list `readers/`. The version is the integer of the first line of `SOURCES.md`. Check by reading, against the format document, and note what you find:
 
 - both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its four kinds;
@@ -106,11 +108,16 @@ A version is complete when all four of these hold:
 3. the corrections made after that reading have been read by another reader;
 4. every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it.
 
-Decide each from the records, as the last section of the format document says. When any of them does not hold, record no approval: say which condition does not hold, name the skill that does the next thing (`propositions:prop-proofread` for a missing reading, `flow:flow-revise` for a change or an item still owed), and stop.
+Decide each from the records, as the last section of the format document says. When any of them does not hold, record no approval: say which condition does not hold, name the skill that does the next thing (`propositions:prop-proofread` for a missing reading, `flow:flow-revise` for a change or an item still owed), and stop. The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9, with `no` and the condition that does not hold on the line `Approval recorded in APPROVALS.md:`.
 
 ### 4. Collect the unanswered HIGH findings
 
-Read the reports in `readers/`. A finding of severity `HIGH` is answered when a later version changed the position it names, or when an entry of `DECISIONS.md` records what was done with it or the author's word on it. List every `HIGH` finding that is not answered, with its report and its position. These findings are shown to the author; they do not prevent the approval.
+Read the reports in `readers/`. A finding of severity `HIGH` is answered in two cases only:
+
+- the position it names was changed after the reading in answer to it: the tag of that change on the position's source line, or the entry of `DECISIONS.md` that records the change, names the report;
+- an entry of `DECISIONS.md` records the author's word on it.
+
+List every `HIGH` finding that is not answered, with its report and its position. When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge. These findings are shown to the author; they do not prevent the approval.
 
 ### 5. Compute the two values
 
@@ -118,7 +125,7 @@ Run `shasum -a 256 FLOW.md SOURCES.md` with the directory of the flow as the wor
 
 ### 6. Show and ask
 
-Show the author, in the reply: the directory, the version, the two SHA-256 values, that the four conditions hold, the unanswered `HIGH` findings (or that there are none), any format problem found in step 2, and the checks made by reading, as in step 9. Then ask, in plain words, whether the author approves this flow, version and values as shown, and wait for the author's reply. Do not offer a list of options. When the conversation does not give the time of day, ask in the same question for the time to record, so that the approval and the time come in one reply.
+Show the author, in the reply: the directory, the version, the paths of the `FLOW.md` and the `SOURCES.md` whose values are shown, the two SHA-256 values, that the four conditions hold, the unanswered `HIGH` findings (or that there are none), any format problem found in step 2, and the checks made by reading, as in step 9. Then ask, in plain words, whether the author approves this flow, version and values as shown, and wait for the author's reply. Do not offer a list of options. When the conversation does not give the time of day, ask in the same question for the time to record, so that the approval and the time come in one reply. When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing.
 
 ### 7. Read the author's reply (most important step)
 
@@ -135,7 +142,9 @@ When it is unclear whether the reply states approval of this flow, write no entr
 
 Run `shasum -a 256 FLOW.md SOURCES.md` again in the directory of the flow. When either value differs from what was shown in step 6, write no entry: say that the flow changed after it was shown, and show it again from step 2.
 
-When both values are as shown, append one entry to `APPROVALS.md` in the form of the format document: its heading with the time and its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as shown, and the author's statement verbatim, quoted as written. Take the date and the time of day from the conversation, or the time the author gave with the approval. When the reply states approval and gives no time that step 6 asked for, write no entry: ask for the approval and the time again in one question, because a later reply that gives only the time is not a statement of approval. Append with the Edit tool after the last line of `APPROVALS.md`, or create the file with the Write tool when it does not exist. Then read `APPROVALS.md` back: every earlier entry must be as it was, and the new entry must be the last.
+Besides the two values, read the records again and decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which.
+
+When both values are as shown and the four conditions still hold, append one entry to `APPROVALS.md` in the form of the format document: its heading with the time and its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as shown, and the author's statement verbatim, quoted as written. Take the date and the time of day from the conversation, or the time the author gave with the approval. When the reply states approval and gives no time that step 6 asked for, or gives a time without its date or its UTC offset, write no entry: ask for the approval and what is missing again in one question, because a later reply that gives only the time is not a statement of approval. Append with the Edit tool after the last line of `APPROVALS.md`, or create the file with the Write tool when it does not exist. Then read `APPROVALS.md` back: every earlier entry must be as it was, and the new entry must be the last.
 
 ### 9. Report
 

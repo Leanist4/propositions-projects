@@ -130,6 +130,8 @@ enum FlowPlugin {
     static let everySkillSays = [
         "does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript",
         "does not report a flow as valid, verified or passed",
+        // Newer models are not given TaskCreate by default; the steps still run in order.
+        "When the TaskCreate tool is not available, go through the steps in order and name each step in the reply as it is done",
     ]
     /// The checks a skill makes by reading, item by item (requirement "What no command checks is
     /// said in the output").

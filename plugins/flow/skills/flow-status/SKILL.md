@@ -56,7 +56,7 @@ The one command it runs is `shasum -a 256 FLOW.md SOURCES.md`, with the director
 
 ## Steps
 
-Create these tasks with TaskCreate before starting, all at once, and mark each one as it is done. A step that does not apply is marked done with the reason.
+Create these tasks with TaskCreate before starting, all at once, and mark each one as it is done. A step that does not apply is marked done with the reason. When the TaskCreate tool is not available, go through the steps in order and name each step in the reply as it is done.
 
 | # | Task | Kind |
 |---|------|------|
@@ -73,6 +73,8 @@ Step 0 above. When the directory holds no `FLOW.md`, there is no flow to report 
 
 ### 2. Read the files and check them by reading
 
+When the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading.
+
 Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md`, and list `readers/`. Check by reading, against the format document, and note what you find:
 
 - both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its four kinds;
@@ -81,7 +83,7 @@ Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md`, a
 
 ### 3. The four conditions
 
-Decide each condition from the records, as the last section of the format document says: the entries of `DECISIONS.md` for the version and their tags in `SOURCES.md` for conditions 1 and 4, the names of the reports in `readers/` for conditions 2 and 3. For each condition that does not hold, say what is missing: for example, no report `v3-read-main-<integer>.md`, or the report an entry names under `Read again in:` is not in `readers/`.
+Decide each condition from the records, as the last section of the format document says: the entries of `DECISIONS.md` for the version and their tags in `SOURCES.md` for conditions 1 and 4, the names of the reports in `readers/` for conditions 2 and 3. For each condition that does not hold, say what is missing: for example, no report `v3-read-main-<integer>.md`, or a report that a line `Read again in:` of an entry for the version names is not in `readers/`. An entry can carry several lines `Read again in:`, one for each part of the flow it changed; name each report that is missing.
 
 ### 4. Positions the author has to decide
 
@@ -99,7 +101,7 @@ Name the one skill that does the next thing, and do not run it:
 |---|---|
 | no `FLOW.md` in the directory | `flow:flow-draft` |
 | no sequential reading of the whole flow for the version | `propositions:prop-proofread`, a sequential reading of the main sections and of each appendix |
-| a reading of the corrections still missing | `propositions:prop-proofread`, the reading named under `Read again in:` |
+| a reading of the corrections still missing | `propositions:prop-proofread`, each reading named by a line `Read again in:` whose report is not in `readers/` |
 | a change, an item to do, or a format problem still in the files | `flow:flow-revise`, within the version, or the author's word to leave the item |
 | the version is complete and does not stand as approved | `flow:flow-approve` when the author approves it, or `flow:flow-revise` for the author's comments |
 | the version is complete and stands as approved | nothing in this plugin |
@@ -111,7 +113,7 @@ Report in this form:
 Conditions of version <n>:
 1. every change the version called for is in the files: <holds | does not hold: what is missing>
 2. sequential reading of the whole flow by a reader who had read no earlier version: <holds | does not hold: what is missing>
-3. corrections after that reading read by another reader: <holds | does not hold: what is missing>
+3. corrections after that reading read by another reader: <holds | does not hold: each report named by a line Read again in: that is not in readers/>
 4. items to do for the version done or left by the author's word: <holds | does not hold: what is missing>
 Author to decide: <ids, or none>
 Stands as approved: <yes, entry of <time> | no, and why>
