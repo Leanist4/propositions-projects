@@ -153,3 +153,108 @@ struct ValidateSkillTests {
         #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-validate")) == [])
     }
 }
+
+/// `propositions:prop-sync`: the manuscript changed; bring the ledger up to it (task 2.3,
+/// requirement "A revised manuscript is brought up through the revise commands").
+struct SyncSkillTests {
+    @Test func `The sync skill declares its name and carries the word revision`() throws {
+        let keys = SkillDivision.frontmatter(try LedgerSkill.text("prop-sync"))
+        #expect(keys["name"] == "prop-sync")
+        #expect(keys["description"]?.range(of: "revision", options: .caseInsensitive) != nil)
+    }
+
+    /// The refresh of drifted locations: a dry run, then a write only on confirmation.
+    @Test func `A location refresh is written only after confirmation`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-sync"), from: "## Refresh location drift",
+                                                               to: "\n## "))
+        let dryRun = try #require(section.range(of: #"python3 "$REFRESH" --jsonl "$JSONL" --tex "$TEX" --dry-run"#))
+        let ask = try #require(section.range(of: "AskUserQuestion"))
+        let write = try #require(section.range(of: #"python3 "$REFRESH" --jsonl "$JSONL" --tex "$TEX" # idempotent"#))
+        #expect(dryRun.lowerBound < ask.lowerBound && ask.lowerBound < write.lowerBound)
+        #expect(section.contains("Only on explicit confirm"))
+    }
+
+    /// The eight steps keep their labels: other skills cite them by label.
+    static let revisionSteps = [
+        "| R1. Find every text again |", "| R2. Look at what is missing |", "| R3. Extract the new text |",
+        "| R4. Retire what is gone |", "| R5. Follow the citations |", "| R6. Put the ledger in reading order |",
+        "| R7. Gates |", "| R8. A second reading of the claim types |",
+    ]
+
+    @Test func `A revision runs the eight steps in order`() throws {
+        let text = try LedgerSkill.text("prop-sync")
+        var previous = text.startIndex
+        for step in Self.revisionSteps {
+            let found = try #require(text.range(of: step), "the skill lacks the step \(step)")
+            #expect(found.lowerBound > previous, "\(step) is out of order")
+            previous = found.lowerBound
+        }
+        let commands = [#"revise relocate --jsonl="$LEDGER/main.jsonl""#, #"revise retire --jsonl="$LEDGER/main.jsonl""#,
+                        #"revise redirect --jsonl="$LEDGER/main.jsonl""#, #"ledger-order --jsonl="$LEDGER/main.jsonl""#,
+                        #"revise check --jsonl="$LEDGER/main.jsonl""#]
+        previous = text.startIndex
+        for command in commands {
+            let found = try #require(text.range(of: command), "the skill does not run \(command)")
+            #expect(found.lowerBound > previous, "\(command) is out of order")
+            previous = found.lowerBound
+        }
+    }
+
+    @Test func `Every write of a revision waits for confirmation, and a revision stops without the tool`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-sync"), from: "## Revision"))
+        #expect(section.contains("shown as a dry run first, and written only after the user confirms it"))
+        #expect(section.contains("`propositions: NOT RUN` (exit 3), stop"))
+        #expect(section.contains("ask the user which place it is"))
+    }
+
+    /// The new text of a revision is extracted by the extraction skill, whose steps are not restated.
+    @Test func `New text is extracted by the extraction skill`() throws {
+        let row = try LedgerSkill.section(try LedgerSkill.text("prop-sync"), from: "| R3. Extract the new text |", to: "\n")
+        #expect(row.contains("propositions:prop-extract"))
+    }
+
+    @Test func `A revision is done on four conditions`() throws {
+        let text = LedgerSkill.flat(try LedgerSkill.text("prop-sync"))
+        let done = try #require(text.range(of: "Done means:"))
+        let rest = String(text[done.lowerBound...])
+        for condition in ["the validator passes", "no uncovered text in the revised ranges", "`revise check` reports no problem",
+                          "has a `replaced_by`"] {
+            #expect(rest.contains(condition), "the conditions of done lack \(condition)")
+        }
+    }
+
+    @Test func `It holds no retired name or operation label`() throws {
+        #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-sync")) == [])
+    }
+}
+
+/// `propositions:prop-extract` keeps extraction only (task 2.3, requirement "Extraction ships as
+/// its own skill").
+struct ExtractSkillTests {
+    /// Scenario "Skill is present in the published payload".
+    @Test func `Only the extraction skill declares its name`() throws {
+        let declaring = try FileManager.default.contentsOfDirectory(atPath: LedgerSkill.skills.path).filter { name in
+            let url = LedgerSkill.skills.appendingPathComponent(name).appendingPathComponent("SKILL.md")
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else { return false }
+            return SkillDivision.frontmatter(text)["name"] == "prop-extract"
+        }
+        #expect(declaring == ["prop-extract"])
+    }
+
+    @Test func `It describes extraction and not a revision`() throws {
+        let text = try LedgerSkill.text("prop-extract")
+        let description = try #require(SkillDivision.frontmatter(text)["description"])
+        #expect(description.range(of: "extract", options: .caseInsensitive) != nil)
+        #expect(description.range(of: "revis", options: .caseInsensitive) == nil, "\(description)")
+        #expect(!text.contains("Revision mode"))
+        #expect(text.contains("propositions:prop-sync"))
+    }
+
+    @Test func `A manuscript without a ledger is sent to onboarding`() throws {
+        #expect(try LedgerSkill.text("prop-extract").contains("propositions:prop-onboard"))
+    }
+
+    @Test func `It holds no retired name or operation label`() throws {
+        #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-extract")) == [])
+    }
+}
