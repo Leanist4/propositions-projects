@@ -36,11 +36,12 @@ the names used before version 0.23.0.
 | the outline | record that I approve this outline, or some of its sections | `propositions:prop-approve` |
 | the outline | which sections stand as approved, and what changed since | `propositions:prop-status` |
 | the outline | write the next paragraph from it | `propositions:prop-write` |
+| the outline | rewrite the whole manuscript from it, once it is approved | `propositions:prop-reorganize` |
 | the outline | check that its files are well formed | `propositions:prop-validate` |
 | the outline | fix the findings of the premise check that I name | `propositions:prop-fix` |
 | verification records | check that they are well formed | `propositions:prop-validate` |
 | verification records | record the verdicts of the walk over the ledger as verification records | `propositions:prop-proofread` |
 | the whole article | say how far this manuscript has got | `propositions:prop-status` |
-| the whole article | run the next step for me | `propositions:prop-all` |
+| the whole article | run the next steps for me, until it is `ready` or something stops the run | `propositions:prop-all` |
 | the whole article | audit the whole manuscript before submission | `propositions:prop-audit` |
 | the whole article | fix the items of the audit report that I name | `propositions:prop-fix` |

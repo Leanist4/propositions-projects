@@ -262,6 +262,15 @@ struct SyncSkillTests {
     @Test func `It holds no retired name or operation label`() throws {
         #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-sync")) == [])
     }
+
+    /// The playbook's procedure for a major revision sends rewritten sections to the revision of
+    /// this skill, not to retiring by hand and extracting again; its worked example stays as history.
+    @Test func `The playbook sends a major revision to the revision of this skill`() throws {
+        let playbook = try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/PLAYBOOK.md"), encoding: .utf8)
+        let stage4 = LedgerSkill.flat(try LedgerSkill.section(playbook, from: "## 階段 4", to: "**Worked example"))
+        #expect(!stage4.contains("先把該節的舊 prop 標 `retired`，再**用 `/propositions:prop-extract` 重抽**"), "\(stage4)")
+        #expect(stage4.contains("`/propositions:prop-sync` 的改版程序"), "\(stage4)")
+    }
 }
 
 /// `propositions:prop-extract` keeps extraction only (task 2.3, requirement "Extraction ships as

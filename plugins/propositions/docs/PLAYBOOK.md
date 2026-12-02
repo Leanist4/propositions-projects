@@ -75,9 +75,10 @@ co-author 給了重寫版、或自己大重構時，**不重抽全部**——走
 
 1. 採用新 base（tex 換成新版）。
 2. **`/propositions:prop-sync` 大範圍 re-anchor**：能靠 windowed locator 自動遷移的先遷。
-3. 真的改寫過的節 → 先把該節的舊 prop 標 `retired`，再**用 `/propositions:prop-extract` 重抽**
-   （它會略過 retired 的 prop；沒標的話，它會因範圍內已有 prop 而停下）；消失的段落 → prop 標 `retired`
-   （v1.4+ 欄位：`mechanism` / `match` / `reason`——留 audit trail，不刪 prop）。
+3. 真的改寫過的節與消失的段落 → **走 `/propositions:prop-sync` 的改版程序**（`revise` 指令：找回每句文字、
+   抽改寫後的新文字、把找不到的舊 prop 標 `retired` 並記下取代它的新 prop，刪掉的段落沒有取代者；
+   每一次寫入都先 dry run、確認後才寫）。舊 prop 一律標 `retired`（v1.4+ 欄位：`mechanism` / `match` /
+   `reason`——留 audit trail，不刪 prop）。
 4. `/propositions:prop-validate` 全綠 + `_meta.json` 更新錨定 commit。
 
 **Worked example（Hsu case #147，2026-08-02）**：採用 Hsu 的 condensed 第三版稿為

@@ -303,6 +303,16 @@ struct SkillDivisionTests {
         #expect(problems.count == 1 && problems[0].contains("prop-check"), "\(problems)")
     }
 
+    /// prop-all runs the next steps until the state is ready or a stop; the outline row offers the
+    /// rewrite of the manuscript from the approved outline as well as the next paragraph.
+    @Test func `The lookup table says what prop-all runs and what the outline is used for`() throws {
+        let rows = SkillDivision.tableRows(try String(contentsOf: Self.skillsDocument, encoding: .utf8))
+        let all = try #require(rows.first { $0.count == 3 && $0[2] == "`propositions:prop-all`" })
+        #expect(all[1].contains("next steps") && all[1].contains("`ready`"), "\(all)")
+        #expect(rows.contains { $0.count == 3 && $0[0] == "the outline" && $0[2] == "`propositions:prop-reorganize`" },
+                "the outline rows do not offer the rewrite of the manuscript from it")
+    }
+
     @Test func `The lookup table names exactly the skill directories`() throws {
         let text = try String(contentsOf: Self.skillsDocument, encoding: .utf8)
         let problems = SkillDivision.lookupTableProblems(text, skillNames: SkillDivision.skillDirectories(Self.skillsDirectory))
