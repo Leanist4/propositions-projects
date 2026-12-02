@@ -26,7 +26,7 @@
 
 ## 6. 入口
 
-- [ ] 6.1 [after: 2.4, 3.2, 4.2, 5.1] 建立 `propositions:prop-status` 與 `propositions:prop-all`；七種狀態的判定程序只寫在 `plugins/propositions/docs/skill-setup/` 的一個檔，兩個 skill 都讀它（design「prop-status 與 prop-all 共用一套狀態判定」）；`prop-status` 不叫任何 skill、不寫檔，並包含綱要哪些節已核可；`prop-all` 保留停止條件、「不代使用者回答確認」與前後雜湊比對；刪除 `prop-analyze`。對應 requirement：「Reading the state and running the next step are two skills」、「Each state has one action」、「Three steps run only on request」、「Whole-article requests route to the entry point」。驗證：`tests/test_plugin_payload_tracked.py` 裡逐狀態的斷言改成新名稱（`no-ledger` 對 `prop-onboard`、`ledger-invalid` 對 `prop-validate`、`no-structure` 與 `no-moves` 對 `prop-annotate`）後通過；新測試斷言狀態判定的文字只出現在共用檔一處。
+- [x] 6.1 [after: 2.4, 3.2, 4.2, 5.1] 建立 `propositions:prop-status` 與 `propositions:prop-all`；七種狀態的判定程序只寫在 `plugins/propositions/docs/skill-setup/` 的一個檔，兩個 skill 都讀它（design「prop-status 與 prop-all 共用一套狀態判定」）；`prop-status` 不叫任何 skill、不寫檔，並包含綱要哪些節已核可；`prop-all` 保留停止條件、「不代使用者回答確認」與前後雜湊比對；刪除 `prop-analyze`。對應 requirement：「Reading the state and running the next step are two skills」、「Each state has one action」、「Three steps run only on request」、「Whole-article requests route to the entry point」。驗證：`tests/test_plugin_payload_tracked.py` 裡逐狀態的斷言改成新名稱（`no-ledger` 對 `prop-onboard`、`ledger-invalid` 對 `prop-validate`、`no-structure` 與 `no-moves` 對 `prop-annotate`）後通過；新測試斷言狀態判定的文字只出現在共用檔一處。
 
 ## 7. 收尾
 
