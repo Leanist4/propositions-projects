@@ -8,22 +8,16 @@ import Testing
 /// used", "A lookup table lists the skills by what they work on" and "Descriptions carry the
 /// words of the request".
 ///
-/// The skills are moved in batches, and the old directories go last (design: "move in batches,
-/// delete the old directories last"). The assertions about the repository's own tree therefore
-/// hold only when the last batch is done. Until then they are wrapped in `withKnownIssue`: the
-/// suite passes, and a batch that makes one of them hold early makes the suite fail (the known
-/// issue is no longer recorded), so that batch removes the wrapper. The tests of the checking
-/// functions run on temporary directories and strings, and hold now.
+/// The tests of the checking functions run on temporary directories and strings. The tests of the
+/// repository's own tree assert the final state of the division, and each holds:
 ///
-/// Which task is expected to make each tree test hold, as tasks.md orders them:
-///
-/// - the eighteen directories, and the descriptions: task 6.1, which removes the last old directory;
-/// - the lookup table and the change log: task 7.1, which writes them;
-/// - no retired name in a tracked file: task 7.2, which rewrites the last documents. While this
-///   change is open, the specifications it holds deltas for are left out of the search, with the
-///   change's directory; once it is archived they are searched in the form the deltas give them.
-///   The specification `openspec/specs/skill-division/spec.md` names the retired skills in order
-///   to retire them, and stays an excepted place.
+/// - the eighteen directories, and the descriptions;
+/// - the lookup table and the change log;
+/// - no retired name in a tracked file. While the change is open, the specifications it holds
+///   deltas for are left out of the search, with the change's directory; once it is archived
+///   they are searched in the form the deltas give them. The specification
+///   `openspec/specs/skill-division/spec.md` names the retired skills in order to retire them,
+///   and stays an excepted place.
 ///
 /// The retired names are not written out here: this file is tracked, and the search for retired
 /// names reads it too. `SkillDivision` builds them from their parts.
@@ -34,7 +28,7 @@ struct SkillDivisionTests {
 
     /// A SKILL.md for `name` whose frontmatter declares `declared` (default: `name`).
     static func skill(_ name: String, description: String? = nil, declared: String? = nil) -> String {
-        let description = description ?? "Answers the request of \(name): explain, next, reorganize, onboard, revision."
+        let description = description ?? "Answers the request of \(name): explain, next, reorganize, onboard, revision, organize."
         return "---\nname: \(declared ?? name)\ndescription: >-\n  \(description)\nallowed-tools:\n  - Read\n---\n\n# \(name)\n"
     }
 
@@ -93,10 +87,8 @@ struct SkillDivisionTests {
     }
 
     @Test func `The skills directory holds the eighteen names`() {
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let problems = SkillDivision.skillDivisionProblems(Self.skillsDirectory)
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+        let problems = SkillDivision.skillDivisionProblems(Self.skillsDirectory)
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     // MARK: - Retired skill names are not used
@@ -211,7 +203,8 @@ struct SkillDivisionTests {
         let setup = repositoryRoot.appendingPathComponent("plugins/propositions/docs/skill-setup")
         let names = ((try? FileManager.default.contentsOfDirectory(atPath: setup.path)) ?? [])
             .filter { !$0.hasPrefix(".") }.sorted()
-        return ["tests/PropositionsKitTests/SkillDivisionTests.swift", "tests/PropositionsKitTests/SkillDivisionCase.swift"]
+        return ["tests/PropositionsKitTests/SkillDivisionTests.swift", "tests/PropositionsKitTests/SkillDivisionCase.swift",
+                "tests/PropositionsKitTests/LedgerSkillsTests.swift"]
             + names.map { "plugins/propositions/docs/skill-setup/\($0)" }
     }()
 
@@ -224,11 +217,9 @@ struct SkillDivisionTests {
     @Test(.enabled(if: SkillDivisionTests.trackedFiles != nil, "git cannot say which files are tracked"))
     func `No tracked file uses a retired name`() throws {
         let tracked = try #require(Self.trackedFiles)
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let hits = SkillDivision.retiredNameHits(root: repositoryRoot, paths: tracked)
-            let report = hits.keys.sorted().map { "  \($0): \(hits[$0]!.joined(separator: ", "))" }.joined(separator: "\n")
-            #expect(hits.isEmpty, "retired names in tracked files:\n\(report)")
-        }
+        let hits = SkillDivision.retiredNameHits(root: repositoryRoot, paths: tracked)
+        let report = hits.keys.sorted().map { "  \($0): \(hits[$0]!.joined(separator: ", "))" }.joined(separator: "\n")
+        #expect(hits.isEmpty, "retired names in tracked files:\n\(report)")
     }
 
     static func changelog(_ rows: [(String, String, String)]) -> String {
@@ -246,7 +237,7 @@ struct SkillDivisionTests {
         (SkillDivision.construct, "next", "prop-next"),
         (SkillDivision.construct, "write", "prop-write"),
         (SkillDivision.construct, "reorganize", "prop-reorganize"),
-        (SkillDivision.constructBatch, "batches", "prop-annotate"),
+        (SkillDivision.constructBatch, "the batched path", "prop-annotate"),
         (SkillDivision.constructBatch, "moves only", "prop-annotate"),
         (SkillDivision.outline, "derive", "prop-outline-draft"),
         (SkillDivision.outline, "draft", "prop-outline-draft"),
@@ -254,35 +245,74 @@ struct SkillDivisionTests {
         (SkillDivision.outline, "check", "prop-proofread"),
         (SkillDivision.outline, "approve", "prop-approve"),
         (SkillDivision.outline, "status", "prop-status"),
-        (SkillDivision.analyze, "state", "prop-status"),
-        (SkillDivision.analyze, "run", "prop-all"),
+        (SkillDivision.analyze, "determine the state", "prop-status"),
+        (SkillDivision.analyze, "act on the state", "prop-all"),
         (SkillDivision.clarityAudit, "reactive", "prop-clarify"),
-        (SkillDivision.clarityAudit, "tidy", "prop-clarify"),
-        (SkillDivision.clarityAudit, "sweep", "prop-proofread"),
-        (SkillDivision.manuscriptAudit, "audit", "prop-audit"),
+        (SkillDivision.clarityAudit, "organize: tidy", "prop-clarify"),
+        (SkillDivision.clarityAudit, "proactive: sweep", "prop-proofread"),
+        (SkillDivision.manuscriptAudit, "the audit", "prop-audit"),
         ("prop-extract", "revision mode", "prop-sync"),
         ("prop-proofread", "Step 5", "prop-fix"),
     ]
 
     @Test func `A change log with a row for each mode passes`() {
-        #expect(SkillDivision.changelogRows.map(\.rows).reduce(0, +) == Self.changelogExample.count)
+        #expect(SkillDivision.changelogModes.count == Self.changelogExample.count)
         #expect(SkillDivision.changelogProblems(Self.changelog(Self.changelogExample)) == [])
+    }
+
+    /// The scenario "The change log maps every retired name" counts the modes of each old skill;
+    /// the list the check reads has that many for each.
+    @Test func `The list of modes has the number the specification gives each old skill`() {
+        let counts = Dictionary(grouping: SkillDivision.changelogModes, by: \.skill).mapValues(\.count)
+        #expect(counts == [SkillDivision.ledger: 4, SkillDivision.construct: 5, SkillDivision.constructBatch: 2,
+                           SkillDivision.outline: 6, SkillDivision.analyze: 2, SkillDivision.clarityAudit: 3,
+                           SkillDivision.manuscriptAudit: 1, "prop-extract": 1, "prop-proofread": 1])
     }
 
     @Test func `A change log without a row or a replacement is named`() {
         let rows = Self.changelogExample.filter { !($0.0 == SkillDivision.outline && $0.1 == "status") }
         let problems = SkillDivision.changelogProblems(Self.changelog(rows) + "| `\(SkillDivision.analyze)` | report | (gone) |\n")
-        #expect(problems.contains { $0.hasPrefix("\(SkillDivision.outline): 5 rows") }, "\(problems)")
+        #expect(problems.contains { $0.hasPrefix("\(SkillDivision.outline): no row for status") }, "\(problems)")
         #expect(problems.contains { $0.hasPrefix("\(SkillDivision.analyze): a row names no skill") }, "\(problems)")
         #expect(problems.count == 2, "\(problems)")
     }
 
-    @Test func `The change log maps every retired name`() {
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let text = try String(contentsOf: Self.changelog, encoding: .utf8)
-            let problems = SkillDivision.changelogProblems(text)
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+    /// A repeated row does not make up for a missing one: the count of rows is right, and the
+    /// missing mode and the repeated one are both named.
+    @Test func `A repeated row does not make up for a missing one`() {
+        let rows = Self.changelogExample.map { $0.0 == SkillDivision.outline && $0.1 == "status" ? (SkillDivision.outline, "derive", "prop-outline-draft") : $0 }
+        let problems = SkillDivision.changelogProblems(Self.changelog(rows))
+        #expect(problems.contains { $0.hasPrefix("\(SkillDivision.outline): no row for status") }, "\(problems)")
+        #expect(problems.contains { $0.hasPrefix("\(SkillDivision.outline): 2 rows for derive") }, "\(problems)")
+        #expect(problems.count == 2, "\(problems)")
+    }
+
+    /// The replacing skill has to be in the cell the header names "New skill": a row whose New
+    /// skill cell names another skill, and that mentions the right one in another cell, is named.
+    @Test func `The replacing skill counts only in the New skill cell`() {
+        let text = "| Old skill | Mode or operation | New skill | Notes |\n|---|---|---|---|\n"
+            + Self.changelogExample.map { row in
+                let notes = row.0 == SkillDivision.construct && row.1 == "explain" ? "once `propositions:prop-structure`" : ""
+                let new = row.0 == SkillDivision.construct && row.1 == "explain" ? "prop-next" : row.2
+                return "| `\(row.0)` | \(row.1) | `propositions:\(new)` | \(notes) |\n"
+            }.joined()
+        let problems = SkillDivision.changelogProblems(text)
+        #expect(problems.count == 1 && problems[0].hasPrefix("\(SkillDivision.construct): the row for explain does not name prop-structure"),
+                "\(problems)")
+    }
+
+    /// A row that maps a mode to another skill than the one the specification gives it is named.
+    @Test func `A mode mapped to the wrong skill is named`() {
+        let rows = Self.changelogExample.map { $0.0 == SkillDivision.construct && $0.1 == "explain" ? (SkillDivision.construct, "explain", "prop-next") : $0 }
+        let problems = SkillDivision.changelogProblems(Self.changelog(rows))
+        #expect(problems == ["\(SkillDivision.construct): the row for explain does not name prop-structure: "
+                             + "`\(SkillDivision.construct)` | explain | `propositions:prop-next`"], "\(problems)")
+    }
+
+    @Test func `The change log maps every retired name`() throws {
+        let text = try String(contentsOf: Self.changelog, encoding: .utf8)
+        let problems = SkillDivision.changelogProblems(text)
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     // MARK: - A lookup table lists the skills by what they work on
@@ -307,6 +337,53 @@ struct SkillDivisionTests {
         #expect(problems.count == 1 && problems[0].contains("prop-fix"), "\(problems)")
     }
 
+    /// The requirement asks for one table: names spread over two tables are named, even when
+    /// together they are the eighteen.
+    @Test func `Names spread over two tables are named`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let half = SkillDivision.skills.count / 2
+        let first = Self.lookupTable(Array(SkillDivision.skills.prefix(half)))
+        let second = "\nMore.\n\n| Works on | Skills |\n|---|---|\n| the outline | "
+            + SkillDivision.skills.dropFirst(half).map { "`propositions:\($0)`" }.joined(separator: ", ") + " |\n"
+        let problems = SkillDivision.lookupTableProblems(first + second, skillNames: directories)
+        #expect(problems == ["the skill names are in 2 tables, not one"], "\(problems)")
+    }
+
+    /// A Skill cell may name something that is not one of the eighteen without the `prop-` prefix,
+    /// such as an agent of the plugin, written with its plugin or bare: it is named.
+    @Test(arguments: ["`propositions:outline-checker`", "`outline-checker`", "outline-checker"])
+    func `A name in the table that is not one of the eighteen is named`(cell: String) throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let text = Self.lookupTable(SkillDivision.skills) + "| the outline | \(cell) |\n"
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
+        #expect(problems.count == 1 && problems[0].contains("outline-checker"), "\(problems)")
+    }
+
+    /// A table is a header line, a delimiter line and rows: lines that begin with `|` and have no
+    /// delimiter under their first line are not a table, so the names in them are not counted.
+    @Test func `Pipe lines without a delimiter are not a table`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let cells = SkillDivision.skills.map { "`propositions:\($0)`" }.joined(separator: ", ")
+        let text = "# Skills\n\nStart from `propositions:prop-status`.\n\n| Works on | Skills |\n| the whole article | \(cells) |\n"
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
+        #expect(problems.first == "the skill names are in 0 tables, not one", "\(problems)")
+        #expect(problems.count == 1 + SkillDivision.skills.count, "\(problems)")
+    }
+
+    /// Names are read from the Skill column only: a skill mentioned in another column does not
+    /// count as appearing in the table.
+    @Test func `A skill named only in another column does not appear`() throws {
+        let tree = try Self.eighteen()
+        let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
+        let text = Self.lookupTable(SkillDivision.skills.filter { $0 != "prop-fix" })
+            + "| fix what `propositions:prop-fix` would fix | `propositions:prop-validate` |\n"
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: directories)
+        #expect(problems == ["prop-fix: a skill directory that the table does not name"], "\(problems)")
+    }
+
     @Test func `A name in the table without a directory is named`() throws {
         let tree = try Self.eighteen()
         let directories = SkillDivision.skillDirectories(tree.root.appendingPathComponent("skills"))
@@ -314,12 +391,23 @@ struct SkillDivisionTests {
         #expect(problems.count == 1 && problems[0].contains("prop-check"), "\(problems)")
     }
 
-    @Test func `The lookup table names exactly the skill directories`() {
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let text = try String(contentsOf: Self.skillsDocument, encoding: .utf8)
-            let problems = SkillDivision.lookupTableProblems(text, skillNames: SkillDivision.skillDirectories(Self.skillsDirectory))
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+    /// prop-all runs the next steps until the state is ready or a stop; the outline row offers the
+    /// rewrite of the manuscript from the approved outline as well as the next paragraph.
+    @Test func `The lookup table says what prop-all runs and what the outline is used for`() throws {
+        let rows = SkillDivision.tableRows(try String(contentsOf: Self.skillsDocument, encoding: .utf8))
+        let all = try #require(rows.first { $0.count == 3 && $0[2] == "`propositions:prop-all`" })
+        #expect(all[1].contains("next steps") && all[1].contains("`ready`"), "\(all)")
+        #expect(rows.contains { $0.count == 3 && $0[0] == "the outline" && $0[2] == "`propositions:prop-reorganize`" },
+                "the outline rows do not offer the rewrite of the manuscript from it")
+    }
+
+    @Test func `The lookup table names exactly the skill directories`() throws {
+        let text = try String(contentsOf: Self.skillsDocument, encoding: .utf8)
+        let problems = SkillDivision.lookupTableProblems(text, skillNames: SkillDivision.skillDirectories(Self.skillsDirectory))
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
+        // "The document SHALL say that propositions:prop-status is where to start": before the table.
+        let beforeTable = text.split(separator: "\n").prefix { !String($0).trimmed.hasPrefix("|") }.joined(separator: "\n")
+        #expect(beforeTable.contains("propositions:prop-status"), "the text above the table does not say where to start from a manuscript")
     }
 
     // MARK: - Descriptions carry the words of the request
@@ -334,7 +422,7 @@ struct SkillDivisionTests {
         #expect(SkillDivision.frontmatter(text)["description"] == "Says how the sentences relate (explain).")
     }
 
-    // spec-example: skill-division / a mode word reaches its skill
+    // Scenario "A mode word reaches its skill", on a temporary skills directory.
     @Test func `A description without its mode word is named`() throws {
         let tree = try Self.eighteen(["prop-structure": Self.skill("prop-structure", description: "Says how the sentences of a paragraph relate.")])
         let problems = SkillDivision.descriptionProblems(tree.root.appendingPathComponent("skills"))
@@ -349,10 +437,8 @@ struct SkillDivisionTests {
     }
 
     @Test func `Descriptions carry the words of the request`() {
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let problems = SkillDivision.descriptionProblems(Self.skillsDirectory)
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+        let problems = SkillDivision.descriptionProblems(Self.skillsDirectory)
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 }
 

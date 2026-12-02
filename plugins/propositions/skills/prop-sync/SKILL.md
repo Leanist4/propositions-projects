@@ -5,12 +5,13 @@ description: >-
   after lines were added or removed in the tex (refresh-prop-locations.py, dry-run gated), or,
   after a revision, run the revise commands of the plugin's tool (relocate, retire, redirect,
   reading order, the gates, a second reading of the claim types), each write shown as a dry run
-  and made only on confirmation. Use when the manuscript changed after its ledger was extracted:
+  and made only on confirmation. Use when the manuscript changed after its ledger was extracted
+  and its ledger entries exist and must follow the change:
   "改版了", "重抽", "the paper was rewritten", "the paper was revised", "bring the ledger up to
   the revision", "refresh the locations", "re-anchor the ledger", or when the R13 location-drift
   WARN spikes after editing the tex — even if they never name this skill. Not for checking a
-  ledger (/propositions:prop-validate), or for splitting one new passage into propositions
-  (/propositions:prop-extract).
+  ledger (/propositions:prop-validate), or for splitting text that has no ledger entries yet into
+  propositions (/propositions:prop-extract).
 allowed-tools:
   - Read
   - Write
@@ -43,11 +44,18 @@ PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/proposi
 for f in "$VALIDATOR" "$COVERAGE" "$REFRESH"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 JSONL="$LEDGER/main.jsonl"
 TEX="$MAIN"
+META="$LEDGER/_meta.json"   # optional, schema v1.2+
 ```
 
-`LEDGER` and `MAIN` are established as `scripts-and-paths.md` says; a manuscript without a
-ledger is sent to `/propositions:prop-onboard` as it says. Each Bash call is a new shell: begin
-every call below with these lines, with `LEDGER` and `MAIN` written out.
+`LEDGER` and `MAIN` are established as `scripts-and-paths.md` says. When the request gives no
+path, the conventional layout is tried before asking: `manuscript/propositions/` for `LEDGER`
+and `manuscript/main.tex` for `MAIN`; the report says which paths were used. When they are not
+there, ask as `scripts-and-paths.md` says. This skill's own text says
+what it does without `_meta.json`, in place of the stop of `scripts-and-paths.md`: a refresh of
+drifted locations needs `main.jsonl` and the manuscript, not `_meta.json`, and runs on a ledger
+directory without it; a revision stops there and points to `/propositions:prop-onboard`, as
+`scripts-and-paths.md` says. Each Bash call is a new shell: begin every call below with these
+lines, with `LEDGER` and `MAIN` written out.
 
 ## Refresh location drift
 
@@ -73,14 +81,8 @@ Only on explicit confirm:
 python3 "$REFRESH" --jsonl "$JSONL" --tex "$TEX"   # idempotent — a second run reports 0 updated
 ```
 
-Then re-run the ledger validator to confirm R13 dropped toward 0:
-
-```bash
-python3 "$VALIDATOR" --jsonl "$JSONL" --meta "$LEDGER/_meta.json" --tex "$TEX"
-```
-
-The locator is windowed with a
-degeneracy guard: if a prop's normalized text is not uniquely anchorable within `MAX_SPAN`, it
+Then run the validation of `/propositions:prop-validate` to confirm R13 dropped toward 0. The
+locator is windowed with a degeneracy guard: if a prop's normalized text is not uniquely anchorable within `MAX_SPAN`, it
 returns `anchor_failed` rather than guessing — any uncertainty is a loud failure, never a
 silent mis-write. Residual un-anchorable props need to be split, or to use a range-form
 `Lx-Ly` location.
@@ -110,7 +112,7 @@ confirms it (AskUserQuestion), as everywhere in this plugin.
 |------|---------|------|
 | R1. Find every text again | `"${CLI[@]}" revise relocate --jsonl="$LEDGER/main.jsonl" --tex="$MAIN"`, then with `--write` | mechanical |
 | R2. Look at what is missing | run the validator on the ledger; a missing proposition that R1 still matches after its normalisation (math, macros) stands in the paper and is not retired | judgment |
-| R3. Extract the new text | for each range that the coverage check reports as uncovered, Steps 3–9 of `/propositions:prop-extract` on that range, the coverage check run on the ledger with the new propositions | judgment |
+| R3. Extract the new text | for each range that the coverage check reports as uncovered, after the reference of the ledger's profile is loaded as Step 1 of `/propositions:prop-extract` says, Steps 3–9 of that skill on that range, the coverage check run on the ledger with the new propositions | judgment |
 | R4. Retire what is gone | `"${CLI[@]}" revise retire --jsonl="$LEDGER/main.jsonl" --retire <old>=<new>,<new> … --since=<date> --reason=<text>`, then with `--write`: for each missing proposition, the new propositions that say what it said, or none when it was deleted; a new proposition in another document's ledger is written `<ledger>#<id>`, the path relative to this ledger's directory; that ledger has to hold it already (the receiving document is revised first), and on a staged copy `retire`, `redirect` and `check` get `--ledger-dir=<directory of the original ledger>` | judgment, then mechanical |
 | R5. Follow the citations | `"${CLI[@]}" revise redirect --jsonl="$LEDGER/main.jsonl" --tex="$MAIN"`, then with `--write` (on a staged copy add `--ledger-dir`, as in R4); a citation of a proposition replaced only in another ledger is dropped | mechanical |
 | R6. Put the ledger in reading order | `"${CLI[@]}" ledger-order --jsonl="$LEDGER/main.jsonl" --tex="$MAIN"`, then with `--write` | mechanical |

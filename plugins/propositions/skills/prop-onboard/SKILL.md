@@ -18,7 +18,8 @@ allowed-tools:
 
 # Onboard a manuscript that has no ledger yet
 
-When the target repo has a `.tex` manuscript but no `propositions/` ledger anywhere.
+When the target repo has a `.tex` manuscript but no `propositions/` ledger at the placement layer
+chosen in step 2.
 This skill scaffolds the ledger layout; extraction is `/propositions:prop-extract` (a large LLM job kept
 separate so an extraction failure never pollutes a clean scaffold).
 

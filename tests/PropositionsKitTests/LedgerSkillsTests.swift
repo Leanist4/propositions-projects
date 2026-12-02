@@ -60,6 +60,15 @@ struct OnboardSkillTests {
         #expect(handOff.contains("never extracts"))
     }
 
+    /// Scenario "scaffold on a bare manuscript repo": the skill applies when no ledger exists at the
+    /// chosen placement layer, the layer its refusal to overwrite checks, and not only when the
+    /// repository holds no ledger anywhere.
+    @Test func `It applies when the chosen placement layer holds no ledger`() throws {
+        let opening = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "\n# Onboard", to: "**Flow"))
+        #expect(opening.contains("at the placement layer chosen in step 2"))
+        #expect(!opening.contains("anywhere"))
+    }
+
     /// Scenario "refuse to overwrite an existing ledger": the skills to use instead are named.
     @Test func `It refuses to overwrite a ledger and names the skills for one`() throws {
         let refuse = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "**Refuse to overwrite.**",
@@ -120,6 +129,7 @@ struct ValidateSkillTests {
         #expect(!tools.contains("Write") && !tools.contains("Edit"), "allowed-tools: \(tools)")
     }
 
+    // spec-example: skill-division / what runs for which files
     /// Scenario "A missing file is reported as not present": each validator is run only on the
     /// files that exist, and one whose input is not there is reported as not run.
     @Test func `A validator whose input is absent is reported as not run`() throws {
@@ -140,6 +150,13 @@ struct ValidateSkillTests {
                                                                to: "\n## "))
         #expect(section.contains("validate-verification.py"))
         for rule in ["V1", "V5", "V6"] { #expect(section.contains(rule), "the section does not name \(rule)") }
+    }
+
+    /// The other validators still run after the ledger validator passes, so its exit-0 row ends
+    /// only that validator.
+    @Test func `A passing ledger validator ends only that validator`() throws {
+        let row = try LedgerSkill.section(try LedgerSkill.text("prop-validate"), from: "| `✓ ALL VALIDATION CHECKS PASSED` (exit 0) |", to: "\n")
+        #expect(row.contains("this validator is done"), "\(row)")
     }
 
     @Test func `It keeps the R1 to R13 table`() throws {
@@ -213,6 +230,25 @@ struct SyncSkillTests {
         #expect(row.contains("propositions:prop-extract"))
     }
 
+    /// Steps 3–9 of the extraction skill draw their vocabulary from the reference its Step 1
+    /// loads; the revision mode had it because it was in the same skill, and R3 now says so.
+    @Test func `The reference of the profile is loaded before the new text is extracted`() throws {
+        let row = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-sync"), from: "| R3. Extract the new text |", to: "\n"))
+        let reference = try #require(row.range(of: "Step 1"), "R3 does not say that Step 1 loads the reference first")
+        let steps = try #require(row.range(of: "Steps 3–9"))
+        #expect(reference.lowerBound < steps.lowerBound)
+        #expect(row.contains("reference"))
+    }
+
+    /// The old refresh re-ran the whole validation, the citation direction with it; the gate
+    /// after a refresh is the validation of `propositions:prop-validate`, whose commands stay there.
+    @Test func `A location refresh is gated by the validation of prop-validate`() throws {
+        let refresh = try LedgerSkill.section(try LedgerSkill.text("prop-sync"), from: "## Refresh location drift", to: "\n## ")
+        let afterWrite = LedgerSkill.flat(try LedgerSkill.section(refresh, from: "Only on explicit confirm"))
+        #expect(afterWrite.contains("`/propositions:prop-validate`"))
+        #expect(!refresh.contains(#"python3 "$VALIDATOR""#), "the refresh runs the ledger validator alone as its gate")
+    }
+
     @Test func `A revision is done on four conditions`() throws {
         let text = LedgerSkill.flat(try LedgerSkill.text("prop-sync"))
         let done = try #require(text.range(of: "Done means:"))
@@ -225,6 +261,19 @@ struct SyncSkillTests {
 
     @Test func `It holds no retired name or operation label`() throws {
         #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-sync")) == [])
+    }
+
+    /// The playbook's procedure for a major revision sends rewritten sections to the revision of
+    /// this skill, not to retiring by hand and extracting again; its worked example stays as history.
+    @Test func `The playbook sends a major revision to the revision of this skill`() throws {
+        let playbook = try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/PLAYBOOK.md"), encoding: .utf8)
+        let stage4 = LedgerSkill.flat(try LedgerSkill.section(playbook, from: "## 階段 4", to: "**Worked example"))
+        #expect(!stage4.contains("先把該節的舊 prop 標 `retired`，再**用 `/propositions:prop-extract` 重抽**"), "\(stage4)")
+        #expect(stage4.contains("`/propositions:prop-sync` 的改版程序"), "\(stage4)")
+        // Which old propositions stand and which are retired is that procedure's (its R2 keeps one
+        // that still matches): the playbook points to it and states no rule of its own.
+        #expect(!stage4.contains("一律標 `retired`") && !stage4.contains("把找不到的舊 prop 標"), "\(stage4)")
+        #expect(stage4.contains("照它的 R1 到 R4 判斷"), "\(stage4)")
     }
 }
 
@@ -248,6 +297,18 @@ struct ExtractSkillTests {
         #expect(description.range(of: "revis", options: .caseInsensitive) == nil, "\(description)")
         #expect(!text.contains("Revision mode"))
         #expect(text.contains("propositions:prop-sync"))
+    }
+
+    /// Text with no ledger entries yet is extracted; text whose entries exist and must follow a
+    /// change is the sync skill's. The two descriptions claim disjoint requests.
+    @Test func `Its description and the sync skill's claim disjoint text`() throws {
+        let extract = LedgerSkill.flat(try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-extract"))["description"]))
+        let sync = LedgerSkill.flat(try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-sync"))["description"]))
+        #expect(!extract.contains("a rewritten passage that needs re-extraction"), "\(extract)")
+        #expect(extract.contains("text that has no ledger entries yet"), "\(extract)")
+        #expect(extract.contains("ledger entries that exist") && extract.contains("/propositions:prop-sync"), "\(extract)")
+        #expect(sync.contains("its ledger entries exist and must follow the change"), "\(sync)")
+        #expect(sync.contains("text that has no ledger entries yet") && sync.contains("/propositions:prop-extract"), "\(sync)")
     }
 
     @Test func `A manuscript without a ledger is sent to onboarding`() throws {
@@ -285,5 +346,50 @@ struct LedgerFamilyTests {
         let text = try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8)
         let found = SkillDivision.retiredNames(in: text).filter { $0 == SkillDivision.ledger || SkillDivision.labels.contains($0) }
         #expect(found.isEmpty, "\(rel): \(found)")
+    }
+}
+
+/// The skills of the family that use the shared setup text read it first, and stop when it is
+/// missing (design: "共用的設定文字只有一份"; failure mode "新 skill 的共用檔讀不到").
+struct LedgerSetupTests {
+    @Test(arguments: ["prop-validate", "prop-sync"])
+    func `It reads the shared setup files before its first command and stops when one is missing`(skill: String) throws {
+        let text = try LedgerSkill.text(skill)
+        let firstCommand = try #require(text.range(of: "```bash"))
+        for file in ["${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/scripts-and-paths.md",
+                     "${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/command-line-tool.md"] {
+            let named = try #require(text.range(of: file), "\(skill) does not name \(file)")
+            #expect(named.lowerBound < firstCommand.lowerBound, "\(skill) names \(file) after its first command")
+        }
+        #expect(LedgerSkill.flat(text).contains("stop and name the file that is missing"))
+    }
+
+    /// The location refresh never needed `_meta.json`: it runs on a ledger directory without it,
+    /// and the validation run after it, that of `propositions:prop-validate`, takes `--meta` only
+    /// when the file is there.
+    @Test func `A location refresh runs without _meta.json`() throws {
+        let text = try LedgerSkill.text("prop-sync")
+        #expect(LedgerSkill.flat(text).contains("a refresh of drifted locations needs `main.jsonl` and the manuscript, not `_meta.json`"))
+        let refresh = try LedgerSkill.section(text, from: "## Refresh location drift", to: "\n## ")
+        #expect(refresh.contains("`/propositions:prop-validate`"))
+        #expect(LedgerSkill.flat(try LedgerSkill.text("prop-validate"))
+            .contains("a ledger directory without `_meta.json` is still validated (the ledger validator runs without `--meta`)"))
+        #expect(!refresh.contains("--meta \"$LEDGER/_meta.json\""))
+    }
+}
+
+/// The validate and refresh operations of the retired ledger skill took the conventional layout
+/// when no path was given; the skills that took them over keep that, in their own text, and say
+/// which paths were used (the shared setup file has no default, and other skills read it).
+struct ConventionalLayoutTests {
+    static let sentence = "When the request gives no path, the conventional layout is tried before asking: "
+        + "`manuscript/propositions/` for `LEDGER` and `manuscript/main.tex` for `MAIN`; the report says which paths "
+        + "were used. When they are not there, ask as `scripts-and-paths.md` says."
+
+    @Test(arguments: [("prop-validate", "## What runs, for which files"), ("prop-sync", "## Refresh location drift")])
+    func `The conventional layout is tried before asking`(skill: String, nextSection: String) throws {
+        let text = try LedgerSkill.text(skill)
+        let setup = LedgerSkill.flat(try LedgerSkill.section(text, from: "## Resolve", to: nextSection))
+        #expect(setup.contains(Self.sentence), "\(skill) does not say that the conventional layout is tried first")
     }
 }

@@ -13,8 +13,9 @@ The line that calls the launcher is in the skill's own text, because it names th
 directory, which only the skill's text receives (`README.md` of this directory says why). Run it
 as the skill writes it; do not write a call of the launcher from this file.
 
-A path is written inside its option, as `--jsonl="$LEDGER/main.jsonl"` and `--tex="$MAIN"`, so
-that a path is never read as an option.
+The tool takes a path after its option or inside it, and a step writes it one way or the other;
+written inside its option, as `--jsonl="$LEDGER/main.jsonl"` and `--tex="$MAIN"`, a path is
+never read as an option.
 
 ## What the exit status says
 

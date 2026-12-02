@@ -33,23 +33,36 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 ## What this plugin provides
 
+十八個 skill,每個回答使用者會開口要的一件事(#165)。依對象(稿件、帳冊、結構附檔、綱要、驗證紀錄、整篇文章)查 skill 的表在 [`plugins/propositions/docs/SKILLS.md`](plugins/propositions/docs/SKILLS.md);舊名稱(到 0.22.2)對到哪個 skill 見 [`CHANGELOG.md`](CHANGELOG.md)。
+
 | Skill | What |
 |-------|------|
-| `/propositions:prop-analyze` | 整篇文章的入口:從檔案判斷做到哪一步,呼叫下面的 skill 跑下一個還沒完成的步驟,最後報告(不存進度檔,重跑就接續)。預設做到讀出句子之間的關係;`proofread`、`manuscript-audit`、`clarity-audit` 要明確要求才跑。本身不寫任何檔案,寫入都在被呼叫的 skill 裡確認;不取代下面任何一個 skill(#40) |
-| `/propositions:prop-ledger` | 機械軸,四個 operation 共一個 skill:**A** 跑 R1-R13 validator 確認 jsonl ↔ tex bijection(v1.6 起 file-aware,支援 multi-file `\input` 樹)、**B** windowed locator 修 `prop.location` 行號漂移(dry-run gated)、**C** 指向 `/propositions:prop-extract`、**D** onboard 無 ledger 的新稿(scaffold 釘版 SCHEMA/EXTRACTION-PROMPT + `_meta.json` + 空的 `main.jsonl`,dry-run gated) |
+| `/propositions:prop-status` | 整篇文章做到哪裡:從檔案判斷七種狀態之一,報告下一步由哪個 skill 做;到 `ready` 時讀出句子之間的關係並報告;有綱要時也報告哪些節仍照通過時的內容。不呼叫任何 skill、不寫入 repository 的任何檔案(它的暫存檔寫在暫存目錄);從稿件出發、不知道下一步時先用它(#40) |
+| `/propositions:prop-all` | 整篇跑下一步:用同一套判定找出狀態,呼叫對應的 skill 跑下一個還沒完成的步驟,再判斷一次,直到 `ready` 或停下,最後報告(不存進度檔,重跑就接續)。`prop-proofread`、`prop-audit`、`prop-clarify` 要明確要求才跑。本身不寫任何檔案,寫入都在被呼叫的 skill 裡確認,不代使用者回答確認(#40) |
+| `/propositions:prop-onboard` | onboard 無 ledger 的新稿:scaffold 釘版 SCHEMA/EXTRACTION-PROMPT + `_meta.json` + 空的 `main.jsonl`,dry-run gated;之後交給 `/propositions:prop-extract` |
+| `/propositions:prop-validate` | 機械軸,只檢查、不改檔:對存在的檔依序跑 R1-R13 validator 確認 jsonl ↔ tex bijection(v1.6 起 file-aware,支援 multi-file `\input` 樹)與引用方向(`propositions cite-order`)、結構附檔的 S1–S9、綱要檔的格式檢查(`propositions outline check`)、驗證紀錄的 V1–V6(`validate-verification.py`) |
+| `/propositions:prop-sync` | 稿件改過之後讓帳冊跟上:windowed locator 修 `prop.location` 行號漂移(dry-run gated);改版之後經 `propositions revise` 的子命令重抽,每一步寫入前先 dry run、確認後才寫 |
 | `/propositions:prop-extract` | 拆解軸,段落／區段／定理 → propositions:LLM 用暫時 id 寫到帳冊外暫存,`assign-prop-ids.py` 換 UUID v7,`check-extraction-coverage.py` 確認範圍內沒有漏掉的文字(只有列舉的排版指令不算文字,全由控制字組成的公式算),對合併後的副本跑 validator,確認 diff 才寫入帳冊;依帳冊 profile 載入數學或實證的 reference |
-| `/propositions:prop-proofread` | 語意軸,per-prop L1-L5 walk:分解是否忠實、claim_type 是否合身、cite 是否完整且成立、evidence_class 是否一致 |
-| `/propositions:prop-manuscript-audit` | 跨檔案軸,cross-artifact drift audit (R1 symbols / R2 citations / R3 code-manuscript / R4 prop-iso) |
-| `/propositions:prop-construct` | 建構軸,整篇文章的層次:標註承諾(研究問題、目的、假設、章節計畫、近距離承諾)、章節角色與三層依存樹(句在段內的頭、段在節內的頭、節的 parent),存成帳冊旁的 `structure.json`／`discourse.jsonl`(格式 2.0,S1–S9 檢查);寫到一半的稿件則依右邊緣與未兌現的承諾提出下一句的候選,每個候選寫出預期的 `move`,並參考連結清單的走法(提示不是規則,不改候選順序,#36);也能解釋一段裡句子之間的關係(`structure-explain.py`,#33);寫入模式在作者確認一次之後,把下一段連同它的命題與附檔紀錄寫進稿件(`propositions write`,佔位寫成 `{PENDING: …}`,#49);也能照通過確認的綱要一筆一筆寫,寫完由只有 Read 工具的 agent `propositions:outline-point-reader` 比對段落有沒有說到每一句要點,對應記在綱要目錄的 `outline-trace.jsonl`(#51);重組模式照改過、整份通過確認的綱要重寫寫完的稿件,帳冊經改版重抽跟上、附檔重建、確認一次後寫入(`write prepare --rewrite`,#115)(#26、#30) |
-| `/propositions:prop-construct-batch` | 長稿的建構軸標註:先把帳冊排成閱讀順序(`propositions ledger-order`,dry-run gated),再依段落切批、分給 subagent、合併回暫存附檔(`structure-batch.py`;依存樹已有時用 `--moves-only` 只標 `move`、`type`);審查與寫入仍回 `/propositions:prop-construct` |
-| `/propositions:prop-clarity-audit` | 可讀性軸,散文層級的 stumble 掃描與改寫(不需要 JSONL) |
-| `/propositions:prop-outline` | 綱要軸,動筆之前的計畫:文章層每節一句、段落層每段至少一句要點,存成帳冊旁的 `outline-sections.jsonl`、`outline-paragraphs.jsonl`,作者的確認存成 `outline-approvals.jsonl`。六個動作:從寫完的稿反推、從題目起草、依作者指示修改(合併與刪除都不丟來源)、前提檢查(五類由只有 Read 工具的 agent `propositions:outline-checker` 判斷,定義在 `plugins/propositions/agents/outline-checker.md`)、記錄作者當次明說的確認、回報哪些節仍照通過時的內容。只寫這三個檔,不寫稿件與帳冊;不需要先有帳冊(#75) |
+| `/propositions:prop-proofread` | 逐項判定、記下結果,不修任何檔。三套程序:語意軸的 per-prop walk(Mode A 推導鏈 L1-L5:分解是否忠實、claim_type 是否合身、cite 是否完整且成立、evidence_class 是否一致;Mode B 實證 E1-E10);可讀性軸的整節掃讀,列出讀者卡住的地方與類別,不改寫;綱要的前提檢查(六類發現,前五類由只有 Read 工具的 agent `propositions:outline-checker` 判斷,定義在 `plugins/propositions/agents/outline-checker.md`) |
+| `/propositions:prop-fix` | 修作者點名的發現,而且只修這些:走查的發現、前提檢查的發現、掃讀列出的卡點、稽核報告裡要修的項目。每一筆照分派表決定改哪裡(帳冊、稿件與它旁邊的檔,或開 issue),先顯示、確認後才寫;不自己找問題 |
+| `/propositions:prop-audit` | 跨檔案軸,cross-artifact drift audit (R1 symbols / R2 citations / R3 code-manuscript / R4 prop-iso);報告裡要修的項目交給 `/propositions:prop-fix` |
+| `/propositions:prop-clarify` | 可讀性軸,作者指出的一段:說出讀者卡在哪裡並改寫(不需要 JSONL) |
+| `/propositions:prop-annotate` | 建構軸,整篇文章的層次:標註承諾(研究問題、目的、假設、章節計畫、近距離承諾)、章節角色與三層依存樹(句在段內的頭、段在節內的頭、節的 parent),存成帳冊旁的 `structure.json`／`discourse.jsonl`(格式 2.0,S1–S9 檢查)。長稿(約 100 筆命題以上,或帳冊不在閱讀順序)先把帳冊排成閱讀順序(`propositions ledger-order`,dry-run gated),再依段落切批、分給 subagent、合併回暫存附檔(`structure-batch.py`);依存樹已有時用 `--moves-only` 只標 `move`、`type`。審查與寫入都在同一個 skill(#26、#30) |
+| `/propositions:prop-structure` | 解釋一段裡句子之間的關係(`structure-explain.py`,#33),不寫檔 |
+| `/propositions:prop-next` | 寫到一半的稿件:依右邊緣與未兌現的承諾提出下一句的候選,每個候選寫出預期的 `move`,並參考連結清單的走法(提示不是規則,不改候選順序,#36);不寫檔 |
+| `/propositions:prop-write` | 在作者確認一次之後,把下一段連同它的命題與附檔紀錄寫進稿件(`propositions write`,佔位寫成 `{PENDING: …}`,#49);也能照通過確認的綱要一筆一筆寫,寫完由只有 Read 工具的 agent `propositions:outline-point-reader` 比對段落有沒有說到每一句要點,對應記在綱要目錄的 `outline-trace.jsonl`(#51) |
+| `/propositions:prop-reorganize` | 照改過、整份通過確認的綱要重寫寫完的稿件,帳冊經改版重抽跟上、附檔重建、確認一次後寫入(`write prepare --rewrite`,#115) |
+| `/propositions:prop-outline-draft` | 綱要軸,動筆之前的計畫:文章層每節一句、段落層每段至少一句要點,存成帳冊旁的 `outline-sections.jsonl`、`outline-paragraphs.jsonl`;從寫完的稿反推,或從題目起草(#75) |
+| `/propositions:prop-outline-revise` | 依作者指示修改綱要(合併與刪除都不丟來源) |
+| `/propositions:prop-approve` | 先跑綱要的前提檢查,再記錄作者當次明說的確認,存成 `outline-approvals.jsonl` |
+
+綱要的動作只寫這三個檔,不寫稿件與帳冊,也不需要先有帳冊;作者要求審綱要時由 `prop-proofread` 跑前提檢查,哪些節仍照通過時的內容由 `prop-status` 回報(#75)。
 
 | Rule (shipped) | When applies |
 |----------------|--------------|
 | `plugins/propositions/rules/manuscript-jsonl-sync.md` | PR-time prevention: 改一邊 main.tex 該同步 jsonl |
 | `plugins/propositions/rules/manuscript-consistency-audit.md` | Audit-time detection SOP + 觸發時機 |
-| `plugins/propositions/rules/code-and-manuscript-sync.md` | Per-PR hook/CI discipline，manuscript-audit 的姊妹規則 |
+| `plugins/propositions/rules/code-and-manuscript-sync.md` | Per-PR hook/CI discipline，`prop-audit` 的姊妹規則 |
 
 | Doc (shipped) | What |
 |---------------|------|
@@ -58,7 +71,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 | `plugins/propositions/catalog/vocabulary.yaml`、`plugins/propositions/scripts/structure-explain.py`、`build-link-catalog.py`、`structure-links.py` | 每一句「在做什麼」的封閉詞彙（手寫，帶 `move`／`type` 的附檔由 S9 檢查，需要 PyYAML）；讀法工具把一段讀成「第幾句、在做什麼、掛在第幾句、什麼關係」；`catalog/links.csv` 由工具從附檔產生：六種連結（下一句、頭、`also`、引用、承諾兌現、段落頭）一種一列，只含次數，是觀察到的走法不是規則，可以有環；`structure-links.py` 列出一句的所有連結，以及某個步驟看過與沒看過的走法（沒看過的由詞彙算出，不儲存）；`structure-batch.py --moves-only` 只標步驟不動依存樹，`structure-metrics.py --compare-moves` 報告兩份標註的 Cohen's κ（#33）|
 | `plugins/propositions/scripts/validate-verification.py`、`proofread-to-verification.py` + `docs/VERIFICATION.md` | 驗證紀錄 sidecar（`verification.jsonl`）：帳冊只當索引，proofread／Lean／CAS 等方法的判定記在旁邊；轉換只認完整 proposition id（#12） |
 | `plugins/propositions/catalog/obligations.yaml` + `docs/OBLIGATIONS.md` | 義務表：一列一條，寫明帳冊與附檔要對什麼（前提）、文章欠讀者什麼（義務，依原則分八組），以及驗證它的檢查；還沒有檢查的標成缺口並指到 issue。說明文件定義每一列對一個單位（一筆命題或整篇文章）的四種結果，以及「完全合理」＝每一列都是通過或不適用。現在沒有工具讀這張表，由 `tests/test_plugin_payload_tracked.py` 的 `test_obligations_` 案例守住格式與完整性（#47） |
-| `plugins/propositions/docs/OUTLINE.md` | 綱要的三個檔：每一個鍵、來源指標（label 或開頭文字）、確認紀錄，以及「一節仍照通過時的內容」的判定。現在沒有驗證器（#78，等 #46），只有 skill 寫入後自己跑的幾項檢查；照綱要把文字寫進稿件是 #51（#75） |
+| `plugins/propositions/docs/OUTLINE.md` | 綱要的三個檔：每一個鍵、來源指標（label 或開頭文字）、確認紀錄，以及「一節仍照通過時的內容」的判定。綱要的 skill 不跑驗證器，只有寫入後自己跑的幾項檢查；格式檢查 `propositions outline check`（#78）由 `/propositions:prop-validate` 跑；照綱要把文字寫進稿件是 #51（#75） |
 
 同一個 marketplace 另有第二個 plugin `plugins/tschema-check/`（#4）：文件對外部來源的忠實度查核，validator 自帶、不 import 本 plugin（安裝後 plugin 彼此隔離）。
 
@@ -107,27 +120,34 @@ Layers 2 + 3 are this plugin (reusable across any prop-iso manuscript).
 ## Quick start (in a user's manuscript repo)
 
 ```bash
-# 整篇一次跑 — 判斷做到哪一步、呼叫下面的 skill、最後報告(遇到寫入就停下問)
-/propositions:prop-analyze
+# 整篇做到哪裡 — 判斷狀態、指出下一步的 skill(不寫檔、不呼叫 skill)
+/propositions:prop-status
 
-# 0. 新稿第一次採用 — Operation D scaffold ledger(會問 profile;之後 /propositions:prop-extract 抽取)
+# 整篇跑下一步 — 呼叫下面的 skill、最後報告(遇到寫入就停下問)
+/propositions:prop-all
+
+# 0. 新稿第一次採用 — scaffold ledger(會問 profile;之後 /propositions:prop-extract 抽取)
+/propositions:prop-onboard
+
 # 1. 拆解軸 — 段落／區段 → propositions(暫存 + 覆蓋檢查 + validator,確認後寫入)
 /propositions:prop-extract
 
-# 1b. 機械軸 — Operation A 驗 bijection、B 修 location 漂移
-/propositions:prop-ledger
+# 1b. 機械軸 — 驗 bijection 與其他附檔(不改檔);稿件改過之後修 location 漂移、改版重抽
+/propositions:prop-validate
+/propositions:prop-sync
 
-# 2. 語意軸 — per-prop L1-L5 walk(claim 是否為真、是否被 cite 蘊涵)
+# 2. 語意軸 — per-prop L1-L5 walk(claim 是否為真、是否被 cite 蘊涵);修作者點名的發現
 /propositions:prop-proofread
+/propositions:prop-fix
 
 # 3. 跨檔案軸 — 送出前跑完整 cross-artifact drift audit
-/propositions:prop-manuscript-audit
+/propositions:prop-audit
 
-# 4. 可讀性軸 — 散文層級 stumble 掃描(不需要 JSONL)
-/propositions:prop-clarity-audit
+# 4. 可讀性軸 — 作者指出的一段:診斷並改寫(不需要 JSONL)
+/propositions:prop-clarify
 ```
 
-四個命令都會從 working tree 自動偵測 `manuscript/propositions/main.jsonl` + `manuscript/main.tex`(clarity-audit 只需要 tex)。layout 不同時傳明確路徑。
+沒給路徑時,`prop-validate` 與 `prop-sync` 先試 `manuscript/propositions/` + `manuscript/main.tex` 再問,`prop-audit` 的稿件根目錄預設是 `manuscript/`,`prop-proofread` 的清單從 `manuscript/propositions/main.jsonl` 產生;`prop-extract` 一次問齊帳冊、主檔與範圍。`prop-clarify` 只需要 tex。layout 不同時傳明確路徑。
 
 ## Validator rules (R1-R13)
 
@@ -157,15 +177,15 @@ The umbrella narrative doc (philosophy + lifecycle + concrete state of the sourc
 ## Compatibility
 
 - Python 3.10+ (uses 3.10+ type hints + `match` statements in some scripts)
-- Swift 6.2 以上的 toolchain，只在開發這個 repo 時需要。根目錄有一個 Swift package（`Package.swift`、`Sources/`、`tests/PropositionsKitTests/`），不在 plugin 的目錄裡、不隨 plugin 出貨：`PropositionsKit`、`propositions`、`tschema-check`。它有引用方向檢查 `propositions cite-order`（#46，規格 `citation-order`）與綱要的三個子命令 `propositions outline check`、`status`、`locators`（#78，規格 `article-outline`）；這些子命令都在 binary 0.2.0 裡。propositions plugin 在 session 開始時用 hook（`plugins/propositions/hooks/fetch-cli.sh`）把 `hooks/cli.lock` 鎖定的那一版下載到 plugin 的資料目錄，雜湊與簽章都符合才安裝，只有 macOS；`/propositions:prop-ledger` 的 Operation A 在驗證器之後經由 `hooks/run-cli.sh` 呼叫 `cite-order`（它每次執行前再比對一次雜湊，只執行鎖定的那一版），沒有那一版時回報這一項沒有檢查。綱要的三個子命令還沒有 skill 呼叫（#102）。package 另有 `propositions ledger-order`（#59，`reorder-ledger.py` 的移植，給 `--tex` 時支援多檔稿件），與 `propositions paragraphs`（#77，`derive-paragraphs.py` 的移植，location 可以指到輸入樹裡的任何檔），與兩支稽核 `propositions audit symbols`、`citations`（#69，讀整棵輸入樹與宣告的文獻檔；每個檔照 TeX 的讀法當一整串字元讀，`\verb`、`\lstinline`、verbatim 類環境與 `\url` 的內容是字面文字。這些子命令共用的輸入樹也因此不把 `\verb`、`\url` 裡的 `\input` 當成真的，並認得 `BVerbatim`、`minted`），在 binary 0.2.0（2026-11-21 發布，`cli.lock` 鎖定這一版）裡，`construct`、`construct-batch`、`manuscript-audit` 經 `run-cli.sh` 呼叫（現在鎖定 0.8.1）；`run-audit.sh` 用 `PROPOSITIONS_CLI`、`PROPOSITIONS_PLUGIN_DATA` 或 PATH 上的 `propositions`。package 另有改版重抽的 `propositions revise relocate`、`retire`、`check`、`redirect`（#56，schema v1.8 的 `retired.replaced_by`），在 binary 0.3.0 裡（`cli.lock` 鎖定這一版），由 `/propositions:prop-extract` 的「改版重抽」模式呼叫。內容搬到另一份文件時，`revise retire` 的取代句可以寫 `<帳冊>#<id>`，記成 `{"ledger", "id"}`（schema v1.9，#133），`revise check` 讀那份帳冊確認，對暫存副本用 `--ledger-dir` 指定原帳冊的目錄；`revise redirect` 不把引用帶到另一份帳冊。`redirect` 也收 `--ledger-dir`，而且只判斷被引用的退役。這部分在 binary 0.8.1 裡（`cli.lock` 鎖定這一版；0.8.0 的 `redirect` 沒有 `--ledger-dir`），`prop-construct` 的重組模式與 `prop-extract` 的改版重抽照兩次重組的順序使用。package 另有寫入一段的 `propositions write prepare`、`check`、`commit`（#49，佔位寫成 `{PENDING: …}`），在 binary 0.4.0 裡（`cli.lock` 鎖定這一版），由 `/propositions:prop-construct` 的寫入模式呼叫。package 另有照綱要寫的部分（#51）：`write prepare` 可從空白稿件開始、加 `--heading`、加 `--outline` 與 `--outline-paragraph`（那一節要仍照通過時的內容），`write commit` 在綱要目錄追加 `outline-trace.jsonl`，`propositions outline trace` 檢查它；`write prepare --rewrite --outline` 照整份通過確認的綱要重寫整份稿件（#115，帳冊每一筆命題都要留著，只有 `location`、`cites`、`retired` 能變，`outline-map.jsonl` 列出每一筆寫出的綱要紀錄，各指到從一段開頭開始的現役命題；綱要與對照檔在 commit 時只讀一次，只寫內容變了的檔，原檔連同舊的對應紀錄備份並附 `backup/restore.jsonl`，對應紀錄整份重寫），在 binary 0.6.0 裡，由 `construct` 的重組模式呼叫；其餘在 binary 0.5.0 裡（`cli.lock` 鎖定這一版），由 `construct` 的寫入模式呼叫。package 另有全文的禁用說法（#118）：帳冊或綱要目錄的 `article.json` 的 `banned` 鍵列出不得出現的說法，`write check` 在新增的文字命中時回報並讓 `commit` 拒絕，`propositions phrasing` 對整份稿件比對（逐字比對：不分大小寫、空白連續算一個、註解不比、不跨空行；最後一行之後只算寫在行內的空白）；綱要的段落紀錄可以用 `opens`、`discharges` 規劃承諾（#116）：`outline check` 檢查格式與先開後兌現，`write check` 把寫出的段落在 discourse 附檔裡開啟與兌現的承諾和計畫比對，不符就讓 `commit` 拒絕（整份綱要都沒有規劃時不比對）。節紀錄可以用 `length` 記字數目標，`article.json` 的 `length` 記全文上限（#119）：`propositions outline length` 回報各節的目標、照綱要寫出的字數（由 `outline-trace.jsonl` 找段落）與各 part、全文的加總，只報告、不擋寫入。節紀錄可以用 `unread` 列出反推時沒讀的被引入檔（#117）：`outline check` 檢查格式，`outline status` 多一行 `sections that carry unread`，`write prepare` 在寫進那一節之前印出缺口。`article.json` 的 `destinations` 記每個 part（正文、附錄、補充材料）寫進哪一份文件的主檔與帳冊（#120）：`write prepare --outline` 只接受那一節的去處的那一份文件，對應紀錄多一個 `part`，`--rewrite` 一次重組一份文件，`outline trace` 與 `outline length --written` 依去處讀各份文件；重組時跨文件搬移分兩次做（#133，見下）。這五項都在 binary 0.7.0 裡（2026-11-22 發布）：`/propositions:prop-outline` 的 derive 把沒讀的檔寫進 `unread`，revise 與 draft 在作者要求時寫 `opens`、`discharges`、`length`；`/propositions:prop-construct` 的寫入模式、照綱要寫與重組模式讀禁用清單、照計畫標承諾、轉述缺口、依去處換文件，寫完回報長度。綱要的三個檔只讀一次，判斷、副本、雜湊都用同一份；commit 前再用綱要判斷一次，對應的命題要剛好一筆、從新段落開始，節標題要整行都是一個節指令。被取代的 `reorder-ledger.py`、`derive-paragraphs.py`、`audit-symbols.py`、`audit-citations.py`（含根目錄轉接層）已退役，只印出改用哪個子命令並以 2 結束。`swift test` 跑它的測試
+- Swift 6.2 以上的 toolchain，只在開發這個 repo 時需要。根目錄有一個 Swift package（`Package.swift`、`Sources/`、`tests/PropositionsKitTests/`），不在 plugin 的目錄裡、不隨 plugin 出貨：`PropositionsKit`、`propositions`、`tschema-check`。它有引用方向檢查 `propositions cite-order`（#46，規格 `citation-order`）與綱要的三個子命令 `propositions outline check`、`status`、`locators`（#78，規格 `article-outline`）；這些子命令都在 binary 0.2.0 裡。propositions plugin 在 session 開始時用 hook（`plugins/propositions/hooks/fetch-cli.sh`）把 `hooks/cli.lock` 鎖定的那一版下載到 plugin 的資料目錄，雜湊與簽章都符合才安裝，只有 macOS；`/propositions:prop-validate` 在驗證器之後經由 `hooks/run-cli.sh` 呼叫 `cite-order`（它每次執行前再比對一次雜湊，只執行鎖定的那一版），沒有那一版時回報這一項沒有檢查。綱要的三個子命令中，`outline check` 由 `prop-validate` 呼叫，`outline status` 由 `prop-write` 與 `prop-reorganize` 呼叫，`outline locators` 還沒有 skill 呼叫（#102）。package 另有 `propositions ledger-order`（#59，`reorder-ledger.py` 的移植，給 `--tex` 時支援多檔稿件），與 `propositions paragraphs`（#77，`derive-paragraphs.py` 的移植，location 可以指到輸入樹裡的任何檔），與兩支稽核 `propositions audit symbols`、`citations`（#69，讀整棵輸入樹與宣告的文獻檔；每個檔照 TeX 的讀法當一整串字元讀，`\verb`、`\lstinline`、verbatim 類環境與 `\url` 的內容是字面文字。這些子命令共用的輸入樹也因此不把 `\verb`、`\url` 裡的 `\input` 當成真的，並認得 `BVerbatim`、`minted`），在 binary 0.2.0（2026-11-21 發布，`cli.lock` 鎖定這一版）裡，`prop-annotate`（`paragraphs`，分批時 `ledger-order`）、`prop-sync`（`ledger-order`）與 `prop-audit`（兩支稽核）經 `run-cli.sh` 呼叫（現在鎖定 0.8.1）；`run-audit.sh` 用 `PROPOSITIONS_CLI`、`PROPOSITIONS_PLUGIN_DATA` 或 PATH 上的 `propositions`。package 另有改版重抽的 `propositions revise relocate`、`retire`、`check`、`redirect`（#56，schema v1.8 的 `retired.replaced_by`），在 binary 0.3.0 裡（`cli.lock` 鎖定這一版），由 `/propositions:prop-sync` 在改版之後呼叫。內容搬到另一份文件時，`revise retire` 的取代句可以寫 `<帳冊>#<id>`，記成 `{"ledger", "id"}`（schema v1.9，#133），`revise check` 讀那份帳冊確認，對暫存副本用 `--ledger-dir` 指定原帳冊的目錄；`revise redirect` 不把引用帶到另一份帳冊。`redirect` 也收 `--ledger-dir`，而且只判斷被引用的退役。這部分在 binary 0.8.1 裡（`cli.lock` 鎖定這一版；0.8.0 的 `redirect` 沒有 `--ledger-dir`），`prop-reorganize` 與 `prop-sync` 照兩次重組的順序使用。package 另有寫入一段的 `propositions write prepare`、`check`、`commit`（#49，佔位寫成 `{PENDING: …}`），在 binary 0.4.0 裡（`cli.lock` 鎖定這一版），由 `/propositions:prop-write` 呼叫。package 另有照綱要寫的部分（#51）：`write prepare` 可從空白稿件開始、加 `--heading`、加 `--outline` 與 `--outline-paragraph`（那一節要仍照通過時的內容），`write commit` 在綱要目錄追加 `outline-trace.jsonl`，`propositions outline trace` 檢查它；`write prepare --rewrite --outline` 照整份通過確認的綱要重寫整份稿件（#115，帳冊每一筆命題都要留著，只有 `location`、`cites`、`retired` 能變，`outline-map.jsonl` 列出每一筆寫出的綱要紀錄，各指到從一段開頭開始的現役命題；綱要與對照檔在 commit 時只讀一次，只寫內容變了的檔，原檔連同舊的對應紀錄備份並附 `backup/restore.jsonl`，對應紀錄整份重寫），在 binary 0.6.0 裡，由 `prop-reorganize` 呼叫；其餘在 binary 0.5.0 裡（`cli.lock` 鎖定這一版），由 `prop-write` 呼叫。package 另有全文的禁用說法（#118）：帳冊或綱要目錄的 `article.json` 的 `banned` 鍵列出不得出現的說法，`write check` 在新增的文字命中時回報並讓 `commit` 拒絕，`propositions phrasing` 對整份稿件比對（逐字比對：不分大小寫、空白連續算一個、註解不比、不跨空行；最後一行之後只算寫在行內的空白）；綱要的段落紀錄可以用 `opens`、`discharges` 規劃承諾（#116）：`outline check` 檢查格式與先開後兌現，`write check` 把寫出的段落在 discourse 附檔裡開啟與兌現的承諾和計畫比對，不符就讓 `commit` 拒絕（整份綱要都沒有規劃時不比對）。節紀錄可以用 `length` 記字數目標，`article.json` 的 `length` 記全文上限（#119）：`propositions outline length` 回報各節的目標、照綱要寫出的字數（由 `outline-trace.jsonl` 找段落）與各 part、全文的加總，只報告、不擋寫入。節紀錄可以用 `unread` 列出反推時沒讀的被引入檔（#117）：`outline check` 檢查格式，`outline status` 多一行 `sections that carry unread`，`write prepare` 在寫進那一節之前印出缺口。`article.json` 的 `destinations` 記每個 part（正文、附錄、補充材料）寫進哪一份文件的主檔與帳冊（#120）：`write prepare --outline` 只接受那一節的去處的那一份文件，對應紀錄多一個 `part`，`--rewrite` 一次重組一份文件，`outline trace` 與 `outline length --written` 依去處讀各份文件；重組時跨文件搬移分兩次做（#133，見下）。這五項都在 binary 0.7.0 裡（2026-11-22 發布）：`/propositions:prop-outline-draft` 反推時把沒讀的檔寫進 `unread`，`/propositions:prop-outline-revise` 與起草的 `prop-outline-draft` 在作者要求時寫 `opens`、`discharges`、`length`；`/propositions:prop-write`（含照綱要寫）與 `/propositions:prop-reorganize` 讀禁用清單、照計畫標承諾、轉述缺口、依去處換文件，寫完回報長度。綱要的三個檔只讀一次，判斷、副本、雜湊都用同一份；commit 前再用綱要判斷一次，對應的命題要剛好一筆、從新段落開始，節標題要整行都是一個節指令。被取代的 `reorder-ledger.py`、`derive-paragraphs.py`、`audit-symbols.py`、`audit-citations.py`（含根目錄轉接層）已退役，只印出改用哪個子命令並以 2 結束。`swift test` 跑它的測試
 - pytest 7+ for test suite
-- `/propositions:prop-outline` 的指令另外需要 `jq` 與 `realpath`，其他 skill 不需要；它也需要 `git`，`/propositions:prop-manuscript-audit` 與 Operation D 原本就用 git（實跑過 jq 1.7.1 與 1.8.2、git 2.54 與 2.55；outline 開頭會先確認三個工具都在，jq 分得出兩個不同的長整數，1.7 之前的版本分不出來，git 是 2.38 以上，而且系統的 `pwd` 在 `/usr/bin` 或 `/bin`；少一樣就停下）
+- 綱要動作的指令（`plugins/propositions/docs/skill-setup/outline-actions.md`，由 `/propositions:prop-outline-draft`、`/propositions:prop-outline-revise`、`/propositions:prop-approve`、`/propositions:prop-proofread` 的前提檢查與 `/propositions:prop-status` 的綱要狀態使用）另外需要 `jq` 與 `realpath`，其他程序不需要；它們也需要 `git`，`/propositions:prop-audit` 與 `/propositions:prop-onboard` 原本就用 git（實跑過 jq 1.7.1 與 1.8.2、git 2.54 與 2.55；綱要的指令開頭會先確認三個工具都在，jq 分得出兩個不同的長整數，1.7 之前的版本分不出來，git 是 2.38 以上，而且系統的 `pwd` 在 `/usr/bin` 或 `/bin`；少一樣就停下）
 - LaTeX manuscript with `manuscript/main.tex` + `manuscript/propositions/main.jsonl` convention(可自訂 path via skill args)
 - Schema versions: v1.0 – v1.9 — validator handles all with backward-compat skip for v1.2+-only rules (R7 / R11 / R12)；v1.4 = `retired`、v1.5 = `retired.superseded_mechanism`、v1.6 = multi-file（file-qualified location + `source.parts`）、v1.7 = `_meta.json` `profile`（`default` / `empirical`，決定 R11／R12 詞彙）、v1.8 = `retired.replaced_by`（改版重抽的取代句，`propositions revise` 寫入與檢查）、v1.9 = `replaced_by` 的一項可以指到另一份帳冊的命題（`{"ledger", "id"}`，內容搬到另一份文件時，#133）。完整版本史見 `docs/SCHEMA.md` §Versioning
 
 ## Hard rules for contributors
 
-- **不修 user 的 main.jsonl 不問**:任何會 write jsonl 的 skill (e.g., refresh-locations) 必須先 dry-run + AskUserQuestion 確認再寫。綱要的三個檔(`outline-*.jsonl`)除外:什麼時候寫、寫之前問什麼,照 `/propositions:prop-outline` 的 skill
+- **不修 user 的 main.jsonl 不問**:任何會 write jsonl 的 skill (e.g., refresh-locations) 必須先 dry-run + AskUserQuestion 確認再寫。綱要的三個檔(`outline-*.jsonl`)除外:什麼時候寫、寫之前問什麼,照綱要的 skill(`/propositions:prop-outline-draft`、`/propositions:prop-outline-revise`、`/propositions:prop-approve`)與它們共用的 `plugins/propositions/docs/skill-setup/outline-actions.md`
 - **Loud failure over silent fix**:寧可 anchor_failed 不要亂猜 line number
 - **Schema 升級走 spec 流程**:不要 ad-hoc 加 enum 值;先改 `docs/SCHEMA.md` 確定新 canonical set,再更 validator + tests
 - **Test 覆蓋每條 rule**:R1-R13 各自有獨立 fixture;改 normalize_for_match 等 shared helper 必跑全 R-rule test suite

@@ -401,35 +401,44 @@ struct FetchHookTests {
         #expect(!outcome.ran)
     }
 
-    static let launcherCall =
+    static let citeOrderCall =
         #"bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" cite-order --jsonl="$JSONL" --tex="$TEX""#
+    static let outlineCheckCall =
+        #"bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" outline check -- "$LEDGER""#
+    /// The launcher lines the skill holds inside code fences, each exactly once.
+    static let launcherCalls = [citeOrderCall, outlineCheckCall]
 
-    /// What keeps a skill's text from calling the tool only through the launcher, once. Inside a
-    /// code fence (backticks or tildes, indented or not), the one line that names the tool, its
-    /// launcher, a subcommand or the data directory is the launcher call; prose outside a fence
-    /// may name them.
+    /// What keeps a skill's text from calling the tool other than through the launcher. Inside a
+    /// code fence (backticks or tildes, indented or not), the lines that name the tool, its
+    /// launcher, a subcommand or the data directory are the two launcher calls, each exactly
+    /// once; prose outside a fence may name them.
     static func launcherProblems(in skill: String) -> [String] {
         var problems: [String] = []
         var fenced = false
-        var calls = 0
+        var counts = Dictionary(uniqueKeysWithValues: launcherCalls.map { ($0, 0) })
         let names = ["run-cli.sh", "cite-order", "CLAUDE_PLUGIN_DATA", "propositions outline", "bin/propositions"]
         for line in skill.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
             let start = line.drop { $0 == " " || $0 == "\t" }
             if start.hasPrefix("```") || start.hasPrefix("~~~") { fenced.toggle(); continue }
             guard fenced else { continue }
-            if line == launcherCall { calls += 1; continue }
-            if names.contains(where: line.contains) || line.wholeMatch(of: /\s*propositions(\s.*)?/) != nil
+            if counts[line] != nil { counts[line, default: 0] += 1; continue }
+            if names.contains(where: line.contains) || start.wholeMatch(of: /propositions(?:[\s;|&<>()`].*)?/) != nil
                 || line.hasSuffix("\\") && line.contains("propositions") {
-                problems.append("a command line other than the launcher call: \(line)")
+                problems.append("a command line other than the launcher calls: \(line)")
             }
         }
-        if calls != 1 { problems.append("the launcher call occurs \(calls) times") }
+        for call in launcherCalls where counts[call] != 1 {
+            problems.append("the launcher call occurs \(counts[call] ?? 0) times inside code fences, not once: \(call)")
+        }
         if skill.contains(".claude/plugins/data") { problems.append("a fixed path to a data directory") }
         return problems
     }
 
+    /// The two launcher calls, each in a fence of its own, as the skill writes them.
+    static let bothCalls = "```bash\n\(citeOrderCall)\n```\n\nMore.\n\n```bash\n\(outlineCheckCall)\n```\n"
+
     // spec-example: citation-order / the skill calls the binary only through the launcher
-    @Test func `The skill calls the binary once, through the launcher`() throws {
+    @Test func `The skill calls the binary only through the launcher`() throws {
         let skill = try String(
             contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/skills/prop-validate/SKILL.md"),
             encoding: .utf8)
@@ -444,12 +453,44 @@ struct FetchHookTests {
         "```bash\n[ -x \"$CLI\" ] && \"$CLI\" cite-order\n```",
         "~~~bash\npropositions cite-order\n~~~",
         "   ```bash\n   propositions cite-order\n   ```",
-        "```bash\n\(launcherCall)\n```",
+        "```bash\n\(citeOrderCall)\n```",
+        // The outline check: a second call, a call with other spacing, a call by another path.
+        "```bash\n\(outlineCheckCall)\n```",
+        "```bash\nbash \"$PLUGIN_ROOT/hooks/run-cli.sh\" \"${CLAUDE_PLUGIN_DATA}\" outline check  -- \"$LEDGER\"\n```",
+        "```bash\npropositions outline check -- \"$LEDGER\"\n```",
+        // A line that starts with `propositions` and goes on with a shell operator, not a space.
+        "```bash\npropositions;\n```",
+        "```bash\npropositions|tee out.txt\n```",
+        "~~~\n  propositions&&true\n~~~",
+        "```bash\npropositions&&x\n```",
     ])
     func `A second way of calling the tool in the skill is found`(block: String) throws {
-        let skill = "Text.\n\n```bash\n\(Self.launcherCall)\n```\n\nMore.\n\n\(block)\n"
+        let skill = "Text.\n\n\(Self.bothCalls)\n\(block)\n"
         #expect(!Self.launcherProblems(in: skill).isEmpty)
-        #expect(Self.launcherProblems(in: "```bash\n\(Self.launcherCall)\n```\n").isEmpty)
+        #expect(Self.launcherProblems(in: "Text.\n\n\(Self.bothCalls)").isEmpty)
         #expect(!Self.launcherProblems(in: "No call at all.\n").isEmpty)
+    }
+
+    /// "Starts with `propositions`" means the command name: the word followed by the end of the
+    /// line, white space or a shell operator. A longer word, such as a variable, is not a call.
+    @Test(arguments: ["```bash\npropositions_tmp=1\n```", "```bash\npropositionsX --jsonl a\n```"])
+    func `A longer word that begins with propositions is not a call of the tool`(block: String) {
+        #expect(Self.launcherProblems(in: "Text.\n\n\(Self.bothCalls)\n\(block)\n") == [])
+    }
+
+    /// Each of the two calls is required inside a fence: missing, written only in prose, or
+    /// written twice, it is named.
+    @Test(arguments: [
+        ("```bash\n\(citeOrderCall)\n```\n", [missing(outlineCheckCall, 0)]),
+        ("```bash\n\(citeOrderCall)\n```\n\nRun `\(outlineCheckCall)`.\n\n\(outlineCheckCall)\n", [missing(outlineCheckCall, 0)]),
+        ("\(bothCalls)\n```bash\n\(outlineCheckCall)\n```\n", [missing(outlineCheckCall, 2)]),
+        ("```bash\n\(outlineCheckCall)\n```\n", [missing(citeOrderCall, 0)]),
+    ])
+    func `A launcher call that is missing or repeated is named`(skill: String, expected: [String]) {
+        #expect(Self.launcherProblems(in: skill) == expected)
+    }
+
+    static func missing(_ call: String, _ times: Int) -> String {
+        "the launcher call occurs \(times) times inside code fences, not once: \(call)"
     }
 }

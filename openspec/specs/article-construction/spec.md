@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Article construction is the `propositions:prop-construct` skill. It annotates an existing manuscript with its article structure, and for a draft in progress it reports what the article still owes the reader and proposes what the next proposition could do. It exists so that the ledger can support writing a whole article, not only checking finished sentences.
+Article construction is carried out by five skills, one for each mode this specification names, as the requirement "Each construction request is its own skill" maps them: `propositions:prop-annotate` (annotation mode), `propositions:prop-structure` (explain mode), `propositions:prop-next` (next mode), `propositions:prop-write` (write mode) and `propositions:prop-reorganize` (reorganize mode). Together they annotate an existing manuscript with its article structure, and for a draft in progress they report what the article still owes the reader and propose what the next proposition could do. The capability exists so that the ledger can support writing a whole article, not only checking finished sentences.
 
 ## Requirements
 
@@ -16,7 +16,6 @@ In annotation mode the skill SHALL first run `validate-propositions.py` on the l
 - **THEN** the skill stops before drafting sidecars and names `propositions:prop-extract` as the next step
 
 ---
-
 ### Requirement: Annotation writes sidecars only after validation and confirmation
 
 The skill SHALL start the paragraph plan from the output of `propositions paragraphs`, run through the plugin's launcher (when the pinned binary is not there, the skill lists the paragraphs by hand and says so), then draft `structure.json` and `discourse.jsonl` in a staging location outside the ledger directory: a head and relation for every record that is not a paragraph root, a move for every record, a head and relation for every paragraph that is not its section's root paragraph, a type for every paragraph, and a `parent` for every section that sits under another section. It SHALL run `validate-structure.py` on the staged files until it exits 0, then show the user a summary containing the count of each relation, the count of each move and each paragraph type, the number of records whose head comes before them and after them, the number of paragraphs, every commitment with the positions that open and discharge it, the section list with roles and parents, every S7 and S8 warning, and the median length of the sentence part of the right frontier reported by `structure-metrics.py`. The skill SHALL write the sidecars into the ledger directory only after the user confirms, and SHALL NOT modify `main.jsonl` at any point.
@@ -141,6 +140,7 @@ tests:
   - tests/test_derive_paragraphs.py
 -->
 
+---
 ### Requirement: Next mode proposes at most three candidates without writing
 
 In next mode the skill SHALL run `validate-structure.py --partial` and `structure-state.py --at end`, report the current section's role, the current paragraph, the right frontier, the pending records and the open commitments in the order the state query gives, and propose at most three candidate next propositions. When pending records exist, the first candidate SHALL be a proposition that serves as the head of every pending record. Each candidate SHALL state the frontier node it attaches to, or the pending records it heads, or that it starts a new paragraph; the relation and connective that join it there; which open commitment it advances, if any; its expected `claim_type`; and its expected move, which SHALL be a value from `catalog/vocabulary.yaml` or the words `none fits` with a statement of what the proposition does. The skill SHALL NOT write to the manuscript, the ledger or the sidecars in next mode.
@@ -179,22 +179,7 @@ code:
   - propositions-projects.code-workspace
 -->
 
-### Requirement: Construction requests route to the construct skill
-
-The skill's description SHALL claim requests about an article's overall structure, its commitments to the reader, the relation between consecutive propositions, how the sentences of a paragraph relate to each other, and what to write next, and SHALL direct requests to split text into propositions to `propositions:prop-extract`. The `propositions:prop-extract` and `propositions:prop-ledger` descriptions SHALL NOT claim construction requests.
-
-#### Scenario: A next-sentence request
-
-- **WHEN** a user asks what the next sentence of a draft section should do
-- **THEN** the request matches `propositions:prop-construct` and not `propositions:prop-extract`
-
-#### Scenario: A request about how sentences relate
-
-- **WHEN** a user asks how the sentences of a paragraph relate to each other
-- **THEN** the request matches `propositions:prop-construct`
-
 ---
-
 ### Requirement: Explain mode reads out how sentences relate
 
 When the user asks how the sentences of a paragraph or section relate, the skill SHALL run `structure-explain.py` on that paragraph or section and show its output, then say in plain language what the paragraph does and which sentence the others hang on. When the user asks about one sentence's connections, the skill SHALL run `structure-links.py sentence` on it. The skill SHALL NOT write any file in explain mode. When the requested text has no sidecars, the skill SHALL say so and offer annotation mode.
@@ -210,7 +195,6 @@ When the user asks how the sentences of a paragraph or section relate, the skill
 - **THEN** the skill says the sidecars are missing and offers annotation mode without writing anything
 
 ---
-
 ### Requirement: Next mode takes a move hint from the link catalog
 
 Before proposing candidates, the skill SHALL read the move of the last proposition of the draft with `structure-links.py sentence`, and SHALL run `structure-links.py catalog` on that move with `--kind next` and `--format json` and with neither `--type` nor `--label`. The skill SHALL add the observed counts per next value, with `END` counted as a value, and SHALL report up to three values with the highest totals as the hint; a tie SHALL keep the order in which the values first appear in the listing. The skill SHALL state that the hint lists observed paths and is not a rule. The hint SHALL NOT change the order of the candidates, the rule for the first candidate, the attachment of any candidate or the relation of any candidate. A candidate's move SHALL NOT be required to appear in the hint, and the skill SHALL NOT warn when it does not. `END` SHALL NOT be stated as a candidate's move, and the hint SHALL NOT constrain the move of a candidate that starts a new paragraph.
@@ -259,6 +243,7 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: Next mode completes without a hint
 
 When the last proposition has no move, when the catalog holds no `next` path from that move, or when either query exits non-zero, the skill SHALL say so in one line, SHALL give no hint, and SHALL complete next mode with every candidate still stating an expected move. Both queries SHALL work on a draft that passes `validate-structure.py --partial`, including a draft with records whose head is `pending`.
@@ -287,9 +272,10 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: Write mode writes one paragraph through the write commands, behind one confirmation
 
-The construct skill SHALL have a write mode that adds one paragraph at the end of a draft, after the paragraph that holds the last live proposition in reading order. Next mode is unchanged and still writes nothing; a request that does not say a paragraph is to be written is next mode.
+The `propositions:prop-write` skill SHALL add one paragraph at the end of a draft, after the paragraph that holds the last live proposition in reading order. `propositions:prop-next` still writes nothing; a request that does not say a paragraph is to be written belongs to `propositions:prop-next`.
 
 Write mode runs, in this order: the preconditions of next mode and a check that the pinned tool runs; an agreement with the author, in one question, on what the paragraph does; `propositions write prepare`; the paragraph written in the staged manuscript file, after the line `prepare` names; its propositions, by steps 1 and 5 to 7 of the extraction skill on the staged copy, added at the end of the staged ledger; one record per new proposition added at the end of the staged discourse sidecar, and the paragraph added to the staged structure sidecar; the gates on the copies (`propositions write check`, the ledger validator, the structure validator with `--partial`, `propositions cite-order`); the new paragraph, propositions, records, placeholders and the diff of each of the four files shown to the author, who is asked once; and `propositions write commit` only on that confirmation. A change to the copies after the question runs the gates and asks again.
 
@@ -303,22 +289,9 @@ No executable check: the mode is instructions that a model follows; the commands
 - **THEN** the skill writes it through `propositions write commit` and reports what was written, where the originals are, and every placeholder left
 
 ---
-
-<!-- @trace
-source: idd-49-skill-mode
-updated: 2026-11-21
-code:
-  - propositions-projects.code-workspace
-  - .claude-plugin/marketplace.json
-  - CLAUDE.md
-  - plugins/propositions/.claude-plugin/plugin.json
-  - plugins/propositions/skills/prop-construct/SKILL.md
-  - plugins/propositions/hooks/cli.lock
--->
-
 ### Requirement: Write mode writes from an approved outline record, read back by a reader
 
-The write mode of the construct skill SHALL, when the author asks to write from the outline, take its plan from one paragraph record of the outline: by default the first record in the paragraph file that does not carry `dropped`, whose section stands as approved (`propositions outline status`), and that `outline-trace.jsonl` does not name (`propositions outline trace`); another record only when the author names it. When there is none, the skill stops and says that the section has to be approved with the outline skill. The paragraph says the record's points in order and nothing the points do not say; a point with `pending` gets `{PENDING: <its pending text>}`; a record that carries `carry` is the block its `from` names, copied with only the changes its `edits` lists; the first record of a section whose heading is not in the draft comes with that heading line (`write prepare --heading`). `write prepare` runs with `--outline` and `--outline-paragraph`.
+`propositions:prop-write` SHALL, when the author asks to write from the outline, take its plan from one paragraph record of the outline: by default the first record in the paragraph file that does not carry `dropped`, whose section stands as approved (`propositions outline status`), and that `outline-trace.jsonl` does not name (`propositions outline trace`); another record only when the author names it. When there is none, the skill stops and says that the section has to be approved with `propositions:prop-approve`. The paragraph says the record's points in order and nothing the points do not say; a point with `pending` gets `{PENDING: <its pending text>}`; a record that carries `carry` is the block its `from` names, copied with only the changes its `edits` lists; the first record of a section whose heading is not in the draft comes with that heading line (`write prepare --heading`). `write prepare` runs with `--outline` and `--outline-paragraph`.
 
 After the gates of write mode pass and before the author is asked, the skill SHALL write the paragraph record and the new paragraph to two files in the staging directory and dispatch the agent `propositions:outline-point-reader` (Read only) with those two paths and nothing else. The agent reports, as a closed list of two kinds, a point the paragraph does not say (or says in part, or contradicts) and a result, number or citation the points do not state. Its findings are shown to the author with the rest, as a reader's judgment; they are not entered in the obligations table. The skill does not write `outline-trace.jsonl`; `write commit` appends to it, and the skill runs `outline trace` after the commit.
 
@@ -330,23 +303,9 @@ No executable check: the mode is instructions that a model follows; the commands
 - **THEN** the skill writes it through `write commit` with `--outline`, shows the reader's findings before asking, and `outline trace` lists the record afterwards
 
 ---
-
-<!-- @trace
-source: idd-51-skill-mode
-updated: 2026-11-21
-code:
-  - plugins/propositions/hooks/cli.lock
-  - propositions-projects.code-workspace
-  - .claude-plugin/marketplace.json
-  - plugins/propositions/agents/outline-point-reader.md
-  - plugins/propositions/.claude-plugin/plugin.json
-  - plugins/propositions/skills/prop-construct/SKILL.md
-  - CLAUDE.md
--->
-
 ### Requirement: Reorganize mode rewrites a finished manuscript from its revised outline
 
-The construct skill SHALL have a reorganize mode that rewrites a finished manuscript from an outline revised and approved as a whole with the outline skill, through `propositions write prepare --rewrite`, behind one confirmation. It stops unless `propositions outline status` shows every section and the order of sections standing as approved. In the staged copies it writes the sections in the outline's order, each paragraph from one record: a record that carries `carry` is its `from` block copied with only its `edits`; any other says its points, keeping as written each sentence of its `from` passages that still says a point; `pending` points get placeholders; what is not a paragraph (preamble, title, bibliography) stays. It brings the staged ledger up with the extraction skill's revision mode, retiring a proposition that is not found again with the new propositions of the record whose `from` names its passage as replacements (none when no record names it); rebuilds the two structure sidecars by annotate mode; writes `outline-map.jsonl`; runs `write check`, the ledger validator, the structure validator, `revise check` and `cite-order` on the copies; dispatches `propositions:outline-point-reader` for each paragraph written from a record that does not carry `carry`; shows the author the diff of every changed file, the counts of propositions found again, retired and added, the placeholders and the readers' findings; asks once; and runs `write commit` on confirmation, reporting where the originals are (`backup/restore.jsonl`) and running `outline trace` after it. A change to the copies after the question runs the gates and the readers again and asks again.
+The `propositions:prop-reorganize` skill SHALL rewrite a finished manuscript from an outline revised with `propositions:prop-outline-revise` and approved as a whole with `propositions:prop-approve`, through `propositions write prepare --rewrite`, behind one confirmation. It stops unless `propositions outline status` shows every section and the order of sections standing as approved. In the staged copies it writes the sections in the outline's order, each paragraph from one record: a record that carries `carry` is its `from` block copied with only its `edits`; any other says its points, keeping as written each sentence of its `from` passages that still says a point; `pending` points get placeholders; what is not a paragraph (preamble, title, bibliography) stays. It brings the staged ledger up with the revision procedure of `propositions:prop-sync`, retiring a proposition that is not found again with the new propositions of the record whose `from` names its passage as replacements (none when no record names it); rebuilds the two structure sidecars by the annotation procedure of `propositions:prop-annotate`; writes `outline-map.jsonl`; runs `write check`, the ledger validator, the structure validator, `revise check` and `cite-order` on the copies; dispatches `propositions:outline-point-reader` for each paragraph written from a record that does not carry `carry`; shows the author the diff of every changed file, the counts of propositions found again, retired and added, the placeholders and the readers' findings; asks once; and runs `write commit` on confirmation, reporting where the originals are (`backup/restore.jsonl`) and running `outline trace` after it. A change to the copies after the question runs the gates and the readers again and asks again.
 
 No executable check: the mode is instructions that a model follows; the commands it runs are tested under the capabilities `write`, `revise` and `article-outline`. The core of the mode (prepare with `--rewrite`, `revise relocate --write` and `ledger-order --tex` on the staged copies, rebuilt sidecars, the map, the gates and the commit) was run by hand on the structure fixture with binary 0.6.0.
 
@@ -356,22 +315,9 @@ No executable check: the mode is instructions that a model follows; the commands
 - **THEN** the skill writes the rewritten manuscript, the ledger and the sidecars through `write commit`, and `outline trace` lists one record per paragraph record
 
 ---
-
-<!-- @trace
-source: idd-115-skill-mode
-updated: 2026-11-21
-code:
-  - .claude-plugin/marketplace.json
-  - propositions-projects.code-workspace
-  - plugins/propositions/hooks/cli.lock
-  - plugins/propositions/skills/prop-construct/SKILL.md
-  - CLAUDE.md
-  - plugins/propositions/.claude-plugin/plugin.json
--->
-
 ### Requirement: Write mode and reorganize mode follow the article file, the plan of commitments and the destinations
 
-In write mode, the construct skill SHALL read the `banned` list of the staged `article.json`, when `write prepare` copied one, before it writes the paragraph, and not write those phrasings; when `write check` reports one, it rewords the paragraph and does not change `article.json`.
+`propositions:prop-write` SHALL read the `banned` list of the staged `article.json`, when `write prepare` copied one, before it writes the paragraph, and not write those phrasings; when `write check` reports one, it rewords the paragraph and does not change `article.json`.
 
 When it writes from an outline record, the skill SHALL: make the paragraph open and discharge exactly what the record's `opens` and `discharges` plan, with those ids and kinds in the records it adds, and nothing when another record of the outline plans commitments and this one does not; tell the author, before writing, each `[unread]` line that `write prepare` printed; when `write prepare` says the section goes to a part and names the files of another document, run it again with those files and the sidecars beside that ledger, and stop when `article.json` names no destination for the part; and, after the commit, when the outline or `article.json` carries a `length`, run `propositions outline length` (with `--written` when there are destinations) and report the section's line, the parts and the limit.
 
@@ -385,30 +331,6 @@ No executable check: the modes are instructions that a model follows; the comman
 - **THEN** the skill prepares with the supplement's main file, ledger and sidecars, and the trace record carries `"part": "supplement"`
 
 ---
-
-<!-- @trace
-source: idd-120-skills
-updated: 2026-11-22
-code:
-  - propositions-projects.code-workspace
--->
-
-<!-- @trace
-source: idd-133-fix2
-updated: 2026-11-23
-code:
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - plugins/propositions/skills/prop-construct/SKILL.md
-  - plugins/propositions/skills/prop-extract/SKILL.md
-  - Sources/PropositionsKit/Version.swift
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - propositions-projects.code-workspace
-  - Sources/PropositionsKit/CLI.swift
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - CLAUDE.md
--->
-
 ### Requirement: Write mode puts each example, definition and result after its question
 
 In write mode (including when it writes from an outline record) and in reorganize mode, the skill SHALL, for each example, definition or result it writes, do one of two things: place it after text that raises the question it answers, earlier in the paragraph or anywhere before it (the obligation group `motivation`, axiom `academic-writing/A2_motivated_by_prefix`); or, when nothing before it raises that question, write the sentence that raises it first or tell the author that nothing does. A sentence written to raise a question SHALL only restate what the agreed paragraph already argues; one that would state a choice, a gap or a claim the author has not made is a placeholder. When writing from an outline record, whose points fix the order, the skill SHALL tell the author instead of reordering the points. What it tells the author, and each sentence it wrote to raise such a question, is shown with the paragraph (in reorganize mode, with the rewrite), before the author confirms the write.
@@ -472,3 +394,45 @@ code:
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
+
+---
+### Requirement: Each construction request is its own skill
+
+What this specification calls annotation mode, next mode, write mode, reorganize mode and explain mode SHALL each be a skill of its own: `propositions:prop-annotate`, `propositions:prop-next`, `propositions:prop-write`, `propositions:prop-reorganize` and `propositions:prop-structure`, in that order. No skill SHALL offer two of them. In a requirement of this specification about one mode, "the skill" is the skill of that mode.
+
+`propositions:prop-annotate` SHALL annotate in batches when the ledger holds 100 or more propositions and in one pass otherwise, and SHALL have a moves-only path that changes only `move` and `type`. The batch steps SHALL NOT be a skill of their own.
+
+#### Scenario: A request names one skill
+
+- **WHEN** a request is one of the five in the example
+- **THEN** exactly the skill in its row carries it out
+
+##### Example: the five requests
+
+| Request | Mode in this specification | Skill |
+| ------- | -------------------------- | ----- |
+| annotate the structure of this manuscript | annotation mode | `propositions:prop-annotate` |
+| say what the next sentence is to do | next mode | `propositions:prop-next` |
+| write the next paragraph | write mode | `propositions:prop-write` |
+| rewrite the manuscript from its approved outline | reorganize mode | `propositions:prop-reorganize` |
+| how do the sentences of this paragraph relate | explain mode | `propositions:prop-structure` |
+
+#### Scenario: A long ledger is annotated in batches by the same skill
+
+- **WHEN** `propositions:prop-annotate` runs on a ledger that holds 100 or more propositions
+- **THEN** it splits the work with `structure-batch.py split`, merges with `structure-batch.py merge`, and invokes no other skill of the plugin for the batches
+
+---
+### Requirement: Construction requests route to the skill of the request
+
+The descriptions SHALL claim requests as follows. `propositions:prop-annotate`: requests about an article's overall structure, its commitments to the reader and the relation between consecutive propositions. `propositions:prop-structure`: requests about how the sentences of a paragraph relate to each other. `propositions:prop-next`: requests about what to write next. `propositions:prop-write`: requests to write the next paragraph. `propositions:prop-reorganize`: requests to rewrite a finished manuscript from its approved outline. Each of the five SHALL direct requests to split text into propositions to `propositions:prop-extract`. The descriptions of `propositions:prop-extract`, `propositions:prop-sync`, `propositions:prop-validate` and `propositions:prop-onboard` SHALL NOT claim construction requests.
+
+#### Scenario: A next-sentence request
+
+- **WHEN** a user asks what the next sentence of a draft section is to do
+- **THEN** the request matches `propositions:prop-next` and not `propositions:prop-extract`
+
+#### Scenario: A request about how sentences relate
+
+- **WHEN** a user asks how the sentences of a paragraph relate to each other
+- **THEN** the request matches `propositions:prop-structure`
