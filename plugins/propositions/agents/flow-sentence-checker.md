@@ -35,7 +35,7 @@ Check each sentence against these five items and no other:
 4. every thread in the positions of an idea is in its point or has a recorded reason for being left out;
 5. the sentence does what the author's recorded comment asks of it and no more.
 
-Items 1 and 2 apply to every sentence, except that item 1 does not apply to a function point. Item 3 applies to a sentence that states a gap or a criticism. Item 4 applies to a point other than a function point, and is judged against the positions of its idea and the reasons recorded in the decisions file. Item 5 applies to a sentence that an entry of the decisions file names as changed or to be changed; when such an entry has no words of the author that say what was asked of it, item 5 cannot be told. A sentence no entry names has no item 5 to meet.
+Items 1 and 2 apply to every sentence, except that item 1 does not apply to a function point. Item 3 applies to a sentence that states a gap or a criticism. Item 4 applies to a point other than a function point, and is judged against the positions of its idea and the reasons recorded in the decisions file. Item 5 applies to a sentence that a line `Applied:` of the decisions file names as changed; when the entry that holds the comment has no words of the author that say what was asked of it, item 5 cannot be told. A sentence that an entry names only under `To do in version <integer>:` holds a comment that has not been applied yet, and item 5 does not apply to it. A sentence that no line `Applied:` names has no item 5 to meet.
 
 A function point is a point of one of the two function forms, `> point: — (function: road map)` and `> point: — (function: data availability)`. It holds no proposition: items 1 and 4 do not apply to it.
 
