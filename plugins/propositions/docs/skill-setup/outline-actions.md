@@ -6,7 +6,8 @@ author reads it, changes it and approves it before any text is written from it.
 
 This file is the procedure that the six outline actions share. It is not a skill: the skills
 that the table of "Pick the action" names read it, each follows the sections of its own action,
-and in this file "this skill" is the skill that follows it.
+and in this file "this skill" is the skill that follows it. A step that sends the reader to an
+action another skill owns is carried out with that skill: the table under "Pick the action" names it.
 
 The format is in `docs/OUTLINE.md` of this plugin: the three files, every key, the locator, the
 approval record and the three conditions (a section stands as approved, the order of sections
@@ -43,7 +44,8 @@ Do not write the text.
 
 This skill keeps three things, and its rules and commands are there for them.
 
-1. In the repository it writes the three outline files and no other file.
+1. In the repository the outline actions together write the three outline files and no other
+   file; each skill's own text says which of them it writes.
 2. It reads no file outside the repository, other than its own (the temporary files it made
    in the stage directory, and the files of this plugin), the ledgers' `_meta.json` files of
    the outermost repository the manuscript is checked out in, which it reads to find the

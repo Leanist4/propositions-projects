@@ -113,6 +113,23 @@ struct OutlineActionsFileTests {
         }
     }
 
+    /// "this skill" is each reader, and no single reader writes all three files: the actions
+    /// together write them, and each skill's own text says which it writes.
+    @Test func `What the skill keeps speaks of the actions together`() throws {
+        let keeps = LedgerSkill.flat(try LedgerSkill.section(try OutlineSkill.sharedText(), from: "\n## What this skill keeps, and what it does not\n", to: "\n2. "))
+        #expect(!keeps.contains("1. In the repository it writes the three outline files"), "\(keeps)")
+        #expect(keeps.contains("the outline actions together write the three outline files and no other file"))
+        #expect(keeps.contains("each skill's own text says which of them it writes"))
+    }
+
+    /// A step of one action that sends the reader to another action (step 6 of approve sends a
+    /// change to revise) is carried out with the skill that owns that action.
+    @Test func `A step that sends the reader to another skill's action is carried out with that skill`() throws {
+        let opening = LedgerSkill.flat(try LedgerSkill.section(try OutlineSkill.sharedText(), from: "# Outline actions", to: "\n## "))
+        #expect(opening.contains("A step that sends the reader to an action another skill owns is carried out with that skill"))
+        #expect(opening.contains("the table under \"Pick the action\" names it"))
+    }
+
     @Test(arguments: OutlineSkill.readers)
     func `A reader names the shared file`(skill: String) throws {
         #expect(try OutlineSkill.procedure(skill).contains(CheckingSkill.named(OutlineSkill.shared)), "\(skill) does not name \(OutlineSkill.shared)")
@@ -237,6 +254,13 @@ struct OutlineSkillTests {
         #expect(section.contains("only after the author agrees"))
         #expect(section.contains("It never overwrites an outline that exists"))
         #expect(section.contains("the request is a revision") && section.contains("`propositions:prop-outline-revise`"))
+    }
+
+    /// "revise" ends with "Then run status", and status begins with the write check on both files.
+    @Test func `The revise skill runs status as a whole`() throws {
+        let sections = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-outline-revise"), from: "\n## The sections to follow\n", to: "\n## "))
+        #expect(!sections.contains("the commands of \"status\""), "\(sections)")
+        #expect(sections.contains("\"status\" as a whole"))
     }
 
     @Test func `The revise skill keeps ids stable and leaves the approvals file alone`() throws {

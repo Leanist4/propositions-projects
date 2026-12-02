@@ -52,8 +52,8 @@ Follow these sections of the shared file, without restating their steps here:
   and step 3, for what comes first;
 - after the edits, the checks that "revise" runs: "The write check", "Locators: do they
   resolve" and "References to another outline: do they resolve";
-- then the commands of "status", to say which sections no longer stand as approved and which
-  were removed since their approval;
+- then "status" as a whole (its write check on both files, then its two commands), to say which
+  sections no longer stand as approved and which were removed since their approval;
 - "The report";
 - "Hard rules".
 
