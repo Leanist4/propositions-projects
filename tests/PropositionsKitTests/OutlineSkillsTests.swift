@@ -1,0 +1,346 @@
+import Foundation
+import Testing
+
+/// The outline after the division (#165). The procedure of the six outline actions is one shared
+/// file, `plugins/propositions/docs/skill-setup/outline-actions.md`, moved whole from the retired
+/// outline skill together with its command blocks, and four skills read it: `prop-outline-draft`
+/// (derive and draft), `prop-outline-revise` (revise), `prop-approve` (approve, and the check it
+/// runs first) and `prop-proofread` (the premise check the author asks for). Each skill is text a
+/// model follows, so these tests pin what it must say: the outline files it writes, that it writes
+/// no manuscript text, the sections of the shared file it follows, and which skill does the next
+/// thing.
+///
+/// Specs: openspec/changes/idd-165-prop-skills-by-action/specs/article-outline/spec.md
+/// (requirements "Each outline action belongs to one skill" and "The outline actions write only
+/// the three outline files"), skill-division/spec.md ("A skill that judges does not fix").
+///
+/// The command blocks are read from the shared file when the tests run, never copied here: the
+/// repository's Swift rule allows them in that one file only.
+///
+/// The retired names are not written out here: this file is tracked, and the search for retired
+/// names reads it too. `SkillDivision` builds them from their parts.
+enum OutlineSkill {
+    static let shared = "outline-actions.md"
+    static let sharedRel = "\(CheckingSkill.setupDirectory)/\(shared)"
+    /// The three skills that carry out outline actions of their own.
+    static let skills = ["prop-outline-draft", "prop-outline-revise", "prop-approve"]
+    /// Every skill that reads the shared file.
+    static let readers = skills + ["prop-proofread"]
+    static let premiseHeading = "\n## Premise check of an outline\n"
+    static let rule = ".claude/rules/swift-is-the-implementation-language.md"
+
+    static func sharedText() throws -> String { try CheckingSkill.setupText(shared) }
+
+    /// The part of a reader's SKILL.md that holds its outline procedure: the whole skill, or, in
+    /// prop-proofread, the section of the premise check.
+    static func procedure(_ skill: String) throws -> String {
+        let text = try LedgerSkill.text(skill)
+        return skill == "prop-proofread" ? try LedgerSkill.section(text, from: premiseHeading, to: "\n## ") : text
+    }
+
+    /// The sections of the shared file every reader follows.
+    static let setup = [
+        "What the outline actions write", "What this skill keeps, and what it does not", "How commands are run",
+        "Resolve paths", "The root is the repository of the outline directory", "The lines that begin every call",
+        "The write check", "Locators: do they resolve", "References to another outline: do they resolve", "Hard rules",
+    ]
+
+    /// The sections of the shared file each reader names, as the packet of task 5.1 assigns them.
+    static let followed: [String: [String]] = [
+        "prop-outline-draft": setup + ["Pick the action", "derive", "draft", "The report"],
+        "prop-outline-revise": setup + ["revise", "draft", "status", "The report"],
+        "prop-approve": setup + ["status", "check", "approve", "The report"],
+        "prop-proofread": setup + ["check"],
+    ]
+
+    /// The names of the headings of a markdown text: the words after the `#` marks, up to a
+    /// " — " that begins a gloss ("derive — an outline from a finished manuscript" is "derive").
+    static func headingNames(_ text: String) -> Set<String> {
+        var names: Set<String> = []
+        for line in text.split(separator: "\n") where line.hasPrefix("#") {
+            let title = line.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)
+            names.insert(title.components(separatedBy: " — ").first ?? title)
+        }
+        return names
+    }
+
+    /// The fenced blocks of a markdown text, each as its lines between the fences with the
+    /// indentation of every line removed, so that a block indented under a list item and the same
+    /// block written flush are one block.
+    static func fencedBlocks(_ text: String) -> [String] {
+        var blocks: [String] = []
+        var current: [String]?
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let stripped = line.drop(while: { $0 == " " || $0 == "\t" })
+            if stripped.hasPrefix("```") {
+                if let lines = current { blocks.append(lines.joined(separator: "\n")); current = nil } else { current = [] }
+            } else if current != nil {
+                current?.append(String(stripped))
+            }
+        }
+        return blocks
+    }
+
+    /// A text with the indentation of every line removed, as `fencedBlocks` removes it.
+    static func unindented(_ text: String) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { String($0.drop(while: { $0 == " " || $0 == "\t" })) }.joined(separator: "\n")
+    }
+
+    /// Every SKILL.md of the plugin, by the name of its directory.
+    static func allSkills() throws -> [String: String] {
+        var texts: [String: String] = [:]
+        for name in SkillDivision.skillDirectories(LedgerSkill.skills) { texts[name] = try LedgerSkill.text(name) }
+        return texts
+    }
+}
+
+/// The shared file of the outline actions (task 5.1, design "綱要的本文整份搬成一份共用檔，指令只搬一次").
+struct OutlineActionsFileTests {
+    @Test(.enabled(if: SkillDivisionTests.trackedFiles != nil, "git cannot say which files are tracked"))
+    func `The shared file exists, is tracked, and is not a skill`() throws {
+        #expect(try #require(SkillDivisionTests.trackedFiles).contains(OutlineSkill.sharedRel), "\(OutlineSkill.sharedRel) is not tracked by git")
+        let text = try OutlineSkill.sharedText()
+        #expect(!text.hasPrefix("---"), "the shared file still has a frontmatter")
+        #expect(SkillDivision.frontmatter(text).isEmpty)
+    }
+
+    @Test func `The skill-setup README lists it with the skills that read it`() throws {
+        let rows = SkillDivision.tableRows(try CheckingSkill.setupText("README.md"))
+        let row = try #require(rows.first { $0.first == "`\(OutlineSkill.shared)`" }, "README.md of skill-setup does not list \(OutlineSkill.shared)")
+        for skill in OutlineSkill.readers {
+            #expect(SkillDivision.skillNames(in: row.joined(separator: " ")).contains(skill), "the README's row does not name \(skill)")
+        }
+    }
+
+    @Test(arguments: OutlineSkill.readers)
+    func `A reader names the shared file`(skill: String) throws {
+        #expect(try OutlineSkill.procedure(skill).contains(CheckingSkill.named(OutlineSkill.shared)), "\(skill) does not name \(OutlineSkill.shared)")
+    }
+
+    /// The repository's Swift rule allows the outline's command blocks in one named file only.
+    @Test func `No SKILL.md holds a command block of the shared file`() throws {
+        let blocks = OutlineSkill.fencedBlocks(try OutlineSkill.sharedText()).filter { !$0.isEmpty }
+        #expect(!blocks.isEmpty, "the shared file holds no command block")
+        for (name, text) in try OutlineSkill.allSkills() {
+            let flush = OutlineSkill.unindented(text)
+            for (index, block) in blocks.enumerated() {
+                #expect(!flush.contains(block), "\(name) holds block \(index + 1) of the shared file")
+            }
+        }
+    }
+
+    @Test func `No SKILL.md runs jq`() throws {
+        for (name, text) in try OutlineSkill.allSkills() {
+            for block in OutlineSkill.fencedBlocks(text) {
+                #expect(block.firstMatch(of: /\bjq\b/.wordBoundaryKind(.simple)) == nil, "\(name) runs jq in a command block")
+            }
+        }
+    }
+
+    /// Exception 4 of the Swift rule names the shared file, and the number of command blocks it
+    /// says that file holds is the number the file holds.
+    @Test func `Exception 4 of the Swift rule names the shared file and counts its blocks`() throws {
+        let rule = try String(contentsOf: repositoryRoot.appendingPathComponent(OutlineSkill.rule), encoding: .utf8)
+        let exception = LedgerSkill.flat(try LedgerSkill.section(rule, from: "\n4. **", to: "\n5. **"))
+        #expect(exception.contains("`\(OutlineSkill.sharedRel)` 的指令區塊"), "exception 4 does not name the shared file")
+        let stated = try #require(exception.firstMatch(of: /現有的 (\d+) 段指令/), "exception 4 does not say how many blocks the file holds")
+        #expect(Int(stated.1) == OutlineSkill.fencedBlocks(try OutlineSkill.sharedText()).count)
+    }
+
+    // spec-example: article-outline / the six actions
+    /// The table of "Pick the action" names the skill of each action.
+    @Test func `The table of the actions names the skill of each`() throws {
+        let section = try LedgerSkill.section(try OutlineSkill.sharedText(), from: "\n## Pick the action\n", to: "\n## ")
+        let rows = SkillDivision.tableRows(section)
+        let expected = [("derive", "prop-outline-draft"), ("draft", "prop-outline-draft"), ("revise", "prop-outline-revise"),
+                        ("check", "prop-proofread"), ("approve", "prop-approve"), ("status", "prop-status")]
+        for (action, skill) in expected {
+            let row = try #require(rows.first { $0.count > 2 && $0[1].hasPrefix(action) }, "no row for \(action)")
+            #expect(row[2].contains("`propositions:\(skill)`"), "the row of \(action) does not name \(skill): \(row)")
+        }
+        let check = try #require(rows.first { $0.count > 2 && $0[1] == "check" })
+        #expect(check[2].contains("`propositions:prop-approve`"), "the row of check does not name the approval that runs it")
+    }
+
+    @Test func `The checker is dispatched from the proofreading and the approving skills`() throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/agents/outline-checker.md"), encoding: .utf8)
+        let description = SkillDivision.frontmatter(text)["description"] ?? ""
+        #expect(description.contains("Dispatch only from"))
+        #expect(description.contains("propositions:prop-proofread") && description.contains("propositions:prop-approve"), "\(description)")
+    }
+
+    @Test func `The old outline skill is gone`() {
+        #expect(!SkillDivision.isDirectory(LedgerSkill.skills.appendingPathComponent(SkillDivision.outline)))
+    }
+
+    static let family = OutlineSkill.readers.map { "plugins/propositions/skills/\($0)/SKILL.md" } + [
+        OutlineSkill.sharedRel,
+        "\(CheckingSkill.setupDirectory)/README.md",
+        "plugins/propositions/agents/outline-checker.md",
+        "plugins/propositions/docs/OUTLINE.md",
+        "tests/PropositionsKitTests/OutlineSkillsTests.swift",
+    ]
+
+    @Test(arguments: family)
+    func `A file of the outline family holds no retired name`(rel: String) throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8)
+        #expect(SkillDivision.retiredNames(in: rel + "\n" + text) == [], "\(rel)")
+    }
+}
+
+/// `propositions:prop-outline-draft`, `propositions:prop-outline-revise` and
+/// `propositions:prop-approve` (task 5.1, requirement "Each outline action belongs to one skill").
+struct OutlineSkillTests {
+    @Test(arguments: OutlineSkill.skills)
+    func `A skill declares its name`(skill: String) throws {
+        #expect(SkillDivision.frontmatter(try LedgerSkill.text(skill))["name"] == skill)
+    }
+
+    @Test(arguments: OutlineSkill.skills)
+    func `A skill reads the shared file first and stops when it cannot`(skill: String) throws {
+        let text = try LedgerSkill.text(skill)
+        let named = try #require(text.range(of: CheckingSkill.named(OutlineSkill.shared)), "\(skill) does not name the shared file")
+        let firstSection = try #require(text.range(of: "\n## "))
+        #expect(named.lowerBound < firstSection.lowerBound, "\(skill) names the shared file after its first section")
+        #expect(LedgerSkill.flat(text).contains(CheckingSkill.stop))
+    }
+
+    @Test(arguments: OutlineSkill.readers)
+    func `A reader names the sections it follows, each a heading of the shared file`(skill: String) throws {
+        let headings = OutlineSkill.headingNames(try OutlineSkill.sharedText())
+        let text = LedgerSkill.flat(try OutlineSkill.procedure(skill))
+        for name in try #require(OutlineSkill.followed[skill]) {
+            #expect(text.contains("\"\(name)\""), "\(skill) does not name the section \"\(name)\"")
+            #expect(headings.contains(name), "the shared file has no heading \"\(name)\"")
+        }
+    }
+
+    /// Requirement "The outline actions write only the three outline files": each skill says
+    /// which of them it writes, and that it writes no manuscript text.
+    static let writes = [
+        "prop-outline-draft": "this skill writes only the section file and the paragraph file of the outline",
+        "prop-outline-revise": "this skill changes only the section file and the paragraph file of the outline, and only as the author instructs",
+        "prop-approve": "this skill writes one thing: it appends one approval record to the approvals file",
+    ]
+
+    @Test(arguments: OutlineSkill.skills)
+    func `A skill declares the outline files it writes and that it writes no manuscript text`(skill: String) throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text(skill), from: "\n## What this skill writes\n", to: "\n## "))
+        #expect(section.contains(try #require(Self.writes[skill])), "\(skill): \(section)")
+        #expect(section.contains("It writes no manuscript text."))
+        #expect(section.contains("not the manuscript, not the ledger, not the structure sidecars, not the verification records"))
+    }
+
+    @Test func `The draft skill writes after the author agrees and never overwrites an outline`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-outline-draft"), from: "\n## What this skill writes\n", to: "\n## "))
+        #expect(section.contains("only after the author agrees"))
+        #expect(section.contains("It never overwrites an outline that exists"))
+        #expect(section.contains("the request is a revision") && section.contains("`propositions:prop-outline-revise`"))
+    }
+
+    @Test func `The revise skill keeps ids stable and leaves the approvals file alone`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-outline-revise"), from: "\n## What this skill writes\n", to: "\n## "))
+        #expect(section.contains("A record and a point keep their `id` when their content changes and when they move"))
+        #expect(section.contains("It does not change or remove a line of the approvals file"))
+    }
+
+    /// The three sentences of task 5.1 that have to be in the approving skill itself.
+    @Test func `Only the author approves, only the checker judges the five kinds, and the approvals file is only appended to`() throws {
+        let flat = LedgerSkill.flat(try LedgerSkill.text("prop-approve"))
+        for sentence in [
+            "An approval is recorded only from words the author typed in the message being answered.",
+            "It is not an answer to AskUserQuestion",
+            "It is not an earlier message",
+            "and it is not this skill's inference",
+            "The first five kinds of finding are judged only by the agent `propositions:outline-checker`, never by this skill itself or by another agent.",
+            "When that agent cannot be started, stop and say so.",
+            "The approvals file is only ever appended to: this skill does not edit or remove a line of it.",
+        ] {
+            #expect(flat.contains(sentence), "prop-approve does not say: \(sentence)")
+        }
+    }
+
+    /// Scenario "Approval runs the check itself".
+    @Test func `The approving skill runs the check itself and sends changes to revise`() throws {
+        let flat = LedgerSkill.flat(try LedgerSkill.text("prop-approve"))
+        #expect(flat.contains("this skill runs the premise check on the copies that are shown"))
+        #expect(flat.contains("without the author asking for it"))
+        #expect(flat.contains("that is a revision, made with `propositions:prop-outline-revise`, not here"))
+    }
+
+    /// The tools each skill pre-approves are the ones it uses: only approval starts the checker,
+    /// revise edits and does not write whole files, and approval writes only stage files.
+    @Test func `Each skill pre-approves the tools it uses`() throws {
+        let draft = try ConstructionSkill.tools("prop-outline-draft")
+        #expect(!draft.contains("Agent") && draft.contains("Write"), "prop-outline-draft: \(draft)")
+        let revise = try ConstructionSkill.tools("prop-outline-revise")
+        #expect(!revise.contains("Agent") && !revise.contains("Write") && revise.contains("Edit"), "prop-outline-revise: \(revise)")
+        let approve = try ConstructionSkill.tools("prop-approve")
+        #expect(approve.contains("Agent") && approve.contains("Write") && !approve.contains("Edit"), "prop-approve: \(approve)")
+    }
+
+    @Test(arguments: OutlineSkill.skills)
+    func `A skill sends writing from the outline to the writing skills`(skill: String) throws {
+        let flat = LedgerSkill.flat(try LedgerSkill.text(skill))
+        #expect(flat.contains("`propositions:prop-write`") && flat.contains("`propositions:prop-reorganize`"))
+    }
+
+    static let actionWords = ["prop-outline-draft": ["derive", "draft"], "prop-outline-revise": ["revise"], "prop-approve": ["approve"]]
+
+    @Test(arguments: OutlineSkill.skills)
+    func `A description carries its action words and no retired name`(skill: String) throws {
+        let description = try ConstructionSkill.description(skill)
+        #expect(SkillDivision.retiredNames(in: description) == [])
+        for word in try #require(Self.actionWords[skill]) {
+            let pattern = try Regex("\\b\(word)\\b").wordBoundaryKind(.simple).ignoresCase()
+            #expect(description.firstMatch(of: pattern) != nil, "the description of \(skill) lacks '\(word)'")
+        }
+    }
+
+    /// The phrases of the retired skill's description that ask for an outline action other than
+    /// status (status goes to prop-status, task 6.1). Each is in exactly one description.
+    static let phrases = ["先排綱要", "段落綱要", "每段一句話", "把這篇反推出綱要", "這篇要重排", "先定綱要再寫", "綱要通過",
+                          "outline this paper", "derive an outline from the manuscript", "approve the outline"]
+
+    @Test(arguments: phrases)
+    func `A phrase of the old description reaches exactly one outline skill`(phrase: String) throws {
+        let holders = try OutlineSkill.readers.filter { try ConstructionSkill.description($0).contains(phrase) }
+        #expect(holders.count == 1, "'\(phrase)' is in the descriptions of \(holders)")
+    }
+}
+
+/// The premise check in `propositions:prop-proofread` (task 5.1, requirement "A skill that judges
+/// does not fix").
+struct ProofreadPremiseCheckTests {
+    @Test func `The premise check reads the shared file first and stops without it`() throws {
+        let section = try OutlineSkill.procedure("prop-proofread")
+        let named = try #require(section.range(of: CheckingSkill.named(OutlineSkill.shared)))
+        let follows = try #require(section.range(of: "Follow these sections of the shared file"))
+        #expect(named.lowerBound < follows.lowerBound)
+        #expect(LedgerSkill.flat(section).contains(CheckingSkill.stop))
+    }
+
+    @Test func `It needs the outline files and not a ledger`() throws {
+        #expect(LedgerSkill.flat(try OutlineSkill.procedure("prop-proofread")).contains("the premise check needs the outline's section file and paragraph file, in a git repository, and not a ledger"))
+    }
+
+    @Test func `The first five kinds are judged by the checker alone, and nothing is changed`() throws {
+        let flat = LedgerSkill.flat(try OutlineSkill.procedure("prop-proofread"))
+        #expect(flat.contains("The first five are judged by the agent `propositions:outline-checker` alone, never by this skill itself or by another agent."))
+        #expect(flat.contains("When that agent cannot be started, stop and say so."))
+        #expect(flat.contains("the outline is not changed because of a finding"))
+        #expect(flat.contains("`propositions:prop-outline-revise`"))
+    }
+
+    @Test func `No procedure of the skill changes the outline files`() throws {
+        #expect(LedgerSkill.flat(try LedgerSkill.text("prop-proofread"))
+            .contains("None of the three procedures changes the manuscript, the ledger, the structure sidecars or the outline files."))
+    }
+
+    @Test func `It pre-approves the agent and names the request in its description`() throws {
+        #expect(try ConstructionSkill.tools("prop-proofread").contains("Agent"))
+        let description = try ConstructionSkill.description("prop-proofread")
+        #expect(description.contains("premise check") && description.contains("check this outline"), "\(description)")
+    }
+}

@@ -9,7 +9,7 @@
 與兩支稽核（`audit symbols`、`citations`，#69）；binary 0.2.0（2026-11-21 發布）有以上這些子命令。改版重抽的四個子命令（`revise relocate`、
 `retire`、`check`、`redirect`，#56）在 binary 0.3.0 裡（2026-11-21 發布），由 `/propositions:prop-extract` 的「改版重抽」模式呼叫。寫入一段的
 `write prepare`、`check`、`commit`（#49）在 binary 0.4.0 裡（2026-11-21 發布），由 `/propositions:prop-construct` 的寫入模式呼叫。照綱要寫的部分（#51：`write prepare --outline`、
-`outline trace`）在 binary 0.5.0 裡（2026-11-21 發布），也由 `construct` 的寫入模式呼叫。整份重寫的 `write prepare --rewrite`（#115）在 binary 0.6.0 裡，由 `construct` 的重組模式呼叫。全文的禁用說法（`phrasing`，#118）、承諾的規劃與比對（#116）、長度（`outline length`，#119）、沒讀的檔（#117）與多份去處（#120）在 binary 0.7.0 裡（2026-11-22 發布），由 `prop-construct` 與 `prop-outline` 使用。重組只讀一次暫存位元組、巢狀的重複鍵（#131），以及 `replaced_by` 指到另一份帳冊的命題（`revise retire`、`check`、`redirect` 的 `<帳冊>#<id>` 與 `--ledger-dir`，#133）在 binary 0.8.0 裡（2026-11-23 發布）；0.8.1（同日發布）補上 `redirect` 的 `--ledger-dir`，由 `prop-construct` 的重組模式與 `prop-extract` 的改版重抽使用。propositions plugin 在
+`outline trace`）在 binary 0.5.0 裡（2026-11-21 發布），也由 `construct` 的寫入模式呼叫。整份重寫的 `write prepare --rewrite`（#115）在 binary 0.6.0 裡，由 `construct` 的重組模式呼叫。全文的禁用說法（`phrasing`，#118）、承諾的規劃與比對（#116）、長度（`outline length`，#119）、沒讀的檔（#117）與多份去處（#120）在 binary 0.7.0 裡（2026-11-22 發布），由 `prop-construct` 與 `prop-outline-draft`、`prop-outline-revise` 使用。重組只讀一次暫存位元組、巢狀的重複鍵（#131），以及 `replaced_by` 指到另一份帳冊的命題（`revise retire`、`check`、`redirect` 的 `<帳冊>#<id>` 與 `--ledger-dir`，#133）在 binary 0.8.0 裡（2026-11-23 發布）；0.8.1（同日發布）補上 `redirect` 的 `--ledger-dir`，由 `prop-construct` 的重組模式與 `prop-extract` 的改版重抽使用。propositions plugin 在
 session 開始時用 hook 取得 `hooks/cli.lock` 鎖定的版本（現在是 0.8.1）（只有 macOS；`hooks/fetch-cli.sh`），skill 經由
 `hooks/run-cli.sh` 呼叫：`propositions` 的 Operation A 呼叫 `cite-order`，`construct` 呼叫 `paragraphs`，
 `construct-batch` 呼叫 `ledger-order`，`manuscript-audit` 讓 `run-audit.sh` 呼叫兩支稽核。綱要的 `check`、`status`、`locators` 還沒有 skill 呼叫（#102）；`construct` 的寫入模式呼叫 `outline status` 與 `outline trace`。
@@ -30,7 +30,7 @@ plugin 內的腳本，所以使用者端要有 Python 3.10 以上；帳冊附檔
 1. **原始碼檔**：`.py`、`.sh`、`.swift`，以及任何沒有副檔名但帶 shebang 的檔。
 2. **寫在 SKILL.md 或文件裡、交給直譯器執行的程式本體**：`python3 - <<'PY' … PY` 這種 heredoc、
    `python3 -c '…'`、餵給 `bash`、`sh` 的 heredoc、寫在 SKILL.md 裡交給 `jq` 的程式（`jq '…'` 引號裡
-   的部分），以及〈例外〉第 4 類點名的那份 SKILL.md 的指令區塊，整個區塊都算。寫在其他文件裡的 jq 篩選式
+   的部分），以及〈例外〉第 4 類點名的那份檔的指令區塊，整個區塊都算。寫在其他文件裡的 jq 篩選式
    （例如 `docs/RELEASE-FLOW.md` 讀版本號的那兩行）是〈不適用〉第 1 類的指令列。
 
 只呼叫一個現成工具、帶參數（可以接 pipe 或重新導向）的指令列不算，見〈不適用〉第 1 類。
@@ -93,21 +93,22 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
    `spec-example:` 標記搬到 `tests/PropositionsKitTests/` 的 Swift Testing target，然後刪掉這一條例外。現在不寫成 Swift 的原因
    是守衛直接從 Python 的驗證器讀詞彙（`PROFILE_VOCABULARIES`、`KINDS`、`ROLES`、`METHODS`）；驗證器移植之前，
    Swift 版只能另抄一份，抄的那一份不會跟著驗證器更新。
-4. **指名的 skill 的指令區塊，在命令列工具涵蓋它們的工作之前。** 這是封閉清單，目前只有一份：
-   - `plugins/propositions/skills/prop-outline/SKILL.md` 的指令區塊（#75），整個區塊都算：交給 `jq` 執行的程式，
+4. **指名的檔的指令區塊，在命令列工具涵蓋它們的工作之前。** 這是封閉清單，目前只有一份：
+   - `plugins/propositions/docs/skill-setup/outline-actions.md` 的指令區塊（#75），整個區塊都算：交給 `jq` 執行的程式，
      以及同一個區塊裡把 `jq`、`git`、`realpath`、`find` 這些現成工具接起來的 shell 指令。它們做這些事：
      找出 repo 的根目錄並建立暫存目錄、檢查主稿件、每次呼叫開頭的守門、列出帳冊並比對帳冊指到哪一份稿件、
      確認還沒有綱要檔、三個綱要檔的寫入檢查、來源指標的列舉與計數、指向另一份綱要的參照的列舉與確認（#92）、列出可讀的 `.tex` 檔、
      決定 root 是綱要目錄所在的 repository（#91）、把暫存的綱要檔寫進綱要目錄、顯示綱要目錄、使用中的 id、狀態與差異、
-     保留展示給作者的副本並記下展示了哪些節、確認紀錄的組裝與追加前的檢查。這 16 項涵蓋那份 SKILL.md 現有的
-     22 段指令。
+     保留展示給作者的副本並記下展示了哪些節、確認紀錄的組裝與追加前的檢查。這 16 項涵蓋那份檔現有的
+     22 段指令。#165 之前，同樣的指令區塊在綱要的 skill 自己的 SKILL.md 裡；#165 把那個 skill 依動作拆開，
+     本文整份搬成這份檔，沒有新增任何區塊。
 
-   清單裡的這一份可以修改，也可以在同一個 SKILL.md 裡加指令區塊；不得在別的 skill 或文件裡比照新增，
-   也不得改寫成 Python、shell 的 heredoc、另外的腳本檔或其他直譯器的程式。要把別的 skill 加進這份清單，
+   清單裡的這一份可以修改，也可以在同一份檔裡加指令區塊；不得在別的 skill 或文件裡比照新增，
+   也不得改寫成 Python、shell 的 heredoc、另外的腳本檔或其他直譯器的程式。要把別的 skill 或文件加進這份清單，
    先在這裡加一列、寫明它的指令做什麼，並由維護者決定。不得因為「它也是 skill 裡的 jq」或「它也只是把
    幾個工具接起來」就比照辦理。
 
-   **退場條件**：`propositions` CLI 的子命令涵蓋上面列的每一項工作之後，把這份 SKILL.md 的指令區塊換成
+   **退場條件**：`propositions` CLI 的子命令涵蓋上面列的每一項工作之後，把這份檔的指令區塊換成
    呼叫子命令，然後刪掉這一條例外。#78 做的是寫入檢查、來源指標與狀態三項；其餘幾項還沒有子命令時，
    那幾項照這一條留著，這一條也留著。plugin 鎖定的 binary（0.2.0）已有綱要的三個子命令，但 16 項裡只有 3 項
    有子命令（#102）；在那之前，skill 的確定性檢查只能交給使用者機器上已有的工具。
@@ -260,6 +261,7 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 | 2026-11-20 | #46 的 binary 發布之後，維護者決定 plugin 用 SessionStart hook 取得它（「照你的建議，先做第 1 題」）。實作時的試跑把 binary 寫進了另一個 plugin 的資料目錄：shell 環境裡留著那個 plugin 的 `CLAUDE_PLUGIN_DATA` | 〈例外〉第 1 類改成現在的寫法。hook 只寫進名稱是 `propositions` 或以 `propositions-` 開頭的資料目錄，有測試。**skill 裡不要直接信任 shell 環境的 `CLAUDE_PLUGIN_DATA`**：Bash 工具的環境沒有這個 plugin 的值，有的話是別的 plugin 的；路徑要寫在 SKILL.md 的內文裡，由 Claude Code 載入時代換 |
 | 2026-11-21 | binary 0.2.0 發布後，維護者決定被 Swift 取代的四支 Python 版直接退役，看到 Python 版就引導改用 Swift 版（#69 的決定） | 加〈例外〉第 5 類「退役提示」，四支換成提示並以 2 結束，`cli.lock`、skill 與 `run-audit.sh` 換到 0.2.0；Swift 的比對測試改讀退役前錄下的輸出（`tests/fixtures/retired-python/`）。**不要把退役提示改回會做事的 Python**：要的是引導，不是兩份實作 |
 | 2026-11-27 | #146 把 validator 改成只讀，`source.parts` 與 `\input` 樹不一致時改為一條計入 `--strict` 的 warning。Diagnosis 主張這只是改了既有比對的結果、不算新檢查；verify 第 1 輪的 Devil's Advocate 指出這正是第 2 類要擋的依性質相似類推 | 維護者選「記一條指名的例外」：加〈例外〉第 6 類，只涵蓋這一條。**不要因為「只是改了既有程式的結果」就認定不算新功能**：舊的比對不產生 finding、不影響結束碼，新的會 |
+| 2026-12-02 | #165 把 propositions plugin 的 skill 依使用者的請求拆開，綱要的 skill 拆成 `prop-outline-draft`、`prop-outline-revise`、`prop-approve`，前提檢查併入 `prop-proofread`，狀態留給之後的 `prop-status`。〈例外〉第 4 類點名的是那個 skill 的 SKILL.md，它一刪，那 22 段指令就得換地方 | #165 提的改法：那個 SKILL.md 的本文整份搬成 `plugins/propositions/docs/skill-setup/outline-actions.md`，拿掉 frontmatter，只改開頭、「Pick the action」那張表與已退役的 skill 名稱，指令區塊逐字不動、沒有新增；新的 skill 讀這份檔，照自己那個動作的幾節做，不各抄一份指令。第 4 類改點名這份檔，16 項工作、22 段的數目與退場條件不變，〈什麼算可執行程式碼〉第 2 類跟著改。照第 4 類，改這份清單是維護者的決定：這一列記的是 #165 的提案，維護者合併 #165 時才生效。**不要把這些指令分散到各個 skill：例外第 4 類點名的是一份檔** |
 
 ## 語言組成（2026-11-21 量，只計受追蹤的檔）
 

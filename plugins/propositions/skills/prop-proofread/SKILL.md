@@ -1,7 +1,7 @@
 ---
 name: prop-proofread
 description: >-
-  Examine a ledger or a section item by item and record a judgment for each; fixes nothing. Two procedures. The per-proposition semantic walk, JSONL-driven, in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for clinical cohorts, experiments, surveys and simulation studies, where claims rest on data rather than on prior propositions. And the readability sweep of a section or derivation, which lists where a reader stalls, by the nine stumble categories with the place of each, and rewrites nothing ("proofread this derivation", "read §3 and check it's coherent", "where does a reader stall"). Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-validate (mechanical R1-R13 gate) and /propositions:prop-audit (cross-artifact drift). Fixing the findings is /propositions:prop-fix; rewriting one passage the author points at is /propositions:prop-clarify. Not for daily micro-edits (use the validator + sync rule).
+  Examine a ledger, a section or an outline item by item and record a judgment for each; fixes nothing. Three procedures. The per-proposition semantic walk, JSONL-driven, in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for clinical cohorts, experiments, surveys and simulation studies, where claims rest on data rather than on prior propositions. And the readability sweep of a section or derivation, which lists where a reader stalls, by the nine stumble categories with the place of each, and rewrites nothing ("proofread this derivation", "read §3 and check it's coherent", "where does a reader stall"). And the premise check of an outline before the author reads it, which reports findings of six kinds, the sixth established by commands and the first five judged by the agent outline-checker ("check this outline", "examine the outline before I read it", "審綱要"). Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-validate (mechanical R1-R13 gate) and /propositions:prop-audit (cross-artifact drift). Fixing the findings is /propositions:prop-fix; rewriting one passage the author points at is /propositions:prop-clarify. Not for daily micro-edits (use the validator + sync rule).
 allowed-tools:
   - Read
   - Write
@@ -9,12 +9,13 @@ allowed-tools:
   - Grep
   - Glob
   - Bash
+  - Agent
   - AskUserQuestion
 ---
 
 # Proofread — examine item by item and record a judgment
 
-This skill examines and records judgments; it fixes nothing. It hosts these procedures:
+This skill examines and records judgments; it fixes nothing. It hosts these three procedures:
 
 1. **The per-proposition semantic walk** over a ledger, in Mode A (derivation) or Mode B
    (empirical): § Pick the mode first through § Procedure, Steps 0 to 4. Output: the
@@ -22,9 +23,13 @@ This skill examines and records judgments; it fixes nothing. It hosts these proc
    `scripts/proofread-to-verification.py`, and, for severe findings, an `audit-finding` issue.
 2. **The readability sweep** of a section or derivation: § Readability sweep. Output: the list
    of the stumbles found, by the nine categories, with the place of each.
+3. **The premise check** of an outline, before the author reads it: § Premise check of an
+   outline. Output: the findings of six kinds, each with the section it concerns; the sixth kind
+   is established by commands, and the first five are judged by the agent
+   `propositions:outline-checker`.
 
-Neither procedure changes the manuscript, the ledger or the structure sidecars. Fixing the
-findings the author names is `propositions:prop-fix`.
+None of the three procedures changes the manuscript, the ledger, the structure sidecars or the
+outline files. Fixing the findings the author names is `propositions:prop-fix`.
 
 Where `/propositions:prop-validate` asks "is the JSONL mechanically well-formed", this skill asks
 the semantic question a machine cannot: **is each claim true, faithfully stated, and actually
@@ -376,6 +381,33 @@ Output: the list of the stumbles found, each with its category (1 to 9), its pla
 line, or the section) and the missing link. The sweep does not rewrite: the fix of each category
 is applied by `propositions:prop-fix` to the stumbles of this list that the author names, not
 here.
+
+## Premise check of an outline
+
+The author asks for an outline to be examined before they read it ("check this outline",
+"examine the outline before I read it"). This procedure is the check action of the outline, as
+the outline actions share it.
+
+First read `${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/outline-actions.md` (the procedure of the
+outline actions). When it cannot be read, stop and name the file that is missing; do not rebuild
+its text. In that file "this skill" is this skill, and the files it calls files of this plugin
+(`docs/OUTLINE.md` and `agents/outline-checker.md` among them) are under `${CLAUDE_PLUGIN_ROOT}`,
+the root of this plugin. Steps 0 to 4 above are the walk's: the premise check needs the outline's
+section file and paragraph file, in a git repository, and not a ledger.
+
+Follow these sections of the shared file, without restating their steps here: "What the outline
+actions write" and "What this skill keeps, and what it does not"; "How commands are run";
+"Resolve paths", with "The root is the repository of the outline directory" and "The lines that
+begin every call"; "The write check"; "Locators: do they resolve"; "References to another
+outline: do they resolve"; "check", with the section file and the paragraph file themselves
+(`"$SEC"` and `"$PAR"`); and "Hard rules".
+
+The output is the one the check has always had: the findings of six kinds, each with the section
+it concerns. The sixth kind is established by the commands. The first five are judged by the
+agent `propositions:outline-checker` alone, never by this skill itself or by another agent. When
+that agent cannot be started, stop and say so. The premise check writes nothing to the
+repository, and the outline is not changed because of a finding: a change the author asks for is
+made with `propositions:prop-outline-revise`, not here.
 
 ## What a clean walk does and does not establish
 

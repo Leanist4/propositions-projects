@@ -10,6 +10,7 @@ is read unless a skill names it.
 | `command-line-tool.md` | the plugin's `propositions` tool and its launcher: how a command runs, and what its exit status says |
 | `reader-stumbles.md` | the nine reader stumbles and the fix of each: read by the readability sweep of `prop-proofread`, by `prop-clarify` and by `prop-fix` |
 | `rewriting-method.md` | how a stumble is rewritten (procedure, voice and honesty, examples): read by `prop-clarify` and `prop-fix` |
+| `outline-actions.md` | the procedure of the six outline actions, with the outline's command blocks, which by exception 4 of the repository's Swift rule are in this one file: read by `prop-outline-draft`, `prop-outline-revise`, `prop-approve`, and by `prop-proofread` for the premise check |
 
 ## How a skill uses a file here
 

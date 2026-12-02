@@ -1,38 +1,17 @@
----
-name: prop-outline
-description: >-
-  Builds and maintains the outline of an article before its text is written: one sentence for each
-  section and at least one sentence for each paragraph, kept in three JSONL files beside the ledger,
-  with the author's approval on record. Use whenever the user wants to plan or restructure a paper
-  on sentences first ("先排綱要", "段落綱要", "每段一句話", "把這篇反推出綱要", "這篇要重排", "先定綱要再寫",
-  "綱要通過", "outline this paper", "derive an outline from the manuscript", "approve the outline",
-  "what changed in the outline since I approved it") — even if they never name this skill. It
-  derives an outline from a finished manuscript or drafts one from a title and ideas, applies the
-  author's edits without losing where each passage of the original went, has the outline checked
-  (five of the six kinds by an agent that can only read), and records an approval only when the
-  author gives one. It writes only the
-  three outline files. Not for writing manuscript text from an outline (no skill does that yet),
-  the next sentence of a draft (/propositions:prop-construct), splitting text into propositions
-  (/propositions:prop-extract), or annotating the structure of text that exists (/propositions:prop-construct).
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Bash
-  - Agent
-  - AskUserQuestion
----
-
-# Outline — what the article will say, before it is written
+# Outline actions — what the article will say, before it is written
 
 The ledger records what a manuscript already says. The outline records what the article is
 planned to say: one sentence for each section, at least one sentence for each paragraph. The
 author reads it, changes it and approves it before any text is written from it.
 
+This file is the procedure that the six outline actions share. It is not a skill: the skills
+that the table of "Pick the action" names read it, each follows the sections of its own action,
+and in this file "this skill" is the skill that follows it.
+
 The format is in `docs/OUTLINE.md` of this plugin: the three files, every key, the locator, the
 approval record and the three conditions (a section stands as approved, the order of sections
 stands as approved, the outline stands as approved). Read it before the first write of a session.
-This skill holds how each action is carried out; it does not restate the format.
+This file holds how each action is carried out; it does not restate the format.
 
 | File | Holds |
 |---|---|
@@ -40,24 +19,24 @@ This skill holds how each action is carried out; it does not restate the format.
 | `outline-paragraphs.jsonl` | One paragraph per line: `id`, `section`, `points` |
 | `outline-approvals.jsonl` | One approval per line, with the content that was approved |
 
-## What this skill writes
+## What the outline actions write
 
-In the repository that holds the manuscript it writes the three outline files and nothing else.
-It does not write the manuscript, the ledger, the structure sidecars or the verification records,
-and it does not change or remove a line of `outline-approvals.jsonl`. The check and status
+In the repository that holds the manuscript the outline actions write the three outline files and nothing else.
+They do not write the manuscript, the ledger, the structure sidecars or the verification records,
+and they do not change or remove a line of `outline-approvals.jsonl`. The check and status
 actions write nothing to the repository. Temporary files go to the stage directory, which is
 outside it.
 
 The `allowed-tools` of this skill spare the author a permission prompt for the tools they
-list, in the turn that starts the skill. They do not limit what those tools can do. That this
-skill writes only the three files, and starts no agent but the checker, are rules it follows;
+list, in the turn that starts the skill. They do not limit what those tools can do. That the
+outline actions write only the three files, and start no agent but the checker, are rules this skill follows;
 the guard that begins every Bash call keeps the first for the commands, and nothing but the
 rules keeps it for the Write and Edit tools (issue 85 asks whether the list should be
 narrower).
 
 When the author asks for manuscript text to be written or rewritten to match the outline, say
-that writing from an outline is not one of this skill's actions: the write mode and the
-reorganize mode of `/propositions:prop-construct` do it, from an outline that stands as approved.
+that writing from an outline is not one of the outline actions: `/propositions:prop-write` and
+`/propositions:prop-reorganize` do it, from an outline that stands as approved.
 Do not write the text.
 
 ## What this skill keeps, and what it does not
@@ -539,14 +518,14 @@ from the old one no longer counts as shown: an approval needs the sections shown
 
 ## Pick the action
 
-| The author wants | Action |
-|---|---|
-| An outline of a manuscript that is already written | derive |
-| An outline from a title, ideas, or an outline of their own | draft |
-| A change to an outline that exists: reword, add, move, merge, split, leave out | revise |
-| The outline examined before they read it | check |
-| To approve the outline or some of its sections | approve (it runs check first) |
-| To know what is approved and what has changed | status |
+| The author wants | Action | Skill |
+|---|---|---|
+| An outline of a manuscript that is already written | derive | `propositions:prop-outline-draft` |
+| An outline from a title, ideas, or an outline of their own | draft | `propositions:prop-outline-draft` |
+| A change to an outline that exists: reword, add, move, merge, split, leave out | revise | `propositions:prop-outline-revise` |
+| The outline examined before they read it | check | `propositions:prop-proofread`, and inside an approval `propositions:prop-approve` |
+| To approve the outline or some of its sections | approve (it runs check first) | `propositions:prop-approve` |
+| To know what is approved and what has changed | status | `propositions:prop-status` |
 
 Derive and draft start with this:
 
@@ -1581,7 +1560,7 @@ check, with the sentence that no other check of the format exists until issue 78
 resolving the locators; which sections
 stand as approved; how many points carry `pending` and how many records carry `dropped`; for
 derive, the included files that were not read; and the next action. When the outline stands as approved, say that text is written from it with
-`/propositions:prop-construct` ("照綱要寫" for one paragraph at a time, "重組草稿" for a finished
+`/propositions:prop-write` ("照綱要寫" for one paragraph at a time) and `/propositions:prop-reorganize` ("重組草稿" for a finished
 manuscript).
 
 ## Hard rules

@@ -58,13 +58,18 @@ struct ProofreadJudgesOnlyTests {
         #expect(flat.contains("Fixing the findings the author names is `propositions:prop-fix`"))
     }
 
-    @Test func `It names the walk and the readability sweep`() throws {
+    /// The three procedures of the requirement: the walk, the readability sweep, and the premise
+    /// check of an outline (added in task 5.1).
+    @Test func `It names its three procedures`() throws {
         let text = try LedgerSkill.text("prop-proofread")
         #expect(text.contains("**The per-proposition semantic walk**"))
         #expect(text.contains("**The readability sweep**"))
+        #expect(text.contains("**The premise check**"))
         #expect(text.contains("\n## Readability sweep\n"))
+        #expect(text.contains("\n## Premise check of an outline\n"))
         let description = try #require(SkillDivision.frontmatter(text)["description"])
-        #expect(description.contains("per-proposition semantic walk") && description.contains("readability sweep"), "\(description)")
+        #expect(description.contains("per-proposition semantic walk") && description.contains("readability sweep")
+                && description.contains("premise check"), "\(description)")
     }
 
     /// The sweep is the "Proactive" use of the retired clarity skill without its rewrite: it lists.

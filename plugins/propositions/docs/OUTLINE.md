@@ -7,10 +7,14 @@ outline, changes it, and approves it; only then is text written from it.
 
 An outline can be built from a finished manuscript, so that a large
 restructuring is decided on sentences instead of on pages, or from a title and
-ideas. It is written by the skill `/propositions:prop-outline`.
+ideas. Each of the six actions on an outline is carried out by one skill, named
+in "The six actions of the skill": `/propositions:prop-outline-draft` makes the
+outline, `/propositions:prop-outline-revise` changes it, and
+`/propositions:prop-approve` records its approval. Below, "the skill" is the skill
+of the action concerned.
 
 Two things are outside this document. Manuscript text is written from an outline
-by `/propositions:prop-construct` (see "Writing text from the outline"); the outline
+by `/propositions:prop-write` and `/propositions:prop-reorganize` (see "Writing text from the outline"); the outline
 skill writes nothing to the manuscript. No validator of the outline files exists yet (issue #78): apart
 from the few checks listed under "What is checked today", the rules below are
 kept by the skill and by the reader.
@@ -823,14 +827,14 @@ reads as an instruction.
 
 ## The six actions of the skill
 
-| Action | Reads | Writes |
-|---|---|---|
-| derive | A finished manuscript | The section and paragraph files, after the author agrees |
-| draft | A title and ideas, or an outline the author supplies | The section and paragraph files, after the author agrees |
-| revise | The outline files and the author's instructions | The section and paragraph files |
-| check | The section file, the paragraph file and the files their locators name | Nothing |
-| approve | The outline files and the author's reply | One line added to the approvals file |
-| status | The three outline files | Nothing |
+| Action | Skill | Reads | Writes |
+|---|---|---|---|
+| derive | `/propositions:prop-outline-draft` | A finished manuscript | The section and paragraph files, after the author agrees |
+| draft | `/propositions:prop-outline-draft` | A title and ideas, or an outline the author supplies | The section and paragraph files, after the author agrees |
+| revise | `/propositions:prop-outline-revise` | The outline files and the author's instructions | The section and paragraph files |
+| check | `/propositions:prop-proofread`, and `/propositions:prop-approve` before an approval | The section file, the paragraph file and the files their locators name | Nothing |
+| approve | `/propositions:prop-approve` | The outline files and the author's reply | One line added to the approvals file |
+| status | `/propositions:prop-status` | The three outline files | Nothing |
 
 In the repository the skill writes no other file: not the manuscript, not
 the ledger, not the structure sidecars and not the verification records. Its
@@ -1252,8 +1256,8 @@ line is one of the five kinds the premise check's agent judges.
 
 ## Writing text from the outline
 
-Text is written from the outline one paragraph record at a time, by the write mode of
-`/propositions:prop-construct`, through `propositions write prepare --outline <directory>
+Text is written from the outline one paragraph record at a time, by
+`/propositions:prop-write`, through `propositions write prepare --outline <directory>
 --outline-paragraph <id>`, `write check` and `write commit` (issue #51). Prepare stages nothing
 unless the outline passes `propositions outline check`, the id names exactly one paragraph record,
 that record does not carry `dropped`, and its section stands as approved (see "When a section
