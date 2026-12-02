@@ -839,8 +839,8 @@ NOTE_CONTRACT_SOURCES = (
     "plugins/propositions/skills/prop-construct/references/vocabulary.md",
     "plugins/propositions/docs/STRUCTURE.md",
     "plugins/propositions/scripts/structure-batch.py",
-    "plugins/propositions/skills/prop-construct/SKILL.md",
-    "plugins/propositions/skills/prop-construct-batch/SKILL.md",
+    "plugins/propositions/skills/prop-annotate/SKILL.md",
+    "plugins/propositions/skills/prop-annotate/SKILL.md",
 )
 
 
