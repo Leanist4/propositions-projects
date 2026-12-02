@@ -1092,6 +1092,21 @@ No executable check: this requirement is about what the skill does in a conversa
 - **THEN** the reader can say for each section whether it stands as approved, and whether the order of sections and the outline stand as approved
 
 ---
+
+<!-- @trace
+source: idd-78-outline-checks
+updated: 2026-11-20
+code:
+  - propositions-projects.code-workspace
+-->
+
+<!-- @trace
+source: idd-117-fix1
+updated: 2026-11-22
+code:
+  - propositions-projects.code-workspace
+-->
+
 ### Requirement: Text from the manuscript and the author never becomes part of a command
 
 The skill SHALL NOT write text taken from the manuscript, from an outline file or from the author into the text of a command. Such text (the opening words of a passage, a sentence, an `id`, the name of a file a locator gives, the author's approving words) SHALL reach a command only from a file that the command reads. A command that hands such a value on to a tool SHALL hand it on so that the shell interprets no character of it. A path the skill does write in a command SHALL be written so that the shell interprets no character of it. The paths the skill writes in its commands are the root, the outline directory, the stage directory, the directory that holds the manuscript, the manuscript's main file, and a file the author points to in draft or revise (a source, or an outline of the author's own), which the skill checks the way it checks the main file before it reads it. Each SHALL begin with `/`: a path among them that is empty or not written out in full stops the skill, and so does a path that holds a single quote; for a file the author points to in draft or revise, such a path stops the skill for that file only: the skill SHALL NOT read the file and asks the author to paste its text instead. The one exception is the manuscript's main file in the command that compares a ledger with it: left empty there, it means that there is no manuscript yet. The command that sets the root takes the directory where the manuscript will be in its place, so its path is never empty there. The paths of the ledgers' `_meta.json` files SHALL reach a command only from a list in the stage directory, not written into the command. The task message the skill gives to the agent of the premise check is held to the same rule: it holds paths the skill made, and none of that text.

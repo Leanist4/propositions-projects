@@ -68,6 +68,14 @@ code:
 - **WHEN** the state is `ledger-invalid`
 - **THEN** the skill reports the validator's failures and invokes no other skill
 
+
+<!-- @trace
+source: add-analyze-entry-skill
+updated: 2026-11-06
+code:
+  - propositions-projects.code-workspace
+-->
+
 ---
 ### Requirement: Coverage is judged from the uncovered text
 
@@ -82,6 +90,22 @@ The skill SHALL run `check-extraction-coverage.py` on the lines between `\begin{
 
 - **WHEN** the coverage check reports the sentences of one section as uncovered
 - **THEN** the state is `ledger-incomplete`; with `propositions:prop-all`, `propositions:prop-extract` runs on that section, and with `propositions:prop-status`, the state is named and `propositions:prop-extract` is named as the next skill
+
+
+<!-- @trace
+source: add-analyze-entry-skill
+updated: 2026-11-06
+code:
+  - propositions-projects.code-workspace
+-->
+
+
+<!-- @trace
+source: fix-coverage-bare-commands
+updated: 2026-11-06
+code:
+  - propositions-projects.code-workspace
+-->
 
 ---
 ### Requirement: What the article owes is a finding
@@ -167,6 +191,14 @@ The default depth SHALL end at the `ready` read-out. `propositions:prop-proofrea
 - **WHEN** the state is `no-ledger` and the user points at one passage and asks only that it be made readable
 - **THEN** `propositions:prop-clarify` runs and no ledger is created
 
+
+<!-- @trace
+source: add-analyze-entry-skill
+updated: 2026-11-06
+code:
+  - propositions-projects.code-workspace
+-->
+
 ---
 ### Requirement: The analysis ends with a read-out and a report
 
@@ -206,7 +238,13 @@ The description of `propositions:prop-status` SHALL claim requests to analyze a 
 - **THEN** the request matches `propositions:prop-all`
 
 ---
-### Requirement: Reading the state and running the next step are two skills
+
+<!-- @trace
+source: add-analyze-entry-skill
+updated: 2026-11-06
+code:
+  - propositions-projects.code-workspace
+-->### Requirement: Reading the state and running the next step are two skills
 
 `propositions:prop-status` SHALL determine the state, produce the read-out and the report, write nothing to the manuscript, the ledger, the sidecars or the outline files, and invoke no other skill. `propositions:prop-all` SHALL determine the state by the same procedure, act on it as the requirement "Each state has one action" says, and end with the same read-out. The two skills SHALL read the procedure that determines the state from one file of the plugin, so that on the same files they report the same state.
 

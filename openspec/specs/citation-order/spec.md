@@ -497,3 +497,24 @@ Both scripts are tested under `/bin/bash` with stand-ins for `curl`, `codesign` 
 - **GIVEN** the stand-in file at the pinned path, executable, and a lock file that is unusable while its `sha256` line, where it has one, still names that file: each row of the table of unusable lock files above except the two with another `sha256` value
 - **WHEN** the launcher is called with `cite-order`
 - **THEN** nothing runs, the launcher prints one line that starts with `propositions: NOT RUN (` and names `cli.lock`, and exits with 3
+
+
+
+<!-- @trace
+source: idd-46-fix3
+updated: 2026-11-20
+code:
+  - plugins/propositions/hooks/run-cli.sh
+  - tests/PropositionsKitTests/FetchHookTests.swift
+  - propositions-projects.code-workspace
+  - plugins/propositions/hooks/fetch-cli.sh
+-->
+
+<!-- @trace
+source: idd-46-fix4
+updated: 2026-11-20
+code:
+  - tests/PropositionsKitTests/FetchHookTests.swift
+  - plugins/propositions/skills/prop-ledger/SKILL.md
+  - propositions-projects.code-workspace
+-->
