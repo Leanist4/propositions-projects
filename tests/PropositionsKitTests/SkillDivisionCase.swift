@@ -325,29 +325,36 @@ enum SkillDivision {
 
     /// The scenario "The change log maps every retired name", for the text of a change log.
     ///
-    /// A row of a table belongs to an old skill when its first cell names that skill and another
-    /// cell names one of the eighteen skills other than it; its second cell is its mode. A row
-    /// whose first cell names an old skill and whose other cells name no skill of the eighteen is a
-    /// problem: it maps the name to nothing. A row that sends a skill to itself (a name that stays)
-    /// is left out. Each mode of `changelogModes` needs exactly one row, and that row names the
-    /// skill that replaces it in a cell after the mode; a row whose mode is none of them, or more
-    /// than one, is named too. So a repeated row does not make up for a missing one.
+    /// Only a table whose header has a cell "New skill" maps names; that cell's column is the row's
+    /// destination. A row of such a table belongs to an old skill when its first cell names that
+    /// skill and its destination names one of the eighteen skills other than it; its second cell
+    /// is its mode. A row whose first cell names an old skill and whose destination names no skill
+    /// of the eighteen is a problem: it maps the name to nothing. A row that sends a skill to
+    /// itself (a name that stays) is left out. Each mode of `changelogModes` needs exactly one row,
+    /// and that row's destination names the skill that replaces it, whatever its other cells
+    /// mention; a row whose mode is none of them, or more than one, is named too. So a repeated row
+    /// does not make up for a missing one. A row is reported as its first cell, its mode and its
+    /// destination.
     static func changelogProblems(_ text: String) -> [String] {
         let olds = Set(changelogModes.map(\.skill))
         var rowsOf: [String: [[String]]] = [:]
         var problems: [String] = []
-        for row in tableRows(text) {
-            let named = skillNames(in: row.first ?? "").filter { olds.contains($0) }
-            guard let old = named.first else { continue }
-            if Set(named).count > 1 {
-                problems.append("a row names more than one old skill in its first cell: \(row.joined(separator: " | "))")
-                continue
-            }
-            let new = Set(row.dropFirst().flatMap { skillNames(in: $0) }.filter { skills.contains($0) })
-            if new.isEmpty {
-                problems.append("\(old): a row names no skill that replaces it: \(row.joined(separator: " | "))")
-            } else if !new.subtracting([old]).isEmpty {
-                rowsOf[old, default: []].append(row)
+        for table in tables(text) {
+            guard let destination = table.first?.firstIndex(where: { $0.lowercased() == "new skill" }), destination > 1 else { continue }
+            for cells in table.dropFirst() {
+                let row = [cells.first ?? "", cells.count > 1 ? cells[1] : "", cells.count > destination ? cells[destination] : ""]
+                let named = skillNames(in: row[0]).filter { olds.contains($0) }
+                guard let old = named.first else { continue }
+                if Set(named).count > 1 {
+                    problems.append("a row names more than one old skill in its first cell: \(row.joined(separator: " | "))")
+                    continue
+                }
+                let new = Set(skillNames(in: row[2]).filter { skills.contains($0) })
+                if new.isEmpty {
+                    problems.append("\(old): a row names no skill that replaces it: \(row.joined(separator: " | "))")
+                } else if !new.subtracting([old]).isEmpty {
+                    rowsOf[old, default: []].append(row)
+                }
             }
         }
         func modes(of row: [String], _ old: String) -> [String] {
@@ -360,7 +367,7 @@ enum SkillDivision {
                 problems.append("\(old): no row for \(mode)")
             } else if matching.count > 1 {
                 problems.append("\(old): \(matching.count) rows for \(mode), one expected")
-            } else if !matching[0].dropFirst(2).flatMap({ skillNames(in: $0) }).contains(replacement) {
+            } else if !skillNames(in: matching[0][2]).contains(replacement) {
                 problems.append("\(old): the row for \(mode) does not name \(replacement): \(matching[0].joined(separator: " | "))")
             }
         }

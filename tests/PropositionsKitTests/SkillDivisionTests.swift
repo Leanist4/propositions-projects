@@ -287,6 +287,20 @@ struct SkillDivisionTests {
         #expect(problems.count == 2, "\(problems)")
     }
 
+    /// The replacing skill has to be in the cell the header names "New skill": a row whose New
+    /// skill cell names another skill, and that mentions the right one in another cell, is named.
+    @Test func `The replacing skill counts only in the New skill cell`() {
+        let text = "| Old skill | Mode or operation | New skill | Notes |\n|---|---|---|---|\n"
+            + Self.changelogExample.map { row in
+                let notes = row.0 == SkillDivision.construct && row.1 == "explain" ? "once `propositions:prop-structure`" : ""
+                let new = row.0 == SkillDivision.construct && row.1 == "explain" ? "prop-next" : row.2
+                return "| `\(row.0)` | \(row.1) | `propositions:\(new)` | \(notes) |\n"
+            }.joined()
+        let problems = SkillDivision.changelogProblems(text)
+        #expect(problems.count == 1 && problems[0].hasPrefix("\(SkillDivision.construct): the row for explain does not name prop-structure"),
+                "\(problems)")
+    }
+
     /// A row that maps a mode to another skill than the one the specification gives it is named.
     @Test func `A mode mapped to the wrong skill is named`() {
         let rows = Self.changelogExample.map { $0.0 == SkillDivision.construct && $0.1 == "explain" ? (SkillDivision.construct, "explain", "prop-next") : $0 }
