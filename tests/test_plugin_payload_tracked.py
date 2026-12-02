@@ -285,13 +285,18 @@ def test_onboarding_scaffolds_an_empty_ledger():
     assert "empty `main.jsonl`" in scaffold, "onboarding must create the ledger file"
 
 
-# ---------- propositions:prop-analyze (Spectra change add-analyze-entry-skill) ----------
+# ---------- the whole-article entry points (Spectra change add-analyze-entry-skill) ----------
 #
-# The skill is text a model follows, so these tests pin what it must say: the
-# states and their order, the action for each, and the rules that keep it from
-# writing or bypassing a confirmation.
+# The skills are text a model follows, so these tests pin what they must say: the
+# states and their order, the action for each, and the rules that keep them from
+# writing or bypassing a confirmation. Since #165 the procedure that determines
+# the state, the read-out and the report are one shared file that
+# propositions:prop-status and propositions:prop-all both read; acting on the
+# state, stopping and the steps run only on request are prop-all's.
 
-ANALYZE_SKILL = REPO_ROOT / "plugins" / "propositions" / "skills" / "prop-analyze" / "SKILL.md"
+ALL_SKILL = REPO_ROOT / "plugins" / "propositions" / "skills" / "prop-all" / "SKILL.md"
+STATUS_SKILL = REPO_ROOT / "plugins" / "propositions" / "skills" / "prop-status" / "SKILL.md"
+STATE_FILE = REPO_ROOT / "plugins" / "propositions" / "docs" / "skill-setup" / "article-state.md"
 ANALYZE_STATES = [
     "no-ledger",
     "ledger-invalid",
@@ -303,23 +308,23 @@ ANALYZE_STATES = [
 ]
 
 
-def _analyze_text() -> str:
-    """The skill with whitespace collapsed, so rewrapping a line breaks no test."""
-    return " ".join(ANALYZE_SKILL.read_text(encoding="utf-8").split())
+def _analyze_text(path: Path = ALL_SKILL) -> str:
+    """The file with whitespace collapsed, so rewrapping a line breaks no test."""
+    return " ".join(path.read_text(encoding="utf-8").split())
 
 
-def _analyze_section(heading: str) -> str:
+def _analyze_section(heading: str, path: Path = STATE_FILE) -> str:
     """The body of one `## heading` section, lines intact."""
-    text = ANALYZE_SKILL.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8")
     return text.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
 
 
 def _analyze_frontmatter() -> str:
-    return ANALYZE_SKILL.read_text(encoding="utf-8").split("---", 2)[1]
+    return ALL_SKILL.read_text(encoding="utf-8").split("---", 2)[1]
 
 
 def _analyze_state_rows() -> dict[str, str]:
-    """State name → its row of the state table, in table order."""
+    """State name → its row of the state table of the shared file, in table order."""
     rows: dict[str, str] = {}
     for line in _analyze_section("Determine the state").splitlines():
         match = re.match(r"\| `([a-z-]+)` \|", line)
@@ -336,19 +341,22 @@ def test_analyze_states_are_exactly_the_seven_in_order():
 @pytest.mark.parametrize(
     ("state", "needles"),
     [
-        ("no-ledger", ["_meta.json", "Operation D", "`/propositions:prop-ledger`"]),
-        ("ledger-invalid", ["`validate-propositions.py`", "Stop", "`/propositions:prop-ledger`"]),
+        # The scaffolding operation is a skill of its own now, so the operation and the
+        # skill it belonged to are one name.
+        ("no-ledger", ["_meta.json", "`/propositions:prop-onboard`"]),
+        ("ledger-invalid", ["`validate-propositions.py`", "Stop", "`/propositions:prop-validate`"]),
         ("ledger-incomplete", ["uncovered", "`/propositions:prop-extract`", "one section"]),
         (
+            # One skill annotates in batches or in one pass; it was two skills.
             "no-structure",
-            ["`structure.json`", "`discourse.jsonl`", "100", "`/propositions:prop-construct-batch`",
-             "`/propositions:prop-construct`"],
+            ["`structure.json`", "`discourse.jsonl`", "100", "`/propositions:prop-annotate`",
+             "in batches", "one pass"],
         ),
-        ("structure-invalid", ["--partial", "Stop", "`/propositions:prop-construct`"]),
+        ("structure-invalid", ["--partial", "Stop", "`/propositions:prop-annotate`"]),
         (
             "no-moves",
             ["`moves`", "`proposition_share`", "`paragraph_share`", "moves-only",
-             "`/propositions:prop-construct-batch`"],
+             "`/propositions:prop-annotate`"],
         ),
         ("ready", ["read-out"]),
     ],
@@ -368,7 +376,7 @@ def test_analyze_derives_progress_from_the_files():
 def test_analyze_description_sends_narrow_requests_elsewhere():
     """A whole-article entry must not capture what the narrow skills answer."""
     description = " ".join(_analyze_frontmatter().split())
-    for skill in ("prop-extract", "prop-construct", "prop-clarity-audit", "prop-ledger"):
+    for skill in ("prop-extract", "prop-next", "prop-clarify", "prop-validate"):
         assert f"/propositions:{skill}" in description
 
 
@@ -388,7 +396,8 @@ def test_analyze_leaves_writing_and_confirmation_to_the_invoked_skills():
     text = _analyze_text()
     assert "writes nothing" in text
     assert "never answers a confirmation" in text
-    assert "shasum -a 256" in text, "the no-write rule needs its before-and-after check"
+    # The fingerprints are taken and compared by the shared file that prop-all follows.
+    assert "shasum -a 256" in _analyze_text(STATE_FILE), "the no-write rule needs its before-and-after check"
 
 
 def test_analyze_judges_coverage_from_the_runs():
@@ -401,14 +410,16 @@ def test_analyze_judges_coverage_from_the_runs():
     ):
         assert needle in section, needle
     assert "location" in section, "the runs not counted must stay checkable"
-    assert "Pass these runs" in section, "construct's A1 stops on any uncovered text"
+    assert "Pass these runs" in section, "annotation's A1 stops on any uncovered text"
 
 
 def test_analyze_labels_moves_without_redrawing_the_tree():
-    """construct's annotate mode redraws the tree, so moves go to the moves-only path at any length."""
+    """Annotating in one pass redraws the tree, so moves go to the moves-only path at any length."""
     row = _analyze_state_rows()["no-moves"]
     assert "100" not in row
-    assert "`/propositions:prop-construct`" not in row
+    # The full annotation and the moves-only path are now one skill, so the row is told
+    # from the one-pass annotation by its words, not by the skill's name.
+    assert "one pass" not in row
 
 
 def test_analyze_reports_what_the_article_owes_as_a_finding():
@@ -418,16 +429,14 @@ def test_analyze_reports_what_the_article_owes_as_a_finding():
 
 
 def test_analyze_runs_three_steps_only_on_request():
-    section = _analyze_section("Steps that run only on request")
+    section = _analyze_section("Steps that run only on request", ALL_SKILL)
     rows = re.findall(r"^\| `/propositions:([a-z-]+)` \|", section, flags=re.M)
-    # The entry point's present text; task 6.1 moves it. The final names (prop-proofread,
-    # prop-audit, prop-clarify) are a known issue in tests/PropositionsKitTests/CheckingSkillsTests.swift.
-    assert rows == ["prop-proofread", "prop-manuscript-audit", "prop-clarity-audit"]
+    assert rows == ["prop-proofread", "prop-audit", "prop-clarify"]
     assert "only when the user asks" in " ".join(section.split())
 
 
 def test_analyze_stops_rather_than_works_around():
-    section = " ".join(_analyze_section("When to stop").split())
+    section = " ".join(_analyze_section("When to stop", ALL_SKILL).split())
     for needle in ("declines", "exit 2", "Do not retry", "work around"):
         assert needle in section, needle
     assert "again resumes" in section
@@ -445,7 +454,8 @@ def test_analyze_report_has_its_ten_items():
 
 def test_analyze_holds_no_program_of_its_own():
     """New code is Swift: a skill may call tools, not carry a program for python3 to run."""
-    text = ANALYZE_SKILL.read_text(encoding="utf-8")
+    # The entry point's text is in the two skills and the file they share.
+    text = "\n".join(path.read_text(encoding="utf-8") for path in (ALL_SKILL, STATUS_SKILL, STATE_FILE))
     assert not re.search(r"python3\s+-", text), "python3 - and python3 -c are programs in a skill"
     assert "<<" not in text, "heredocs hand a program to an interpreter"
 

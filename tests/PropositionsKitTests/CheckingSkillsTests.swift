@@ -322,15 +322,13 @@ struct AuditSkillTests {
 }
 
 /// Requirement "Three steps run only on request" (article-analysis): the entry point runs
-/// prop-proofread, prop-audit and prop-clarify only when the user asks. The entry point is moved
-/// in task 6.1; until then the skill that states this names the retired skills, and
-/// `tests/test_plugin_payload_tracked.py` asserts that present text. This test states the final
-/// fact, on the skill that will hold it, and is a known issue until that skill does.
+/// prop-proofread, prop-audit and prop-clarify only when the user asks. Since task 6.1 the skill
+/// that runs the next steps, prop-all, holds the section that says so.
 struct StepsOnRequestTests {
     static let skills = ["prop-proofread", "prop-audit", "prop-clarify"]
 
-    /// The reading of the section, on a text in the shape the entry point uses, so that the known
-    /// issue below fails for the missing skill and not for a reading that could never match.
+    /// The reading of the section, on a text in the shape the entry point uses, so that the test
+    /// below fails for a missing skill and not for a reading that could never match.
     @Test func `The rows of a section are read in order`() throws {
         let text = "# Entry\n\(CheckingSkill.onRequestHeading)\nThese run only when the user asks.\n\n"
             + "| Skill | What it answers | Needs |\n|---|---|---|\n"
@@ -341,12 +339,10 @@ struct StepsOnRequestTests {
         #expect(LedgerSkill.flat(section).contains("only when the user asks"))
     }
 
-    @Test func `The entry point runs the three checking skills only on request`() {
-        withKnownIssue("idd-165: true when task 6.1 moves the entry point") {
-            let section = try LedgerSkill.section(try LedgerSkill.text("prop-all"), from: CheckingSkill.onRequestHeading, to: "\n## ")
-            #expect(CheckingSkill.onRequestSkills(section) == Self.skills)
-            #expect(LedgerSkill.flat(section).contains("only when the user asks"))
-        }
+    @Test func `The entry point runs the three checking skills only on request`() throws {
+        let section = try LedgerSkill.section(try LedgerSkill.text("prop-all"), from: CheckingSkill.onRequestHeading, to: "\n## ")
+        #expect(CheckingSkill.onRequestSkills(section) == Self.skills)
+        #expect(LedgerSkill.flat(section).contains("only when the user asks"))
     }
 }
 

@@ -17,7 +17,8 @@ import Testing
 ///
 /// Which task is expected to make each tree test hold, as tasks.md orders them:
 ///
-/// - the eighteen directories, and the descriptions: task 6.1, which removes the last old directory;
+/// - the eighteen directories, and the descriptions: task 6.1, which removed the last old
+///   directory; these two hold now, without a wrapper;
 /// - the lookup table and the change log: task 7.1, which writes them;
 /// - no retired name in a tracked file: task 7.2, which rewrites the last documents. While this
 ///   change is open, the specifications it holds deltas for are left out of the search, with the
@@ -93,10 +94,8 @@ struct SkillDivisionTests {
     }
 
     @Test func `The skills directory holds the eighteen names`() {
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let problems = SkillDivision.skillDivisionProblems(Self.skillsDirectory)
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+        let problems = SkillDivision.skillDivisionProblems(Self.skillsDirectory)
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     // MARK: - Retired skill names are not used
@@ -350,10 +349,8 @@ struct SkillDivisionTests {
     }
 
     @Test func `Descriptions carry the words of the request`() {
-        withKnownIssue("idd-165: true only when the division is complete") {
-            let problems = SkillDivision.descriptionProblems(Self.skillsDirectory)
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+        let problems = SkillDivision.descriptionProblems(Self.skillsDirectory)
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 }
 
