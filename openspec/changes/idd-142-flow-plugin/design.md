@@ -1,117 +1,111 @@
 ## Context
 
-flow 的做法記在 #142（方法）、#144（觀念的主命題）、#148（貢獻清單、圖表、附錄）、#149（flow 要有的性質與「一次改一個版本」）、#164（逐句審），並在一份稿件上實作過十七個版本。實作留下的東西有三類：作者定過的規則；協調者為了執行寫的做法（角色清單的九項、讀者的判定類別、版本的完成條件）；一批只在那份稿件的 repo 裡的 Python 腳本。這個 change 把前兩類寫成 plugin，第三類不搬。
+flow 的做法記在 #142（方法）、#144（觀念的主命題）、#148（貢獻清單、圖表、附錄）、#149（flow 要有的性質與「一次改一個版本」）、#164（逐句審），並在一份稿件上實作過十七個版本。實作留下的東西有三類：作者定過的規則；協調者為了執行寫的做法（角色清單的九項、讀者的判定類別、版本的完成條件）；一批只在那份稿件的 repo 裡的 Python 腳本。這個 change 把前兩類寫成 skill，第三類不搬。
 
-三件事限制了第一版的形狀：
+四件事限制了第一版的形狀：
 
-- repo 的規則要求新的程式一律寫成 Swift，放在根目錄的 package；SKILL.md 與文件裡交給直譯器的程式本體也算程式。只呼叫一個現成工具、帶參數、可以接 pipe 的一行指令不算。
-- `propositions` 的 binary 由它自己的 SessionStart hook 取得，放在它自己的資料目錄，skill 經由它自己的 `hooks/run-cli.sh` 呼叫。另一個 plugin 的 skill 拿不到那個資料目錄：Claude Code 只在 SKILL.md 的文字裡代換本 plugin 的路徑。
-- #165 把 `propositions` 分成十八個 skill，判準是「使用者要做的事」。`flow` 的 skill 用同一個判準。
+- 作者採用的分工表（#165 的決定留言）把「逐筆審這份 flow」放在 `prop-proofread`，並決定 flow 自成 plugin、依賴 `propositions`。
+- 一個 plugin 的 skill 讀不到另一個 plugin 的檔：Claude Code 只在 SKILL.md 與 agent 的文字裡代換本 plugin 的路徑。
+- repo 的規則要求新的程式一律寫成 Swift，放在根目錄的 package；SKILL.md 與文件裡交給直譯器的程式本體也算程式。只呼叫一個現成工具、帶參數的一行指令不算。
+- `propositions` 的 binary 由它自己的 hook 取得，放在它自己的資料目錄；別的 plugin 的 skill 叫不到。
 
 ## Goals / Non-Goals
 
 **Goals:**
 
 - 作者說一句話就能叫到 flow 的五件事：起草、審、改版、核可、報狀態。
-- flow 檔只有一種寫法，寫在一份文件裡，skill 與 agent 都照它。
-- 作者定過的規則逐條寫進 skill：盲讀者是獨立的、不是寫手；整篇 flow 先確認才擴寫；一次改一個版本。
+- flow 的格式只有一種寫法，寫在一份文件裡。
+- 作者定過的規則逐條寫進 skill：盲讀者是獨立的、不是寫手；整篇 flow 先確認才擴寫；一次改一個版本；判定與修正分開。
 - 每一處是協調者的讀法而不是作者決定的，在這裡寫明。
 
 **Non-Goals:**
 
-- 機械檢查的程式、擴寫成句子、補引用、貢獻清單的 skill、公理、搬動既有的 flow 檔（理由見 proposal）。
-- 不改 `propositions` 的任何 skill、腳本、CLI 或格式。
+- 機械檢查的程式、擴寫成句子、補引用、貢獻清單的 skill、公理、可以換的檢查項設定、搬動既有的 flow 檔（理由見 proposal）。
+- 不改 `propositions` 的腳本、CLI 與既有檔案格式；`prop-proofread` 既有的三套程序不動。
 
 ## Decisions
 
+### 審 flow 放在 prop-proofread，flow plugin 只有四個 skill
+
+作者採用的分工表第 6 列與名稱表把 flow 列在 `prop-proofread` 的對象裡，所以審 flow 的請求由 `propositions:prop-proofread` 回答，`flow` 不帶審查的 skill。`flow` 的四個 skill 是起草、改版、核可、報狀態；它們要審查時指到 `propositions:prop-proofread`。
+
+`prop-proofread` 為 flow 多兩套程序：照順序的盲讀（#142）與逐句檢查（#164），各由一個只有 Read 的 agent 判定。兩套同屬一個 skill，是照 #165 的先例（同一個對象的判定是一個 skill，底下可以有幾套程序）；#164 把盲讀與逐句檢查的分工列為待決，這一點是協調者的讀法。兩位讀者分開，各有各的輸入。
+
+沒有採用的做法：`flow` 自己帶 `flow-proofread`。它的好處是 flow 的格式只需要 `flow` 一個 plugin 知道；它與作者採用的表相牴觸。作者若改採這個做法，要搬的是兩個 agent 與 `prop-proofread` 裡為 flow 加的那一節，格式與另外四個 skill 不受影響。
+
+### 兩個 agent 放在 propositions，只寫它們用得到的格式
+
+`propositions` 不依賴 `flow`，只裝 `propositions` 時 `prop-proofread` 也要能審一份 flow 檔，所以 `flow-reader` 與 `flow-sentence-checker` 放在 `plugins/propositions/agents/`，寫法照既有的 `outline-checker`（只由指定的 skill 派、只拿路徑）。
+
+它們讀不到 `plugins/flow/docs/FLOW.md`，所以定義裡自己寫明用得到的部分：讀者拿哪個檔、哪個檔永遠不給、`FLOW.md` 的五種行。這幾行與格式文件逐字相同，由 repo 的守衛比對。其餘的格式（來源檔、編號規則、被移出的位置、核可紀錄）只有 `flow` 的 skill 用得到，只寫在格式文件。
+
+### FLOW.md 只放讀者看得到的，來源另放一份檔
+
+盲讀者不能看到來源、節的說明與版本紀錄。實作的那份檔把來源寫在位置同一行的 ` || ` 之後，再用腳本去掉；照搬的話，審查的 skill 每次都要先跑一段指令產生讀者版本，而 repo 的規則對「把兩個工具接起來、裡面帶一段替換式」的指令算不算程式沒有明文（規則第 4 類例外正是為了綱要的同類指令而設，並寫明不得比照新增）。
+
+所以分成兩個檔：`FLOW.md` 只有標題、章節、觀念、主命題、位置五種行；`SOURCES.md` 放版本、節的說明、每個位置的一行來源。讀者拿到的是 `FLOW.md` 本身，不需要指令。另外的好處：兩版之間 `FLOW.md` 的差異只有內容的改動，版本標記都在來源檔；位置的內容裡可以出現任何字元。
+
+代價是兩個檔要一起改。「每個位置恰好一行來源、順序相同」寫成規格，第一版由 skill 讀檔核對並寫明沒有指令檢查，機械檢查列為下一個 change。既有的那份檔要轉一次才能用（把每行 ` || ` 之後的部分搬到來源檔），轉換不在這裡。
+
 ### 第一版不帶可執行程式
 
-`plugins/flow/` 底下沒有 `.py`、`.sh`、`.swift`，SKILL.md 與文件裡沒有交給 `python3`、`bash`、`jq` 的程式本體。用到的指令只有兩種一行指令：產生讀者看的版本（下一項），以及 `shasum -a 256` 算 flow 檔的雜湊。其餘的檢查由 skill 逐項讀檔，並在輸出裡逐項寫「沒有指令檢查」。
+`plugins/flow/` 底下沒有 `.py`、`.sh`、`.swift`，SKILL.md 與文件裡沒有交給 `python3`、`bash`、`jq` 的程式本體。全部文字裡只有一行指令：`shasum -a 256 FLOW.md SOURCES.md`，一個現成工具帶兩個參數，屬於規則〈不適用〉第 1 類。其餘的檢查由 skill 逐項讀檔，並在輸出裡逐項寫「沒有指令檢查」。
 
-沒有採用的做法：把實作用的 Python 腳本搬進來（規則不准）；現在就在 Swift package 加 `flow` 的子命令（`flow` 的 skill 叫不到 binary，而且「是 `propositions` 的子命令還是另一個執行檔」照規則是維護者要先決定的事）。
-
-### flow 檔只有一種寫法
-
-`FLOW.md` 的每一行是下列七種之一，沒有別的：
-
-| 行 | 寫法 |
-|---|---|
-| 標題 | `# <文章的稱呼>: the flow`，檔案第一行，只有一行 |
-| 版本 | `> version: <整數>`，標題之後，只有一行 |
-| 章節 | `# Section <n>. <標題>` 或 `# Appendix <字母>. <標題>` |
-| 觀念 | `## <觀念編號> <名稱>`；編號是一個大寫字母加整數，後面可以有一個小寫字母（拆出來或插入的觀念），例如 `K3`、`K3b` |
-| 主命題 | `> point: <一個命題>`，緊接在觀念那一行之後；只有功能、沒有命題的觀念寫 `> point: — (function: <road map 或 data availability>)` |
-| 位置 | `- <位置編號> | <角色> | <內容> || <來源>`；位置編號是觀念編號去掉小寫字母、加一點、加整數，例如 `K3.4` |
-| 節的說明 | `> enters with: …`、`> hands on: …`、`> note: …`、`> displays: …`，各一行，寫在章節那一行與下一個章節之間 |
-
-位置寫成一行。內容太長而換行時，接續的行縮排兩格，來源仍然寫在最後一行的 ` || ` 之後。來源是給寫手與作者看的：ledger 的命題編號或稿件的位置、`new`、版本標記；讀者看不到。
-
-實作的那份檔把節的進出寫成 `## enters with` 這樣的區塊，版本紀錄寫在檔頭的段落。這裡改成一行一項、版本紀錄移到 `DECISIONS.md`，為的是下一項。
-
-### 給讀者看的版本用一行現成指令產生
-
-盲讀者不能看到來源、節的說明與版本紀錄。產生讀者看的版本：
-
-`grep -v -E '^> (version|enters with|hands on|note|displays):' "$FLOW" | sed -E 's/ \|\| .*$//' > "$PACKET"`
-
-這是兩個現成工具接一條 pipe，屬於規則說的指令列，不是程式。它成立的前提是上一項的寫法：要拿掉的東西都在自己的一行，或在同一行的 ` || ` 之後。`$PACKET` 放在 repo 之外的暫存目錄。
+沒有採用的做法：把實作用的 Python 腳本搬進來（規則不准）；現在就在 Swift package 加 flow 的子命令（`flow` 的 skill 叫不到 binary，而且「是 `propositions` 的子命令還是另一個執行檔」是維護者要先決定的事）。
 
 ### 判定類別是封閉清單
 
-盲讀者的每一則發現屬於八類之一：`FORWARD`（用到後面才給的東西）、`GAP`（少一步）、`ORDER`（順序不對）、`RETURN`（講完的事又回來講）、`REPEAT`（重複而沒有新的用處）、`CONTRA`（兩處相牴觸）、`OVERCLAIM`（說得比支持的多）、`WORDING`（措辭讓人讀不懂），各帶 `HIGH`、`MEDIUM`、`LOW`，並寫成讀者在那裡會問的一句話。這八類是實作第十六版時用的那一組。
+盲讀者的每一則發現屬於八類之一：`FORWARD`（用到後面才給的東西）、`GAP`（少一步）、`ORDER`（順序不對）、`RETURN`（講完的事又回來講）、`REPEAT`（重複而沒有新的用處）、`CONTRA`（兩處相牴觸）、`OVERCLAIM`（說得比支持的多）、`WORDING`（措辭讓人讀不懂），各帶 `HIGH`、`MEDIUM`、`LOW`，並寫成讀者在那裡會問的一句話。這八類是實作第十六版時用的那一組，是協調者的做法，不是作者定的清單。
 
-逐句檢查的五項（#164 的候選）：一句只有一個主要命題；指到的東西在句子裡叫得出名字；批評要說出問題是什麼、結論還成不成立；主命題與它底下的位置一致；句子做到作者留下的意見要求的事，而且沒有多做。每一句的結果是 `ok`、`finding`（附第幾項）或 `cannot-tell`。
+逐句檢查的五項照 #164 正文的候選：一句只有一個主要命題；指涉在這一句與它之前的句子裡說得出名字；指出缺口或批評時，說出問題是什麼、原來的結論受不受影響；位置裡的每一條線索不是寫在主命題裡、就是有紀錄說明不放；句子照作者留下的意見做了、而且沒有多做。每一句的結果是 `ok`、`finding`（附第幾項）或 `cannot-tell`，報告逐句列出，沒列到的就是沒看過（#164 要看得出哪些句子還沒看過、可以分段跑）。
 
-兩份清單都寫成「只有這幾項」。#164 的檢查項作者還沒定，這裡照候選寫；要增減就改規格。
-
-### 逐句檢查放在 flow-proofread
-
-#164 上先前記的讀法是「逐句檢查是 `prop-proofread` 的一組檢查項」。那是在作者決定 `flow` 自成 plugin 之前寫的。`flow` 依賴 `propositions`，不是反過來；逐句檢查若放在 `prop-proofread`，核心 plugin 就得認得 flow 檔的格式。所以這裡把它放在 `flow-proofread`，與盲讀並列為這個 skill 的兩套程序，只判定、不修。這是協調者的讀法，與先前記的不同，要作者確認。
-
-盲讀與逐句檢查是不是同一位讀者（#164 的待決問題）：這裡用兩個 agent，各有各的輸入。盲讀者只拿讀者看的版本；逐句檢查另外拿作者在這一版留下的意見，因為第五項要對照它。
+作者定的是「由 agent 逐句判定、審的是 flow 的每一句話」。主命題與位置兩層都走、五項寫在 agent 裡而不是設定檔，是協調者的讀法。
 
 ### 一次改一個版本
 
 作者的規則（#149）：flow 一次改一個版本，一個版本要做的事全部做完，才改下一個版本。`flow-revise` 開新版之前先看前一版的完成條件，有沒做完的就不開，並列出還缺什麼。完成條件只有四項：
 
-1. 這一版要改的都已經改進 `FLOW.md`；
-2. 整份 flow 由一位沒讀過先前任何版本的盲讀者讀過；
+1. 這一版要改的都已經改進檔案；
+2. 整份 flow 由一位沒讀過先前任何版本的讀者照順序讀過；
 3. 讀完之後做的更正，由另一位讀者讀過；
 4. `DECISIONS.md` 裡這一版列為要做的每一項，都做了，或有作者說不做的話。
 
 作者對一個版本的意見進下一版；一個版本之內只收事實、數學與引用的錯誤更正，以及上面四項。四項的寫法是協調者的，規則本身是作者的。
 
-改版時沒有被要求改的位置逐字不動；位置改寫或搬到別的觀念時編號不變；新位置用該觀念沒用過的下一個整數；編號不重複使用；不要的位置整行搬到 `REMOVED.md`，不刪。
+改版時沒有被要求改的位置逐字不動；位置改寫或搬到別的觀念時編號不變；新位置用該觀念沒用過的下一個整數；編號不重複使用；不要的位置連同它的來源行搬到 `REMOVED.md`，不刪。
 
 ### 核可只記整份 flow，只認作者當次明說
 
-作者的規則：整篇 flow 確認之後才開始寫。`flow-approve` 只在作者於當次訊息明說同意時記一筆，寫進 `APPROVALS.md`：時間、版本、`shasum -a 256` 算出的雜湊、作者的原話。只追加，不改舊的。下列情形都不算核可，只有這五種：先前的訊息說過；作者只說「繼續」「好」而沒有指這份 flow；skill 自己推斷；讀者沒有發現；用選單問來的答案。
+作者的規則：整篇 flow 確認之後才開始寫。`flow-approve` 只在作者於當次訊息明說同意時記一筆，寫進 `APPROVALS.md`：時間、版本、兩個檔的 SHA-256、作者的原話。只追加，不改舊的。下列情形都不算核可，只有這五種：先前的訊息說過；作者只說「繼續」「好」而沒有指這份 flow；skill 自己推斷；讀者沒有發現；用選單問來的答案。
 
-`FLOW.md` 的雜湊與最後一筆核可的雜湊相同時，這份 flow 算是核可的；改過一個字就不算。這由 `flow-status` 讀出來。第一版不記「某幾節核可」：那需要切出一節的文字來算雜湊，是程式。
+兩個檔的雜湊都與最後一筆核可相同時，這份 flow 算是核可的；任一個改過就不算。這由 `flow-status` 讀出來。第一版不記「某幾節核可」：那需要切出一節的文字來算雜湊，是程式。
 
 讀者的發現擋不擋核可，#142 還沒定。第一版不擋：`flow-approve` 把還沒處理的 `HIGH` 發現列給作者看，由作者決定；擋的只有上一項的完成條件。
 
 ### flow 只引用 propositions 的東西，不改它
 
-`plugin.json` 宣告 `"dependencies": ["propositions"]`。`flow` 用到 `propositions` 的地方只有這三種：位置的來源寫 ledger 的命題編號；稿件還沒有 ledger 時指到 `propositions:prop-onboard` 與 `propositions:prop-extract`；檢查 ledger 本身時指到 `propositions:prop-validate`。`flow` 的 skill 不寫 ledger、附檔、綱要與稿件。
+`plugin.json` 宣告 `"dependencies": ["propositions"]`。`flow` 的 skill 用到 `propositions` 的地方只有這幾種：來源寫 ledger 的命題編號；稿件還沒有 ledger 時指到 `propositions:prop-onboard` 與 `propositions:prop-extract`；檢查 ledger 本身時指到 `propositions:prop-validate`；審 flow 時指到 `propositions:prop-proofread`。`flow` 的 skill 不寫 ledger、附檔、綱要與稿件。
 
 ### 測試寫成 Swift 守衛
 
-照 repo 的規則，新的測試放在 `tests/PropositionsKitTests/`。守衛檢查：marketplace 列出 `flow` 且版本與 `plugin.json` 相同；`plugin.json` 宣告依賴；五個 skill 目錄各宣告自己的名稱；兩個 agent 只有 Read；`plugins/flow/` 沒有程式檔，文件裡沒有程式本體；文件裡的格式表與 skill、agent 引用的行的寫法一致；每個檔都被 git 追蹤。既有的 pytest 檔只改讓既有斷言繼續成立的地方。
+照 repo 的規則，新的測試放在 `tests/PropositionsKitTests/`。守衛檢查：marketplace 列出 `flow` 且版本與 `plugin.json` 相同；`plugin.json` 宣告依賴；四個 skill 目錄各宣告自己的名稱、沒有審查的 skill；`plugins/flow/` 沒有程式檔，全部文字裡的指令只有那一行；兩個 agent 只有 Read、放在 `propositions`、寫的五種行與格式文件逐字相同；`prop-proofread` 列出兩套 flow 程序、八類與五項；每個檔都被 git 追蹤。既有的 pytest 檔只改讓既有斷言繼續成立的地方。
 
 ## Implementation Contract
 
-- `plugins/flow/docs/FLOW.md` 是格式的唯一出處：七種行、編號規則、九個角色、`REMOVED.md`、`DECISIONS.md`、`APPROVALS.md`、讀者報告的檔名、兩份判定清單、產生讀者版本的那一行指令。skill 與 agent 引用它，不重抄表格。
-- 每個 skill 的 SKILL.md：frontmatter 的 `name` 等於目錄名；描述寫那一句請求與使用者會說的字；本文寫它讀什麼、寫什麼、不做什麼、下一步是哪個 skill。
-- `flow-reader` 與 `flow-sentence-checker` 的 frontmatter 只有 `Read`；定義裡寫明只能由 `flow:flow-proofread` 派、只拿哪幾個檔。
-- `flow-draft`、`flow-revise` 改 `FLOW.md`、`REMOVED.md`、`DECISIONS.md`；`flow-proofread` 只寫 `readers/` 底下的報告；`flow-approve` 只追加 `APPROVALS.md`；`flow-status` 不寫檔。
-- 完成的判定：`swift test` 與 `python3 -m pytest tests/ -q` 通過；`claude plugin validate plugins/flow` 沒有錯誤；`spectra validate idd-142-flow-plugin` 通過；用範本的 `FLOW.md` 跑那一行指令，輸出裡沒有 ` || `、沒有 `> note:` 這類行。
-- 範圍內：`plugins/flow/`、marketplace 的條目、根目錄的 README、CLAUDE.md、CHANGELOG、Swift 守衛。範圍外：`plugins/propositions/` 的任何檔、Swift package 的原始碼、既有的 flow 檔。
+- `plugins/flow/docs/FLOW.md` 是格式的唯一出處：`FLOW.md` 的五種行、`SOURCES.md` 的四種行、編號規則、九個角色、`REMOVED.md`、`DECISIONS.md`、`APPROVALS.md`、讀者報告的檔名。`flow` 的 skill 引用它，不重抄表格。
+- `flow` 的每個 SKILL.md：frontmatter 的 `name` 等於目錄名；描述寫那一句請求與使用者會說的字；本文寫它讀什麼、寫什麼、不做什麼、下一步是哪個 skill。`flow-status` 的 `allowed-tools` 沒有 Write、Edit、Agent。
+- `flow-reader` 與 `flow-sentence-checker`：frontmatter 的工具只有 `Read`；定義裡寫明只由 `propositions:prop-proofread` 派、只拿哪幾個檔、輸出的格式。
+- `prop-proofread`：加一節「審一份 flow」，列兩套程序、各派哪個 agent、任務訊息只給哪些路徑、報告存在哪裡；描述加上這個請求的字；既有三套程序的文字不動。`propositions` 的版本照 repo 的慣例升一級。
+- `flow-draft`、`flow-revise` 改 `FLOW.md`、`SOURCES.md`、`REMOVED.md`、`DECISIONS.md`；`prop-proofread` 只寫 `readers/` 底下的報告；`flow-approve` 只追加 `APPROVALS.md`；`flow-status` 不寫檔。
+- 完成的判定：`swift test` 與 `python3 -m pytest tests/ -q` 通過；`claude plugin validate` 對兩個 plugin 沒有錯誤；`spectra validate idd-142-flow-plugin` 通過；範本的 `FLOW.md` 每一行都是五種行之一，範本的 `SOURCES.md` 對每個位置恰好一行。
+- 範圍內：`plugins/flow/`、`plugins/propositions/` 的兩個 agent、`prop-proofread`、技能對照表與版本、marketplace 的條目、根目錄的 README、CLAUDE.md、CHANGELOG、Swift 守衛。範圍外：`propositions` 的腳本、hook、其他 skill、Swift package 的原始碼、既有的 flow 檔。
 
 ## Risks / Trade-offs
 
-- 沒有程式檢查，格式錯了只能靠 skill 讀出來 → 每個 skill 的輸出逐項寫「沒有指令檢查」；格式刻意簡單（一行一項）；機械檢查列為下一個 change。
-- 格式與實作的那份檔不同（節的說明、版本紀錄的位置）→ 那份檔要先轉一次才能用這個 plugin；轉換不在這裡，列給作者。
-- 五個 skill 與兩份判定清單有幾處是協調者的讀法 → proposal 與本檔逐處標明；合併前由作者確認。
+- 沒有程式檢查，格式錯了、兩個檔對不上，只能靠 skill 讀出來 → 每個 skill 的輸出逐項寫「沒有指令檢查」；格式刻意簡單（一行一項、來源一行對一行）；機械檢查列為下一個 change。
+- 格式與實作的那份檔不同 → 那份檔要先轉一次才能用；轉換不在這裡，列給作者。
+- 核心 plugin 因此認得 flow 檔（兩個 agent 與 `prop-proofread` 的一節），而 `flow` 是另一個 plugin → 這是照作者採用的分工表的結果；agent 寫的五種行由守衛與格式文件比對，不會各改各的。
+- 四個 skill 的分法、兩套判定的清單、完成條件的四項是協調者的讀法 → proposal 與本檔逐處標明；合併前由作者確認。
 - 依賴宣告的行為（裝 `flow` 時自動裝 `propositions`）沒有在這個 marketplace 實測過 → 這個 change 只跑 `claude plugin validate`，不在任何人的機器上安裝；實際安裝時的行為列為未實測，寫在 README 的已知限制。
-- `flow-proofread` 一次派兩種 agent、整篇 flow 可能上千個位置 → skill 讓作者指定範圍（整份、某幾節），預設正文一位讀者、每個附錄另一位。
+- 這個 change 疊在 #165 的分支上，而 #165 還沒有封存 → 規格的 delta 在 #165 封存後重產並對照（工作單第 1.1 項）；在那之前不開始實作。
+- 整篇 flow 可能上千個位置 → `prop-proofread` 讓作者指定範圍（整份、某幾節、某幾個觀念）；盲讀預設正文一位讀者、每個附錄另一位。
