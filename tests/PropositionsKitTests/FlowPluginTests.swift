@@ -464,6 +464,33 @@ struct FlowPluginTreeTests {
         #expect(absent.isEmpty, "docs/FLOW.md lacks \(absent)")
     }
 
+    /// The rules the review of the change added to the format document: ids of ideas, the time of a
+    /// decision, the author's words, the readings after a change, the parts of the flow, and what a
+    /// position is.
+    @Test func `The format document states the rules added after the review`() throws {
+        let text = try Self.text(FlowPlugin.formatDocument)
+        let absent = FlowPlugin.missing([
+            "An idea id that has left the flow is not given to another idea",
+            "a new idea takes an id that FLOW.md, REMOVED.md and DECISIONS.md do not name",
+            "the time of day with its UTC offset when the conversation gives it",
+            "## 2026-12-02, version 3 (2)",
+            "names the comment it answers by the heading of its entry",
+            "Author's words: always quotes the author",
+            "Any change made to FLOW.md within a version after the version's sequential reading",
+            "one line Read again in: for each part of the flow that holds a changed idea",
+            "v<version>-read-<first changed idea of the part>-<last changed idea of the part>-<integer>.md",
+            "A change that only removes positions is read at the idea they were removed from",
+            "A reading that answers a line Read again in: is saved under the name that line gives",
+            "The main sections are everything before the first appendix line",
+            "a flow with no idea before its first appendix line needs no main report",
+            "An item the author has left, as the fourth condition says, is not counted as missing here",
+            "A position is its position line together with its continuation lines",
+            "Blank lines are allowed between the lines of SOURCES.md and carry no meaning",
+        ], in: text)
+        #expect(absent.isEmpty, "docs/FLOW.md lacks \(absent)")
+        #expect(!FlowPlugin.plain(text).contains(FlowPlugin.plain("in place of a quotation")), "docs/FLOW.md still lets Author's words: name a report in place of a quotation")
+    }
+
     // spec-example: flow-file / lines that are and are not in the format
     // spec-example: flow-file / ids that are and are not well formed
     @Test func `The format document carries the examples of the specification`() throws {
@@ -566,7 +593,29 @@ struct FlowPluginTreeTests {
             "raises the version line by one",
             "does not change the body of a theorem-like environment without the author's word for that environment",
             FlowPlugin.judge,
+            // Rules added after the review (F5 to F12, F17, F18).
+            "or asks for the next version from the comments already recorded under To do in version <next>",
+            "The author asks to correct what a reading found (name the report it answers)",
+            "the items that earlier entries recorded under To do in version <this version>",
+            "do not guess a time and do not run a command for it",
+            "Author's words: always quotes the author",
+            "A position is its position line with its continuation lines",
+            "keeps one tag of that version, extended with the second change and its entry",
+            "new when its content is in no base text",
+            "takes an id the format allows that FLOW.md, REMOVED.md and DECISIONS.md do not name",
+            "An idea id that has left the flow is not given to another idea",
+            "Any change made to FLOW.md within a version after the version's sequential reading",
+            "The entry gets one line Read again in: for each part of the flow that holds a changed idea",
+            "A change that only removes positions is read at the idea they were removed from",
+            "A format problem that step 2 already listed stays as listed unless the author asked for its correction",
+            "Checked by reading in step 2; no command checked any of these:",
+            "ask for it before reading",
         ], in: text).map { "flow-revise does not say '\($0)'" }
+        let plainText = FlowPlugin.plain(text)
+        for retired in ["names the report the corrections answer in place of a quotation", "the reading named under Read again in"]
+        where plainText.contains(FlowPlugin.plain(retired)) {
+            problems.append("flow-revise still says '\(retired)'")
+        }
         let rows = FlowPlugin.tables(text).flatMap { $0 }
         let expected = [
             ["a date a reader found wrong against the cited page", "version 3"],

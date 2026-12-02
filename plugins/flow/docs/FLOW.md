@@ -62,7 +62,7 @@ A continuation line, here the second line of a position whose content holds a li
 
 An idea id is one capital letter followed by an integer, optionally followed by one lower-case letter that marks an idea split off from, or inserted after, the idea with the same letter and integer. A position id is the idea id without its lower-case letter, a period, and an integer: the positions of `K3b` are written `K3.<integer>`. An id is read as written; leading zeros are not removed.
 
-Within one flow every idea id is unique and every position id is unique. A position keeps its id when it is reworded and when it moves to another idea. A new position takes the next integer that has not been used for that letter and integer in the flow file or in the removed file. An id that has left the flow is not given to another position.
+Within one flow every idea id is unique and every position id is unique. A position keeps its id when it is reworded and when it moves to another idea. A new position takes the next integer that has not been used for that letter and integer in the flow file or in the removed file. An id that has left the flow is not given to another position. An idea id that has left the flow is not given to another idea: a new idea takes an id that `FLOW.md`, `REMOVED.md` and `DECISIONS.md` do not name.
 
 When the ids `K3.1` to `K3.6` are in the flow file and `K3.7` is in the removed file, a position added to idea `K3b` is `K3.8`. A reworded `K3.4` still begins `- K3.4 |`.
 
@@ -120,6 +120,8 @@ The line after an idea line:
 | section note | `> enters with: <text>`, `> hands on: <text>`, `> note: <text>` or `> displays: <text>`, one line each, after a section line |
 | source | `- <position id> \| <sources>` |
 
+The version line is the first line. Blank lines are allowed between the lines of `SOURCES.md` and carry no meaning.
+
 `SOURCES.md` repeats every section line of `FLOW.md`, in the order of `FLOW.md`. The notes of a section follow its section line, before the source lines of that section. `SOURCES.md` holds exactly one source line for every position of `FLOW.md`, under the section line its position stands under, in the order of `FLOW.md`, and no source line for an id that `FLOW.md` lacks.
 
 The sources of a position name where its content comes from: a ledger proposition id (`ledger: <id>`), a place in the manuscript, or a cited work with its page. They hold the word `new` when the content is in no base text, the words `author to decide` when the author has a decision to make about it, and one tag `v<integer>: <what changed>` for each version that changed it. The parts of a source line are separated by semicolons.
@@ -144,7 +146,9 @@ When `FLOW.md` holds the positions `K3.1`, `K3.2` and `K3.4`, `SOURCES.md` holds
 
 ## The removed file, REMOVED.md
 
-A position is never deleted. A position that leaves the flow is moved into `REMOVED.md`: its position line as written, followed by its source line as written, under a line
+A position is its position line together with its continuation lines: when a position moves or leaves the flow, its continuation lines go with it, and a position that is unchanged byte for byte is unchanged in its continuation lines too.
+
+A position is never deleted. A position that leaves the flow is moved into `REMOVED.md`: its position line and its continuation lines as written, followed by its source line as written, under a line
 
 ```
 ## removed from <idea id> in version <integer>: <reason in one sentence>
@@ -168,7 +172,7 @@ Where an id is after a revision:
 
 ## The decisions file, DECISIONS.md
 
-`DECISIONS.md` holds one dated entry per decision, oldest first. An entry begins with a heading that gives the date, the time with its UTC offset and the version the entry belongs to, and then gives these fields, each on a line of its own:
+`DECISIONS.md` holds one dated entry per decision, oldest first. An entry begins with a heading that gives the date, the time of day with its UTC offset when the conversation gives it, and the version the entry belongs to. When the conversation gives no time and `DECISIONS.md` already holds an entry with the same date and version, the heading ends with the count of the new entry among them in brackets, so that every heading names one entry. The entry then gives these fields, each on a line of its own:
 
 - `Author's words:` the author's words verbatim, as a quotation under the field;
 - `Read as:` how the words were read;
@@ -189,7 +193,33 @@ Where an id is after a revision:
 - Left for the author: none.
 ```
 
-Corrections made after a reading are recorded in an entry of their own. Its `Author's words:` field names the report the corrections answer in place of a quotation, or quotes the author when the author asked for the change. The entry also has a line `Read again in:` with the name of the report that the reading of the corrected ideas is to be saved as under `readers/`: a sequential reading whose scope is the first and last corrected idea.
+Headings with and without a time of day:
+
+| Heading | When it is written so |
+| ------- | --------------------- |
+| `## 2026-11-30 10:15 +08:00, version 2` | the conversation gave the time |
+| `## 2026-12-02, version 3` | the conversation gave no time |
+| `## 2026-12-02, version 3 (2)` | the conversation gave no time, and `DECISIONS.md` already held one entry headed `2026-12-02, version 3` |
+
+A tag in a source line names the comment it answers by the heading of its entry, as in `v3: reworded (2026-12-02, version 3 (2))`.
+
+`Author's words:` always quotes the author. For corrections, it quotes the author's request for them verbatim, and `Read as:` names the report they answer when they answer one.
+
+Any change made to `FLOW.md` within a version after the version's sequential reading, that is, once `readers/` holds a report `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, is recorded in an entry that carries `Read again in:`. This holds for a correction, for an item the version owed and for a comment applied at once alike. The entry has one line `Read again in:` for each part of the flow that holds a changed idea, the main sections being one part and each appendix another. Each line names the report that the reading of the changed ideas of its part is to be saved as under `readers/`, `v<version>-read-<first changed idea of the part>-<last changed idea of the part>-<integer>.md`, the integer one more than the reports of that scope already in `readers/`. A change that only removes positions is read at the idea they were removed from when that idea is still in the flow, and otherwise at the ideas on either side of where it stood.
+
+```
+## 2026-12-02 16:20 +08:00, version 3
+
+- Author's words:
+  > Correct the date in K3.4 and the sign in B2.3, as the readers found.
+- Read as: K3.4 takes the date of the cited page, answering v3-read-main-1.md; B2.3 takes the sign of the derivation, answering v3-read-appendix-B-1.md.
+- Applied: K3.4 reworded; B2.3 reworded.
+- Not applied, and why: none.
+- To do in version 4: none.
+- Left for the author: none.
+- Read again in: v3-read-K3-K3-1.md
+- Read again in: v3-read-B2-B2-1.md
+```
 
 ## Readers' reports, readers/
 
@@ -199,7 +229,7 @@ The directory `readers/` holds one report per reading, named
 v<version>-<read or sentences>-<scope>-<integer>.md
 ```
 
-`read` is a sequential reading and `sentences` a sentence check. The scope is `main` for the main sections, `appendix-<letter>` for one appendix, or the first and last idea of a range of ideas, such as `K1-K9`. The integer counts the readings of that kind and scope in that version, from 1.
+`read` is a sequential reading and `sentences` a sentence check. The scope is `main` for the main sections, which are everything before the first appendix line, `appendix-<letter>` for one appendix, or the first and last idea of a range of ideas, such as `K1-K9`. The integer counts the readings of that kind and scope in that version, from 1. A reading that answers a line `Read again in:` is saved under the name that line gives.
 
 | Reading | File name |
 | ------- | --------- |
@@ -229,7 +259,7 @@ The two values are what `shasum -a 256 FLOW.md SOURCES.md` prints in the directo
 
 A version is complete when four conditions hold; the skills that ask about a version state them. The records show each one as follows.
 
-- The changes the version called for are the items `Applied:` and `To do in version <integer>:` of the entries of `DECISIONS.md` for that version. A changed position carries the tag of the version in its source line; a dropped position is in `REMOVED.md` under a heading of the version.
-- A sequential reading of the whole flow is a report `v<version>-read-main-<integer>.md`, and one report `v<version>-read-appendix-<letter>-<integer>.md` for each appendix of `FLOW.md`. Each comes from a reader who had read no earlier version: `propositions:prop-proofread` gives each reading a fresh reader.
-- The corrections made after that reading have been read by another reader when, for every entry of the version that records such corrections, the report its line `Read again in:` names is in `readers/`. A version with no such entry has nothing to read again.
-- An item listed as to do for the version is done when the files show it, and is left when a later entry of `DECISIONS.md` quotes the author's word to leave it.
+- The changes version N called for are the `Applied:` items of the entries of `DECISIONS.md` headed version N, and the `To do in version N:` items of any entry. Each is in the files when the files show it: a changed position carries a tag of version N in its source line, and a dropped position is in `REMOVED.md` under a heading of version N. An item the author has left, as the fourth condition says, is not counted as missing here.
+- A sequential reading of the whole flow is a report `v<version>-read-main-<integer>.md` for the main sections, and one report `v<version>-read-appendix-<letter>-<integer>.md` for each appendix of `FLOW.md`. The main sections are everything before the first appendix line; a flow with no idea before its first appendix line needs no `main` report. Each report comes from a reader who had read no earlier version: `propositions:prop-proofread` gives each reading a fresh reader.
+- The corrections made after that reading are every change recorded in an entry that carries `Read again in:`, as the decisions section above says. They have been read by another reader when every report that a line `Read again in:` of an entry headed version N names is in `readers/`. A version whose entries hold no such line has nothing to read again.
+- An item listed as to do for version N is done when the files show it, and is left when a later entry of `DECISIONS.md` quotes the author's word to leave it.
