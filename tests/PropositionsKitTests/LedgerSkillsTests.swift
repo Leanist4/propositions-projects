@@ -86,3 +86,70 @@ struct OnboardSkillTests {
         #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-onboard")) == [])
     }
 }
+
+/// `propositions:prop-validate`: check that the files are well formed (task 2.2, requirement
+/// "One skill runs every validator").
+struct ValidateSkillTests {
+    @Test func `The validation skill declares its name`() throws {
+        #expect(SkillDivision.frontmatter(try LedgerSkill.text("prop-validate"))["name"] == "prop-validate")
+    }
+
+    /// The five validators, each by the command line that runs it, in the order of the requirement.
+    static let validators = [
+        #"python3 "$VALIDATOR" --jsonl "$JSONL""#,
+        #"bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" cite-order --jsonl="$JSONL" --tex="$TEX""#,
+        #"python3 "$VSTRUCT" --jsonl "$LEDGER/main.jsonl""#,
+        #"bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" outline check -- "$LEDGER""#,
+        #"python3 "$VERIFY" --records "$LEDGER/verification.jsonl" --ledger "$JSONL""#,
+    ]
+
+    @Test func `It runs the five validators in order`() throws {
+        let text = try LedgerSkill.text("prop-validate")
+        var previous = text.startIndex
+        for command in Self.validators {
+            let found = try #require(text.range(of: command), "the skill does not run \(command)")
+            #expect(found.lowerBound > previous, "\(command) does not come after the validator before it")
+            previous = found.lowerBound
+        }
+    }
+
+    @Test func `It changes no file`() throws {
+        let text = LedgerSkill.flat(try LedgerSkill.text("prop-validate"))
+        #expect(text.contains("This skill changes no file"))
+        let tools = SkillDivision.frontmatter(try LedgerSkill.text("prop-validate"))["allowed-tools"] ?? ""
+        #expect(!tools.contains("Write") && !tools.contains("Edit"), "allowed-tools: \(tools)")
+    }
+
+    /// Scenario "A missing file is reported as not present": each validator is run only on the
+    /// files that exist, and one whose input is not there is reported as not run.
+    @Test func `A validator whose input is absent is reported as not run`() throws {
+        let text = LedgerSkill.flat(try LedgerSkill.text("prop-validate"))
+        #expect(text.contains("`not run: <file> absent`"))
+        #expect(text.contains("never reported as passed"))
+        let table = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-validate"), from: "| Validator | Its input files |",
+                                                             to: "\n\n"))
+        for file in ["`main.jsonl`", "`structure.json`", "`discourse.jsonl`", "`outline-sections.jsonl`",
+                     "`outline-paragraphs.jsonl`", "`verification.jsonl`"] {
+            #expect(table.contains(file), "the table of input files does not name \(file)")
+        }
+    }
+
+    /// Scenario "The verification records are validated".
+    @Test func `It validates the verification records and reports V1 to V6`() throws {
+        let section = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-validate"), from: "## The verification records",
+                                                               to: "\n## "))
+        #expect(section.contains("validate-verification.py"))
+        for rule in ["V1", "V5", "V6"] { #expect(section.contains(rule), "the section does not name \(rule)") }
+    }
+
+    @Test func `It keeps the R1 to R13 table`() throws {
+        let text = try LedgerSkill.text("prop-validate")
+        for rule in ["| R1 |", "| R1.5 |", "| R2 |", "| R3 |", "| R4 |", "| R7 |", "| R8 |", "| R9 |", "| R10 |", "| R11 |", "| R12 |", "| R13 |"] {
+            #expect(text.contains(rule), "the coverage table lacks \(rule)")
+        }
+    }
+
+    @Test func `It holds no retired name or operation label`() throws {
+        #expect(SkillDivision.retiredNames(in: try LedgerSkill.text("prop-validate")) == [])
+    }
+}
