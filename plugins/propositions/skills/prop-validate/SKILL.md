@@ -192,26 +192,27 @@ is fixed (`/propositions:prop-extract` or a ledger edit).
 ## The format check of the outline
 
 The outline is three files in the directory that holds the ledger (`docs/OUTLINE.md`):
-`outline-sections.jsonl`, `outline-paragraphs.jsonl` and `outline-approvals.jsonl`; the
-approvals file is absent until an approval is recorded. `propositions outline check` reports
+`outline-sections.jsonl`, `outline-paragraphs.jsonl` and `outline-approvals.jsonl`; the check
+runs without the approvals file. `propositions outline check` reports
 what can be decided from the three files alone: lines that are not JSON objects, keys written
 twice, required keys and their types, ids, the order of the paragraph records, parent and uses,
 and the shape of locators. It does not resolve a locator and does not judge a sentence.
 
 It is a command of the same tool, run through the same launcher as the citation direction. Its
 one argument is the directory, written after `--` so that a directory whose name starts with a
-hyphen is not read as an option. Run this line as written (it is written here and not in a
-code block because the skill's one code-block call of the launcher is the citation-direction
-line):
-`bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" outline check -- "$LEDGER"`
+hyphen is not read as an option.
+
+```bash
+bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" outline check -- "$LEDGER"
+```
 
 Only exit 0 means that the outline files were checked and hold no finding.
 
 | Result | Action |
 |--------|--------|
-| exit 0, `ok outline check` | report that the outline files pass the format check |
+| exit 0 (nothing to report) | report that the outline files pass the format check |
 | exit 1 | list every finding it printed; this skill does not correct the outline files |
-| exit 2 | a file is missing or cannot be read, or an argument is wrong: show what it printed, and report the outline as **not checked** |
+| exit 2 | a file is missing or an argument is wrong: show what it printed, and report the outline as **not checked** |
 | exit 3 (`NOT RUN`) | report the outline as **not checked**, with the reason printed |
 | any other result (the command could not start, or was stopped) | report the outline as **not checked**, and show what was printed |
 
