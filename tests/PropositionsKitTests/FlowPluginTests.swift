@@ -489,6 +489,11 @@ struct FlowPluginTreeTests {
         ], in: text)
         #expect(absent.isEmpty, "docs/FLOW.md lacks \(absent)")
         #expect(!FlowPlugin.plain(text).contains(FlowPlugin.plain("in place of a quotation")), "docs/FLOW.md still lets Author's words: name a report in place of a quotation")
+        // Every tag the format document shows names an entry by its heading (G7).
+        let shown = text.matches(of: /v[0-9]+: (?:reworded|added|moved)[^;`|\n]*/).map { String($0.output) }
+        #expect(!shown.isEmpty, "docs/FLOW.md shows no tag")
+        let bare = shown.filter { $0.firstMatch(of: /\([0-9]{4}-[0-9]{2}-[0-9]{2}/) == nil }
+        #expect(bare.isEmpty, "docs/FLOW.md shows a tag that names no heading of an entry: \(bare)")
     }
 
     // spec-example: flow-file / lines that are and are not in the format
@@ -545,6 +550,29 @@ struct FlowPluginTreeTests {
         #expect(FlowPlugin.sourcesProblems(flow: flow, sources: sources) == [])
     }
 
+    /// A tag names the comment it answers by the heading of its entry: each tag of the template's
+    /// source lines ends with a heading that the template's decisions file holds (G7).
+    @Test func `Each tag of the template sources file names a heading of the template decisions file`() throws {
+        let sources = try Self.text(FlowPlugin.templates.appendingPathComponent("SOURCES.md"))
+        let decisions = try Self.text(FlowPlugin.templates.appendingPathComponent("DECISIONS.md"))
+        let headings = Set(FlowPlugin.lines(decisions).filter { $0.hasPrefix("## ") }.map { String($0.dropFirst(3)) })
+        var tags = 0
+        var problems: [String] = []
+        for line in FlowPlugin.lines(sources) where line.hasPrefix("- ") {
+            for part in line.split(separator: ";").map({ String($0).trimmed }) where part.wholeMatch(of: /v[0-9]+: .*/) != nil {
+                tags += 1
+                guard let open = part.firstIndex(of: "("), part.hasSuffix(")") else {
+                    problems.append("'\(part)' names no heading")
+                    continue
+                }
+                let named = String(part[part.index(after: open)...].dropLast())
+                if !headings.contains(named) { problems.append("'\(part)' names '\(named)', which is no heading of DECISIONS.md") }
+            }
+        }
+        #expect(tags > 0, "the template sources file shows no tag")
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
+    }
+
     @Test func `The template decisions file holds one dated entry with its fields`() throws {
         let text = try Self.text(FlowPlugin.templates.appendingPathComponent("DECISIONS.md"))
         #expect(FlowPlugin.lines(text).contains { $0.wholeMatch(of: /## [0-9]{4}-[0-9]{2}-[0-9]{2} .*/) != nil })
@@ -594,6 +622,8 @@ struct FlowPluginTreeTests {
             "when the conversation does not give the date for the heading of the entry of DECISIONS.md, ask for the date in the same question",
             "when the date for the heading of the entry of DECISIONS.md is still missing after the author's reply to step 7, write none of the four files and ask for it",
             "Take the date from the conversation or from the author's reply to step 7",
+            // The guarantee covers an environment without a label or without a name (G3).
+            "When the environment has no label or no name, the content begins with the shorter form of step 4 instead",
         ], in: text).map { "flow-draft does not say '\($0)'" }
         if FlowPlugin.plain(text).contains(FlowPlugin.plain("ask for the date when the conversation does not give it")) {
             problems.append("flow-draft still asks for the date in step 8")
@@ -711,6 +741,9 @@ struct FlowPluginTreeTests {
         ], in: text).map { "flow-status does not say '\($0)'" }
         if FlowPlugin.plain(text).contains(FlowPlugin.plain("the reading named under Read again in:")) {
             problems.append("flow-status still names one reading under Read again in:")
+        }
+        if FlowPlugin.plain(text).contains(FlowPlugin.plain("for conditions 1 and 4")) {
+            problems.append("flow-status restates which records decide which condition; the format document says it")
         }
         let asking = FlowPlugin.plain("ask for it before reading")
         let stepOne = try LedgerSkill.section(text, from: "### 1. Read the format", to: "\n### ")
