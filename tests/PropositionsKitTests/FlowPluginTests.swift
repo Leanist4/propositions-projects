@@ -590,7 +590,14 @@ struct FlowPluginTreeTests {
             "do not guess a time and do not run a command for it",
             "When there is no manuscript and the author has not named the directory, ask the author for it before going on",
             "The ledger of a manuscript is the propositions/ directory that propositions:prop-onboard placed for it",
+            // The date of the entry is settled before the directory is looked at again (G2).
+            "when the conversation does not give the date for the heading of the entry of DECISIONS.md, ask for the date in the same question",
+            "when the date for the heading of the entry of DECISIONS.md is still missing after the author's reply to step 7, write none of the four files and ask for it",
+            "Take the date from the conversation or from the author's reply to step 7",
         ], in: text).map { "flow-draft does not say '\($0)'" }
+        if FlowPlugin.plain(text).contains(FlowPlugin.plain("ask for the date when the conversation does not give it")) {
+            problems.append("flow-draft still asks for the date in step 8")
+        }
         if FlowPlugin.toolList(text).contains(where: { $0.hasPrefix("Bash") }) { problems.append("flow-draft: allowed-tools holds Bash") }
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }

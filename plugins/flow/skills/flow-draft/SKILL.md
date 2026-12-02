@@ -41,7 +41,7 @@ It writes, in the directory of the flow and only after the author's agreement, f
 ## What it guarantees
 
 - It keeps every claim of the base text in some position.
-- It keeps the body of each theorem-like environment unchanged as one position. The content of that position begins `[<environment> <label>: <name>]`, as in `[lemma <label>: <name>]` for a lemma, followed by the body exactly as the base text has it.
+- It keeps the body of each theorem-like environment unchanged as one position. The content of that position begins `[<environment> <label>: <name>]`, as in `[lemma <label>: <name>]` for a lemma, followed by the body exactly as the base text has it. When the environment has no label or no name, the content begins with the shorter form of step 4 instead.
 - It writes `new` in the sources of every position that says something the base text does not, and it lists those new positions and any problem it found in the base text for the author.
 - It does not state a result, a number or a citation that neither the base text nor the author supplied.
 - It writes the files only after showing the author what it will write and receiving the author's agreement.
@@ -120,15 +120,15 @@ Show the author, in the reply:
 - the checks made by reading, as in step 9;
 - when there is no ledger, the question whether to go on with places in the manuscript as sources.
 
-Then ask whether to write these files, and wait for the author's reply. Write only when the reply agrees. When the reply asks for a change, make it and show the changed draft again. This agreement is to writing the files; it is not an approval of the flow, which is recorded by `flow:flow-approve` alone.
+Then ask whether to write these files and, when the conversation does not give the date for the heading of the entry of `DECISIONS.md`, ask for the date in the same question; wait for the author's reply. Write only when the reply agrees. When the reply asks for a change, make it and show the changed draft again. This agreement is to writing the files; it is not an approval of the flow, which is recorded by `flow:flow-approve` alone.
 
 ### 8. Write the four files and read them back
 
-After the agreement, and only then, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, write nothing, say which one appeared, and name `flow:flow-revise`. Otherwise write with the Write tool:
+After the agreement, and only then: when the date for the heading of the entry of `DECISIONS.md` is still missing after the author's reply to step 7, write none of the four files and ask for it. Once the date is settled, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, write nothing, say which one appeared, and name `flow:flow-revise`. Otherwise write with the Write tool:
 
 - `FLOW.md` and `SOURCES.md`, as shown, with `> version: 1` as the first line of `SOURCES.md`;
 - `REMOVED.md`, empty;
-- `DECISIONS.md`, with one entry for version 1 in the form of the format document: its heading with the date, the time of day with its UTC offset when the conversation gives it, and `version 1`; the author's request and the author's agreement verbatim under `Author's words:`; under `Read as:` the base text, the range and the directory; under `Applied:` that version 1 was laid out, with the new positions; under `Left for the author:` the problems of the base text, the claims the ledger lacks, the candidate splits and the positions marked `author to decide`. Take the date, and the time of day when it is given, from the conversation; do not guess a time and do not run a command for it, and ask for the date when the conversation does not give it.
+- `DECISIONS.md`, with one entry for version 1 in the form of the format document: its heading with the date, the time of day with its UTC offset when the conversation gives it, and `version 1`; the author's request and the author's agreement verbatim under `Author's words:`; under `Read as:` the base text, the range and the directory; under `Applied:` that version 1 was laid out, with the new positions; under `Left for the author:` the problems of the base text, the claims the ledger lacks, the candidate splits and the positions marked `author to decide`. Take the date from the conversation or from the author's reply to step 7, and the time of day, when it is given, from the conversation; do not guess a time and do not run a command for it.
 
 Then read the four files back and compare them with what was shown. When they differ, say where.
 
