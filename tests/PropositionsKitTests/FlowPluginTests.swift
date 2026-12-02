@@ -924,6 +924,16 @@ struct FlowPluginTreeTests {
         #expect(absent.isEmpty, "\(heading) of prop-proofread lacks \(absent)")
     }
 
+    /// The same requirement for every reply, also one that stops before a reading or saves
+    /// nothing: the part common to the two procedures says so once (G5).
+    @Test func `The common part of judging a flow says that nothing checked the format in every reply`() throws {
+        let common = try LedgerSkill.section(try Self.judging(), from: "## Judging a flow", to: "\n### The sequential reading")
+        let absent = FlowPlugin.missing([
+            "Every reply of the two procedures, also one that stops before a reading is run or that saves nothing, says that no command checked the format of the flow files and that this skill did not check them by reading",
+        ], in: common)
+        #expect(absent.isEmpty, "the common part of Judging a flow lacks \(absent)")
+    }
+
     /// Requirement "Judging a flow belongs to prop-proofread and is done by agents that can only
     /// read", scenario "The reader is not given the sources": each sentence of a procedure that
     /// says what the task message holds is, flattened, the expected sentence (T5).

@@ -482,6 +482,10 @@ current version whose report is not yet in `readers/`, over the range that line 
 is no such line, say so and run no reading. A sentence check takes one range of ideas, which may
 run across parts, and one checker.
 
+Every reply of the two procedures, also one that stops before a reading is run or that saves
+nothing, says that no command checked the format of the flow files and that this skill did not
+check them by reading.
+
 ### The sequential reading
 
 1. Read the first line of `SOURCES.md` for the version. When it is not a version line, stop and
