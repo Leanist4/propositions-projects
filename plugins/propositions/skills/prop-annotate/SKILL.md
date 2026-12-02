@@ -4,7 +4,7 @@ description: >-
   Annotate how the sentences of a manuscript relate, for a manuscript that has a propositions
   ledger: record beside the ledger the article's commitments to the reader, its section roles,
   what each sentence and paragraph does, and the dependency tree of which proposition hangs on
-  which (S1–S9), drafted in staging and written only after confirmation. A ledger of about 100
+  which (S1–S9), drafted in staging and written only after confirmation. A ledger of 100
   propositions or more, or one not in reading order, is annotated in batches by subagents, and
   sidecars whose tree already exists get only their moves and paragraph types. Use whenever a
   user wants to annotate the structure of this manuscript ("標註文章結構", "annotate the article
@@ -117,7 +117,7 @@ If the validator exits non-zero or any range reports uncovered text, **stop**: r
 failures and send the user to `/propositions:prop-extract`. Structure laid over a ledger with gaps
 would mislabel the propositions on both sides of each gap. Write nothing.
 
-A ledger not in TeX reading order, or one of about 100 propositions or more, goes through
+A ledger not in TeX reading order, or one of 100 propositions or more, goes through
 the batched path ([Annotate in batches](#annotate-in-batches)), which replaces A3 and returns here at A4. So do sidecars whose
 tree already exists and which lack only moves and types, at any length: its moves-only path
 labels those two fields and leaves the tree alone.

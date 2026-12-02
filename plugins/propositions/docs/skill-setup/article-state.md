@@ -36,7 +36,7 @@ before it are settled.
 | `no-ledger` | `$LEDGER/_meta.json` is missing | `/propositions:prop-onboard` |
 | `ledger-invalid` | `validate-propositions.py` exits non-zero | Stop and report; point to `/propositions:prop-validate` |
 | `ledger-incomplete` | the coverage check leaves uncovered sentences of the body | `/propositions:prop-extract`, one section at a time |
-| `no-structure` | `structure.json` or `discourse.jsonl` is missing | `/propositions:prop-annotate`, which annotates 100 propositions or more in batches and fewer in one pass |
+| `no-structure` | `structure.json` or `discourse.jsonl` is missing | `/propositions:prop-annotate`, which annotates 100 propositions or more, or a ledger not in reading order, in batches, and a shorter ledger in reading order in one pass |
 | `structure-invalid` | `validate-structure.py --partial` exits non-zero | Stop and report; point to `/propositions:prop-annotate` |
 | `no-moves` | `structure-metrics.py` has no `moves` field, or its `proposition_share` or `paragraph_share` is below 1 | The moves-only path of `/propositions:prop-annotate` |
 | `ready` | none of the above | The read-out and the report |
