@@ -50,7 +50,7 @@ It starts a new version only when the previous version is complete; otherwise it
 
 ## What a version accepts
 
-Within a version, only corrections of errors of fact, of mathematics and of citation, and the four items above, are applied. Adding a unit that a number lacks and removing a clause that no source supports are corrections of this kind; made after the version's sequential reading, they give the entry its lines `Read again in:` like any other change. The author's comments on a version go to the next version unless the author says to apply one at once.
+Within a version, only corrections of errors of fact, of mathematics and of citation, and the four items above, are applied. Adding a unit that a number lacks and removing a clause that no source supports, as a reason no source gives, are corrections of this kind; made after the version's sequential reading, they give the entry its lines `Read again in:` like any other change. The author's comments on a version go to the next version unless the author says to apply one at once.
 
 | Change asked during version 3 | Applied in |
 | ----------------------------- | ---------- |
@@ -59,7 +59,7 @@ Within a version, only corrections of errors of fact, of mathematics and of cita
 | the author's wish to move an example later | version 4 |
 | the author's wish to move an example later, with the words "apply it now" | version 3 |
 | a unit missing after a number, as `2` written for `2 hours` | version 3 |
-| a clause that no source supports | version 3 |
+| a clause that no source supports, as "because the harbour was closed" in a position whose sources do not give it | version 3 |
 
 ## What it guarantees
 

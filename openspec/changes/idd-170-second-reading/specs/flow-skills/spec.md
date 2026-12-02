@@ -178,7 +178,7 @@ Both agents SHALL be shipped by the `propositions` plugin and SHALL have the too
 ---
 ### Requirement: A flow is revised one version at a time
 
-`flow:flow-revise` SHALL start a new version only when the previous version is complete, and otherwise SHALL list what is missing and stop. A version is complete when all four of these hold, and only these four are asked: every change the version called for is in the files; the whole flow has had a sequential reading by a reader who had read no earlier version; the corrections made after that reading have been read by another reader; every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it. Within a version, only corrections of errors of fact, of mathematics and of citation, and the four items above, SHALL be applied; adding a unit that a number lacks and removing a clause that no source supports are corrections of this kind, and, like every change made to `FLOW.md` after the version's sequential reading, they SHALL be recorded with their lines `Read again in:`. The author's comments on a version SHALL go to the next version unless the author says to apply one at once.
+`flow:flow-revise` SHALL start a new version only when the previous version is complete, and otherwise SHALL list what is missing and stop. A version is complete when all four of these hold, and only these four are asked: every change the version called for is in the files; the whole flow has had a sequential reading by a reader who had read no earlier version; the corrections made after that reading have been read by another reader; every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it. Within a version, only corrections of errors of fact, of mathematics and of citation, and the four items above, SHALL be applied; adding a unit that a number lacks and removing a clause that no source supports, as a reason no source gives, are corrections of this kind, and, like every change made to `FLOW.md` after the version's sequential reading, they SHALL be recorded with their lines `Read again in:`. The author's comments on a version SHALL go to the next version unless the author says to apply one at once.
 
 In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in `DECISIONS.md` before changing the flow, SHALL leave every position line that no comment touches unchanged byte for byte, SHALL add a version tag naming the comment to the source line of each position it changes, SHALL keep the identifier rules of the format, SHALL move dropped positions to `REMOVED.md`, and SHALL raise the version line by one. It SHALL NOT change the body of a theorem-like environment without the author's word for that environment. When the directory of the flow holds no `FLOW.md`, or holds no `SOURCES.md` whose first line gives the version, `flow:flow-revise` SHALL change no file and SHALL say what is missing.
 
@@ -201,7 +201,7 @@ In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in
 | the author's wish to move an example later | version 4 |
 | the author's wish to move an example later, with the words "apply it now" | version 3 |
 | a unit missing after a number, as `2` written for `2 hours` | version 3 |
-| a clause that no source supports | version 3 |
+| a clause that no source supports, as "because the harbour was closed" in a position whose sources do not give it | version 3 |
 
 #### Scenario: A directory without the flow file or the version is not revised
 
