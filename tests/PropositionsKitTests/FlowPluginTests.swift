@@ -602,11 +602,16 @@ struct FlowPluginTreeTests {
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
-    @Test func `The template decisions file holds one dated entry with its fields`() throws {
+    /// Each entry of the template decisions file is dated and gives every field; since #170 it
+    /// holds the entry that applied version 2 as well (finding 8).
+    @Test func `The template decisions file holds dated entries, each with its fields`() throws {
         let text = try Self.text(FlowPlugin.templates.appendingPathComponent("DECISIONS.md"))
-        #expect(FlowPlugin.lines(text).contains { $0.wholeMatch(of: /## [0-9]{4}-[0-9]{2}-[0-9]{2} .*/) != nil })
-        let absent = FlowPlugin.missing(FlowPlugin.decisionFields, in: text)
-        #expect(absent.isEmpty, "templates/flow/DECISIONS.md lacks \(absent)")
+        let headings = FlowPlugin.lines(text).filter { $0.hasPrefix("## ") }
+        #expect(headings.count >= 2 && headings.allSatisfy { $0.wholeMatch(of: /## [0-9]{4}-[0-9]{2}-[0-9]{2} .*/) != nil }, "\(headings)")
+        for entry in text.components(separatedBy: "\n## ").dropFirst() {
+            let absent = FlowPlugin.missing(FlowPlugin.decisionFields, in: entry)
+            #expect(absent.isEmpty, "an entry of templates/flow/DECISIONS.md lacks \(absent)")
+        }
     }
 
     // MARK: The skills (tasks 3.1 to 3.3)
@@ -642,9 +647,10 @@ struct FlowPluginTreeTests {
             "When the directory holds another file of a flow but no FLOW.md, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory",
             "When FLOW.md is among them, say that a flow exists in that directory and name flow:flow-revise, the skill that makes its next version",
             "When FLOW.md is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory",
-            "say which one appeared, and name a skill or none as step 2 says for a directory that holds it",
+            // Every file that appeared is named, and the skill is named from all of them (finding 10).
+            "say which of them appeared, and name a skill or none as step 2 says, from all the files of a flow the directory then holds",
             "look at the directory of the flow again, immediately before writing",
-            "has appeared there since step 2, write nothing, say which one appeared",
+            "has appeared there since step 2, stop: write nothing, say which of them appeared",
             "A claim is kept when some position states it and the source line of that position names where it comes from",
             "a claim of the base text that the ledger lacks is listed for the author, not dropped, and no ledger file is written for it",
             "[<environment> <label>]", "[<environment>: <name>]", "[<environment>]",
@@ -666,7 +672,8 @@ struct FlowPluginTreeTests {
         }
         for retired in ["or any other file of a flow, it writes nothing, says which file it found, and names flow:flow-revise",
                         "say which of them it holds and that a flow exists in that directory, and name flow:flow-revise",
-                        "say which one appeared, and name flow:flow-revise"]
+                        "say which one appeared, and name flow:flow-revise",
+                        "say which one appeared, and name a skill or none as step 2 says for a directory that holds it"]
         where FlowPlugin.plain(text).contains(FlowPlugin.plain(retired)) {
             problems.append("flow-draft still sends a directory without FLOW.md to flow:flow-revise: '\(retired)'")
         }
@@ -703,7 +710,8 @@ struct FlowPluginTreeTests {
             "(<the heading of the entry that holds the comment>)",
             "That entry is the entry of step 5 for a comment or a correction of this run, and the earlier entry for an item it recorded under To do in version <this version>",
             // One tag per version for every kind of change, stated once for all the bullets (G4).
-            "A source line holds one tag for each version: a position changed more than once in the same version, by rewording, by a move or by both, keeps one tag of that version, extended with the later change and its entry",
+            // Each later change of the same version is joined with its entry, as the format document shows (finding 4).
+            "A source line holds one tag for each version: a position changed more than once in the same version, by rewording, by a move or by both, keeps one tag of that version, extended with and <the later change> (<the heading of its entry>)",
             "new when its content is in no base text",
             "takes an id the format allows that FLOW.md, REMOVED.md and DECISIONS.md do not name",
             "An idea id that has left the flow is not given to another idea",
@@ -746,10 +754,8 @@ struct FlowPluginTreeTests {
             "of the whole flow",
             // Rules added after the review (F7, F12 to F14, F17, F18).
             "The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9",
-            "A finding of severity HIGH is answered in two cases only",
-            "the position it names was changed after the reading in answer to it",
-            "names the report",
-            "an entry of DECISIONS.md records the author's word on it",
+            // When a finding of severity HIGH is answered is stated in the format document, which
+            // flow-approve names (decision 3-5); FlowSecondReadingDecisionTests checks both.
             "When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge",
             "the paths of the FLOW.md and the SOURCES.md whose values are shown",
             "decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which",
@@ -763,6 +769,8 @@ struct FlowPluginTreeTests {
             ["\"continue\"", "no"],
             ["\"fine\"", "no"],
             ["the second option of a list the skill offered", "no"],
+            // Decision 4-3: an approval stated when the skill is asked for is a statement in an earlier message.
+            ["\"I approve this flow.\", in the message that asked for this skill, before version 4 was shown", "no"],
         ]
         if FlowPlugin.table(in: text, firstColumn: replies.map { $0[0] }) != replies {
             problems.append("flow-approve lacks the table of replies \(replies)")
@@ -985,7 +993,7 @@ struct FlowPluginTreeTests {
             "one line Read again in: for each part of the flow that holds a changed idea",
             "a range of ideas lies within one part of the flow",
             "run one reading for each part, each over the ideas of the range in that part and each by a fresh reader",
-            "run one sequential reading for each line Read again in:",
+            "Run one sequential reading for each name that a line Read again in: of an entry for the current version gives",
             "when there is no such line, say so and run no reading",
             "a sentence check takes one range of ideas, which may run across parts, and one checker",
             // J2

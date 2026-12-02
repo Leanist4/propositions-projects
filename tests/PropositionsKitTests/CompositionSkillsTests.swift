@@ -147,7 +147,7 @@ struct ArticleStateFileTests {
         ("no-ledger", ["`/propositions:prop-onboard`"]),
         ("ledger-invalid", ["Stop", "`/propositions:prop-validate`"]),
         ("ledger-incomplete", ["`/propositions:prop-extract`", "one section at a time"]),
-        ("no-structure", ["`/propositions:prop-annotate`", "100", "in batches", "one pass"]),
+        ("no-structure", ["`/propositions:prop-annotate`", "100", "in batches", "one pass", "not in reading order"]),
         ("structure-invalid", ["Stop", "`/propositions:prop-annotate`"]),
         ("no-moves", ["moves-only path", "`/propositions:prop-annotate`"]),
         ("ready", ["read-out", "report"]),
