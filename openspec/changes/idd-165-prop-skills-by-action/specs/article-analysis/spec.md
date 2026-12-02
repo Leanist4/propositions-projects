@@ -62,7 +62,7 @@ The skill SHALL run `check-extraction-coverage.py` on the lines between `\begin{
 #### Scenario: An unextracted section
 
 - **WHEN** the coverage check reports the sentences of one section as uncovered
-- **THEN** the state is `ledger-incomplete` and `propositions:prop-extract` runs on that section
+- **THEN** the state is `ledger-incomplete`; with `propositions:prop-all`, `propositions:prop-extract` runs on that section, and with `propositions:prop-status`, the state is named and `propositions:prop-extract` is named as the next skill
 
 ### Requirement: Three steps run only on request
 

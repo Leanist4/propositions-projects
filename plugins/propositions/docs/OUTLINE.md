@@ -15,9 +15,10 @@ of the action concerned.
 
 Two things are outside this document. Manuscript text is written from an outline
 by `/propositions:prop-write` and `/propositions:prop-reorganize` (see "Writing text from the outline"); the skills
-of the outline actions write nothing to the manuscript. No validator of the outline files exists yet (issue #78): apart
+of the outline actions write nothing to the manuscript. The outline actions run no validator of the outline files: apart
 from the few checks listed under "What is checked today", the rules below are
-kept by the skill and by the reader.
+kept by the skill and by the reader, and by the format check
+`propositions outline check` (issue #78), which `/propositions:prop-validate` runs.
 
 ## The three files
 
@@ -1240,7 +1241,7 @@ Status reports every paragraph record whose `section` names no section record,
 and the approve action appends nothing while there is one.
 
 That is all: the checks of a write, the resolving of locators, and what status
-reports. Until issue #78 no tool checks whether a required key is missing
+reports. The skills do not check whether a required key is missing
 (a record whose `points` is missing or an empty list, a point without `text`, a
 section record without `says`), whether a record
 that carries `carry` has `from`, what `lines` and `commit` hold, whether an
@@ -1250,8 +1251,10 @@ the last one, so the check of a write, status and an approval all see that
 one), whether a
 `parent`
 names a section record on an earlier line, or whether the groups of paragraph
-records are in the order of the section file; only the author's reading stands
-in for these. Whether a `uses` entry names a record or a point on an earlier
+records are in the order of the section file. The format check
+`propositions outline check`, which `/propositions:prop-validate` runs, reports
+what can be decided from the three files alone (that skill lists what it
+reports); the author's reading stands in for the rest. Whether a `uses` entry names a record or a point on an earlier
 line is one of the five kinds the premise check's agent judges.
 
 ## Writing text from the outline

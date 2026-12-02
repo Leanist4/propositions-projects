@@ -659,8 +659,10 @@ line, report the file and the lines. After a write of this skill, correct the fi
 check again. Inside status, check and approve, which write nothing to these two files, do not
 correct it: it is corrected through revise. When the check of
 the approvals file does, do not correct that file: this skill never changes a line of it. Say
-that the file was changed by hand, and leave what to do with it to the author. When it prints `ok`, say in the report what was confirmed and
-that no other check of the format exists until issue 78, apart from resolving the locators.
+that the file was changed by hand, and leave what to do with it to the author. When it prints `ok`, say in the report what was confirmed, that
+the outline actions run no other check of the format, apart from resolving the locators, and that
+the format check of the outline files, `propositions outline check`, is run by
+`propositions:prop-validate`.
 
 ## Locators: do they resolve
 
@@ -1558,8 +1560,9 @@ asks, through revise.
 ## The report
 
 End every action that wrote a file with: what was written and where; the result of the write
-check, with the sentence that no other check of the format exists until issue 78, apart from
-resolving the locators; which sections
+check, with the sentence that the outline actions run no other check of the format, apart from
+resolving the locators, and that the format check of the outline files, `propositions outline
+check`, is run by `propositions:prop-validate`; which sections
 stand as approved; how many points carry `pending` and how many records carry `dropped`; for
 derive, the included files that were not read; and the next action. When the outline stands as approved, say that text is written from it with
 `/propositions:prop-write` ("照綱要寫" for one paragraph at a time) and `/propositions:prop-reorganize` ("重組草稿" for a finished

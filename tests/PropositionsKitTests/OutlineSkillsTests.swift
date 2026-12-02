@@ -130,6 +130,21 @@ struct OutlineActionsFileTests {
         #expect(opening.contains("the table under \"Pick the action\" names it"))
     }
 
+    /// `propositions outline check` exists and `propositions:prop-validate` runs it, so no text
+    /// says that no format check or validator of the outline files exists; the outline actions'
+    /// own write check is the one they run.
+    @Test(arguments: [
+        OutlineSkill.sharedRel, "plugins/propositions/docs/OUTLINE.md", "plugins/propositions/README.md", "CLAUDE.md",
+        "openspec/changes/idd-165-prop-skills-by-action/specs/article-outline/spec.md",
+    ])
+    func `No text says the outline files have no format check`(rel: String) throws {
+        let text = LedgerSkill.flat(try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8))
+        for phrase in ["exists until issue 78", "No validator of the outline files exists", "no validator of the files exists",
+                       "Until issue #78 no tool checks", "現在沒有驗證器"] {
+            #expect(!text.contains(phrase), "\(rel) says: \(phrase)")
+        }
+    }
+
     @Test(arguments: OutlineSkill.readers)
     func `A reader names the shared file`(skill: String) throws {
         #expect(try OutlineSkill.procedure(skill).contains(CheckingSkill.named(OutlineSkill.shared)), "\(skill) does not name \(OutlineSkill.shared)")
