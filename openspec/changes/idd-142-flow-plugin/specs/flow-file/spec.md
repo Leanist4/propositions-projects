@@ -140,8 +140,8 @@ Every idea line SHALL be followed immediately by one point line. The point SHALL
 | (none) | `> hands on: To Section 3: the withdrawal date.` |
 | `## K3 Why the timetable changed` | (none) |
 | `> point: The timetable changed because the second ferry was withdrawn.` | (none) |
-| `- K3.4 \| claim \| The second ferry was withdrawn in March.` | `- K3.4 \| ledger: 0198f3a2; v3: reworded after comment 12` |
-| `- K3.8 \| transition \| The next section asks what replaced it.` | `- K3.8 \| new; v3: added` |
+| `- K3.4 \| claim \| The second ferry was withdrawn in March.` | `- K3.4 \| ledger: 0198f3a2; v3: reworded (2026-12-02, version 3)` |
+| `- K3.8 \| transition \| The next section asks what replaced it.` | `- K3.8 \| new; v3: added (2026-12-02, version 3)` |
 
 #### Scenario: A position without a source line is reported
 
