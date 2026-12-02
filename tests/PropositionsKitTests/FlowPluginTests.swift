@@ -528,7 +528,11 @@ struct FlowPluginTreeTests {
         let outline = FlowPlugin.outline(flow)
         #expect(outline.sections.count >= 2)
         #expect((3...4).contains(lines.filter { $0.hasPrefix("## ") }.count))
-        #expect((8...12).contains(outline.positions.count))
+        // 13 since the review: the example of B1b has its question before it (F16).
+        #expect((8...13).contains(outline.positions.count))
+        let example = lines.firstIndex { $0.hasPrefix("- B1.8 | example |") }
+        let question = lines.firstIndex { $0.hasPrefix("- B1.6 | question |") }
+        #expect(example != nil && question != nil && question! < example!, "the example of B1b has no question before it")
         let functionIdea = lines.contains { FlowPlugin.functionPoints.contains($0) }
         #expect(functionIdea, "no function idea")
         let continuation = lines.contains { $0.hasPrefix("  ") && !$0.trimmed.isEmpty }

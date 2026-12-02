@@ -16,5 +16,6 @@
 - B1.3 | new; author to decide
 - B1.4 | ledger: 0198f3c1
 - B1.5 | manuscript: Section 2, third paragraph
-- B1.6 | manuscript: Section 2, fourth paragraph
+- B1.6 | new
 - B1.7 | manuscript: Section 2, fourth paragraph
+- B1.8 | manuscript: Section 2, fourth paragraph

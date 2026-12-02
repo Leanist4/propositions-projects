@@ -26,5 +26,6 @@
 
 ## B1b The winter exception
 > point: In winter the remaining ferry runs only the early crossing.
-- B1.6 | claim | In winter the remaining ferry runs only the early crossing.
-- B1.7 | example | On a winter Sunday the only crossing leaves the island at seven in the morning.
+- B1.6 | question | Which crossings does the remaining ferry run in winter?
+- B1.7 | claim | In winter the remaining ferry runs only the early crossing.
+- B1.8 | example | On a winter Sunday the only crossing leaves the island at seven in the morning.
