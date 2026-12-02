@@ -290,10 +290,21 @@ struct AllSkillTests {
         "This skill writes nothing to the manuscript, the ledger or the sidecars.",
         "Do not retry, and do not work around the failure.",
         "An invalid ledger or sidecar is not repaired here.",
-        "A request for readability alone runs `/propositions:prop-clarify` and nothing above: it does not create a ledger.",
+        "A request for readability alone runs nothing else above: the readability sweep of `/propositions:prop-proofread` "
+            + "for a request to sweep a section or the manuscript, or `/propositions:prop-clarify` for a passage the author "
+            + "points at; neither needs a ledger or creates one.",
     ])
     func `It keeps the guarantees of the entry point`(sentence: String) throws {
         #expect(LedgerSkill.flat(try LedgerSkill.text("prop-all")).contains(sentence))
+    }
+
+    /// The readability sweep is prop-proofread's; prop-clarify rewrites a passage the author
+    /// points at, so its row does not answer the sweep's question.
+    @Test func `The row of prop-clarify answers for a passage the author points at`() throws {
+        let section = try LedgerSkill.section(try LedgerSkill.text("prop-all"), from: CheckingSkill.onRequestHeading, to: "\n## ")
+        let row = try #require(SkillDivision.tableRows(section).first { $0.first == "`/propositions:prop-clarify`" })
+        #expect(row[1].contains("a passage the author points at"), "\(row)")
+        #expect(row[1] != "Can a reader follow the prose?", "\(row)")
     }
 
     @Test func `The files that differ are the files written`() throws {

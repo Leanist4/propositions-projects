@@ -75,7 +75,12 @@ The default depth SHALL end at the `ready` read-out. `propositions:prop-proofrea
 
 #### Scenario: Readability only on a manuscript with no ledger
 
-- **WHEN** the state is `no-ledger` and the user asks only for a readability pass
+- **WHEN** the state is `no-ledger` and the user asks only for a readability sweep of a section or of the manuscript
+- **THEN** the readability sweep of `propositions:prop-proofread` runs and no ledger is created
+
+#### Scenario: One passage made readable on a manuscript with no ledger
+
+- **WHEN** the state is `no-ledger` and the user points at one passage and asks only that it be made readable
 - **THEN** `propositions:prop-clarify` runs and no ledger is created
 
 ### Requirement: Whole-article requests route to the entry point

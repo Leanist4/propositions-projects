@@ -87,10 +87,12 @@ These run only when the user asks for them. In the report, say what each one not
 |---|---|---|
 | `/propositions:prop-proofread` | Is each claim faithful to the text and supported by what it cites (the walk over the ledger)? Where does a reader stall (the readability sweep)? | for the walk over the ledger, a ledger that passes `validate-propositions.py`; the readability sweep runs in any state |
 | `/propositions:prop-audit` | Do the manuscript, ledger, code and bibliography agree? | a ledger that passes `validate-propositions.py` |
-| `/propositions:prop-clarify` | Can a reader follow the prose? | nothing: it runs in any state |
+| `/propositions:prop-clarify` | How can a passage the author points at be rewritten so that a reader can follow it? | nothing: it runs in any state |
 
-A request for readability alone runs `/propositions:prop-clarify` and nothing above: it does not
-create a ledger.
+A request for readability alone runs nothing else above: the readability sweep of
+`/propositions:prop-proofread` for a request to sweep a section or the manuscript, or
+`/propositions:prop-clarify` for a passage the author points at; neither needs a ledger or creates
+one.
 
 ## Report
 
