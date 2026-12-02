@@ -7,7 +7,10 @@ author reads it, changes it and approves it before any text is written from it.
 This file is the procedure that the six outline actions share. It is not a skill: the skills
 that the table of "Pick the action" names read it, each follows the sections of its own action,
 and in this file "this skill" is the skill that follows it. A step that sends the reader to an
-action another skill owns is carried out with that skill: the table under "Pick the action" names it.
+action whose section is not in the reading skill's own list of sections to follow (as step 6 of
+"approve" sends it to revise) is carried out with the skill that owns that action, which the table
+under "Pick the action" names. A section that the reading skill's own list includes is followed in
+place, by that skill.
 
 The format is in `docs/OUTLINE.md` of this plugin: the three files, every key, the locator, the
 approval record and the three conditions (a section stands as approved, the order of sections

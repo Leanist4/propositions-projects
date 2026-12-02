@@ -137,12 +137,32 @@ struct OutlineActionsFileTests {
         #expect(keeps.contains("each skill's own text says which of them it writes"))
     }
 
-    /// A step of one action that sends the reader to another action (step 6 of approve sends a
-    /// change to revise) is carried out with the skill that owns that action.
-    @Test func `A step that sends the reader to another skill's action is carried out with that skill`() throws {
+    /// A step of one action that sends the reader to an action outside the reading skill's own list
+    /// (step 6 of approve sends a change to revise) is carried out with the skill that owns that
+    /// action; a section the list includes ("Then run status" after a revision) is followed in place.
+    @Test func `A step goes to another skill only for an action outside the reader's own list`() throws {
         let opening = LedgerSkill.flat(try LedgerSkill.section(try OutlineSkill.sharedText(), from: "# Outline actions", to: "\n## "))
-        #expect(opening.contains("A step that sends the reader to an action another skill owns is carried out with that skill"))
-        #expect(opening.contains("the table under \"Pick the action\" names it"))
+        #expect(!opening.contains("A step that sends the reader to an action another skill owns is carried out with that skill:"), "\(opening)")
+        #expect(opening.contains("A step that sends the reader to an action whose section is not in the reading skill's own list of sections"), "\(opening)")
+        #expect(opening.contains("A section that the reading skill's own list includes is followed in place, by that skill."), "\(opening)")
+    }
+
+    /// Each action a step of the shared file sends a reader to resolves one way: in place when the
+    /// reader's own list names its section, with the skill of "Pick the action" when it does not.
+    @Test(arguments: [
+        ("prop-outline-revise", ["revise", "status"], ["approve", "check"]),
+        ("prop-approve", ["status", "check", "approve"], ["revise"]),
+        ("prop-outline-draft", ["derive", "draft"], ["revise", "status", "check", "approve"]),
+        ("prop-proofread", ["check"], ["revise", "status"]),
+    ])
+    func `A reader's own list decides where a step it is sent to runs`(skill: String, included: [String], excluded: [String]) throws {
+        let text = try LedgerSkill.text(skill)
+        let list = skill == "prop-proofread"
+            ? try LedgerSkill.section(try OutlineSkill.procedure(skill), from: "Follow these sections of the shared file", to: "\n\n")
+            : try LedgerSkill.section(text, from: "\n## The sections to follow\n", to: "\n## ")
+        let flat = LedgerSkill.flat(list)
+        for name in included { #expect(flat.contains("\"\(name)\""), "\(skill) does not list \"\(name)\"") }
+        for name in excluded { #expect(!flat.contains("\"\(name)\""), "\(skill) lists \"\(name)\", which another skill owns") }
     }
 
     /// `propositions outline check` exists and `propositions:prop-validate` runs it, so no text
