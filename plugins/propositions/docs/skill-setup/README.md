@@ -1,0 +1,40 @@
+# Setup text that several skills share
+
+The files here hold text that more than one skill of this plugin needs before its own steps:
+one copy, instead of one in each skill that would drift apart. No file here is a skill, and none
+is read unless a skill names it.
+
+| File | What it holds |
+|---|---|
+| `scripts-and-paths.md` | the plugin's scripts, the ledger and the manuscript, and what to do when there is no ledger |
+| `command-line-tool.md` | the plugin's `propositions` tool and its launcher: how a command runs, and what its exit status says |
+
+## How a skill uses a file here
+
+The skill's first step names the file it reads, written in its SKILL.md as
+`${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/<file>`, and says that it stops when it cannot read it.
+When the file cannot be read, the skill stops and names the missing file. It does not rebuild
+the text from memory or from another skill.
+
+## What a file here cannot rely on
+
+Claude Code replaces `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` only in the text of a
+SKILL.md (and of an agent or command file) when it loads it. The Bash tool's environment holds
+neither, and a file that a skill reads later, such as the files here, is not changed. So no
+command in a file here writes either name:
+
+- The skill sets the plugin root in its own text, with the line the skills of this plugin use,
+  `PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"`,
+  and the files here use `$PLUGIN_ROOT`. Run from a file here, that line would fall back to the
+  newest cached copy of the plugin, which need not be the copy that is running.
+- The call of the launcher is in the skill's own text, because it names the data directory:
+  `bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" <subcommand> …`, or the array
+  `CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")` used as
+  `"${CLI[@]}" <subcommand> …`. Run from a file here, the data directory would be empty, and the
+  launcher would run nothing.
+- Each Bash call is a new shell. The lines of a file here run in the same call as the skill's
+  `PLUGIN_ROOT` line, after it.
+
+`tests/test_plugin_payload_tracked.py` checks that every file here is tracked by git (a file
+that is not never reaches an installed copy, and every skill that names it stops) and that no
+command in a file here names either variable.

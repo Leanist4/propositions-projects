@@ -195,7 +195,16 @@ def test_a_tracked_file_that_is_not_on_disk_is_searched_by_its_path(tmp_path: Pa
     }
 
 
-@pytest.mark.parametrize("path", [Path(__file__), Path(__file__).parent / "skill_division_case.py"], ids=lambda p: p.name)
+SKILL_SETUP = REPO_ROOT / "plugins" / "propositions" / "docs" / "skill-setup"
+FINAL_FORM = [
+    Path(__file__),
+    Path(__file__).parent / "skill_division_case.py",
+    # Names that begin with a dot (`.DS_Store`) are not setup text, as in the payload test.
+    *sorted(path for path in SKILL_SETUP.glob("*") if path.is_file() and not path.name.startswith(".")),
+]
+
+
+@pytest.mark.parametrize("path", FINAL_FORM, ids=lambda p: p.name)
 def test_files_in_their_final_form_hold_no_retired_name(path: Path) -> None:
     """Files this change writes in their final form are clean now, not only at the end."""
     rel = path.resolve().relative_to(REPO_ROOT).as_posix()
