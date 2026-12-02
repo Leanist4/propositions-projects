@@ -853,7 +853,11 @@ struct FlowPluginTreeTests {
 
     // spec-example: flow-skills / which skill a request goes to
     @Test func `The skill table of the plugin sends each request to its skill`() throws {
-        let rows = FlowPlugin.tables(try FlowPlugin.read(FlowPlugin.skillTable)).flatMap { $0 }
+        let text = try FlowPlugin.read(FlowPlugin.skillTable)
+        // F19: a correction within the version goes to flow-revise too.
+        let correction = "A correction within the current version, of an error of fact, of mathematics or of citation, or of what a reading found, is also flow:flow-revise"
+        #expect(FlowPlugin.missing([correction], in: text).isEmpty, "docs/SKILLS.md does not send a correction within the version to flow:flow-revise")
+        let rows = FlowPlugin.tables(text).flatMap { $0 }
             .map { $0.map { $0.replacingOccurrences(of: "`", with: "") } }
         let expected = [
             ["lay out the flow of the Introduction", "flow:flow-draft"],

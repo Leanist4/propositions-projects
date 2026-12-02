@@ -16,4 +16,6 @@ flow is at and what the version still lacks, and it changes nothing.
 | I approve this flow | `flow:flow-approve` |
 | which version is this, and what is still missing | `flow:flow-status` |
 
+A correction within the current version, of an error of fact, of mathematics or of citation, or of what a reading found, is also `flow:flow-revise`.
+
 The format of the files these skills read and write is in `docs/FLOW.md`.
