@@ -281,18 +281,18 @@ struct FlowPluginTreeTests {
     // MARK: The plugin's shell (task 1.3)
 
     /// Requirement "The flow plugin depends on propositions and changes none of its files".
-    @Test func `The manifest names the plugin and declares the dependency on propositions`() {
-        withKnownIssue("idd-142: true after task 1.3") {
-            let manifest = try Self.json(FlowPlugin.manifest)
-            #expect(manifest["name"] as? String == "flow")
-            let dependencies = manifest["dependencies"] as? [Any] ?? []
-            let names = dependencies.compactMap { ($0 as? String) ?? (($0 as? [String: Any])?["name"] as? String) }
-            #expect(names.contains("propositions"), "dependencies: \(dependencies)")
-        }
+    @Test func `The manifest names the plugin and declares the dependency on propositions`() throws {
+        let manifest = try Self.json(FlowPlugin.manifest)
+        #expect(manifest["name"] as? String == "flow")
+        let dependencies = manifest["dependencies"] as? [Any] ?? []
+        let names = dependencies.compactMap { ($0 as? String) ?? (($0 as? [String: Any])?["name"] as? String) }
+        #expect(names.contains("propositions"), "dependencies: \(dependencies)")
     }
 
+    /// The entry waits for the first skill: tests/test_marketplace_entries.py refuses an entry
+    /// whose directory ships no skill and no script, and the plugin's shell (task 1.3) has neither.
     @Test func `The marketplace lists flow at the version of its manifest`() {
-        withKnownIssue("idd-142: true after task 1.3") {
+        withKnownIssue("idd-142: true after task 3.1, which ships the first skill with the entry") {
             let marketplace = try Self.json(FlowPlugin.marketplace)
             let entries = marketplace["plugins"] as? [[String: Any]] ?? []
             #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow"])
@@ -303,51 +303,45 @@ struct FlowPluginTreeTests {
         }
     }
 
-    @Test func `The README says what the plugin does and what it does not check`() {
-        withKnownIssue("idd-142: true after task 1.3") {
-            let text = try Self.text(FlowPlugin.readme)
-            let phrases = FlowPlugin.skills.map { "flow:\($0)" } + [FlowPlugin.judge, "no command checks", "not been tried"]
-            let absent = FlowPlugin.missing(phrases, in: text)
-            #expect(absent.isEmpty, "README.md lacks \(absent)")
-        }
+    @Test func `The README says what the plugin does and what it does not check`() throws {
+        let text = try Self.text(FlowPlugin.readme)
+        let phrases = FlowPlugin.skills.map { "flow:\($0)" } + [FlowPlugin.judge, "no command checks", "not been tried"]
+        let absent = FlowPlugin.missing(phrases, in: text)
+        #expect(absent.isEmpty, "README.md lacks \(absent)")
     }
 
     // spec-example: flow-skills / the plugin directory holds no program
-    @Test func `The plugin directory holds no executable code`() {
-        withKnownIssue("idd-142: true after task 1.3") {
-            try #require(SkillDivision.isDirectory(FlowPlugin.root), "plugins/flow does not exist")
-            let problems = FlowPlugin.executableProblems(FlowPlugin.root)
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
-        }
+    @Test func `The plugin directory holds no executable code`() throws {
+        try #require(SkillDivision.isDirectory(FlowPlugin.root), "plugins/flow does not exist")
+        let problems = FlowPlugin.executableProblems(FlowPlugin.root)
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     /// The check of the plugin's own text, on a copy with one thing planted at a time (task 1.2).
-    @Test func `In a copy of the plugin a planted jq span and a planted check.sh are each one problem`() {
-        withKnownIssue("idd-142: true after task 1.3") {
-            let copy = FileManager.default.temporaryDirectory.appendingPathComponent("flow-plugin-\(UUID().uuidString)")
-            defer { try? FileManager.default.removeItem(at: copy) }
-            try FileManager.default.copyItem(at: FlowPlugin.root, to: copy)
-            let before = FlowPlugin.executableProblems(copy)
-            let readme = copy.appendingPathComponent("README.md")
-            let original = try FlowPlugin.read(readme)
-            try (original + "\nRead the version with `jq '.x' f.json`.\n").write(to: readme, atomically: true, encoding: .utf8)
-            #expect(FlowPlugin.executableProblems(copy).count == before.count + 1)
-            try original.write(to: readme, atomically: true, encoding: .utf8)
-            try FileManager.default.createDirectory(at: copy.appendingPathComponent("scripts"), withIntermediateDirectories: true)
-            try "echo checked\n".write(to: copy.appendingPathComponent("scripts/check.sh"), atomically: true, encoding: .utf8)
-            #expect(FlowPlugin.executableProblems(copy).count == before.count + 1)
-        }
+    @Test func `In a copy of the plugin a planted jq span and a planted check.sh are each one problem`() throws {
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("flow-plugin-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: copy) }
+        try FileManager.default.copyItem(at: FlowPlugin.root, to: copy)
+        let before = FlowPlugin.executableProblems(copy)
+        let readme = copy.appendingPathComponent("README.md")
+        let original = try FlowPlugin.read(readme)
+        try (original + "\nRead the version with `jq '.x' f.json`.\n").write(to: readme, atomically: true, encoding: .utf8)
+        let withJq = FlowPlugin.executableProblems(copy)
+        #expect(withJq.count == before.count + 1, "\(withJq)")
+        try original.write(to: readme, atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: copy.appendingPathComponent("scripts"), withIntermediateDirectories: true)
+        try "echo checked\n".write(to: copy.appendingPathComponent("scripts/check.sh"), atomically: true, encoding: .utf8)
+        let withScript = FlowPlugin.executableProblems(copy)
+        #expect(withScript == before + ["scripts/check.sh: a source file"], "\(withScript)")
     }
 
     @Test(.enabled(if: SkillDivisionTests.trackedFiles != nil, "git cannot say which files are tracked"))
     func `Every file of the plugin is tracked`() throws {
         let tracked = Set(try #require(SkillDivisionTests.trackedFiles))
-        withKnownIssue("idd-142: true after task 1.3") {
-            let files = FlowPlugin.files(FlowPlugin.root).filter { !($0.split(separator: "/").last ?? "").hasPrefix(".") }
-            #expect(!files.isEmpty, "plugins/flow holds no file")
-            let untracked = files.map { "\(FlowPlugin.pluginRel)/\($0)" }.filter { !tracked.contains($0) }
-            #expect(untracked.isEmpty, "files of plugins/flow that git does not track: \(untracked)")
-        }
+        let files = FlowPlugin.files(FlowPlugin.root).filter { !($0.split(separator: "/").last ?? "").hasPrefix(".") }
+        #expect(!files.isEmpty, "plugins/flow holds no file")
+        let untracked = files.map { "\(FlowPlugin.pluginRel)/\($0)" }.filter { !tracked.contains($0) }
+        #expect(untracked.isEmpty, "files of plugins/flow that git does not track: \(untracked)")
     }
 
     // MARK: The format document (task 2.1)
