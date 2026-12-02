@@ -7,6 +7,42 @@ recorded in the git history and the issues they name.
 
 ## [Unreleased]
 
+### Changed
+
+Issue 170: the nine items the maintainer chose on 2026-12-03, and the findings of a second reading
+of the `flow` plugin and of judging a flow.
+
+- `propositions:prop-annotate` annotates in batches a ledger of 100 propositions or more, or one
+  not in reading order; it no longer says "about 100". The state table of `prop-status` and
+  `prop-all` says the same.
+- `flow:flow-status` gives each of the four conditions of a version in full, in the words of the
+  last section of `plugins/flow/docs/FLOW.md`, including that a flow with no idea before its first
+  appendix line needs no reading of main sections. It asks for the directory after reading the
+  format document and before reading any file of the flow, stops at a directory without
+  `FLOW.md` with a report of its own, and, when more than one thing is missing, names the skill of
+  the first in a fixed order; a complete version that is not approved names `flow:flow-approve`
+  alone.
+- The integer of a new report under `readers/` is one more than the largest integer of the reports
+  of that kind, scope and version, not one more than their count, in the format document,
+  `flow:flow-revise` and `propositions:prop-proofread`; a name a pending line `Read again in:`
+  already gives may be given again, and one reading answers both lines.
+- When a finding of severity `HIGH` counts as answered is written in the format document;
+  `flow:flow-approve` and `flow:flow-status` refer to it. Approval stated in the message that asks
+  for `flow:flow-approve` is a row of its table, and the reply says why the author is asked again.
+- Adding a missing unit and removing a clause no source supports are corrections within a version,
+  and they are read again like any other change after the reading.
+- `propositions:prop-proofread` dispatches each reader in the foreground and waits for it, says
+  that nothing is saved in the cases its procedures list, says what it reads of a flow to route
+  its work, takes the request to read the corrected ideas again without asking for a part, and
+  dispatches nothing when the directory has no `FLOW.md`. The sentence checker applies item 5 only
+  to a sentence a line `Applied:` names.
+- The format document: the prefix of a position id is fixed when the position is created; one tag
+  of a version names every change with its entry; a changed point is shown by `<idea id> point`
+  under `Applied:`. `flow:flow-revise` states once which entry a tag names and stops without a
+  flow file or a version. `flow:flow-draft` keeps the agreement when the author's reply gives only
+  the date, names a skill from all the files that appeared before writing, and reports a stop in a
+  form of its own. The template decisions file holds the entry that applied version 2.
+
 ### Fixed
 
 - `flow:flow-draft` no longer names `flow:flow-revise` for a directory that holds files of a flow
