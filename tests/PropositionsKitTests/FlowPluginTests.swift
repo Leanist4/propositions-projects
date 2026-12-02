@@ -488,57 +488,51 @@ struct FlowPluginTreeTests {
     }
 
     // spec-example: flow-skills / replies and whether they approve
-    @Test func `flow-approve records only the author's statement in the current message`() {
-        withKnownIssue("idd-142: true after task 3.3") {
-            let text = try Self.skill("flow-approve")
-            var problems = FlowPlugin.commonSkillProblems("flow-approve", text)
-            problems += FlowPlugin.missing(FlowPlugin.nonApprovals + FlowPlugin.conditions + [
-                "only these five",
-                "in the message being answered",
-                "does not change or remove an earlier entry",
-                "`\(FlowPlugin.shasum)`",
-                "do not prevent the approval",
-                "of the whole flow",
-            ], in: text).map { "flow-approve does not say '\($0)'" }
-            problems += FlowPlugin.missingWords(["HIGH"], in: text).map { "flow-approve does not name the severity \($0)" }
-            let tools = FlowPlugin.toolList(text)
-            for tool in ["Agent", "Task", "Skill", "AskUserQuestion"] where tools.contains(tool) {
-                problems.append("flow-approve: allowed-tools holds \(tool)")
-            }
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
+    @Test func `flow-approve records only the author's statement in the current message`() throws {
+        let text = try Self.skill("flow-approve")
+        var problems = FlowPlugin.commonSkillProblems("flow-approve", text)
+        problems += FlowPlugin.missing(FlowPlugin.nonApprovals + FlowPlugin.conditions + [
+            "only these five",
+            "in the message being answered",
+            "does not change or remove an earlier entry",
+            "`\(FlowPlugin.shasum)`",
+            "do not prevent the approval",
+            "of the whole flow",
+        ], in: text).map { "flow-approve does not say '\($0)'" }
+        problems += FlowPlugin.missingWords(["HIGH"], in: text).map { "flow-approve does not name the severity \($0)" }
+        let tools = FlowPlugin.toolList(text)
+        for tool in ["Agent", "Task", "Skill", "AskUserQuestion"] where tools.contains(tool) {
+            problems.append("flow-approve: allowed-tools holds \(tool)")
         }
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     /// Requirement "Reporting the state runs nothing and writes nothing".
-    @Test func `flow-status runs nothing and writes nothing`() {
-        withKnownIssue("idd-142: true after task 3.3") {
-            let text = try Self.skill("flow-status")
-            var problems = FlowPlugin.commonSkillProblems("flow-status", text)
-            problems += FlowPlugin.missing(FlowPlugin.conditions + [
-                "author to decide",
-                "stands as approved",
-                "invokes no skill and no agent",
-                "writes no file",
-                "`\(FlowPlugin.shasum)`",
-                FlowPlugin.judge,
-            ], in: text).map { "flow-status does not say '\($0)'" }
-            let tools = FlowPlugin.toolList(text)
-            for tool in ["Write", "Edit", "Agent", "Task", "Skill", "NotebookEdit"] where tools.contains(tool) {
-                problems.append("flow-status: allowed-tools holds \(tool)")
-            }
-            #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
+    @Test func `flow-status runs nothing and writes nothing`() throws {
+        let text = try Self.skill("flow-status")
+        var problems = FlowPlugin.commonSkillProblems("flow-status", text)
+        problems += FlowPlugin.missing(FlowPlugin.conditions + [
+            "author to decide",
+            "stands as approved",
+            "invokes no skill and no agent",
+            "writes no file",
+            "`\(FlowPlugin.shasum)`",
+            FlowPlugin.judge,
+        ], in: text).map { "flow-status does not say '\($0)'" }
+        let tools = FlowPlugin.toolList(text)
+        for tool in ["Write", "Edit", "Agent", "Task", "Skill", "NotebookEdit"] where tools.contains(tool) {
+            problems.append("flow-status: allowed-tools holds \(tool)")
         }
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
     // spec-example: flow-skills / the skills directory holds the four names
-    @Test func `The skills directory holds the four skills and no judging skill`() {
-        withKnownIssue("idd-142: true after task 3.3") {
-            #expect(SkillDivision.skillDirectories(FlowPlugin.skillsDirectory) == FlowPlugin.skills)
-            let entries = (try? FileManager.default.contentsOfDirectory(atPath: FlowPlugin.skillsDirectory.path)) ?? []
-            #expect(entries.filter { !$0.hasPrefix(".") }.sorted() == FlowPlugin.skills)
-            for name in FlowPlugin.skills {
-                #expect(SkillDivision.frontmatter(SkillDivision.skillText(FlowPlugin.skillsDirectory, name))["name"] == name)
-            }
+    @Test func `The skills directory holds the four skills and no judging skill`() throws {
+        #expect(SkillDivision.skillDirectories(FlowPlugin.skillsDirectory) == FlowPlugin.skills)
+        let entries = (try? FileManager.default.contentsOfDirectory(atPath: FlowPlugin.skillsDirectory.path)) ?? []
+        #expect(entries.filter { !$0.hasPrefix(".") }.sorted() == FlowPlugin.skills)
+        for name in FlowPlugin.skills {
+            #expect(SkillDivision.frontmatter(SkillDivision.skillText(FlowPlugin.skillsDirectory, name))["name"] == name)
         }
     }
 
