@@ -278,6 +278,25 @@ struct ReorganizeSkillTests {
         #expect(LedgerSkill.flat(g7).contains("All five have to pass"))
     }
 
+    /// W7 of prop-write, which G7 follows, starts again only for the two reports that are not about
+    /// the draft; a launcher exit of 3 counts as not run and stops the skill.
+    @Test func `A launcher exit of 3 stops the rewrite, as W7 says`() throws {
+        let g7 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-reorganize"), from: "**G7 ", to: "**G8 "))
+        #expect(!g7.contains("and a launcher exit of 3, are handled as that step says, starting again from G2"), "\(g7)")
+        #expect(g7.contains("a launcher exit of 3 counts as not run, as that step says, and this skill then stops"))
+        let w7 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-write"), from: "### W7 ", to: "### W8 "))
+        #expect(w7.contains("A launcher exit of 3 counts as not run, and this skill then stops"))
+    }
+
+    /// The shared file of the tool says what the tool accepts: the skills write a path after its
+    /// option (W3, G2) or inside it (the revise commands, `cite-order`), and both run.
+    @Test func `The shared file of the tool says both ways a path is written`() throws {
+        let text = LedgerSkill.flat(try CheckingSkill.setupText("command-line-tool.md"))
+        #expect(!text.contains("A path is written inside its option,"), "the shared file says every path is written inside its option")
+        #expect(text.contains("after its option or inside it"))
+        #expect(text.contains("a path is never read as an option"))
+    }
+
     @Test func `The readers are dispatched together before one question, and the commit comes after it`() throws {
         let text = try LedgerSkill.text("prop-reorganize")
         let g8 = LedgerSkill.flat(try LedgerSkill.section(text, from: "**G8 ", to: "**G9 "))

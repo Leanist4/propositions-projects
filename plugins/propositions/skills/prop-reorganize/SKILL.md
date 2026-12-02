@@ -147,7 +147,7 @@ all again. On a rewrite `write check` also reports a banned phrasing of `article
 the staged manuscript, a paragraph that does not open and discharge what its record plans (when
 the outline plans commitments), and a file the staged manuscript includes that `prepare` did not
 copy: a rewrite cannot add a file to the input tree.
-The two reports that W7 of `/propositions:prop-write` says are not about the draft, and a launcher exit of 3, are handled as that step says, starting again from G2.
+The two reports that W7 of `/propositions:prop-write` says are not about the draft are handled as that step says, starting again from G2; a launcher exit of 3 counts as not run, as that step says, and this skill then stops.
 
 **G8 — The readers, then show it and ask once.** For each paragraph written from a record (not a
 record that carries `carry`), dispatch `propositions:outline-point-reader` as in O4 of `/propositions:prop-write`, the record and
