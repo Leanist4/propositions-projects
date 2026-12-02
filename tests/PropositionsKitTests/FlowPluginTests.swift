@@ -600,8 +600,10 @@ struct FlowPluginTreeTests {
         #expect(untracked.isEmpty, "agents that git does not track: \(untracked)")
     }
 
-    // spec-example: flow-skills / the reader takes the main sections, one appendix, or the
-    // corrected ideas (a version is complete only when its corrections have been read again)
+    /// Requirement "Judging a flow belongs to prop-proofread and is done by agents that can only
+    /// read", with the reading of the corrected ideas that "A flow is revised one version at a
+    /// time" asks for: the reader takes the main sections, one appendix, or a range of ideas
+    /// (task 4.1).
     @Test func `The reader takes the main sections, one appendix or a range of ideas`() throws {
         let text = try Self.agent("flow-reader")
         let description = SkillDivision.frontmatter(text)["description"] ?? ""

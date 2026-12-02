@@ -78,6 +78,19 @@ struct ProofreadJudgesOnlyTests {
                 && description.contains("sentence check"), "\(description)")
     }
 
+    /// Claude Code shows a skill's description in its skill listing cut at 1,536 characters
+    /// (code.claude.com/docs/en/skills, the `description` field). A request that starts after the
+    /// cut does not reach the listing, so each procedure's request starts before it.
+    @Test func `The request of each procedure is within the part of the description the listing shows`() throws {
+        let description = try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["description"])
+        let late = ["per-proposition semantic walk", "where does a reader stall", "check this outline", "審綱要",
+                    "read this flow", "找沒看過的人讀這份 flow", "check every sentence of the flow", "逐句檢查這份 flow"].filter { phrase in
+            guard let found = description.range(of: phrase) else { return true }
+            return description.distance(from: description.startIndex, to: found.upperBound) > 1536
+        }
+        #expect(late.isEmpty, "the description of prop-proofread lacks, or starts after character 1,536, \(late)")
+    }
+
     /// The sweep is the "Proactive" use of the retired clarity skill without its rewrite: it lists.
     @Test func `The sweep reads the stumbles, stops without them, and rewrites nothing`() throws {
         let sweep = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-proofread"),
