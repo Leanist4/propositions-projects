@@ -406,37 +406,31 @@ struct FlowPluginTreeTests {
 
     // MARK: The templates (task 2.2)
 
-    @Test func `The template flow file is in the format`() {
-        withKnownIssue("idd-142: true after task 2.2") {
-            let flow = try Self.text(FlowPlugin.templates.appendingPathComponent("FLOW.md"))
-            #expect(FlowPlugin.flowProblems(flow) == [])
-            let lines = FlowPlugin.lines(flow)
-            let outline = FlowPlugin.outline(flow)
-            #expect(outline.sections.count >= 2)
-            #expect((3...4).contains(lines.filter { $0.hasPrefix("## ") }.count))
-            #expect((8...12).contains(outline.positions.count))
-            let functionIdea = lines.contains { FlowPlugin.functionPoints.contains($0) }
-            #expect(functionIdea, "no function idea")
-            let continuation = lines.contains { $0.hasPrefix("  ") && !$0.trimmed.isEmpty }
-            #expect(continuation, "no continuation line")
-        }
+    @Test func `The template flow file is in the format`() throws {
+        let flow = try Self.text(FlowPlugin.templates.appendingPathComponent("FLOW.md"))
+        #expect(FlowPlugin.flowProblems(flow) == [])
+        let lines = FlowPlugin.lines(flow)
+        let outline = FlowPlugin.outline(flow)
+        #expect(outline.sections.count >= 2)
+        #expect((3...4).contains(lines.filter { $0.hasPrefix("## ") }.count))
+        #expect((8...12).contains(outline.positions.count))
+        let functionIdea = lines.contains { FlowPlugin.functionPoints.contains($0) }
+        #expect(functionIdea, "no function idea")
+        let continuation = lines.contains { $0.hasPrefix("  ") && !$0.trimmed.isEmpty }
+        #expect(continuation, "no continuation line")
     }
 
-    @Test func `The template sources file has one line for each position, in order`() {
-        withKnownIssue("idd-142: true after task 2.2") {
-            let flow = try Self.text(FlowPlugin.templates.appendingPathComponent("FLOW.md"))
-            let sources = try Self.text(FlowPlugin.templates.appendingPathComponent("SOURCES.md"))
-            #expect(FlowPlugin.sourcesProblems(flow: flow, sources: sources) == [])
-        }
+    @Test func `The template sources file has one line for each position, in order`() throws {
+        let flow = try Self.text(FlowPlugin.templates.appendingPathComponent("FLOW.md"))
+        let sources = try Self.text(FlowPlugin.templates.appendingPathComponent("SOURCES.md"))
+        #expect(FlowPlugin.sourcesProblems(flow: flow, sources: sources) == [])
     }
 
-    @Test func `The template decisions file holds one dated entry with its fields`() {
-        withKnownIssue("idd-142: true after task 2.2") {
-            let text = try Self.text(FlowPlugin.templates.appendingPathComponent("DECISIONS.md"))
-            #expect(FlowPlugin.lines(text).contains { $0.wholeMatch(of: /## [0-9]{4}-[0-9]{2}-[0-9]{2} .*/) != nil })
-            let absent = FlowPlugin.missing(FlowPlugin.decisionFields, in: text)
-            #expect(absent.isEmpty, "templates/flow/DECISIONS.md lacks \(absent)")
-        }
+    @Test func `The template decisions file holds one dated entry with its fields`() throws {
+        let text = try Self.text(FlowPlugin.templates.appendingPathComponent("DECISIONS.md"))
+        #expect(FlowPlugin.lines(text).contains { $0.wholeMatch(of: /## [0-9]{4}-[0-9]{2}-[0-9]{2} .*/) != nil })
+        let absent = FlowPlugin.missing(FlowPlugin.decisionFields, in: text)
+        #expect(absent.isEmpty, "templates/flow/DECISIONS.md lacks \(absent)")
     }
 
     // MARK: The skills (tasks 3.1 to 3.3)
