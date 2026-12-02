@@ -33,7 +33,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 ## What this plugin provides
 
-十八個 skill,每個回答使用者會開口要的一件事(#165)。依對象(稿件、帳冊、結構附檔、綱要、驗證紀錄、整篇文章)查 skill 的表在 [`plugins/propositions/docs/SKILLS.md`](plugins/propositions/docs/SKILLS.md);舊名稱(到 0.22.2)對到哪個 skill 見 [`CHANGELOG.md`](CHANGELOG.md)。
+十八個 skill,每個回答使用者會開口要的一件事(#165)。依對象(稿件、帳冊、結構附檔、綱要、flow、驗證紀錄、整篇文章)查 skill 的表在 [`plugins/propositions/docs/SKILLS.md`](plugins/propositions/docs/SKILLS.md);舊名稱(到 0.22.2)對到哪個 skill 見 [`CHANGELOG.md`](CHANGELOG.md)。
 
 | Skill | What |
 |-------|------|
@@ -43,7 +43,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 | `/propositions:prop-validate` | 機械軸,只檢查、不改檔:對存在的檔依序跑 R1-R13 validator 確認 jsonl ↔ tex bijection(v1.6 起 file-aware,支援 multi-file `\input` 樹)與引用方向(`propositions cite-order`)、結構附檔的 S1–S9、綱要檔的格式檢查(`propositions outline check`)、驗證紀錄的 V1–V6(`validate-verification.py`) |
 | `/propositions:prop-sync` | 稿件改過之後讓帳冊跟上:windowed locator 修 `prop.location` 行號漂移(dry-run gated);改版之後經 `propositions revise` 的子命令重抽,每一步寫入前先 dry run、確認後才寫 |
 | `/propositions:prop-extract` | 拆解軸,段落／區段／定理 → propositions:LLM 用暫時 id 寫到帳冊外暫存,`assign-prop-ids.py` 換 UUID v7,`check-extraction-coverage.py` 確認範圍內沒有漏掉的文字(只有列舉的排版指令不算文字,全由控制字組成的公式算),對合併後的副本跑 validator,確認 diff 才寫入帳冊;依帳冊 profile 載入數學或實證的 reference |
-| `/propositions:prop-proofread` | 逐項判定、記下結果,不修任何檔。三套程序:語意軸的 per-prop walk(Mode A 推導鏈 L1-L5:分解是否忠實、claim_type 是否合身、cite 是否完整且成立、evidence_class 是否一致;Mode B 實證 E1-E10);可讀性軸的整節掃讀,列出讀者卡住的地方與類別,不改寫;綱要的前提檢查(六類發現,前五類由只有 Read 工具的 agent `propositions:outline-checker` 判斷,定義在 `plugins/propositions/agents/outline-checker.md`) |
+| `/propositions:prop-proofread` | 逐項判定、記下結果,不修任何檔。五套程序:語意軸的 per-prop walk(Mode A 推導鏈 L1-L5:分解是否忠實、claim_type 是否合身、cite 是否完整且成立、evidence_class 是否一致;Mode B 實證 E1-E10);可讀性軸的整節掃讀,列出讀者卡住的地方與類別,不改寫;綱要的前提檢查(六類發現,前五類由只有 Read 工具的 agent `propositions:outline-checker` 判斷,定義在 `plugins/propositions/agents/outline-checker.md`);flow 的順讀,由沒看過的讀者 agent `propositions:flow-reader` 從頭讀,報告八類發現;flow 的逐句檢查,由 agent `propositions:flow-sentence-checker` 對一段範圍的每個要點與位置對照五項判定。兩個 flow agent 都只有 Read 工具,報告存在 flow 的 `readers/`,flow 的其他檔一概不改(#142) |
 | `/propositions:prop-fix` | 修作者點名的發現,而且只修這些:走查的發現、前提檢查的發現、掃讀列出的卡點、稽核報告裡要修的項目。每一筆照分派表決定改哪裡(帳冊、稿件與它旁邊的檔,或開 issue),先顯示、確認後才寫;不自己找問題 |
 | `/propositions:prop-audit` | 跨檔案軸,cross-artifact drift audit (R1 symbols / R2 citations / R3 code-manuscript / R4 prop-iso);報告裡要修的項目交給 `/propositions:prop-fix` |
 | `/propositions:prop-clarify` | 可讀性軸,作者指出的一段:說出讀者卡在哪裡並改寫(不需要 JSONL) |
@@ -74,6 +74,8 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 | `plugins/propositions/docs/OUTLINE.md` | 綱要的三個檔：每一個鍵、來源指標（label 或開頭文字）、確認紀錄，以及「一節仍照通過時的內容」的判定。綱要的 skill 不跑驗證器，只有寫入後自己跑的幾項檢查；格式檢查 `propositions outline check`（#78）由 `/propositions:prop-validate` 跑；照綱要把文字寫進稿件是 #51（#75） |
 
 同一個 marketplace 另有第二個 plugin `plugins/tschema-check/`（#4）：文件對外部來源的忠實度查核，validator 自帶、不 import 本 plugin（安裝後 plugin 彼此隔離）。
+
+第三個 plugin 是 `plugins/flow/`（#142）：文章的 flow，也就是把文章的計畫寫成讀者依序走的步驟（照閱讀順序排的想法，每個想法一個要點與承載它的位置）。四個 skill：`flow:flow-draft` 排出 flow，`flow:flow-revise` 依作者的意見做下一版，`flow:flow-approve` 記錄作者的確認，`flow:flow-status` 報告 flow 在第幾版、還缺什麼。判讀 flow（順讀與逐句檢查）不在這個 plugin，由本 plugin 的 `prop-proofread` 做；flow 在 manifest 宣告依賴 `propositions`，不寫本 plugin 的任何檔。flow 不帶可執行的程式碼，唯一的指令是計算 `FLOW.md` 與 `SOURCES.md` 的 SHA-256；格式、ID 與來源行都靠讀檔檢查，每個 skill 在輸出裡逐項說明哪些檢查沒有指令驗過。格式在 `plugins/flow/docs/FLOW.md`，請求對應 skill 的表在 `plugins/flow/docs/SKILLS.md`。
 
 `docs/SCHEMA.md`(repo 根層)是 canonical schema contract,但**刻意不 vendor 進 plugin**——
 每個 manuscript 的 ledger 自帶一份釘住自己 schema 版本的副本,spec 跟著資料走。plugin 內

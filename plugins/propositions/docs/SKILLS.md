@@ -11,6 +11,11 @@ next thing, and it changes nothing. `propositions:prop-all` then runs the next s
 The change log of the repository (`CHANGELOG.md`, at its root) says which of these skills replace
 the names used before version 0.23.0.
 
+A flow, the plan of an article written as the steps a reader takes, is judged here, by
+`propositions:prop-proofread`; it is laid out, revised, approved and reported on by the skills of
+the `flow` plugin, `flow:flow-draft`, `flow:flow-revise`, `flow:flow-approve` and
+`flow:flow-status`, which its own skill table lists.
+
 | Works on | What you ask | Skill |
 |---|---|---|
 | the manuscript | start using propositions on it (it has no ledger yet) | `propositions:prop-onboard` |
@@ -39,6 +44,7 @@ the names used before version 0.23.0.
 | the outline | rewrite the whole manuscript from it, once it is approved | `propositions:prop-reorganize` |
 | the outline | check that its files are well formed | `propositions:prop-validate` |
 | the outline | fix the findings of the premise check that I name | `propositions:prop-fix` |
+| a flow | have it read from the top by someone who has not seen it, or check it sentence by sentence | `propositions:prop-proofread` |
 | verification records | check that they are well formed | `propositions:prop-validate` |
 | verification records | record the verdicts of the walk over the ledger as verification records | `propositions:prop-proofread` |
 | the whole article | say how far this manuscript has got | `propositions:prop-status` |

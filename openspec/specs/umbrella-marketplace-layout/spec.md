@@ -8,7 +8,7 @@ TBD - created by archiving change 'umbrella-marketplace-migration'. Update Purpo
 
 ### Requirement: Plugins monorepo layout with a single tool implementation
 
-The repository SHALL host all plugin content under `plugins/<name>/` directories, with `plugins/propositions/` as the core plugin (validator scripts, audit chain, and the domain-general manuscript-QA skills). Each tool script SHALL have exactly one implementation, located under `plugins/propositions/scripts/`. Tools written in Swift are the exception to that location: they live in the one Swift package at the repository root (`Package.swift`, `Sources/`, `tests/PropositionsKitTests/`), outside every plugin directory. While the Python validators are not ported, three things the Swift check needs are written in both languages: deciding whether a `retired` block is well formed, reading a `location`, and counting the lines of a manuscript file. For the first the Swift code follows the ledger validator's `retired_problem`; for the second `parse_location_v16` (one difference is known: a line number too large for a 64-bit integer is refused in Swift); for the third the function `read_tex_lines` of the tool that writes `location`, `refresh-prop-locations.py`. Tests of the Swift package call these three Python functions themselves, put the same inputs to both languages and compare the answers. Which file a name written in a `location` means is stated in the citation-order specification and follows what that tool writes. The `\input` tree is read by the Swift package in its own way, stated in the citation-order specification; it is not a copy of the Python `resolve_input_tree`. A change to how that tool counts lines or names files, to `parse_location_v16`, or to the validator's `retired_problem` SHALL be made in the Swift package in the same change. No other logic is written twice. The repository SHALL NOT ship a plugin directory that contains no skills and no scripts.
+The repository SHALL host all plugin content under `plugins/<name>/` directories, with `plugins/propositions/` as the core plugin (validator scripts, audit chain, and the domain-general manuscript-QA skills). `plugins/flow/` holds the skills, documents and templates for laying out, revising and approving the flow of an article and for reporting its state; it holds no tool script and depends on the core plugin, and judging a flow stays with the core plugin. Each tool script SHALL have exactly one implementation, located under `plugins/propositions/scripts/`. Tools written in Swift are the exception to that location: they live in the one Swift package at the repository root (`Package.swift`, `Sources/`, `tests/PropositionsKitTests/`), outside every plugin directory. While the Python validators are not ported, three things the Swift check needs are written in both languages: deciding whether a `retired` block is well formed, reading a `location`, and counting the lines of a manuscript file. For the first the Swift code follows the ledger validator's `retired_problem`; for the second `parse_location_v16` (one difference is known: a line number too large for a 64-bit integer is refused in Swift); for the third the function `read_tex_lines` of the tool that writes `location`, `refresh-prop-locations.py`. Tests of the Swift package call these three Python functions themselves, put the same inputs to both languages and compare the answers. Which file a name written in a `location` means is stated in the citation-order specification and follows what that tool writes. The `\input` tree is read by the Swift package in its own way, stated in the citation-order specification; it is not a copy of the Python `resolve_input_tree`. A change to how that tool counts lines or names files, to `parse_location_v16`, or to the validator's `retired_problem` SHALL be made in the Swift package in the same change. No other logic is written twice. The repository SHALL NOT ship a plugin directory that contains no skills and no scripts.
 
 
 #### Scenario: Core plugin owns the toolchain
@@ -20,8 +20,15 @@ The repository SHALL host all plugin content under `plugins/<name>/` directories
 #### Scenario: Domain-general content stays in the core plugin
 
 - **WHEN** a new skill, rule, or script is proposed for this repository
-- **THEN** it is placed in `plugins/propositions/` unless it depends on a domain-specific toolchain (e.g. sympy substitution checking, Lean bridging)
+- **THEN** it is placed in `plugins/propositions/` unless it depends on a domain-specific toolchain (e.g. sympy substitution checking, Lean bridging), or belongs to an object that the maintainer has given a plugin of its own
 - **AND** a separate `plugins/<domain>/` directory is created only at the moment such domain-specific content actually lands, never as an empty placeholder
+
+#### Scenario: An object with a plugin of its own
+
+- **WHEN** a skill is proposed whose request is to lay out, revise or approve the flow of an article, or to report its state
+- **THEN** it is placed in `plugins/flow/`, its name begins with `flow-`, and `plugins/flow/` declares its dependency on `propositions`
+- **AND** a request to have a flow judged is answered by `propositions:prop-proofread`, not by a skill of `plugins/flow/`
+- **AND** the objects that have a plugin of their own are named here one by one; `flow` is the only one, and another is added by changing this requirement, not by analogy
 
 ##### Example: the Swift package is at the root and nowhere else
 
@@ -46,14 +53,6 @@ The repository SHALL host all plugin content under `plugins/<name>/` directories
 - **GIVEN** `retired` values that are well formed and values that are not
 - **WHEN** each is given to the validator's `retired_problem` and to the Swift package
 - **THEN** both take the same values for a block that retires its proposition
-
-
-<!-- @trace
-source: idd-46-fix4
-updated: 2026-11-19
-code:
-  - propositions-projects.code-workspace
--->
 
 ---
 ### Requirement: Root-level CI entry shims preserve the pinned path contract
