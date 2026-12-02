@@ -13,6 +13,8 @@ This plugin lays out, revises, approves and reports on a flow. It depends on the
 | `flow:flow-approve` | record that the author approves a flow | one entry appended to the approval record |
 | `flow:flow-status` | say which version a flow is at and what is missing | nothing |
 
+`docs/SKILLS.md` gives, for each request about a flow, the skill that answers it.
+
 Judging a flow is not a skill of this plugin. A sequential reading by a reader who has not seen the flow, and a check of every sentence, are done by `propositions:prop-proofread`, which dispatches agents that can only read and saves their reports beside the flow.
 
 The skills use the `propositions` plugin only by naming its skills: `propositions:prop-onboard` and `propositions:prop-extract` for a manuscript that has no ledger yet, `propositions:prop-validate` for checking a ledger, and `propositions:prop-proofread` for judging a flow. They do not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.

@@ -14,7 +14,9 @@ Solves three problems that LaTeX-heavy academic manuscripts run into:
 
 ## Install
 
-This repo is a **self-hosted marketplace** (`propositions-projects`) with a `plugins/` monorepo layout. It publishes two plugins: the core `propositions` plugin (validator + audit chain + manuscript-QA skills) and `tschema-check` (source-fidelity review of a document against the external material it was written from — R1 generalized from the manuscript itself to an outside source). Domain packs get their own `plugins/<domain>/` directory only when domain-specific content actually lands — never as an empty placeholder.
+This repo is a **self-hosted marketplace** (`propositions-projects`) with a `plugins/` monorepo layout. It publishes three plugins: the core `propositions` plugin (validator + audit chain + manuscript-QA skills), `tschema-check` (source-fidelity review of a document against the external material it was written from — R1 generalized from the manuscript itself to an outside source), and `flow` (the flow of an article, below). Domain packs get their own `plugins/<domain>/` directory only when domain-specific content actually lands — never as an empty placeholder.
+
+The `flow` plugin (`plugins/flow/`) works on the flow of an article: its plan written as the sequence of steps a reader takes, the ideas in reading order, each with one point and the positions that carry it. Its four skills lay out a flow (`flow:flow-draft`), make its next version from the author's comments (`flow:flow-revise`), record the author's approval (`flow:flow-approve`) and say which version a flow is at and what it still lacks (`flow:flow-status`). Judging a flow — a reading from the top by a reader who has not seen it, and a check of every sentence — is not one of them: it is done by `propositions:prop-proofread`, which the `flow` plugin depends on. The plugin ships no executable code, so its skills check the files of a flow by reading them, and each says in its output that no command checked it. It is installed from this marketplace like the other two, after `propositions`; the format of a flow is in `plugins/flow/docs/FLOW.md`, and which skill answers which request in `plugins/flow/docs/SKILLS.md`.
 
 ```bash
 # Add the marketplace from GitHub
@@ -74,7 +76,8 @@ The repository and marketplace were renamed from `propositions` to `propositions
 /propositions:prop-sync         # the manuscript changed: fix location drift, or bring the
                                  # ledger up to a revision (each write dry-run gated)
 /propositions:prop-proofread    # per-prop L1-L5 semantic walk (is each claim true & faithful?);
-                                 # also the readability sweep and the outline's premise check
+                                 # also the readability sweep, the outline's premise check, and
+                                 # the sequential reading and sentence check of a flow
 /propositions:prop-fix          # fix the findings you name, after confirmation
 /propositions:prop-audit        # cross-artifact drift across tex / jsonl / code / bib
 /propositions:prop-clarify      # this passage is hard to read: rewrite it
@@ -85,7 +88,7 @@ The repository and marketplace were renamed from `propositions` to `propositions
 ```
 
 The eighteen skills, by what they work on (the manuscript, the ledger, the structure sidecars,
-the outline, verification records, the whole article), are listed in
+the outline, a flow, verification records, the whole article), are listed in
 [`plugins/propositions/docs/SKILLS.md`](plugins/propositions/docs/SKILLS.md).
 
 ## Architecture
@@ -126,7 +129,7 @@ See `docs/locke-project.md` in `PsychQuantHsu/psychophysical_representations` fo
 ```
 propositions-projects/
 ├── .claude-plugin/
-│   └── marketplace.json     # marketplace catalog (propositions, tschema-check)
+│   └── marketplace.json     # marketplace catalog (propositions, tschema-check, flow)
 ├── plugins/
 │   ├── propositions/        # the published plugin — everything below ships to installers
 │   │   ├── .claude-plugin/plugin.json
@@ -137,7 +140,7 @@ propositions-projects/
 │   │   │   ├── prop-sync/SKILL.md           # bring the ledger up to a changed manuscript
 │   │   │   ├── prop-validate/SKILL.md       # run every validator; changes nothing
 │   │   │   ├── prop-audit/SKILL.md          # cross-artifact drift
-│   │   │   ├── prop-proofread/SKILL.md      # per-prop semantic walk, readability sweep, outline premise check
+│   │   │   ├── prop-proofread/SKILL.md      # per-prop semantic walk, readability sweep, outline premise check, judging a flow
 │   │   │   ├── prop-fix/SKILL.md            # fix the findings the author names
 │   │   │   ├── prop-clarify/SKILL.md        # rewrite one hard-to-read passage
 │   │   │   ├── prop-annotate/SKILL.md       # article structure (in batches for long manuscripts)
@@ -152,7 +155,9 @@ propositions-projects/
 │   │   │   └── prop-all/SKILL.md            # run the next steps
 │   │   ├── agents/          # subagents that skills start
 │   │   │   ├── outline-checker.md         # judges five of the six kinds of the outline's premise check; its only tool is Read
-│   │   │   └── outline-point-reader.md    # reads a paragraph written from an outline record against its points; its only tool is Read
+│   │   │   ├── outline-point-reader.md    # reads a paragraph written from an outline record against its points; its only tool is Read
+│   │   │   ├── flow-reader.md             # the sequential reading of a flow, for prop-proofread; its only tool is Read
+│   │   │   └── flow-sentence-checker.md   # the sentence check of a flow, for prop-proofread; its only tool is Read
 │   │   ├── scripts/         # validator, audit, extraction and structure tooling
 │   │   │   ├── validate-propositions.py
 │   │   │   ├── refresh-prop-locations.py
@@ -179,12 +184,20 @@ propositions-projects/
 │   │       ├── STRUCTURE.md, VERIFICATION.md, OBLIGATIONS.md, OUTLINE.md, vocabulary.md
 │   │       ├── PLAYBOOK.md
 │   │       └── skill-setup/       # text several skills read first (one copy, not one in each)
-│   └── tschema-check/       # source-fidelity review (migrated from truth-conditions, #4)
+│   ├── tschema-check/       # source-fidelity review (migrated from truth-conditions, #4)
+│   │   ├── .claude-plugin/plugin.json
+│   │   ├── README.md
+│   │   ├── skills/tschema-check/SKILL.md
+│   │   ├── scripts/validate-tschema.py
+│   │   └── docs/SCHEMA.md
+│   └── flow/                # the flow of an article; depends on propositions, holds no executable code
 │       ├── .claude-plugin/plugin.json
 │       ├── README.md
-│       ├── skills/tschema-check/SKILL.md
-│       ├── scripts/validate-tschema.py
-│       └── docs/SCHEMA.md
+│       ├── skills/          # flow-draft, flow-revise, flow-approve, flow-status
+│       ├── docs/
+│       │   ├── FLOW.md      # the format of a flow
+│       │   └── SKILLS.md    # which skill answers each request about a flow
+│       └── templates/flow/  # a small fictional flow in that format
 ├── CHANGELOG.md             # changes by version; the skills that replace the old names
 ├── CLAUDE.md                # repo-level instructions
 ├── README.md                # this file

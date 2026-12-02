@@ -1,0 +1,19 @@
+# Which skill answers a request about a flow
+
+Each request about a flow goes to one skill. Four are skills of this plugin; the two requests to
+have a flow judged go to `propositions:prop-proofread`, a skill of the `propositions` plugin, which
+this plugin depends on.
+
+When you do not know where a flow stands, ask `flow:flow-status` first: it says which version the
+flow is at and what the version still lacks, and it changes nothing.
+
+| Request | Skill |
+| ------- | ----- |
+| lay out the flow of the Introduction | `flow:flow-draft` |
+| get someone who has not seen it to read this flow from the top | `propositions:prop-proofread` |
+| check every sentence of Section 2 of the flow | `propositions:prop-proofread` |
+| apply my comments and give me the next version | `flow:flow-revise` |
+| I approve this flow | `flow:flow-approve` |
+| which version is this, and what is still missing | `flow:flow-status` |
+
+The format of the files these skills read and write is in `docs/FLOW.md`.

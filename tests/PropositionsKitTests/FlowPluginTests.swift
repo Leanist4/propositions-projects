@@ -645,38 +645,53 @@ struct FlowPluginTreeTests {
         #expect(description.firstMatch(of: /\bflow\b/.ignoresCase()) != nil, "the description of prop-proofread does not name a flow")
     }
 
-    @Test func `The skill table of propositions names the request to judge a flow`() {
-        withKnownIssue("idd-142: true after task 4.1 (plugins/propositions/docs/SKILLS.md)") {
-            let text = try FlowPlugin.read(FlowPlugin.propositionsSkillTable)
-            let rows = FlowPlugin.tables(text).flatMap { $0 }.filter { row in row.contains { $0.contains("prop-proofread") } }
-            let named = rows.contains { $0.joined(separator: " ").firstMatch(of: /\bflow\b/) != nil }
-            #expect(named, "no row of prop-proofread names a flow")
-        }
+    /// The four skills of the plugin, as a document of propositions names them.
+    static let flowSkillNames = FlowPlugin.skills.map { "flow:\($0)" }
+
+    @Test func `The skill table of propositions names the request to judge a flow`() throws {
+        let text = try FlowPlugin.read(FlowPlugin.propositionsSkillTable)
+        let rows = FlowPlugin.tables(text).flatMap { $0 }.filter { row in row.contains { $0.contains("prop-proofread") } }
+        let named = rows.contains { $0.joined(separator: " ").firstMatch(of: /\bflow\b/) != nil }
+        #expect(named, "no row of prop-proofread names a flow")
+        // The four skills of the plugin are named in the prose, not in the Skill column, which
+        // names only the eighteen skills of propositions.
+        let absent = Self.flowSkillNames.filter { !text.contains("`\($0)`") }
+        #expect(absent.isEmpty, "plugins/propositions/docs/SKILLS.md does not name \(absent)")
     }
 
     // spec-example: flow-skills / which skill a request goes to
-    @Test func `The skill table of the plugin sends each request to its skill`() {
-        withKnownIssue("idd-142: true after task 5.1") {
-            let rows = FlowPlugin.tables(try FlowPlugin.read(FlowPlugin.skillTable)).flatMap { $0 }
-                .map { $0.map { $0.replacingOccurrences(of: "`", with: "") } }
-            let expected = [
-                ["lay out the flow of the Introduction", "flow:flow-draft"],
-                ["get someone who has not seen it to read this flow from the top", FlowPlugin.judge],
-                ["check every sentence of Section 2 of the flow", FlowPlugin.judge],
-                ["apply my comments and give me the next version", "flow:flow-revise"],
-                ["I approve this flow", "flow:flow-approve"],
-                ["which version is this, and what is still missing", "flow:flow-status"],
-            ]
-            let absent = expected.filter { !rows.contains($0) }
-            #expect(absent.isEmpty, "docs/SKILLS.md lacks the rows \(absent)")
-        }
+    @Test func `The skill table of the plugin sends each request to its skill`() throws {
+        let rows = FlowPlugin.tables(try FlowPlugin.read(FlowPlugin.skillTable)).flatMap { $0 }
+            .map { $0.map { $0.replacingOccurrences(of: "`", with: "") } }
+        let expected = [
+            ["lay out the flow of the Introduction", "flow:flow-draft"],
+            ["get someone who has not seen it to read this flow from the top", FlowPlugin.judge],
+            ["check every sentence of Section 2 of the flow", FlowPlugin.judge],
+            ["apply my comments and give me the next version", "flow:flow-revise"],
+            ["I approve this flow", "flow:flow-approve"],
+            ["which version is this, and what is still missing", "flow:flow-status"],
+        ]
+        let absent = expected.filter { !rows.contains($0) }
+        #expect(absent.isEmpty, "docs/SKILLS.md lacks the rows \(absent)")
     }
 
+    /// The version that the manifest of propositions gives.
+    static func propositionsVersion() throws -> String {
+        let url = repositoryRoot.appendingPathComponent("plugins/propositions/.claude-plugin/plugin.json")
+        let object = try JSONSerialization.jsonObject(with: try Data(contentsOf: url)) as? [String: Any]
+        return try #require(object?["version"] as? String, "the manifest of propositions gives no version")
+    }
+
+    /// Each root document names the plugin, its four skills and the skill that judges a flow; in
+    /// the change log, the section of the version the manifest of propositions gives does.
     @Test(arguments: ["README.md", "CLAUDE.md", "CHANGELOG.md"])
-    func `The root documents mention the flow plugin`(rel: String) {
-        withKnownIssue("idd-142: true after task 5.1") {
-            let text = try FlowPlugin.read(repositoryRoot.appendingPathComponent(rel))
-            #expect(text.contains("plugins/flow") || text.contains("flow:flow-"), "\(rel) does not mention the flow plugin")
+    func `The root documents mention the flow plugin`(rel: String) throws {
+        var text = try FlowPlugin.read(repositoryRoot.appendingPathComponent(rel))
+        if rel == "CHANGELOG.md" {
+            text = try LedgerSkill.section(text, from: "\n## [\(try Self.propositionsVersion())]", to: "\n## [")
         }
+        #expect(text.contains("plugins/flow") || text.contains("flow:flow-"), "\(rel) does not mention the flow plugin")
+        let absent = (FlowPlugin.skills + ["prop-proofread"]).filter { !text.contains($0) }
+        #expect(absent.isEmpty, "\(rel) does not name \(absent)")
     }
 }

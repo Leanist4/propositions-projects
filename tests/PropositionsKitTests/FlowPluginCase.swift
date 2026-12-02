@@ -8,14 +8,10 @@ import Foundation
 /// is archived and its directory moves.
 ///
 /// The checking functions take a directory or a text, so that a test can run them on a temporary
-/// copy as well as on the repository's own tree. The tests of the functions hold now. The tests of
-/// the tree state what is true when the change is done; until the task that makes one of them
-/// true, it is wrapped in `withKnownIssue`, and that task removes the wrapper (a wrapper whose
-/// issue no longer occurs fails the suite). Which task makes each tree test hold is written in its
-/// label. Five of them wait for files of other tasks: the two about the section of `prop-proofread`
-/// for judging a flow and the one about the propositions skill table (task 4.1, the part of
-/// `prop-proofread`), and the one about the skill table of the plugin and the one about the root
-/// documents, which has a case for each of the three documents (task 5.1).
+/// copy as well as on the repository's own tree. The tests of the tree state what is true when the
+/// change is done. While the change was under way, a tree test that a later task made true was
+/// wrapped in `withKnownIssue`, and that task removed the wrapper; since task 5.1 no test is
+/// wrapped, and every tree test holds on the repository's own tree.
 enum FlowPlugin {
     // MARK: - Paths and names
 
