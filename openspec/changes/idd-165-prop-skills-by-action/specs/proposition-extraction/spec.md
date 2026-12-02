@@ -25,4 +25,4 @@ No executable check: the mode is instructions that a model follows; the commands
 #### Scenario: A revised manuscript is brought up
 
 - **WHEN** the user asks to re-extract a revised manuscript
-- **THEN** the skill runs the revision mode and ends with the four conditions of done, or says which one is not met
+- **THEN** the skill runs the revision procedure and ends with the four conditions of done, or says which one is not met
