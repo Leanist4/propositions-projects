@@ -186,6 +186,15 @@ struct OutlineActionsFileTests {
         }
     }
 
+    /// "What is checked today" says what `propositions outline check` is, the format check of the
+    /// outline files, and leaves what the premise check judges with its agent; it claims no more.
+    @Test func `OUTLINE.md says what the format check is and no more`() throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/OUTLINE.md"), encoding: .utf8)
+        let today = LedgerSkill.flat(try LedgerSkill.section(text, from: "\n## What is checked today\n", to: "\n## "))
+        #expect(!today.contains("the author's reading stands in for the rest"), "\(today)")
+        #expect(today.contains("`propositions outline check`, which `/propositions:prop-validate` runs, is the format check of the outline files; what the premise check judges stays with its agent."), "\(today)")
+    }
+
     @Test(arguments: OutlineSkill.readers)
     func `A reader names the shared file`(skill: String) throws {
         #expect(try OutlineSkill.procedure(skill).contains(CheckingSkill.named(OutlineSkill.shared)), "\(skill) does not name \(OutlineSkill.shared)")

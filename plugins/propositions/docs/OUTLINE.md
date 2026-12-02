@@ -1251,10 +1251,10 @@ the last one, so the check of a write, status and an approval all see that
 one), whether a
 `parent`
 names a section record on an earlier line, or whether the groups of paragraph
-records are in the order of the section file. The format check
-`propositions outline check`, which `/propositions:prop-validate` runs, reports
-what can be decided from the three files alone (that skill lists what it
-reports); the author's reading stands in for the rest. Whether a `uses` entry names a record or a point on an earlier
+records are in the order of the section file.
+`propositions outline check`, which `/propositions:prop-validate` runs, is the
+format check of the outline files; what the premise check judges stays with its
+agent. Whether a `uses` entry names a record or a point on an earlier
 line is one of the five kinds the premise check's agent judges.
 
 ## Writing text from the outline
