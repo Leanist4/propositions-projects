@@ -472,13 +472,22 @@ struct FetchHookTests {
     }
 
     /// "Starts with `propositions`" means the command name: the word followed by the end of the
-    /// line, white space or a shell operator. A longer word, such as a variable, is not a call. A
-    /// backquote is not a shell operator: a command substitution written right after the word
-    /// makes it part of a longer word.
+    /// line, white space or a shell operator. A line that starts with a longer word, such as a
+    /// variable, is not a call. A backquote is not a shell operator: a command substitution written
+    /// right after the word makes it part of a longer word. This is the rule for a line's first
+    /// word only; a line that ends with a backslash is reported whenever it contains the word.
     @Test(arguments: ["```bash\npropositions_tmp=1\n```", "```bash\npropositionsX --jsonl a\n```",
                       "```bash\npropositions`printf X` --jsonl a\n```"])
     func `A longer word that begins with propositions is not a call of the tool`(block: String) {
         #expect(Self.launcherProblems(in: "Text.\n\n\(Self.bothCalls)\n\(block)\n") == [])
+    }
+
+    /// A line continued with a backslash is reported when it contains `propositions` anywhere, a
+    /// longer word included: the boundary of the first word does not apply to it.
+    @Test(arguments: ["```bash\npropositions_tmp=1 \\\n  true\n```", "```bash\nx propositionsX \\\n  y\n```"])
+    func `A continued line that contains propositions is reported`(block: String) {
+        #expect(Self.launcherProblems(in: "Text.\n\n\(Self.bothCalls)\n\(block)\n")
+                    == ["a command line other than the launcher calls: \(block.split(separator: "\n")[1])"])
     }
 
     /// Each of the two calls is required inside a fence: missing, written only in prose, or
