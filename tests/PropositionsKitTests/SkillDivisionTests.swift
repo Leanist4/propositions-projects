@@ -8,25 +8,16 @@ import Testing
 /// used", "A lookup table lists the skills by what they work on" and "Descriptions carry the
 /// words of the request".
 ///
-/// The skills are moved in batches, and the old directories go last (design: "move in batches,
-/// delete the old directories last"). The assertions about the repository's own tree therefore
-/// hold only when the last batch is done. Until then they are wrapped in `withKnownIssue`: the
-/// suite passes, and a batch that makes one of them hold early makes the suite fail (the known
-/// issue is no longer recorded), so that batch removes the wrapper. The tests of the checking
-/// functions run on temporary directories and strings, and hold now.
+/// The tests of the checking functions run on temporary directories and strings. The tests of the
+/// repository's own tree assert the final state of the division, and each holds:
 ///
-/// Which task is expected to make each tree test hold, as tasks.md orders them:
-///
-/// - the eighteen directories, and the descriptions: task 6.1, which removed the last old
-///   directory; these two hold now, without a wrapper;
-/// - the lookup table and the change log: task 7.1, which wrote them; these hold now, without a
-///   wrapper;
-/// - no retired name in a tracked file: task 7.2, which rewrote the last documents; this holds
-///   now, without a wrapper. While this
-///   change is open, the specifications it holds deltas for are left out of the search, with the
-///   change's directory; once it is archived they are searched in the form the deltas give them.
-///   The specification `openspec/specs/skill-division/spec.md` names the retired skills in order
-///   to retire them, and stays an excepted place.
+/// - the eighteen directories, and the descriptions;
+/// - the lookup table and the change log;
+/// - no retired name in a tracked file. While the change is open, the specifications it holds
+///   deltas for are left out of the search, with the change's directory; once it is archived
+///   they are searched in the form the deltas give them. The specification
+///   `openspec/specs/skill-division/spec.md` names the retired skills in order to retire them,
+///   and stays an excepted place.
 ///
 /// The retired names are not written out here: this file is tracked, and the search for retired
 /// names reads it too. `SkillDivision` builds them from their parts.

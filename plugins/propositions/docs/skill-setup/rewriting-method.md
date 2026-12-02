@@ -46,7 +46,7 @@ author's own style guide (`colleague-che-cheng-math` and
 `colleague-che-cheng-academic`). For higher-level structural rules like
 theorem-vs-remark altitude placement, defer to `che-axiom-systems`
 `mathematical-writing`. Do not duplicate those here; this skill is the *process*
-of finding and closing reader-stumbles.
+of closing reader-stumbles.
 
 Two honesty rules are load-bearing enough to restate:
 - **Never assert what you haven't verified.** Fluent-but-wrong is worse than a

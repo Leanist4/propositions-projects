@@ -22,9 +22,9 @@ allowed-tools:
 # Next — what the next sentence is to do
 
 The user is writing; say what comes next. "下一句" / "what next" means this skill. When it is
-unclear whether the user wants a suggestion or a written paragraph, it is this skill: only
-`/propositions:prop-write` changes files, and a request to write the next paragraph into the
-draft ("寫進稿件", "write the next paragraph") belongs to it.
+unclear whether the user wants a suggestion or a written paragraph, it is this skill: it changes
+no file, and a request to write the next paragraph into the draft ("寫進稿件", "write the next
+paragraph") belongs to `/propositions:prop-write`.
 
 ## Resolve scripts and paths
 

@@ -268,8 +268,8 @@ Steps 1–7 annotate a manuscript from the start. Sidecars whose tree already ex
 ```bash
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
 SCRIPTS="$PLUGIN_ROOT/scripts"
-: "${LEDGER:?set LEDGER to the ledger directory, as in construct}"
-: "${MAIN:?set MAIN to the manuscript's main .tex file, as in construct}"
+: "${LEDGER:?set LEDGER to the ledger directory, as in Resolve scripts and paths}"
+: "${MAIN:?set MAIN to the manuscript's main .tex file, as in Resolve scripts and paths}"
 ```
 
 ### 1. Put the ledger in reading order
@@ -330,7 +330,7 @@ Exit 2 names the missing answers; nothing is written. Fix that batch and rerun.
 ### 6. Commitments
 
 Read the manuscript in order and add `opens`, `discharges` and `thesis` to `$STAGE/batches/discourse.jsonl`
-and `structure.json` yourself: a commitment often spans batches, so a batch cannot see both ends.
+and `$STAGE/batches/structure.json` (the files the merge wrote) yourself: a commitment often spans batches, so a batch cannot see both ends.
 Check the flagged paragraph heads.
 
 ### 7. Moves and types, then back to A4

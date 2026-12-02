@@ -27,7 +27,7 @@ allowed-tools:
 The user is writing; write the next paragraph into the draft, with its propositions and records,
 behind one confirmation. "寫進稿件" / "write the next paragraph" means this skill. When it is
 unclear whether the user wants a suggestion or a written paragraph, it is
-`/propositions:prop-next`: only this skill changes files.
+`/propositions:prop-next`, which changes no file.
 
 ## Resolve scripts and paths
 
@@ -57,8 +57,9 @@ This skill adds one paragraph at the end of the draft: after the paragraph that 
 live proposition in reading order. It writes four files, the manuscript file that gets the
 paragraph, the ledger, `discourse.jsonl` and `structure.json`, and only through
 `propositions write commit`, which writes nothing unless the files are as they were when the
-copies were made and the copies differ from them only by a new paragraph. Everything is drafted
-in those copies.
+copies were made and the copies differ from them only by a new paragraph. When it writes from an
+outline, `write commit` also appends one record to `outline-trace.jsonl` in the outline directory
+(O5). Everything is drafted in those copies.
 
 ### W1 — Preconditions
 
@@ -107,7 +108,8 @@ It prints the line after which the paragraph goes and the path of each copy: the
 file, the main file, the ledger, `structure.json` and `discourse.jsonl`. Every later step uses
 those paths. Exit 2 names what it refused; a warning names a retired proposition whose location
 will shift. Edit nothing outside the staging directory from here on, and in the staging
-directory only these four copies.
+directory only these four copies and, when writing from an outline, the two files O4 writes for
+the reader.
 
 `prepare` copies `article.json` too (`docs/OUTLINE.md` of this plugin, "article.json"), as a file
 that may not change, when there is one: the one beside the ledger, or, in a run with an outline

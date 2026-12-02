@@ -147,7 +147,7 @@ Layers 2 + 3 are this plugin (reusable across any prop-iso manuscript).
 /propositions:prop-clarify
 ```
 
-`prop-extract`、`prop-validate`、`prop-sync`、`prop-proofread`、`prop-audit` 都會從 working tree 自動偵測 `manuscript/propositions/main.jsonl` + `manuscript/main.tex`(`prop-clarify` 只需要 tex)。layout 不同時傳明確路徑。
+沒給路徑時,`prop-validate` 與 `prop-sync` 先試 `manuscript/propositions/` + `manuscript/main.tex` 再問,`prop-audit` 的稿件根目錄預設是 `manuscript/`,`prop-proofread` 的清單從 `manuscript/propositions/main.jsonl` 產生;`prop-extract` 一次問齊帳冊、主檔與範圍。`prop-clarify` 只需要 tex。layout 不同時傳明確路徑。
 
 ## Validator rules (R1-R13)
 

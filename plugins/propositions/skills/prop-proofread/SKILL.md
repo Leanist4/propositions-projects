@@ -89,7 +89,7 @@ From the dogfood pilots (below), finding density is very uneven, so coverage sho
 
 An empirical proposition's dependency is not another proposition. It is a **file**: a model
 object, a raw data table, a figure, a line range in an analysis script. Mode B therefore reads
-an `artifacts` field (see § Schema extension) instead of `cites`, and asks eight questions that
+an `artifacts` field (see § Schema extension) instead of `cites`, and asks ten questions that
 `cites`-based L4 cannot express.
 
 | Layer | Check | Mechanizable? |
@@ -348,7 +348,7 @@ enough, because a stale log is exactly what E1 is looking for:
 Do E6 **last and across props**, not per-prop: it is the only layer whose finding lives in the
 *difference* between two places in the manuscript.
 
-Mark `[x]` (CLEAN on all six), `[~]` (finding — detail in the § Findings ledger), or `[-]`
+Mark `[x]` (CLEAN on every layer walked), `[~]` (finding — detail in the § Findings ledger), or `[-]`
 (out of scope).
 
 ### Step 4: Findings ledger

@@ -85,7 +85,7 @@ These run only when the user asks for them. In the report, say what each one not
 
 | Skill | Answers | Needs |
 |---|---|---|
-| `/propositions:prop-proofread` | Is each claim faithful to the text and supported by what it cites? | a ledger that passes `validate-propositions.py` |
+| `/propositions:prop-proofread` | Is each claim faithful to the text and supported by what it cites (the walk over the ledger)? Where does a reader stall (the readability sweep)? | for the walk over the ledger, a ledger that passes `validate-propositions.py`; the readability sweep runs in any state |
 | `/propositions:prop-audit` | Do the manuscript, ledger, code and bibliography agree? | a ledger that passes `validate-propositions.py` |
 | `/propositions:prop-clarify` | Can a reader follow the prose? | nothing: it runs in any state |
 
