@@ -110,7 +110,7 @@ Report by exit code:
 
 | Validator output | Action |
 |------------------|--------|
-| `✓ ALL VALIDATION CHECKS PASSED` (exit 0) | report PASS, done |
+| `✓ ALL VALIDATION CHECKS PASSED` (exit 0) | report PASS; this validator is done |
 | `[WARN]` lines only (exit 0) | report PASS with N informational warnings — list them |
 | `[FAIL]` line (exit 1) | report FAIL; surface the failing rule + offending prop IDs, then triage below |
 | crash / exit 2 | tool error — show stderr |

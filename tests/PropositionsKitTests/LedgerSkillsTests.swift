@@ -152,6 +152,13 @@ struct ValidateSkillTests {
         for rule in ["V1", "V5", "V6"] { #expect(section.contains(rule), "the section does not name \(rule)") }
     }
 
+    /// The other validators still run after the ledger validator passes, so its exit-0 row ends
+    /// only that validator.
+    @Test func `A passing ledger validator ends only that validator`() throws {
+        let row = try LedgerSkill.section(try LedgerSkill.text("prop-validate"), from: "| `✓ ALL VALIDATION CHECKS PASSED` (exit 0) |", to: "\n")
+        #expect(row.contains("this validator is done"), "\(row)")
+    }
+
     @Test func `It keeps the R1 to R13 table`() throws {
         let text = try LedgerSkill.text("prop-validate")
         for rule in ["| R1 |", "| R1.5 |", "| R2 |", "| R3 |", "| R4 |", "| R7 |", "| R8 |", "| R9 |", "| R10 |", "| R11 |", "| R12 |", "| R13 |"] {
