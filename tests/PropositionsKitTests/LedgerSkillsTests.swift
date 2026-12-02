@@ -120,6 +120,7 @@ struct ValidateSkillTests {
         #expect(!tools.contains("Write") && !tools.contains("Edit"), "allowed-tools: \(tools)")
     }
 
+    // spec-example: skill-division / what runs for which files
     /// Scenario "A missing file is reported as not present": each validator is run only on the
     /// files that exist, and one whose input is not there is reported as not run.
     @Test func `A validator whose input is absent is reported as not run`() throws {
@@ -285,5 +286,31 @@ struct LedgerFamilyTests {
         let text = try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8)
         let found = SkillDivision.retiredNames(in: text).filter { $0 == SkillDivision.ledger || SkillDivision.labels.contains($0) }
         #expect(found.isEmpty, "\(rel): \(found)")
+    }
+}
+
+/// The skills of the family that use the shared setup text read it first, and stop when it is
+/// missing (design: "共用的設定文字只有一份"; failure mode "新 skill 的共用檔讀不到").
+struct LedgerSetupTests {
+    @Test(arguments: ["prop-validate", "prop-sync"])
+    func `It reads the shared setup files before its first command and stops when one is missing`(skill: String) throws {
+        let text = try LedgerSkill.text(skill)
+        let firstCommand = try #require(text.range(of: "```bash"))
+        for file in ["${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/scripts-and-paths.md",
+                     "${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/command-line-tool.md"] {
+            let named = try #require(text.range(of: file), "\(skill) does not name \(file)")
+            #expect(named.lowerBound < firstCommand.lowerBound, "\(skill) names \(file) after its first command")
+        }
+        #expect(LedgerSkill.flat(text).contains("stop and name the file that is missing"))
+    }
+
+    /// The location refresh never needed `_meta.json`: it runs on a ledger directory without it,
+    /// and the validator run after it takes `--meta` only when the file is there.
+    @Test func `A location refresh runs without _meta.json`() throws {
+        let text = try LedgerSkill.text("prop-sync")
+        #expect(LedgerSkill.flat(text).contains("a refresh of drifted locations needs `main.jsonl` and the manuscript, not `_meta.json`"))
+        let refresh = try LedgerSkill.section(text, from: "## Refresh location drift", to: "\n## ")
+        #expect(refresh.contains("if [ -f \"$META\" ]; then"))
+        #expect(!refresh.contains("--meta \"$LEDGER/_meta.json\""))
     }
 }

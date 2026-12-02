@@ -43,11 +43,15 @@ PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/proposi
 for f in "$VALIDATOR" "$COVERAGE" "$REFRESH"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 JSONL="$LEDGER/main.jsonl"
 TEX="$MAIN"
+META="$LEDGER/_meta.json"   # optional, schema v1.2+
 ```
 
-`LEDGER` and `MAIN` are established as `scripts-and-paths.md` says; a manuscript without a
-ledger is sent to `/propositions:prop-onboard` as it says. Each Bash call is a new shell: begin
-every call below with these lines, with `LEDGER` and `MAIN` written out.
+`LEDGER` and `MAIN` are established as `scripts-and-paths.md` says. This skill's own text says
+what it does without `_meta.json`, in place of the stop of `scripts-and-paths.md`: a refresh of
+drifted locations needs `main.jsonl` and the manuscript, not `_meta.json`, and runs on a ledger
+directory without it; a revision stops there and points to `/propositions:prop-onboard`, as
+`scripts-and-paths.md` says. Each Bash call is a new shell: begin every call below with these
+lines, with `LEDGER` and `MAIN` written out.
 
 ## Refresh location drift
 
@@ -76,7 +80,11 @@ python3 "$REFRESH" --jsonl "$JSONL" --tex "$TEX"   # idempotent — a second run
 Then re-run the ledger validator to confirm R13 dropped toward 0:
 
 ```bash
-python3 "$VALIDATOR" --jsonl "$JSONL" --meta "$LEDGER/_meta.json" --tex "$TEX"
+if [ -f "$META" ]; then
+  python3 "$VALIDATOR" --jsonl "$JSONL" --meta "$META" --tex "$TEX"
+else
+  python3 "$VALIDATOR" --jsonl "$JSONL" --tex "$TEX"
+fi
 ```
 
 The locator is windowed with a

@@ -211,7 +211,8 @@ struct SkillDivisionTests {
         let setup = repositoryRoot.appendingPathComponent("plugins/propositions/docs/skill-setup")
         let names = ((try? FileManager.default.contentsOfDirectory(atPath: setup.path)) ?? [])
             .filter { !$0.hasPrefix(".") }.sorted()
-        return ["tests/PropositionsKitTests/SkillDivisionTests.swift", "tests/PropositionsKitTests/SkillDivisionCase.swift"]
+        return ["tests/PropositionsKitTests/SkillDivisionTests.swift", "tests/PropositionsKitTests/SkillDivisionCase.swift",
+                "tests/PropositionsKitTests/LedgerSkillsTests.swift"]
             + names.map { "plugins/propositions/docs/skill-setup/\($0)" }
     }()
 
@@ -334,7 +335,7 @@ struct SkillDivisionTests {
         #expect(SkillDivision.frontmatter(text)["description"] == "Says how the sentences relate (explain).")
     }
 
-    // spec-example: skill-division / a mode word reaches its skill
+    // Scenario "A mode word reaches its skill", on a temporary skills directory.
     @Test func `A description without its mode word is named`() throws {
         let tree = try Self.eighteen(["prop-structure": Self.skill("prop-structure", description: "Says how the sentences of a paragraph relate.")])
         let problems = SkillDivision.descriptionProblems(tree.root.appendingPathComponent("skills"))
