@@ -428,7 +428,7 @@ struct FlowSecondReadingFindingTests {
     @Test func `Reading the corrections again takes its ranges from the records`() throws {
         let judging = try SecondReading.judging()
         let absent = FlowPlugin.missing([
-            "The request read the corrected ideas again names the sequential reading and leaves the part to the records: do not ask for a part",
+            "The request \"read the corrected ideas again\" names the sequential reading and leaves the part to the records: do not ask for a part",
             "once for each name even when two lines give it",
             "When the directory of the flow holds no FLOW.md, stop before any agent is dispatched",
             "When SOURCES.md is missing or its first line is not a version line, stop and say so",
