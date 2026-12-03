@@ -165,12 +165,14 @@ struct FlowSecondReadingFix1Tests {
     /// Item 10: the example of cannot-tell 5 states the case in which item 5 applies and cannot be judged.
     // spec-example: flow-skills / lines of a sentence report
     @Test func `The example of cannot-tell 5 is a point that Applied names`() throws {
-        let line = "K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change"
+        let line = "K3 point | cannot-tell 5 | Applied: names it as changed; 2026-12-01, version 2 gives no words of the author for that change"
         #expect(FlowPlugin.missing([line], in: try SecondReading.sentenceChecker()).isEmpty, "flow-sentence-checker does not show the case")
         #expect(!FlowPlugin.plain(try SecondReading.sentenceChecker()).contains(FlowPlugin.plain("cannot-tell 5 | no recorded comment")))
+        #expect(!FlowPlugin.plain(try SecondReading.sentenceChecker()).contains(FlowPlugin.plain("no entry gives the author's words for that change")),
+                "flow-sentence-checker still gives the K3 line without the heading of the entry")
         let rows = try SecondReading.specExample("flow-skills", "lines of a sentence report")
-        #expect(rows.last == ["a point that a line `Applied:` names as changed, when no entry gives the author's words for that change",
-                              "`K3 point \\| cannot-tell 5 \\| Applied: names it as changed; no entry gives the author's words for that change`"])
+        #expect(rows.last == ["a point that a line `Applied:` names as changed, when the one entry that names it gives no words of the author for that change",
+                              "`K3 point \\| cannot-tell 5 \\| Applied: names it as changed; 2026-12-01, version 2 gives no words of the author for that change`"])
     }
 
     /// Item 11: a change of a point is an item of its own under Applied:; the marker alone is no proof.

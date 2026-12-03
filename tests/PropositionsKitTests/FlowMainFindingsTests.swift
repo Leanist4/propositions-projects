@@ -28,7 +28,7 @@ struct FlowMainFindingsTests {
         let decisions = try Self.format()
         let absent = FlowPlugin.missing([
             "An entry may also carry lines Releases:, in the form - Releases: <report name>",
-            "whose range the change of this entry ends: an idea at an end of the range leaves the flow, or the last end of the range now stands before the first",
+            "whose range the change of this entry ends: an idea at an end of the range leaves the flow, the last end of the range now stands before the first, or the two ends of the range now stand in different parts of the flow",
             "The ideas of the released range that are still in the flow count among the changed ideas of this entry",
             "A name that a line Releases: names stays taken: no later line Read again in: gives it again",
             "- Releases: v3-read-K3-K3-1.md",
@@ -48,7 +48,7 @@ struct FlowMainFindingsTests {
         #expect(FlowPlugin.missing(["the entry that makes the change SHALL carry a line Releases: that names that report"],
                                    in: try Self.requirement("flow-file", Self.decisionsRequirement)).isEmpty, "the flow-file specification lacks the release")
         let rows = try SecondReading.specExample("flow-file", "readings released and readings still owed")
-        #expect(rows.map { $0.last ?? "" } == ["`- Releases: v3-read-K3-K3-1.md`", "`- Releases: v3-read-K3-K5-1.md`", "none"], "\(rows)")
+        #expect(rows.map { $0.last ?? "" } == ["`- Releases: v3-read-K3-K3-1.md`", "`- Releases: v3-read-K3-K5-1.md`", "none", "`- Releases: v3-read-K3-K5-1.md`", "none"], "\(rows)")
     }
 
     // MARK: - B2, B13
@@ -61,7 +61,8 @@ struct FlowMainFindingsTests {
             "flow:flow-status gives each condition in its report in its words followed by the first sentence after the colon",
             "Version 1, as flow:flow-draft writes it, is read as follows",
             "that item needs no tag of version 1, and the files show it by what flow:flow-draft wrote and the marks it puts in the source lines",
-            "Condition 1 holds for version 1 when nothing is listed as to do in version 1 that the files do not show",
+            "Condition 1 is read for version 1 as for any version, that item excepted",
+            "No entry lists an item as to do in version 1",
         ], in: last)
         #expect(absent.isEmpty, "the last section lacks \(absent)")
         // Each line of the report of flow-status begins with the words of its condition.
@@ -139,9 +140,9 @@ struct FlowMainFindingsTests {
             "<directory>: version <n>; no version was started. The comments were recorded in DECISIONS.md, in the entry <heading>, under To do in version <n + 1>; no other file of the flow was changed.",
             "Version <n> still lacks: <each condition that does not hold, with what is missing and the skill that does it>",
             "the lines Read again in: and Releases: that step 6 calls for, taken from the files as step 7 left them",
-            "The range of a line Read again in: is fixed when the entry is written here: a correction made after that is a new entry with its own lines",
+            "The range of a line Read again in: is fixed when the entry is completed here: a correction made after that is a new entry with its own lines",
         ], in: revise).isEmpty, "flow-revise lacks the record-only reply or the fixed range")
-        #expect(FlowPlugin.missing(["The range of a line `Read again in:` SHALL be fixed when its entry is written",
+        #expect(FlowPlugin.missing(["The range of a line `Read again in:` SHALL be fixed when its entry is completed",
                                     "it SHALL record them under `To do in version <next>`, change no other file, and reply with the entry that holds them"],
                                    in: try Self.requirement("flow-skills", Self.revisionRequirement)).isEmpty)
         let rows = try SecondReading.specExample("flow-skills", "the reply after recording the comments")
@@ -170,7 +171,7 @@ struct FlowMainFindingsTests {
         #expect(FlowPlugin.missing(["SHALL give no SHA-256 value and no list of findings",
                                     "it SHALL compute the two SHA-256 values and the list of unanswered findings of severity `HIGH` again"], in: rule).isEmpty)
         let computed = try SecondReading.specExample("flow-skills", "what is computed again before recording")
-        #expect(computed.map { $0.last ?? "" } == ["yes", "no: shown again", "no: shown again"], "\(computed)")
+        #expect(computed.map { $0.last ?? "" } == ["yes", "no: shown again", "no: shown again", "no: shown again", "no: says which condition, not shown again"], "\(computed)")
         let asks = try SecondReading.specExample("flow-skills", "replies of flow:flow-approve that ask for nothing")
         #expect(asks.count == 3, "\(asks)")
     }
@@ -202,20 +203,20 @@ struct FlowMainFindingsTests {
             "Every heading names one entry: when DECISIONS.md already holds an entry with the same date, the same time of day when there is one, and the same version",
             "with a time of day or without one",
             "| ## 2026-11-30 10:15 +08:00, version 2 (2) |",
-            "An item of an entry is identified by the heading of the entry and the position id, or the idea id and the word point, that it names",
+            "An item of an entry is found by the heading of the entry and the position id, or the idea id and the word point, that it names",
             "Within a tag, and joins two changes only directly after the closing parenthesis of the heading of a change, the outer one when the heading ends with a count",
             "The description of a change, the text before the parenthesis that opens its heading, holds no parenthesised heading",
         ], in: decisions).isEmpty, "the decisions section lacks the unique heading or the item")
         #expect(!FlowPlugin.plain(decisions).contains(FlowPlugin.plain("When the conversation gives no time and DECISIONS.md already holds an entry with the same date and version")),
                 "the count is still limited to headings without a time")
-        #expect(FlowPlugin.missing(["or the item of the entry of DECISIONS.md that records the change, identified by the heading of the entry and the position id, names the report"],
+        #expect(FlowPlugin.missing(["an item of the entry of DECISIONS.md that records the change, found by the heading of the entry and the position id, names the report"],
                                    in: try SecondReading.lastSection()).isEmpty)
         let revise = try SecondReading.skill("flow-revise")
         #expect(FlowPlugin.missing(["When DECISIONS.md already holds an entry with the same date, the same time of day when one is given, and the same version",
                                     "The description <what changed> holds no parenthesised heading"], in: revise).isEmpty)
         let rule = try Self.requirement("flow-file", Self.decisionsRequirement)
         #expect(FlowPlugin.missing(["Every heading of `DECISIONS.md` SHALL name one entry",
-                                    "An item of an entry SHALL be identified by the heading of the entry and the position id",
+                                    "An item of an entry SHALL be found by the heading of the entry and the position id",
                                     "the description of a change SHALL hold no parenthesised heading"], in: rule).isEmpty)
         let headings = try SecondReading.specExample("flow-file", "headings of entries of one minute and one version")
         #expect(headings.map { $0.last ?? "" } == ["`## 2026-11-30 10:15 +08:00, version 2`", "`## 2026-11-30 10:15 +08:00, version 2 (2)`", "`## 2026-11-30 10:15 +08:00, version 2 (3)`"])
@@ -281,7 +282,7 @@ struct FlowMainFindingsTests {
         ("flow-skills", "a finding line of a reader's report", 1),
         ("flow-skills", "the directory before and after a sequential reading of the main sections", 3),
         ("flow-skills", "one reading, dispatched and saved", 4),
-        ("flow-skills", "a refused version 4", 1),
+        ("flow-skills", "a refused version 4", 2),
         ("flow-skills", "lines before and after a comment on K3.4", 3),
         ("flow-skills", "the last approval and the files now", 2),
         ("flow-skills", "the last line of a report of flow:flow-status", 2),

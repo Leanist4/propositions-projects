@@ -11,12 +11,14 @@ struct FlowItem5OpenCasesTests {
     static let requirement = "Judging a flow belongs to prop-proofread and is done by agents that can only read"
     static let revision = "A flow is revised one version at a time"
 
-    /// The lines the agent's example block held before round 4, kept character for character.
+    /// The lines the agent's example block held before round 4, kept character for character except
+    /// the K3 line, whose note names the heading of the entry without the author's words since the
+    /// correction round of round 4 (idd-170-round4-fix-flow, finding L1-7).
     static let earlierExamples = [
         "K2 point | finding 1 | three statements: the withdrawal, the new timetable and the fare",
         "K2.3 | finding 2 | \"its inequality\": none named in K2.3 or before",
         "K2.4 | ok",
-        "K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change",
+        "K3 point | cannot-tell 5 | Applied: names it as changed; 2026-12-01, version 2 gives no words of the author for that change",
         "K4.2 | cannot-tell 5 | conflicting entries: 2026-12-01, version 2 (add the fare); 2026-12-02, version 3 (drop the fare)",
     ]
     /// A5: one line each for a conflict with another failing item, an entry without words among
@@ -41,16 +43,18 @@ struct FlowItem5OpenCasesTests {
             "Supersedes: names, by its heading, an earlier entry that this entry replaces for one position or point",
             "It is judged against the author's words of the entries whose lines Applied: name it, all of them together, leaving out every entry that a later entry supersedes for that sentence",
             "a later entry supersedes an earlier one for a sentence when its line Supersedes: names the earlier entry by its heading and names that sentence",
-            "An entry is among the entries that cannot all be met when it belongs to a group of the entries that no one sentence could all meet, while for each entry of the group a sentence could meet the rest",
+            "An entry is among the entries that cannot all be met when it gives the author's words for the sentence and belongs to a group of such entries that no one sentence could all meet, while for each entry of the group a sentence could meet the rest; an entry without the author's words is never in such a group",
             "When an entry that is not among the entries that cannot all be met gives the author's words and the sentence does not do what it asks, item 5 does not hold (finding 5); the note names that request and, when there are any, the headings of the entries that cannot all be met",
             "Otherwise, when some entries cannot all be met, or when any of the entries has no words of the author that say what was asked of the sentence, item 5 cannot be told; the note names the headings of the entries that cannot all be met and of the entries without the author's words, so that the author decides",
             "Otherwise item 5 holds when the sentence does nothing that none of the entries asks, and does not hold (finding 5) when it does",
-            "The line then gives one of the three results below as for any sentence: cannot-tell 5 only when no item fails; when another item fails, the line is that finding, and its note also names what the note of item 5 names",
+            "The line then gives one of the three results below as for any sentence: cannot-tell 5 only when no item fails, and a finding lists every item that does not hold, 5 among them when item 5 does not hold; when item 5 cannot be told and another item fails, the line is the finding of the items that fail, and its note also names what the note of item 5 names",
         ], in: text)
         #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
         for old in ["When one of those entries has no words of the author",
                     "if the sentence fails what another of them asks",
-                    "When those entries cannot all be met, the author decides: if no item fails"] {
+                    "When those entries cannot all be met, the author decides: if no item fails",
+                    "when another item fails, the line is that finding",
+                    "An entry is among the entries that cannot all be met when it belongs to a group of the entries"] {
             #expect(!FlowPlugin.plain(text).contains(FlowPlugin.plain(old)), "flow-sentence-checker still says \(old)")
         }
     }
@@ -69,22 +73,23 @@ struct FlowItem5OpenCasesTests {
         let absent = FlowPlugin.missing([
             "The checker SHALL judge item (5) against the author's words of the entries whose lines Applied: name the sentence, all of them together, and SHALL leave out every entry that a later entry supersedes for that sentence",
             "an earlier entry that the line Supersedes: of a later entry names, by its heading, for that sentence",
-            "An entry is among the entries that cannot all be met when it belongs to a group of the entries that no one sentence could all meet, while for each entry of the group a sentence could meet the rest",
+            "An entry is among the entries that cannot all be met when it gives the author's words for the sentence and belongs to a group of such entries that no one sentence could all meet, while for each entry of the group a sentence could meet the rest; an entry without the author's words is never in such a group",
             "when an entry that is not among the entries that cannot all be met gives the author's words and the sentence does not do what it asks, item (5) does not hold, and the note names that request and the headings of the entries that cannot all be met, if any",
             "otherwise, when some entries cannot all be met or any entry has no words of the author that say what was asked of the sentence, item (5) cannot be told, and the note names the headings of the entries that cannot all be met and of the entries without the author's words, so that the author decides",
             "otherwise item (5) holds when the sentence does nothing that none of the entries asks, and does not hold when it does",
-            "when another item fails, the note also names what the note of item (5) names",
+            "when item (5) cannot be told and another item fails, the note also names what the note of item (5) names",
         ], in: rule)
         #expect(absent.isEmpty, "the specification lacks \(absent)")
         for old in ["When those entries cannot all be met, the checker SHALL give cannot-tell 5 if no item fails",
-                    "When one of those entries has no words of the author"] {
+                    "When one of those entries has no words of the author",
+                    "An entry is among the entries that cannot all be met when it belongs to a group of the entries"] {
             #expect(!FlowPlugin.plain(rule).contains(FlowPlugin.plain(old)), "the specification still says \(old)")
         }
 
         let superseded = try SecondReading.specExample("flow-skills", "a superseded entry is left out")
         #expect(superseded.map { $0.last ?? "" } == [
             "`K4.2 \\| ok`",
-            "`K4.2 \\| finding 5 \\| the fare, which 2026-12-02, version 3 drops`",
+            "`K4.2 \\| finding 5 \\| the fare, which 2026-12-02, version 3 leaves out`",
             "`K4.2 \\| cannot-tell 5 \\| conflicting entries: 2026-12-01, version 2 (add the fare); 2026-12-02, version 3 (drop the fare)`",
         ], "the example of a superseded entry gives \(superseded.map { $0.last ?? "" })")
         #expect(superseded.map { $0.dropFirst().first ?? "" } == ["`(2026-12-01, version 2) for K4.2`", "`(2026-12-01, version 2) for K4.2`", "none"],
@@ -127,7 +132,7 @@ struct FlowItem5OpenCasesTests {
         let absentFormat = FlowPlugin.missing([
             "An entry may also carry lines Supersedes:, one for each earlier entry it replaces for one position or point, in the form - Supersedes: (<heading of the earlier entry>) for <position id, or the idea id and the word point>",
             "A line Supersedes: is written only from the author's words: when the author settles a conflict that a sentence check reported, or withdraws a request that an earlier entry recorded",
-            "An entry is never changed or removed once written",
+            "Once completed, an entry is never changed or removed",
             "- Supersedes: (2026-12-01, version 2) for K4.2",
         ], in: format)
         #expect(absentFormat.isEmpty, "the format document lacks \(absentFormat)")
@@ -135,12 +140,12 @@ struct FlowItem5OpenCasesTests {
         let absentRevise = FlowPlugin.missing([
             "When the author's words settle a conflict that a sentence check reported on a position or point, or withdraw a request that an earlier entry recorded, add to the entry one line Supersedes: for each earlier entry so replaced and each position or point",
             "Write it only from the author's words, never from your own reading of which entry should stand",
-            "It does not change or remove an entry of DECISIONS.md",
+            "It does not change or remove a completed entry of DECISIONS.md",
         ], in: revise)
         #expect(absentRevise.isEmpty, "flow-revise lacks \(absentRevise)")
         let spec = try SecondReadingFix1.specRequirement("flow-skills", Self.revision)
         let absentSpec = FlowPlugin.missing([
-            "flow:flow-revise SHALL record it in the new entry by a line Supersedes: that names the earlier entry by its heading and the position or point, written only from the author's words, and SHALL NOT change or remove the earlier entry",
+            "flow:flow-revise SHALL record it in the entry that records those words, which for words that ask for no change is a new entry of the current version, by a line Supersedes: that names the earlier entry by its heading and the position or point, written only from the author's words, and SHALL NOT change or remove the earlier entry",
         ], in: spec)
         #expect(absentSpec.isEmpty, "the revision requirement lacks \(absentSpec)")
     }

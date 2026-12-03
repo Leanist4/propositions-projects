@@ -126,7 +126,7 @@ struct FlowSecondReadingDecisionTests {
     @Test func `The whole flow of prop-proofread allows a flow of appendices only`() throws {
         let reading = try LedgerSkill.section(try SecondReading.judging(), from: "### The sequential reading", to: "\n### ")
         let absent = FlowPlugin.missing([
-            "The whole flow is the main sections and every appendix, one reader each; a flow with no idea before its first appendix line has no main sections to read, and its whole flow is its appendices, one reader each",
+            "The whole flow is the main sections and every appendix that holds an idea, one reader each; a flow with no idea before its first appendix line has no main sections to read, and its whole flow is its appendices that hold an idea, one reader each",
         ], in: reading)
         #expect(absent.isEmpty, "the sequential reading of prop-proofread lacks \(absent)")
     }
@@ -196,7 +196,7 @@ struct FlowSecondReadingDecisionTests {
     // spec-example: flow-file / when a finding of severity HIGH is answered
     @Test func `The specification gives when a finding of severity HIGH is answered`() throws {
         let rows = try SecondReading.specExample("flow-file", "when a finding of severity HIGH is answered")
-        #expect(rows.count == 4 && rows.filter { $0.last == "yes" }.count == 2)
+        #expect(rows.count == 5 && rows.filter { $0.last == "yes" }.count == 2)
     }
 
     /// Decision 4-1: a missing unit and an unsourced clause are corrections within the version, and
@@ -421,7 +421,7 @@ struct FlowSecondReadingFindingTests {
         #expect(!FlowPlugin.plain(checker).contains(FlowPlugin.plain("names as changed or to be changed")),
                 "flow-sentence-checker still applies item 5 to a sentence to be changed")
         let rows = try SecondReading.specExample("flow-skills", "when item 5 applies")
-        #expect(rows.map { $0.last } == ["applies", "does not apply", "does not apply"])
+        #expect(rows.map { $0.last } == ["applies", "does not apply", "does not apply", "does not apply"])
     }
 
     /// Finding 17: reading the corrected ideas again asks for no part; a directory without FLOW.md,
@@ -439,7 +439,7 @@ struct FlowSecondReadingFindingTests {
         ], in: judging)
         #expect(absent.isEmpty, "judging a flow lacks \(absent)")
         #expect(try SecondReading.specExample("flow-skills", "the readings of the corrections").count == 4)
-        #expect(try SecondReading.specExample("flow-skills", "the readers of the whole flow").count == 3)
+        #expect(try SecondReading.specExample("flow-skills", "the readers of the whole flow").count == 4)
         #expect(try SecondReading.specExample("flow-skills", "dispatching and saving").count == 2)
     }
 
