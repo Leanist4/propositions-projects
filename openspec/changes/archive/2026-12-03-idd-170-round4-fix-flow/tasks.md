@@ -10,4 +10,4 @@
 
 ## 3. 收尾
 
-- [ ] 3.1 [after: 2.1, 2.2, 2.3] 兩套測試全過；analyze 與 validate 沒有 Critical 與 Warning；封存；還原 `@trace` 區塊；區塊不少於 140；`validate --specs` 通過。
+- [x] 3.1 [after: 2.1, 2.2, 2.3] 兩套測試全過；analyze 與 validate 沒有 Critical 與 Warning；封存；還原 `@trace` 區塊；區塊不少於 140；`validate --specs` 通過。
