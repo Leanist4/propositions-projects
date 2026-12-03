@@ -43,10 +43,10 @@ Item 5 of the sentence check (`propositions:flow-sentence-checker`, the summary 
   change, give `cannot-tell 5`. Otherwise item 5 fails when the sentence does something none of the
   entries asks. An entry without the author's words is never counted among the entries that cannot
   all be met.
-- A finding lists every item that does not hold, 5 among them; `cannot-tell 5` is given only when
-  no item fails.
-- An entry is begun and completed by one run of `flow:flow-revise`, and once completed it is never
-  changed or removed.
+- A finding lists every item that does not hold, item 5 among them when it is item 5 that does
+  not hold; `cannot-tell 5` is given only when no item fails.
+- An entry that `flow:flow-revise` writes is begun and completed by one run of it, and once
+  completed it is never changed or removed.
 - The Examples that give a whole line of a sentence report say in their scenario that no other
   item fails, where the line assumes it.
 
@@ -62,8 +62,8 @@ choice already made:
 - The format document says how the four conditions are read for version 1 as `flow:flow-draft`
   writes it, and where the words of each condition end, which are the words the skills give.
 - A part of the flow that holds no idea gets no reader: a request to read it dispatches none and
-  saves nothing, and a reading of the whole flow has a reader for the main sections and one for
-  each appendix that holds an idea.
+  saves nothing, and a reading of the whole flow has a reader for the main sections when they hold
+  an idea and one for each appendix that holds an idea.
 - `flow:flow-status` and `flow:flow-approve` stop, and say which is lacking, when the directory has
   no `FLOW.md`, or has it without a `SOURCES.md` whose first line gives the version.
 - Reply forms of their own: `flow:flow-draft` while it waits for the date, `flow:flow-revise` when
@@ -80,9 +80,9 @@ choice already made:
   gave, or shown what came back and told to run it again.
 - Two entries with the same time and version: the heading of the second ends with ` (2)` after the
   version. An item of an entry is found by the entry's heading and the position or point it names;
-  an entry can hold more than one item for one position or point. A `HIGH` finding is answered by
-  a change when the item that records the change names the report and quotes the question of that
-  finding.
+  an entry can hold more than one item for one position or point. A `HIGH` finding at a position
+  is answered by a change when the item that records the change names the report and quotes the
+  question of that finding.
 - What may be corrected within a version is one list, the same in the specification, the format
   document, `plugins/flow/docs/SKILLS.md` and `flow:flow-revise`: the correction of an error of
   fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a
@@ -107,16 +107,17 @@ one the author accepted in this conversation. No file records the acceptance.
 Documents:
 
 - `plugins/propositions/README.md` names the four agents of the plugin.
-- `docs/RELEASE-FLOW.md`: the release notes of a plugin version are its section of this file, which
-  carries the contract statement; step 4 makes the annotated tag `<plugin>-v<X.Y.Z>` that the
+- `docs/RELEASE-FLOW.md`: the release notes of a plugin version are its section of the root
+  `CHANGELOG.md`, which carries the contract statement; step 4 makes the annotated tag `<plugin>-v<X.Y.Z>` that the
   releases since 0.12.0 carry. The section of 0.24.1 was written before that sentence and carries
   no statement; its contract was unchanged as well.
 
 Left open, and listed in issue 170. These came from the check of the corrections above, and each
 would add a rule: where the lines `Supersedes:` go when the same words also ask for a change and
 no entry of the run records them; how a `HIGH` finding at a point, not a position, is answered by
-a change; whether an entry that `flow:flow-draft` writes counts as completed; and whether one line
-`Supersedes:` withdraws every item of the earlier entry for that position.
+a change; whether an entry that `flow:flow-draft` writes counts as completed; and, when the earlier
+entry holds more than one item still to do for a position, whether one line `Supersedes:`
+withdraws them all.
 
 ## [0.24.1] - 2026-12-03
 
