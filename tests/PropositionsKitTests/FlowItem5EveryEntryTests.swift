@@ -73,7 +73,7 @@ struct FlowItem5EveryEntryTests {
     /// The change log says what the three files now say of item 5, and lists the two rules of
     /// item 5 that are the coordinator's as readings, with what is not written.
     @Test func `The change log keeps the coordinator's rules of item 5 among the readings`() throws {
-        let section = try SecondReadingFix1.unreleased()
+        let section = try SecondReadingFix1.release0241()
         let choices = try LedgerSkill.section(section, from: "The maintainer's two further choices of 2026-12-03", to: "What answers the findings of the readers")
         let absentChoices = FlowPlugin.missing([
             "「每一則都要符合」",

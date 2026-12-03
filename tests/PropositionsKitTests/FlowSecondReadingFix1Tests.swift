@@ -34,10 +34,10 @@ enum SecondReadingFix1 {
         var description: String { "no requirement '\(title)' in the specification \(capability)" }
     }
 
-    /// The section `## [Unreleased]` of `CHANGELOG.md`.
-    static func unreleased() throws -> String {
+    /// The section of `CHANGELOG.md` for 0.24.1, the release that carries the changes of issue 170.
+    static func release0241() throws -> String {
         try LedgerSkill.section(try FlowPlugin.read(repositoryRoot.appendingPathComponent("CHANGELOG.md")),
-                                from: "## [Unreleased]", to: "\n## [")
+                                from: "\n## [0.24.1]", to: "\n## [")
     }
 
     static func readersSection() throws -> String {
@@ -200,12 +200,12 @@ struct FlowSecondReadingFix1Tests {
     /// Item 13: the change log keeps the maintainer's choices, the answers to the readers and the
     /// readings that no record settled apart.
     @Test func `The change log separates choices, answers and readings`() throws {
-        let section = try SecondReadingFix1.unreleased()
+        let section = try SecondReadingFix1.release0241()
         #expect(FlowPlugin.missing(["The maintainer's nine choices of 2026-12-03",
                                     "What answers the findings of the readers",
                                     "Readings that the records did not settle. They are readings, not decisions",
                                     "the coordinator's reading"], in: section).isEmpty,
-                "the unreleased section does not keep the three kinds apart")
+                "the section of 0.24.1 does not keep the three kinds apart")
         // fix2 D: the first group's integer rule says that names already given count, pointing to the third group.
         let choices = try LedgerSkill.section(section, from: "The maintainer's nine choices of 2026-12-03", to: "What answers the findings of the readers")
         #expect(FlowPlugin.missing(["Names that lines Read again in: already give count as well, as the third group below says"], in: choices).isEmpty,
