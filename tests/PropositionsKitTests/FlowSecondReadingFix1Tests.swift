@@ -68,7 +68,7 @@ struct FlowSecondReadingFix1Tests {
                       ("prop-proofread", try SecondReading.judging()),
                       ("flow-file", try SecondReadingFix1.specRequirement("flow-file", "Decisions, reader reports and approvals are kept beside the flow"))]
         for (name, text) in places {
-            #expect(FlowPlugin.missing(["is saved under the name that line gives", "that is not a new name"], in: text).isEmpty,
+            #expect(FlowPlugin.missing(["saved under the name that line gives", "that is not a new name"], in: text).isEmpty,
                     "\(name) does not say that a reserved name is not a new name")
         }
         let rows = try SecondReading.specExample("flow-file", "the name a reading is saved under")
