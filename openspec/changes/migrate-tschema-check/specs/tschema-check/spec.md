@@ -6,7 +6,7 @@ Check, mechanically, the parts of a source-fidelity review that a script can che
 
 ### Requirement: Check record format
 
-A tschema check SHALL be stored as JSON Lines in `tschema.jsonl`, one record per line, with a `kind` field of `claim`, `relation`, or `logic`. Record `id`s SHALL be unique within the file. A `claim` record SHALL contain `id` (UUID v7 string), `text` (verbatim from the checked document), `location` (`L<a>` or `L<a>-L<b>` with 1 ≤ a ≤ b, in the checked document), `source_support`, and `semantic_distance`; it MAY contain `drift_type`, `evidence`, `source_locator`, and `note`. A `relation` record SHALL contain `id`, `pair` (two claim ids), `source_relation`, and `rendered_relation`. A `logic` record SHALL contain `id`, `target` (a claim id), and `drift_type`.
+A tschema check SHALL be stored as JSON Lines in `tschema.jsonl`, one record per line, with a `kind` field of `claim`, `relation`, or `logic`. Record `id`s SHALL be unique within the file. A `claim` record SHALL contain `id` (UUID v7 string), `text` (verbatim from the checked document), `location` (`L<a>` or `L<a>-L<b>` with 1 ≤ a ≤ b, in the checked document), `source_support`, and `semantic_distance`; it MAY contain `drift_type`, `evidence`, `source_locator`, and `note`. A `relation` record SHALL contain `id`, `pair` (two claim ids), `source_relation`, and `rendered_relation`. A `logic` record SHALL contain `id`, `target` (a claim id), and `drift_type`. A record with a T1 finding SHALL NOT be checked further: no T2, T3, T4, T5 or T6 finding is reported for it, and it is not counted in the summary.
 
 #### Scenario: Claim record accepted
 
@@ -29,7 +29,7 @@ A tschema check SHALL be stored as JSON Lines in `tschema.jsonl`, one record per
 
 ### Requirement: Statement containment in the checked document
 
-For every claim record, the validator SHALL report T2 (error) when its `text` is not a substring of the checked document, and T3 (warning) when its `text` is not within the document lines named by `location`. Both comparisons SHALL apply Unicode NFKC normalization and remove all whitespace on both sides, so that line wraps inside CJK sentences do not break a match.
+For every claim record without a T1 finding, the validator SHALL report T2 (error) when its `text` is not a substring of the checked document, and otherwise T3 (warning) when its `text` is not within the document lines named by `location` or `location` runs past the end of the document; a claim with T2 gets no T3. Both comparisons SHALL apply Unicode NFKC normalization and remove all whitespace on both sides, so that line wraps inside CJK sentences do not break a match.
 
 #### Scenario: Statement wrapped across lines still matches
 
@@ -43,7 +43,7 @@ For every claim record, the validator SHALL report T2 (error) when its `text` is
 
 ### Requirement: Evidence containment in the external source
 
-For every claim record whose `source_locator` has a `path`, the validator SHALL report T4 (error) when `evidence` is not a substring of that source file under the same normalization. When the source file ends in `.srt`, timing lines and the digits-only cue number directly above each timing line SHALL be removed before matching, so evidence spanning two cues matches while a spoken number on its own subtitle line is kept. Paths SHALL resolve relative to the `tschema.jsonl` file; an absolute `path`, a `path` containing `..`, or one that resolves outside that directory SHALL be rejected (T1 for the first two, T4 for the last). A missing, non-regular, or over-50-MB source file SHALL be reported as T4. A claim naming a source `path` with no `evidence` SHALL be reported as T4, and `evidence` shorter than 4 characters after normalization SHALL be reported as T4. When `source_locator` has no `path`, T4 SHALL NOT apply and the claim SHALL be counted as not machine-checked in the summary.
+For every claim record without a T1 finding whose `source_locator` has a `path`, the validator SHALL report T4 (error) when `evidence` is not a substring of that source file under the same normalization. When the source file ends in `.srt`, timing lines and the digits-only cue number directly above each timing line SHALL be removed before matching, so evidence spanning two cues matches while a spoken number on its own subtitle line is kept. Paths SHALL resolve relative to the `tschema.jsonl` file; an absolute `path`, a `path` containing `..`, or one that resolves outside that directory SHALL be rejected (T1 for the first two, T4 for the last). A missing, non-regular, or over-50-MB source file SHALL be reported as T4. A claim naming a source `path` with no `evidence` SHALL be reported as T4, and `evidence` shorter than 4 characters after normalization SHALL be reported as T4. When `source_locator` has no `path`, T4 SHALL NOT apply and the claim SHALL be counted as not machine-checked in the summary.
 
 #### Scenario: Quote spans two subtitle cues
 
@@ -62,7 +62,7 @@ For every claim record whose `source_locator` has a `path`, the validator SHALL 
 
 ### Requirement: Attested claims carry their evidence
 
-A claim with `source_support` `attested` SHALL have a non-empty `evidence` and a `source_locator`; otherwise the validator SHALL report T5 (error). An `attested` claim whose `source_locator` has no `path` SHALL be reported as T5 (warning), since its evidence was never compared with the source.
+A claim without a T1 finding whose `source_support` is `attested` SHALL have a non-empty `evidence` and a `source_locator`; otherwise the validator SHALL report T5 (error). An `attested` claim whose `source_locator` has no `path` SHALL be reported as T5 (warning), since its evidence was never compared with the source.
 
 #### Scenario: Attested without evidence
 
@@ -71,7 +71,7 @@ A claim with `source_support` `attested` SHALL have a non-empty `evidence` and a
 
 ### Requirement: Relation and logic records point at claims
 
-The validator SHALL report T6 (error) when a `relation` record's `pair` is not two distinct claim ids present in the file, or a `logic` record's `target` is not a claim id present in the file.
+A `pair` that is not a list of two strings, or a `target` that is not a string, SHALL be reported as T1. For a well-formed record, the validator SHALL report T6 (error) when a `relation` record's `pair` is not two distinct ids of claim records in the file that have no T1 finding, or a `logic` record's `target` is not the id of such a claim record.
 
 #### Scenario: Dangling relation
 
@@ -89,7 +89,7 @@ The validator SHALL report T7 (warning) for each line of the checked document th
 
 ### Requirement: Per-source-type summary and exit codes
 
-The validator SHALL print, per `source_locator.type`, how many claims were machine-checked by T4 and how many were not (split into no local path and no evidence), SHALL count claims with no `source_locator` under a separate "(no source named)" line, and SHALL NOT print a single merged pass rate. The final line SHALL state how many claims were checked against their source out of how many named a source, rather than an unconditional pass. It SHALL exit 0 with no errors, 1 with at least one error, and 2 on usage or I/O errors.
+The validator SHALL print, per `source_locator.type`, how many claims were machine-checked by T4 and how many were not (split into no local path and no evidence); a claim whose `evidence` is shorter than 4 characters, or whose source file cannot be read, is reported under T4 and counted in neither column, SHALL count claims with no `source_locator` under a separate "(no source named)" line, and SHALL NOT print a single merged pass rate. When there is no error, the final line SHALL state how many claims were checked against their source out of all claims counted in the summary, the "(no source named)" line included, rather than an unconditional pass; when there is at least one error, the final line SHALL state the number of errors. It SHALL exit 0 with no errors, 1 with at least one error, and 2 on usage or I/O errors.
 
 #### Scenario: Mixed source types reported separately
 
