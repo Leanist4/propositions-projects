@@ -128,7 +128,8 @@ only thing they lack, the moves-only path applies, at any length: it labels thos
 leaves the tree alone ([Moves only](#moves-only-sidecars-whose-tree-already-exists)). Otherwise
 everything that is missing is done by one full annotation. A ledger not in TeX reading order, or one of 100 propositions or more, goes through
 the batched path ([Annotate in batches](#annotate-in-batches)), which replaces A3 and returns here at A4; any other
-ledger is annotated in one pass.
+ledger is annotated in one pass. The 100 counts the propositions that are not retired (records
+without a `retired` key).
 
 ### A2 — Read, and start from the paragraph plan
 
