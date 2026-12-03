@@ -1,5 +1,7 @@
 # propositions (core plugin)
 
+Version: 0.24.2
+
 Author-claim infrastructure for academic LaTeX manuscripts — the **general** layer of the propositions-projects marketplace:
 
 - **Ledger tooling** (`scripts/`): `validate-propositions.py` (R1–R13), `refresh-prop-locations.py`, `assign-prop-ids.py` (temporary ids → UUID v7), `check-extraction-coverage.py` (every character of a line range covered by some prop; a run holding only listed layout commands such as `\maketitle` or a bare `\footnote{` is not text, while a formula written in control words is), `validate-structure.py` (S1–S9 on the article-structure sidecars, format 2.0), `structure-state.py` (what the article still owes the reader at a position, and where the next proposition can attach), `structure-metrics.py` (does the dependency tree fit: crossing arcs, frontier length, commitment-order hits), `propositions paragraphs` (default paragraph plan from the TeX source; `derive-paragraphs.py` was retired) and `migrate-structure-v2.py` (version 1.0 sidecars → 2.0), audit chain (`run-audit.sh`, which runs `propositions audit symbols` and `citations` for R1 and R2, and `audit-code-manuscript.py` for R3), shared LaTeX env parser and the one normalization step table R1 and the coverage check share (`scripts/_lib/`) — R9's theorem-env vocabulary is resolved from each manuscript's own `\newtheorem` declarations (whole `\input` tree), so envs named `ass` / `dfn` / `prop` / … are checked rather than silently skipped (#10); a manuscript declaring none falls back to the shipped default set
@@ -23,9 +25,11 @@ Each manuscript's ledger carries its own `SCHEMA.md` (the spec travels with the 
 |---|---|
 | v1.0 / v1.1 | Full R1–R13 run; v1.2+-only rules skipped with notice |
 | v1.2 / v1.3 | Adds R7 (UUID v7 IDs), R11 (`evidence_class` enum), R12 (`claim_type` enum) — requires `--meta` pointing at the ledger's `_meta.json` |
-| v1.4 | `retired` field: R1 treats `line_comment` / `removed` as expected-absent (reported as `[R1-retired]`, non-blocking; a warning if the words are live again), keeps checking `comment_env`, and grants no exemption to a malformed block (every documented format is checked); R13 skips only props R1 confirmed absent |
+| v1.4 | `retired` field: R1 treats `line_comment` / `removed` as expected-absent (reported as `[R1-retired]`, non-blocking; a warning if the words are live again), keeps checking `comment_env`, and grants no exemption to a malformed block (the validator checks that the block is an object and that its four required keys, `since`, `mechanism`, `match` and `reason`, each have their documented format; it does not check the optional keys); R13 skips only props R1 confirmed absent |
 | v1.5 | Adds `retired.superseded_mechanism` (recorded, not validated) |
-| v1.7 | `_meta.json` `profile` (`default` / `empirical`) selects the R11/R12 vocabularies; a profile on a sub-v1.7 ledger or an unknown value → error. Ledgers without the field validate exactly as before |
 | v1.6 | Multi-file manuscripts: file-qualified `location` prefixes (`parts/foo.tex:L123`, resolved against the `\input`/`\include` tree), optional `_meta.json` `source.parts` snapshot, kept by hand: since plugin 0.22.1 the validator never writes `_meta.json` and, when a snapshot is present and differs from the tree, prints `[WARN] source.parts` (fails `--strict`) (#146); R1/R9/R13 become file-aware. Prefix on a sub-v1.6 ledger → R13 FAIL with upgrade hint |
+| v1.7 | `_meta.json` `profile` (`default` / `empirical`) selects the R11/R12 vocabularies; a profile on a sub-v1.7 ledger or an unknown value → error. Ledgers without the field validate exactly as before |
+| v1.8 | Adds `retired.replaced_by`, the live propositions that replace a retired one after a revision. `retired.replaced_by` is not read by this validator, and no rule depends on version 1.8, so a v1.8 ledger gets the checks of a v1.7 ledger. `propositions revise check` checks it (`ledger:replaced-by`) |
+| v1.9 | An item of `replaced_by` may be `{"ledger", "id"}`, a live proposition of another ledger. The validator does not read it either, and no rule depends on version 1.9, so a v1.9 ledger gets the checks of a v1.7 ledger. `propositions revise check` reads the other ledger |
 
-**Supported range: up to 1.7.** Newer schema versions than this table may validate incompletely; check the release notes before bumping a ledger's schema.
+**Supported range: up to 1.9.** Newer schema versions than this table may validate incompletely; check the release notes before bumping a ledger's schema.

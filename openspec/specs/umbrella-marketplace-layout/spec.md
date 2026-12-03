@@ -106,7 +106,7 @@ The `.claude-plugin/marketplace.json` SHALL declare the marketplace name `propos
 ---
 ### Requirement: Supported ledger schema range is declared, not vendored
 
-The core plugin SHALL declare the supported propositions-ledger schema range (currently up to 1.5) in its plugin description and in a "Schema compatibility" section of its README. The repository SHALL NOT vendor a copy of any manuscript's SCHEMA.md.
+The core plugin SHALL declare the supported propositions-ledger schema range (currently up to 1.9) in its plugin description and in a "Schema compatibility" section of its README. The repository SHALL NOT vendor a copy of any manuscript's SCHEMA.md.
 
 #### Scenario: User checks schema compatibility
 

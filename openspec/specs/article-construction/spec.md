@@ -525,7 +525,7 @@ What this specification calls annotation mode, next mode, write mode, reorganize
 | 300 propositions in reading order | in batches |
 | 100 propositions in reading order | in batches |
 | 99 propositions in reading order | in one pass |
-| 99 propositions in reading order and one retired | in one pass |
+| 100 records in reading order, one of them retired | in one pass |
 | 40 propositions, two of them out of reading order | in batches, after the ledger is put in reading order |
 
 Sidecars whose tree is in place and that lack only moves and types take the moves-only path at any length and in any order; see the path of sidecars that exist.

@@ -6,6 +6,7 @@ Ordered checklist for releasing any plugin in this marketplace. Every release fo
 
 - Bump `plugins/<name>/.claude-plugin/plugin.json` → new semver.
 - Update the matching entry in `.claude-plugin/marketplace.json` to the **same** version.
+- For `propositions`, set the line `Version: <X.Y.Z>` at the top of `plugins/propositions/README.md` to the new version; `swift test` fails while the two differ.
 
 ## 2. Manifest drift check (blocking)
 
@@ -21,6 +22,7 @@ The two listings must agree per plugin. **A mismatch blocks the release** — fi
 - `python3 -m pytest tests/` — full suite green (includes the root-shim smoke tests that guard the pinned CI entry-point contract).
 - `swift test` — green. It holds the checks of the repository itself that pytest does not run: no plugin directory holds a `bin/` directory, the Swift package is at the root only, and this document names the binary's script, version file and tag.
 - If the release touches `plugins/propositions/scripts/`, confirm root `scripts/` shims still forward correctly (covered by `tests/test_root_shims.py`).
+- `CHANGELOG.md` at the repository root, in the commit to be tagged, has the section of the version being released, headed as step 5 says, and that section carries the contract statement of step 5. A missing section or statement blocks the release: write it before step 4, because the tag that step 4 pushes is what pinned consumers check out. These are two checks. The section's heading is `## [<version of propositions>] - <YYYY-MM-DD>` when the release changes `propositions`, and otherwise names each plugin the release changes with its version, as `## [flow <X.Y.Z>] - <YYYY-MM-DD>`. The section holds exactly one of these: the line `Pinned entry-point contract unchanged`, or a list of the breaking changes to the pinned entry-point contract, each with a migration instruction for pinned consumers. Step 5 gives both rules in full, with examples.
 
 ## 4. Tag + push
 
@@ -40,7 +42,13 @@ Every release's notes MUST contain exactly one of:
 
 This is what lets downstream maintainers decide **deliberately** when to move their pin.
 
-The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version MUST carry the statement above. A plugin version has an annotated tag only, `<plugin>-v<X.Y.Z>` (for example `propositions-v0.24.1` or `flow-v0.1.1`), and is not published as a GitHub release, which this repository now makes for the command-line binary only, under its tags `propositions-cli-v<X.Y.Z>` (see "Releasing the command-line binary"). The one GitHub release of plugin versions, `v0.1.2`, is from before the `<plugin>-v<X.Y.Z>` tags.
+The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version MUST carry the statement above. Each release has one section, which carries one statement for every plugin the release changes, and its heading is `## [<release>] - <YYYY-MM-DD>`, ending in the date of the release. What stands in the brackets depends on the plugins the release changes:
+
+- `propositions`, alone or with other plugins: the version of `propositions`, as `## [0.24.2] - 2026-12-03`; the text of the section gives the version of each other plugin released with it (that section gives `flow` 0.1.2).
+- One plugin other than `propositions`: that plugin's name and version, as `## [flow <X.Y.Z>] - <YYYY-MM-DD>`.
+- Two or more plugins, none of them `propositions`: each plugin's name and version, separated by a comma and a space, as `## [flow <X.Y.Z>, tschema-check <X.Y.Z>] - <YYYY-MM-DD>`.
+
+A plugin version has an annotated tag only, `<plugin>-v<X.Y.Z>` (for example `propositions-v0.24.1` or `flow-v0.1.1`), and is not published as a GitHub release, which this repository now makes for the command-line binary only, under its tags `propositions-cli-v<X.Y.Z>` (see "Releasing the command-line binary"). The one GitHub release of plugin versions, `v0.1.2`, is from before the `<plugin>-v<X.Y.Z>` tags.
 
 ## 6. Marketplace propagation check
 
