@@ -41,8 +41,11 @@ label of the option chosen, then the coordinator's description of it):
   entry: 「每一則都要符合」, every entry whose `Applied:` names the sentence must be met; when they
   conflict, the checker reports `cannot-tell` and it goes to the author. Not chosen: 「照最後一則」,
   the last entry alone governs, and 「先不定」. `propositions:flow-sentence-checker` and the
-  specification say so; the summary of item 5 in `propositions:prop-proofread` names each entry
-  whose `Applied:` names the sentence.
+  specification judge the sentence against those entries together: it meets item 5 when it does
+  what each of them asks and nothing that none of them asks, and when they cannot all be met the
+  author decides, the line giving `cannot-tell 5` if no item fails. The summary of item 5 in
+  `propositions:prop-proofread` says the same in short, and that entries that cannot all be met
+  give `cannot-tell 5` unless another item fails.
 - The order in which `flow:flow-status` names the next skill: 「維持：先點名 flow-revise」, the order
   as it stands, a change or an item the version owes, the sequential reading, the reading of the
   corrections, a format problem, then the author's approval. Nothing changes in the skill.
@@ -82,7 +85,13 @@ Readings that the records did not settle. They are readings, not decisions:
   reading);
 - a change of a point is an item of its own under `Applied:` that says what was changed and names
   the entry of an owed item; `<idea id> point` alone does not show a change;
-- item 5 of the sentence check applies only to a sentence that a line `Applied:` names.
+- item 5 of the sentence check applies only to a sentence that a line `Applied:` names;
+- two rules of item 5 are the coordinator's, not the maintainer's choice: when the entries whose
+  `Applied:` names a sentence cannot all be met and another item fails, the line is the finding of
+  that item and its note names the entries; when one of several entries has no words of the
+  author, item 5 does not hold if the sentence fails what another of them asks and otherwise cannot
+  be told. How an author's decision on a conflict, or a withdrawn entry, reaches the next check is
+  not written.
 
 ### Fixed
 
