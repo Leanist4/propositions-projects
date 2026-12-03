@@ -210,5 +210,12 @@ struct FlowSecondReadingFix1Tests {
         let choices = try LedgerSkill.section(section, from: "The maintainer's nine choices of 2026-12-03", to: "What answers the findings of the readers")
         #expect(FlowPlugin.missing(["Names that lines Read again in: already give count as well, as the third group below says"], in: choices).isEmpty,
                 "the first group's integer rule reads as the whole current rule")
+        // The maintainer's two later choices of 2026-12-03: they are choices, and the order of
+        // flow:flow-status is no longer a reading.
+        #expect(FlowPlugin.missing(["「每一則都要符合」", "「維持：先點名 flow-revise」"], in: choices).isEmpty,
+                "the maintainer's choices on item 5 and on the order of flow-status are not among the choices")
+        let readings = try LedgerSkill.section(section, from: "Readings that the records did not settle", to: "### Fixed")
+        #expect(!FlowPlugin.plain(readings).contains(FlowPlugin.plain("the order in which flow:flow-status names the next skill")),
+                "the order of flow-status is still listed as a reading")
     }
 }

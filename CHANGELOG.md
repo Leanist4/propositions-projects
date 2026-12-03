@@ -34,6 +34,22 @@ The maintainer's nine choices of 2026-12-03:
 - Approval stated in the message that asks for `flow:flow-approve` is not recorded, as before; it
   is a row of the skill's table, and the reply says why the author is asked again.
 
+The maintainer's two further choices of 2026-12-03, each among options the coordinator wrote (the
+label of the option chosen, then the coordinator's description of it):
+
+- Item 5 of the sentence check, when a sentence is named by the lines `Applied:` of more than one
+  entry: 「每一則都要符合」, every entry whose `Applied:` names the sentence must be met; when they
+  conflict, the checker reports `cannot-tell` and it goes to the author. Not chosen: 「照最後一則」,
+  the last entry alone governs, and 「先不定」. `propositions:flow-sentence-checker` and the
+  specification judge the sentence against those entries together: it meets item 5 when it does
+  what each of them asks and nothing that none of them asks, and when they cannot all be met the
+  author decides, the line giving `cannot-tell 5` if no item fails. The summary of item 5 in
+  `propositions:prop-proofread` says the same in short, and that entries that cannot all be met
+  give `cannot-tell 5` unless another item fails.
+- The order in which `flow:flow-status` names the next skill: 「維持：先點名 flow-revise」, the order
+  as it stands, a change or an item the version owes, the sequential reading, the reading of the
+  corrections, a format problem, then the author's approval. Nothing changes in the skill.
+
 What answers the findings of the readers (a second reading of the `flow` plugin and of judging a
 flow, and two readers of the change made for it):
 
@@ -63,16 +79,19 @@ flow, and two readers of the change made for it):
 
 Readings that the records did not settle. They are readings, not decisions:
 
-- the order in which `flow:flow-status` names the next skill: a change or an item the version
-  owes, the sequential reading, the reading of the corrections, a format problem, the author's
-  approval;
 - a name that a line `Read again in:` already gives is taken whether or not its report is in
   `readers/`, so no two lines give the same name, and a name `propositions:prop-proofread`
   computed for a report of its own is computed again when it is taken at saving (the coordinator's
   reading);
 - a change of a point is an item of its own under `Applied:` that says what was changed and names
   the entry of an owed item; `<idea id> point` alone does not show a change;
-- item 5 of the sentence check applies only to a sentence that a line `Applied:` names.
+- item 5 of the sentence check applies only to a sentence that a line `Applied:` names;
+- two rules of item 5 are the coordinator's, not the maintainer's choice: when the entries whose
+  `Applied:` names a sentence cannot all be met and another item fails, the line is the finding of
+  that item and its note names the entries; when one of several entries has no words of the
+  author, item 5 does not hold if the sentence fails what another of them asks and otherwise cannot
+  be told. How an author's decision on a conflict, or a withdrawn entry, reaches the next check is
+  not written.
 
 ### Fixed
 
