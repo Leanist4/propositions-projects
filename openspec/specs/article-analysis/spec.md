@@ -67,7 +67,7 @@ code:
 
 #### Scenario: A short manuscript without moves
 
-- **WHEN** the state is `no-moves`, the ledger holds 40 propositions and its sidecars hold the tree
+- **WHEN** the state is `no-moves`, the ledger holds 40 propositions and the tree is in place
 - **THEN** the skill invokes `propositions:prop-annotate`, which takes the moves-only path when the tree is in place and leaves the dependency tree alone
 
 ##### Example: no-moves and the tree
@@ -75,6 +75,16 @@ code:
 | The sidecars | `propositions:prop-annotate` does |
 | ------------ | --------------------------------- |
 | the tree is in place; moves and types are missing | the moves-only path; the tree is left alone |
+
+#### Scenario: A manuscript without moves whose tree has a pending head
+
+- **WHEN** the state is `no-moves` and a head of the tree is still `pending`
+- **THEN** the skill invokes `propositions:prop-annotate`, which does everything that is missing by one full annotation
+
+##### Example: no-moves and a pending head
+
+| The sidecars | `propositions:prop-annotate` does |
+| ------------ | --------------------------------- |
 | a head is still `pending`; moves and types are missing | one full annotation |
 
 #### Scenario: An invalid ledger is not repaired
