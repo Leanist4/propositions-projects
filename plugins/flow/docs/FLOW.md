@@ -33,7 +33,7 @@ A note on the tables below: inside a Markdown table a bar that belongs to the te
 
 In a position line the id ends at the first ` | `, the role at the second, and everything after the second is the content. A position is written on one line. When its content is continued on further lines, each continuation line begins with two spaces; it follows its position line or another continuation line, and a blank line between them carries no meaning. Blank lines are allowed between lines and carry no meaning; the one place where a blank line matters is after an idea line, because the point line is the line immediately after it.
 
-A line of any other form is a format problem, and the skill that reads the file reports it with its line number. The content of a position is what the reader is given: a source written after ` || ` on the position line, as earlier flow files did, is a format problem, because sources are kept in `SOURCES.md`.
+A line of any other form is a format problem, and a skill that checks the format of the file reports it with its line number. The content of a position is what the reader is given: a source written after ` || ` on the position line, as earlier flow files did, is a format problem, because sources are kept in `SOURCES.md`.
 
 Lines that are and are not in the format:
 
@@ -150,7 +150,7 @@ Lines of the two files side by side:
 | `- K3.4 \| claim \| The second ferry was withdrawn in March.` | `- K3.4 \| ledger: 0198f3a2; v3: reworded (2026-12-02, version 3)` |
 | `- K3.8 \| transition \| The next section asks what replaced it.` | `- K3.8 \| new; v3: added (2026-12-02, version 3)` |
 
-When `FLOW.md` holds the positions `K3.1`, `K3.2` and `K3.4`, `SOURCES.md` holds one source line for each of the three, in that order, and none for `K3.3`. When `FLOW.md` holds `K3.8` and `SOURCES.md` has no line for it, the skill that reads the two files reports `K3.8` as having no source line.
+When `FLOW.md` holds the positions `K3.1`, `K3.2` and `K3.4`, `SOURCES.md` holds one source line for each of the three, in that order, and none for `K3.3`. When `FLOW.md` holds `K3.8` and `SOURCES.md` has no line for it, a skill that checks the format of the two files reports `K3.8` as having no source line.
 
 ## The removed file, REMOVED.md
 
@@ -180,7 +180,7 @@ Where an id is after a revision:
 
 ## The decisions file, DECISIONS.md
 
-`DECISIONS.md` holds one dated entry per decision, oldest first. An entry begins with a heading that gives the date, the time of day with its UTC offset when the conversation gives it, and the version the entry belongs to. When the conversation gives no time and `DECISIONS.md` already holds an entry with the same date and version, the heading ends with the count of the new entry among them in brackets, so that every heading names one entry. The entry then gives these fields, each on a line of its own:
+`DECISIONS.md` holds one dated entry per decision, oldest first. An entry begins with a heading that gives the date, the time of day with its UTC offset when the conversation gives it, and the version the entry belongs to. Every heading names one entry: when `DECISIONS.md` already holds an entry with the same date, the same time of day when there is one, and the same version, the heading of the new entry ends with its count among them in brackets after the version, ` (2)` for the second, ` (3)` for the third, with a time of day or without one. A tag or a line that names an entry gives its heading as written, the count included. The entry then gives these fields, each on a line of its own:
 
 - `Author's words:` the author's words verbatim, as a quotation under the field;
 - `Read as:` how the words were read;
@@ -190,6 +190,8 @@ Where an id is after a revision:
 - `Left for the author:` what the author has still to decide, or `none`.
 
 An entry may also carry lines `Supersedes:`, one for each earlier entry it replaces for one position or point, in the form `- Supersedes: (<heading of the earlier entry>) for <position id, or the idea id and the word point>`. A line `Supersedes:` is written only from the author's words: when the author settles a conflict that a sentence check reported, or withdraws a request that an earlier entry recorded. For that position or point, item 5 of the sentence check then leaves the earlier entry out. An entry is never changed or removed once written: an earlier request stops counting only through a later line `Supersedes:`.
+
+An entry may also carry lines `Releases:`, in the form `- Releases: <report name>`. A line `Releases:` names a report that a line `Read again in:` of an earlier entry for the same version gives, that is not in `readers/`, and whose range the change of this entry ends: an idea at an end of the range leaves the flow, or the last end of the range now stands before the first. The entry that makes that change carries the line, and the reading it names is released: it is no longer owed. The ideas of the released range that are still in the flow count among the changed ideas of this entry, so that its lines `Read again in:` cover them. A name that a line `Releases:` names stays taken: no later line `Read again in:` gives it again.
 
 ```
 ## 2026-11-30 10:15 +08:00, version 2
@@ -210,6 +212,7 @@ Headings with and without a time of day:
 | `## 2026-11-30 10:15 +08:00, version 2` | the conversation gave the time |
 | `## 2026-12-02, version 3` | the conversation gave no time |
 | `## 2026-12-02, version 3 (2)` | the conversation gave no time, and `DECISIONS.md` already held one entry headed `2026-12-02, version 3` |
+| `## 2026-11-30 10:15 +08:00, version 2 (2)` | the conversation gave the time, and `DECISIONS.md` already held one entry headed `2026-11-30 10:15 +08:00, version 2` |
 
 An entry that settles a conflict the sentence check reported on `K4.2`, where `2026-12-01, version 2` asked to add the fare and `2026-12-02, version 3` to drop it:
 
@@ -228,9 +231,11 @@ An entry that settles a conflict the sentence check reported on `K4.2`, where `2
 
 A tag in a source line names the comment it answers by the heading of its entry, as in `v3: reworded (2026-12-02, version 3 (2))`. A source line holds one tag for each version that changed its position. When a version changes a position more than once, its one tag names every change, each followed by the heading of the entry that holds its comment, the changes joined by `and`: `v3: reworded (2026-12-02, version 3) and moved to K4 (2026-12-02, version 3 (2))`. A semicolon separates the parts of a source line and is not used inside a tag.
 
+An entry can record several changes, one item for each. An item of an entry is identified by the heading of the entry and the position id, or the idea id and the word `point`, that it names: a tag on a position names the item of that position in the entry whose heading it gives, and the answering of a finding of severity `HIGH`, in the last section, names an item so. Within a tag, `and` joins two changes only directly after the closing parenthesis of the heading of a change, the outer one when the heading ends with a count, as in `(2026-12-02, version 3 (2))`. The description of a change, the text before the parenthesis that opens its heading, holds no parenthesised heading, so an `and` inside a description does not join two changes.
+
 `Author's words:` always quotes the author. For corrections, it quotes the author's request for them verbatim, and `Read as:` names the report they answer when they answer one.
 
-Any change made to `FLOW.md` within a version after the version's sequential reading, that is, once `readers/` holds a report `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, is recorded in an entry that carries `Read again in:`. This holds for a correction, for an item the version owed and for a comment applied at once alike. A correction is of an error of fact, of mathematics or of citation; adding a unit that a number lacks, as `2 hours` for a bare `2`, and removing a clause that no source supports, as `because the harbour was closed` from a position whose sources do not give it, are corrections, made within the version, and they give the entry its lines `Read again in:` like any other change. The entry has one line `Read again in:` for each part of the flow that holds a changed idea, the main sections being one part and each appendix another. Each line names the report that the reading of the changed ideas of its part is to be saved as under `readers/`, `v<version>-read-<first changed idea of the part>-<last changed idea of the part>-<integer>.md`, a new name whose integer the section on readers' reports gives: one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` already give, so that no two lines `Read again in:` give the same name. A change that only removes positions is read at the idea they were removed from when that idea is still in the flow, and otherwise at the ideas on either side of where it stood.
+Any change made to `FLOW.md` within a version after the version's sequential reading, that is, once `readers/` holds a report `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, is recorded in an entry that carries `Read again in:`. This holds for a correction, for an item the version owed and for a comment applied at once alike. The corrections a version accepts are these and no others: the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version. Adding `2 hours` for a bare `2` and removing `because the harbour was closed` from a position whose sources do not give it are corrections of the second and third kinds; they are made within the version, and they give the entry its lines `Read again in:` like any other change. The entry has one line `Read again in:` for each part of the flow that holds a changed idea, the main sections being one part and each appendix another. Each line names the report that the reading of the changed ideas of its part is to be saved as under `readers/`, `v<version>-read-<first changed idea of the part>-<last changed idea of the part>-<integer>.md`, a new name whose integer the section on readers' reports gives: one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` already give, so that no two lines `Read again in:` give the same name. A change that only removes positions is read at the idea they were removed from when that idea is still in the flow, and otherwise at the ideas on either side of where it stood.
 
 ```
 ## 2026-12-02 16:20 +08:00, version 3
@@ -244,6 +249,22 @@ Any change made to `FLOW.md` within a version after the version's sequential rea
 - Left for the author: none.
 - Read again in: v3-read-K3-K3-1.md
 - Read again in: v3-read-B2-B2-1.md
+```
+
+A later entry of version 3 that removes idea `K3` before `v3-read-K3-K3-1.md` was made releases that reading and names the reading of the ideas on either side of where `K3` stood:
+
+```
+## 2026-12-03 11:40 +08:00, version 3
+
+- Author's words:
+  > Drop K3 now; what it says is in K2 and K4.
+- Read as: a comment applied at once: remove the positions of K3, so that idea K3 leaves the flow.
+- Applied: K3.1, K3.2, K3.3 and K3.4 removed to REMOVED.md; K3 left the flow.
+- Not applied, and why: none.
+- To do in version 4: none.
+- Left for the author: none.
+- Releases: v3-read-K3-K3-1.md
+- Read again in: v3-read-K2-K4-1.md
 ```
 
 ## Readers' reports, readers/
@@ -292,11 +313,13 @@ The two values are what `shasum -a 256 FLOW.md SOURCES.md` prints in the directo
 
 ## What the records say about a version
 
-A version is complete when four conditions hold. Each is given below in the words in which the skills that ask about a version state it; `flow:flow-status` gives each in its report in these words, with `N` the version. The sentences after it say how the records show it.
+A version is complete when four conditions hold. The words of each condition are the text of its numbered item below up to the first colon, `N` being the version; the skills that ask about a version state each in these words. What follows the colon says how the records show it. `flow:flow-status` gives each condition in its report in its words followed by the first sentence after the colon; the sentences after that say more about the records.
 
 1. Every change the version called for is in the files: each `Applied:` item of an entry headed version N, and each `To do in version N:` item of any entry, is shown in the files unless the author has left it. A changed position shows it by a tag of version N in its source line that names that change and the heading of the entry that holds its comment; two items on one position are two changes named in its one tag. A changed point, which has no source line, shows it by an item of its own in the `Applied:` line of an entry headed version N that gives `<idea id> point`, says what was changed, and, for a change that an earlier entry recorded as to do, names the heading of that entry; two changes to one point are two items. The words `<idea id> point` alone do not show a change. A dropped position shows it by standing in `REMOVED.md` under a heading of version N. An item the author has left, as the fourth condition says, is not counted as missing here.
 2. The whole flow has had a sequential reading by a reader who had read no earlier version: a report `v<version>-read-main-<integer>.md` for the main sections, which a flow with no idea before its first appendix line does not need, and a report `v<version>-read-appendix-<letter>-<integer>.md` for each appendix of `FLOW.md`. The main sections are everything before the first appendix line; a flow with no idea before its first appendix line needs no `main` report. Each report comes from a reader who had read no earlier version: `propositions:prop-proofread` gives each reading a fresh reader.
-3. The corrections made after that reading have been read by another reader: every report that a line `Read again in:` of an entry headed version N names is in `readers/`. The corrections are every change recorded in an entry that carries `Read again in:`, as the decisions section above says. A version whose entries hold no such line has nothing to read again.
+3. The corrections made after that reading have been read by another reader: every report that a line `Read again in:` of an entry headed version N names, and that no later entry releases, is in `readers/`. The corrections are every change recorded in an entry that carries `Read again in:`, as the decisions section above says. A version whose entries hold no such line has nothing to read again.
 4. Every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it: it is done when the files show it, and left when a later entry of `DECISIONS.md` quotes the author's word to leave it.
 
-A finding of severity `HIGH` in a report under `readers/` is answered in two cases only: the position it names was changed after the reading in answer to it, that is, the tag of that change on the position's source line, or the entry of `DECISIONS.md` that records the change, names the report; or an entry of `DECISIONS.md` records the author's word on it. A finding whose position was changed after the reading for another reason is not answered by that change. `flow:flow-approve` shows the author every finding of severity `HIGH` that is not answered before it asks for an approval; such findings do not prevent it. Answered findings are not one of the four conditions.
+Version 1, as `flow:flow-draft` writes it, is read as follows. Its first entry records under `Applied:` that version 1 was laid out, with its new positions; that item needs no tag of version 1, and the files show it by what `flow:flow-draft` wrote and the marks it puts in the source lines: `new` for a position whose content is in no base text, and `author to decide` where the author has a decision to make. Condition 1 holds for version 1 when nothing is listed as to do in version 1 that the files do not show, and each `Applied:` item of a later entry headed version 1, a change made within version 1, is shown as for any version. Conditions 2, 3 and 4 are read as for any version.
+
+A finding of severity `HIGH` in a report under `readers/` is answered in two cases only: the position it names was changed after the reading in answer to it, that is, the tag of that change on the position's source line, or the item of the entry of `DECISIONS.md` that records the change, identified by the heading of the entry and the position id, names the report; or an entry of `DECISIONS.md` records the author's word on it. A finding whose position was changed after the reading for another reason is not answered by that change. `flow:flow-approve` shows the author every finding of severity `HIGH` that is not answered before it asks for an approval; such findings do not prevent it. Answered findings are not one of the four conditions.
