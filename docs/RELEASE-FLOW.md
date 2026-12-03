@@ -6,6 +6,7 @@ Ordered checklist for releasing any plugin in this marketplace. Every release fo
 
 - Bump `plugins/<name>/.claude-plugin/plugin.json` → new semver.
 - Update the matching entry in `.claude-plugin/marketplace.json` to the **same** version.
+- For `propositions`, set the line `Version: <X.Y.Z>` at the top of `plugins/propositions/README.md` to the new version; `swift test` fails while the two differ.
 
 ## 2. Manifest drift check (blocking)
 

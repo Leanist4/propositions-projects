@@ -1,5 +1,7 @@
 # propositions (core plugin)
 
+Version: 0.24.2
+
 Author-claim infrastructure for academic LaTeX manuscripts — the **general** layer of the propositions-projects marketplace:
 
 - **Ledger tooling** (`scripts/`): `validate-propositions.py` (R1–R13), `refresh-prop-locations.py`, `assign-prop-ids.py` (temporary ids → UUID v7), `check-extraction-coverage.py` (every character of a line range covered by some prop; a run holding only listed layout commands such as `\maketitle` or a bare `\footnote{` is not text, while a formula written in control words is), `validate-structure.py` (S1–S9 on the article-structure sidecars, format 2.0), `structure-state.py` (what the article still owes the reader at a position, and where the next proposition can attach), `structure-metrics.py` (does the dependency tree fit: crossing arcs, frontier length, commitment-order hits), `propositions paragraphs` (default paragraph plan from the TeX source; `derive-paragraphs.py` was retired) and `migrate-structure-v2.py` (version 1.0 sidecars → 2.0), audit chain (`run-audit.sh`, which runs `propositions audit symbols` and `citations` for R1 and R2, and `audit-code-manuscript.py` for R3), shared LaTeX env parser and the one normalization step table R1 and the coverage check share (`scripts/_lib/`) — R9's theorem-env vocabulary is resolved from each manuscript's own `\newtheorem` declarations (whole `\input` tree), so envs named `ass` / `dfn` / `prop` / … are checked rather than silently skipped (#10); a manuscript declaring none falls back to the shipped default set
