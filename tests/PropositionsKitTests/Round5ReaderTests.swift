@@ -48,6 +48,25 @@ struct Round5ReaderTests {
             "the body does not say what a pending head means for the path")
     }
 
+    /// The schema document said that a well-formed `retired` block has "every field" in its
+    /// documented format and then listed four; the validator requires four keys and reads no
+    /// other. The sentence now names the four required keys and the optional ones it leaves out.
+    /// This test was written after the sentence was changed, not before it.
+    @Test func `the schema document names the keys of a retired block that the validator checks`() throws {
+        let schema = try Self.text("docs/SCHEMA.md")
+        #expect(schema.contains("**格式完整**指四個必填欄位都合乎上表(選填的 `ref`、`superseded_mechanism`、`replaced_by` 不在這項檢查內)"),
+                "docs/SCHEMA.md does not say which keys the check covers")
+        #expect(!schema.contains("**格式完整**指每個欄位都合乎上表"), "docs/SCHEMA.md still says every field")
+        #expect(schema.contains("`reason` 為非空白字串(只有空白的字串不算)"), "docs/SCHEMA.md does not say that a blank reason fails")
+        #expect(!schema.contains("`reason` 為非空字串"), "docs/SCHEMA.md still says only that the reason is not empty")
+        let validator = try Self.text("plugins/propositions/scripts/validate-propositions.py")
+        #expect(validator.contains("RETIRED_REQUIRED_KEYS = (\"since\", \"mechanism\", \"match\", \"reason\")"),
+                "the validator no longer requires exactly these four keys")
+        for optional in ["\"ref\"", "superseded_mechanism", "replaced_by"] {
+            #expect(!validator.contains(optional), "the validator now reads \(optional); the sentence of docs/SCHEMA.md has to change")
+        }
+    }
+
     /// Step 3 of the release procedure asks for exactly one contract statement in the section;
     /// step 5 said "one statement for every plugin", which reads as one for each. Step 5 now says
     /// that the one statement covers them all.

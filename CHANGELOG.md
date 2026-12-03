@@ -49,11 +49,13 @@ questions these changes leave open are listed in issue 179.
 
 `flow:flow-approve`:
 
-- When approval was asked for in a run and the version is then found incomplete as the flow is
-  read again, the reply says that approval was asked for in this run and is not recorded, and
-  which conditions do not hold. It gives no SHA-256 value and no list of findings, and the flow
-  is not shown again and the author is not asked again. Step 8, which sends the run back to
-  step 2, says that step 3 decides this before anything is shown.
+- When step 8 sends a run back to be shown again, because a value or the list of findings
+  differs from what was shown, and step 3 then finds the version incomplete, the reply says
+  that approval was asked for in this run and is not recorded, and which conditions do not
+  hold. It gives no SHA-256 value and no list of findings, and the flow is not shown again and
+  the author is not asked again. Step 8 says that step 3 decides this before anything is shown.
+  The reply of step 8 itself, when a condition no longer holds as the records are read again
+  before recording, is unchanged.
 - The reply for a version found incomplete before approval was asked for is unchanged; the
   sentence that gives it now says that it does not apply to a run that was sent back.
 
@@ -64,10 +66,11 @@ and of `flow:flow-approve`; the files of the first two skills are unchanged:
 - `propositions:prop-proofread` routes a reading over the ranges of the readings still owed, as
   the format document defines them, so a report that a later line `Releases:` names is not read
   again.
-- Each Example row stands under a scenario whose condition it meets. Rows for an appendix that
-  holds no idea and for a flow with main sections (`propositions:prop-proofread` and
-  `flow:flow-status`), and rows for a condition that no longer holds after the showing
-  (`flow:flow-approve`), moved to scenarios of their own; no row was dropped.
+- Example rows that stood under a scenario whose condition they did not meet moved to scenarios
+  of their own: the rows for an appendix that holds no idea and for a flow with main sections
+  (`propositions:prop-proofread` and `flow:flow-status`), and the rows for a condition that no
+  longer holds after the showing (`flow:flow-approve`). No row was dropped. Rows of this kind
+  that remain are listed in issue 179.
 
 `propositions:prop-annotate`, `propositions:prop-status` and `propositions:prop-all`:
 
@@ -75,8 +78,9 @@ and of `flow:flow-approve`; the files of the first two skills are unchanged:
   retired. The state table, the description of `propositions:prop-annotate` and the repository
   `CLAUDE.md` say so; the Example now reads "100 records in reading order, one of them retired"
   for the ledger that is annotated in one pass.
-- In the state `no-moves`, a manuscript whose tree is in place takes the moves-only path, and one
-  whose tree still has a `pending` head gets one full annotation. Each case has its own scenario,
+- In the state `no-moves`, a manuscript whose tree is in place and that lacks only its moves and
+  types takes the moves-only path, and one whose tree still has a `pending` head gets one full
+  annotation. Each case has its own scenario,
   and the description and the body of `propositions:prop-annotate` say that a tree with a
   `pending` head is not in place.
 - When no uncovered run was left out, the author is asked nothing and no run is passed on. This
@@ -98,13 +102,14 @@ Schema range, issue 176:
   fails when the README, the manifest, the specification and the marketplace description name
   different versions.
 - The README row for 1.4 and `docs/SCHEMA.md` say which keys of a `retired` block the validator
-  checks: the four required keys, and not the optional ones.
+  checks: the four required keys, and not the optional ones. `docs/SCHEMA.md` says that
+  `reason` is a string that is not blank, as the validator requires.
 
 Specifications:
 
 - Thirty-seven `@trace` blocks were added, one for each requirement written since 2026-12-02 that
-  had none (176 in all), and one requirement heading that an earlier archive had joined to the
-  end of a block is on its own line again. Requirements written before that date that have no
+  had none (176 in all), and one requirement heading that stood on the same line as the end of
+  the block before it is on its own line again. Requirements written before that date that have no
   block are listed in issue 67.
 
 ## [0.24.2] - 2026-12-03
