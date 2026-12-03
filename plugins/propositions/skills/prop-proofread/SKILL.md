@@ -454,11 +454,13 @@ and no more:
   sequential reading has one line `Read again in:` for each part of the flow that holds a changed
   idea, the main sections being one part and each appendix another. Each line names the report
   that the reading of the changed ideas of its part is to be saved as under `readers/`: a
-  sequential reading whose scope is the first and last changed idea of that part.
+  sequential reading whose scope is the first and last changed idea of that part. A later entry
+  releases such a report by a line `Releases: <report name>` when its range no longer exists in
+  `FLOW.md`; a released report is not read.
 
 To route its work this skill reads, of the files of a flow, only the version line of `SOURCES.md`,
-the section, appendix and idea lines of `FLOW.md`, and the headings and the lines `Read again in:`
-of `DECISIONS.md`. Reading them does not check their format, and this skill reports no format
+the section, appendix and idea lines of `FLOW.md` and the ids of its position lines, and the
+headings and the lines `Read again in:` and `Releases:` of `DECISIONS.md`. Reading them does not check their format, and this skill reports no format
 problem.
 
 To name a new report, list `readers/`, read the lines `Read again in:` of the entries for that
@@ -487,13 +489,17 @@ for the sequential reading the whole flow, the main sections, one appendix or a 
 for the sentence check a range of ideas. When the author has already said all three, do not ask.
 When the directory of the flow holds no `FLOW.md`, stop before any agent is dispatched: say that
 there is no flow file to read.
-A section the author names is the range from its first idea to its last. For the sequential
+A section the author names is the range from its first idea to its last. When the part the
+author names holds no idea (the main sections of a flow with no idea before its first appendix
+line, or a section or an appendix without ideas), dispatch nothing and save nothing: tell the
+author that the part holds no idea. For the sequential
 reading, a range of ideas lies within one part of the flow, the main sections or one appendix:
 when the range the author names runs from one part into another, run one reading for each part,
 each over the ideas of the range in that part and each by a fresh reader. The request "read the corrected
 ideas again" names the sequential reading and leaves the part to the records: do not ask for a
 part. Run one sequential reading for each name that a line `Read again in:` of an entry for the
-current version gives and whose report is not yet in `readers/`, over the range that line names;
+current version gives, that no line `Releases:` of a later entry names, and whose report is not
+yet in `readers/`, over the range that line names;
 when there is no such line, say so and run no reading. A sentence check takes one range of
 ideas, which may run across parts, and one checker.
 
@@ -520,9 +526,10 @@ under `readers/` is what the agent returned, unchanged.
    `v<version>-read-<scope>-<integer>.md`, where the scope is `main`, `appendix-<letter>` or
    `<first idea>-<last idea>`; a reading that answers a line `Read again in:` is saved under the
    name that line gives. When the agent returns only the line `not read | <the reason>`, it
-   examined nothing: save nothing, and tell the author the reason. When the reply is empty, or
-   does not end with its line `Read:`, it is not a finished report: save nothing, show the author
-   what came back, and say that the reading is to be run again.
+   examined nothing: save nothing, and tell the author the reason. A sequential-reading report is
+   finished when it ends with its line `Read:`. When the reply is empty, or does not end with its
+   line `Read:`, it is not a finished report: save nothing, show the author what came back, and
+   say that the reading is to be run again.
 4. Tell the author how many findings there are of each kind and severity, list the findings of
    severity `HIGH`, and list the questions the reader left open. Say also that no command checked
    the format of the flow files and that this skill did not check them by reading either: of
@@ -548,9 +555,11 @@ reader would ask there.
 4. Save what the agent returns, unchanged, under `readers/` of the flow as
    `v<version>-sentences-<first idea>-<last idea>-<integer>.md`. When the agent returns only a line
    beginning `not examined |`, it examined nothing: save nothing, and tell the author the reason.
-   When the reply is empty, or holds no line that gives a point or a position its result, it is
-   not a finished report: save nothing, show the author what came back, and say that the check is
-   to be run again.
+   A sentence report is finished when every point and every position of the range has its line,
+   the ids of the range being those of the idea and position lines of `FLOW.md` that this skill
+   reads to route its work. When the reply is empty, or lacks the line of a point or a position of
+   the range, it is not a finished report: save nothing, show the author what came back, and say
+   that the check is to be run again.
 5. Tell the author how many sentences got each result, and list the findings. Say also that no
    command checked the format of the flow files and that this skill did not check them by reading
    either: of `SOURCES.md` it reads only the version line, and `flow:flow-status` reports those

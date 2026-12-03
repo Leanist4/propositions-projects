@@ -52,8 +52,15 @@ python3 "$SCRIPTS/structure-metrics.py" --jsonl "$LEDGER/main.jsonl" --format js
 
 The states depend on exit codes, so run these without a pipe: `| tail` reports the exit code of
 `tail`. An empty `main.jsonl` passes the validator, so a freshly scaffolded ledger is
-`ledger-incomplete`, not `ledger-invalid`. The `grep -c` counts retired propositions too, which is
-close enough for the 100 threshold.
+`ledger-incomplete`, not `ledger-invalid`. The `grep -c` counts every line with an id, retired
+propositions included, so it is an upper bound of the number of propositions: under 100, the
+ledger holds fewer than 100. When it is 100 or more, count the propositions that are not retired
+(records without a `"retired"` key) before choosing the batched path, so that the threshold of 100
+is exact. The retired ones are the lines this prints the count of; subtract it from the count above:
+
+```bash
+grep -c '"retired"' "$LEDGER/main.jsonl"
+```
 
 ### Coverage: read the runs
 
