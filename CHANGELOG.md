@@ -7,6 +7,25 @@ recorded in the git history and the issues they name.
 
 ## [Unreleased]
 
+## [0.24.2] - 2026-12-03
+
+The `flow` plugin (`plugins/flow/`) is 0.1.2 with this release; the two plugins change together,
+as the entries below say. No skill is added or removed, and the command-line binary is the one
+0.24.0 pins.
+
+Pinned entry-point contract unchanged: no file under the root `scripts/`,
+`plugins/propositions/scripts/`, `plugins/propositions/hooks/` or `Sources/` differs from 0.24.1.
+
+### Changed
+
+Issue 170, the items left open after 0.24.1. Shown the list of them on 2026-12-03, the maintainer
+answered 「沒問題，照著你的方式改就好」: change them in the way proposed. Every rule below was written
+by the coordinator under that answer. None of them is a choice the maintainer made among options,
+and each can be changed. They touch `flow:flow-draft`, `flow:flow-revise`, `flow:flow-status`,
+`flow:flow-approve` and `propositions:prop-proofread`, with the agent
+`propositions:flow-sentence-checker`, `propositions:prop-annotate`, and the state table that
+`propositions:prop-status` and `propositions:prop-all` share.
+
 ## [0.24.1] - 2026-12-03
 
 The `flow` plugin (`plugins/flow/`) is 0.1.1 with this release; the two plugins change together,
