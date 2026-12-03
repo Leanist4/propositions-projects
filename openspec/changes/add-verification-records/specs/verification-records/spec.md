@@ -6,7 +6,7 @@ Record verdicts that external verification methods (proofread, Lean, exact certi
 
 ### Requirement: Verification record format
 
-A verification record SHALL be one JSON object per line in a sidecar file `verification.jsonl` placed next to the ledger's `main.jsonl`. Each record SHALL describe one verification method's verdict on one proposition. A record SHALL contain `prop_id` (a string), `method` (a string), `status` (a string), and `checked_at` (a `YYYY-MM-DD` date string). A record MAY contain `evidence_ref` (string), `evidence_snapshot` (string), `tool` (object with `name` and optional `version`), `checker` (string), and `notes` (string). The ledger schema (`main.jsonl` and `SCHEMA.md`) SHALL NOT change.
+A verification record SHALL be one JSON object per line in a sidecar file `verification.jsonl` placed next to the ledger's `main.jsonl`. Each record SHALL describe one verification method's verdict on one proposition. A record SHALL contain `prop_id` (a string), `method` (a string), `status` (a string), and `checked_at` (a `YYYY-MM-DD` date string). A record MAY contain `evidence_ref` (string), `evidence_snapshot` (string), `tool` (object with `name` and optional `version`), `checker` (string), and `notes` (string). Adding `verification.jsonl` SHALL NOT require a change to the ledger format or to `validate-propositions.py`.
 
 #### Scenario: Several methods on one proposition
 
@@ -20,7 +20,7 @@ A verification record SHALL be one JSON object per line in a sidecar file `verif
 
 ### Requirement: Method and status vocabulary
 
-`method` SHALL be one of `proofread`, `lean`, `exact_certificate`, `cas`, `cross_model`, `human`, or a custom value starting with `x-`. `status` SHALL be one of `supported`, `refuted`, `partial`, `unresolved`, `not_attempted`.
+`method` SHALL be one of `proofread`, `lean`, `exact_certificate`, `cas`, `cross_model`, `human`, or a custom value that is `x-` followed by at least one character. `status` SHALL be one of `supported`, `refuted`, `partial`, `unresolved`, `not_attempted`.
 
 #### Scenario: Custom method accepted
 
@@ -34,7 +34,7 @@ A verification record SHALL be one JSON object per line in a sidecar file `verif
 
 ### Requirement: Validator checks
 
-`validate-verification.py` SHALL take the sidecar path and the ledger path and SHALL report, per record line: malformed JSON or missing required keys (V1); a `prop_id` not present in the ledger (V2); a `method` or `status` outside the vocabulary (V3); a `checked_at` that is not a valid `YYYY-MM-DD` date (V4); a record whose `status` is not `not_attempted` but has no non-empty `evidence_ref` (V5). It SHALL warn on duplicate records with the same `prop_id`, `method`, and `evidence_ref` (V6). It SHALL exit 0 when there are no errors, 1 when there is at least one error, and 2 on usage or I/O errors.
+`validate-verification.py` SHALL take the sidecar path and the ledger path and SHALL report, per record line: malformed JSON or missing required keys (V1); a `prop_id` not present in the ledger (V2); a `method` or `status` outside the vocabulary (V3); a `checked_at` that is not a valid `YYYY-MM-DD` date (V4); a record whose `status` is not `not_attempted` but has no non-empty `evidence_ref` (V5). It SHALL warn on duplicate records with the same `prop_id`, `method`, and `evidence_ref` (V6). It SHALL exit 0 when there are no errors, 1 when there is at least one error, and 2 on usage or I/O errors. The validator as it stands has two limits, each held by a test: the date check is the ten-character length and Python's `date.fromisoformat`, which on Python 3.11 and later also accepts an ISO week date such as `2026-W01-1`; and a ledger line that is a JSON number or `null` ends the run with a traceback and exit 1, not exit 2 (a JSON string or array on a ledger line is reported as a line without `id` and exits 2).
 
 #### Scenario: Dangling proposition id
 
@@ -67,11 +67,11 @@ The validator SHALL list every proposition for which one method's latest record 
 
 ### Requirement: Proofread checklist conversion
 
-`proofread-to-verification.py` SHALL read a `.proofread/<file>.md` checklist and the ledger, and SHALL emit one `method=proofread` record per checklist line of the form `- [<mark>] **P<seq>** \`<uuid-prefix>\` ... — "<text snippet>" ...`. The mapping SHALL be `[x]` or `[X]` to `supported`, `[~]` to `partial`, `[-]` to `not_attempted`; `[ ]` lines SHALL be skipped; any other mark SHALL cause a non-zero exit naming the line. Each walked line SHALL carry a quoted text snippet after a dash (em dash, en dash or hyphen; straight or curly quotes); a walked line without one SHALL cause a non-zero exit naming the line. A line SHALL resolve only when its backticked id is a full UUID present in the ledger and that prop's whitespace-collapsed `text` starts with the snippet. A line whose backticked id is shorter than a full UUID SHALL NOT be resolved by any means. The view ordinal `P<seq>` SHALL NOT be used to resolve a line. A line with more than one candidate SHALL cause a non-zero exit naming the line with no records written. A line with no candidate, or a line with only a short id prefix, SHALL do the same by default; with `--allow-unmatched` it SHALL be skipped and listed on stderr instead. `evidence_ref` SHALL be the checklist path with the line number.
+`proofread-to-verification.py` SHALL read a `.proofread/<file>.md` checklist and the ledger, and SHALL emit one `method=proofread` record per checklist line of the form `- [<mark>] **P<seq>** \`<uuid>\` ... — "<text snippet>" ...`. The mapping SHALL be `[x]` or `[X]` to `supported`, `[~]` to `partial`, `[-]` to `not_attempted`; `[ ]` lines SHALL be skipped; any other mark of one character SHALL cause a non-zero exit naming the line. A line whose brackets hold more than one character is not read as a checklist line: the converter as it stands passes it over without a message, which a test holds. Each walked line SHALL carry a quoted text snippet after a dash (em dash, en dash or hyphen; straight or curly quotes); a walked line without one SHALL cause a non-zero exit naming the line. A line SHALL resolve only when its backticked id is a full UUID present in the ledger and that prop's whitespace-collapsed `text` starts with the snippet. A line whose backticked id is shorter than a full UUID SHALL NOT be resolved by any means. The view ordinal `P<seq>` SHALL NOT be used to resolve a line. A line with more than one candidate SHALL cause a non-zero exit naming the line with no records written. A line with no candidate, or a line with only a short id prefix, SHALL do the same by default; with `--allow-unmatched` it SHALL be skipped and listed on stderr instead. `evidence_ref` SHALL be the checklist path with the line number.
 
 #### Scenario: Clean walk becomes supported
 
-- **WHEN** a checklist line is `- [x] **P012** \`019e2fbe\` [claim] ... — "Suppose ..."` and it resolves to one ledger id
+- **WHEN** a checklist line is `- [x] **P012** \`019e2fbe-7c1a-7d3e-9b2f-4a5c6d7e8f90\` [claim] ... — "Suppose ..."` and it resolves to one ledger id
 - **THEN** the output contains a record with that full `prop_id`, `method` `proofread`, `status` `supported`, and `evidence_ref` pointing at that checklist line
 
 #### Scenario: Short prefix is never resolved
