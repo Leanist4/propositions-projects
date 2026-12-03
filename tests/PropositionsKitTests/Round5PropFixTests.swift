@@ -80,7 +80,7 @@ struct Round5PropFixTests {
     @Test func `Y4 step 5 gives the heading of a release in every case, with the date`() throws {
         let notes = try Round5PropositionsTests.step(5, in: try Self.text(Self.releaseFlow))
         #expect(FlowPlugin.missing([
-            "Each release has one section, which carries one statement for every plugin the release changes, and its heading is `## [<release>] - <YYYY-MM-DD>`, ending in the date of the release.",
+            "Each release has one section, which carries one statement that covers every plugin the release changes, and its heading is `## [<release>] - <YYYY-MM-DD>`, ending in the date of the release.",
             "- Two or more plugins, none of them `propositions`: each plugin's name and version, separated by a comma and a space, as `## [flow <X.Y.Z>, tschema-check <X.Y.Z>] - <YYYY-MM-DD>`.",
         ], in: notes).isEmpty, "step 5 does not give the heading of every release")
         let spans = notes.matches(of: /`(## \[[^`]*)`/).map { String($0.output.1) }

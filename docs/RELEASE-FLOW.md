@@ -42,7 +42,7 @@ Every release's notes MUST contain exactly one of:
 
 This is what lets downstream maintainers decide **deliberately** when to move their pin.
 
-The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version MUST carry the statement above. Each release has one section, which carries one statement for every plugin the release changes, and its heading is `## [<release>] - <YYYY-MM-DD>`, ending in the date of the release. What stands in the brackets depends on the plugins the release changes:
+The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version MUST carry the statement above. Each release has one section, which carries one statement that covers every plugin the release changes, and its heading is `## [<release>] - <YYYY-MM-DD>`, ending in the date of the release. What stands in the brackets depends on the plugins the release changes:
 
 - `propositions`, alone or with other plugins: the version of `propositions`, as `## [0.24.2] - 2026-12-03`; the text of the section gives the version of each other plugin released with it (that section gives `flow` 0.1.2).
 - One plugin other than `propositions`: that plugin's name and version, as `## [flow <X.Y.Z>] - <YYYY-MM-DD>`.

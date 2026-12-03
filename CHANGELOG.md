@@ -37,7 +37,8 @@ questions these changes leave open are listed in issue 179.
 - When the position does not meet the request that stands, the author's words ask for a change
   and take the branch that fits it.
 - An entry that `flow:flow-draft` writes, or that `flow:flow-revise` writes in one step to record
-  comments, is completed when it is written.
+  comments, is completed when it is written; the sentence that completes an entry at the end of
+  the run now excepts it.
 - A line `Supersedes:` replaces, and withdraws, every item of the earlier entry for that position
   or point.
 - The clause of `Read as:` is written for a changed point as for a changed position: it names
@@ -51,7 +52,8 @@ questions these changes leave open are listed in issue 179.
 - When approval was asked for in a run and the version is then found incomplete as the flow is
   read again, the reply says that approval was asked for in this run and is not recorded, and
   which conditions do not hold. It gives no SHA-256 value and no list of findings, and the flow
-  is not shown again and the author is not asked again.
+  is not shown again and the author is not asked again. Step 8, which sends the run back to
+  step 2, says that step 3 decides this before anything is shown.
 - The reply for a version found incomplete before approval was asked for is unchanged; the
   sentence that gives it now says that it does not apply to a run that was sent back.
 
@@ -74,7 +76,9 @@ and of `flow:flow-approve`; the files of the first two skills are unchanged:
   `CLAUDE.md` say so; the Example now reads "100 records in reading order, one of them retired"
   for the ledger that is annotated in one pass.
 - In the state `no-moves`, a manuscript whose tree is in place takes the moves-only path, and one
-  whose tree still has a `pending` head gets one full annotation. Each case has its own scenario.
+  whose tree still has a `pending` head gets one full annotation. Each case has its own scenario,
+  and the description and the body of `propositions:prop-annotate` say that a tree with a
+  `pending` head is not in place.
 - When no uncovered run was left out, the author is asked nothing and no run is passed on. This
   case has its own scenario.
 
@@ -82,7 +86,8 @@ Releasing (`docs/RELEASE-FLOW.md`), issue 170:
 
 - Step 3 checks, before the tag, that `CHANGELOG.md` has the section of the release and that the
   section carries the contract statement. Step 5 gives the heading of the section for each case:
-  `propositions` alone or with other plugins, one other plugin, and two or more other plugins.
+  `propositions` alone or with other plugins, one other plugin, and two or more other plugins. A
+  section carries one contract statement, which covers every plugin the release changes.
 - `plugins/propositions/README.md` has a line `Version: <X.Y.Z>`; a test fails while it differs
   from the manifest.
 
