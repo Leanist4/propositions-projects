@@ -124,7 +124,7 @@ Then ask whether to write these files and, when the conversation does not give t
 
 ### 8. Write the four files and read them back
 
-After the agreement, and only then: when the date for the heading of the entry of `DECISIONS.md` is still missing after the author's reply to step 7, write none of the four files and ask for it. When the author's next reply gives the date and nothing else, the agreement already given stands: go on with that date, since what was shown has not changed; a reply that asks for a change is handled as in step 7. Once the date is settled, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, stop: write nothing, say which of them appeared, and name a skill or none as step 2 says, from all the files of a flow the directory then holds; report in the form of step 9 for nothing written. Otherwise write with the Write tool:
+After the agreement, and only then: when the date for the heading of the entry of `DECISIONS.md` is still missing after the author's reply to step 7, write none of the four files and ask for it, in the form of step 9 for a draft waiting for its date. When the author's next reply gives the date and nothing else, the agreement already given stands: go on with that date, since what was shown has not changed; a reply that asks for a change is handled as in step 7. Once the date is settled, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, stop: write nothing, say which of them appeared, and name a skill or none as step 2 says, from all the files of a flow the directory then holds; report in the form of step 9 for nothing written. Otherwise write with the Write tool:
 
 - `FLOW.md` and `SOURCES.md`, as shown, with `> version: 1` as the first line of `SOURCES.md`;
 - `REMOVED.md`, empty;
@@ -157,6 +157,12 @@ When it stopped in step 2 or step 8, nothing was written, and the report is:
 ```
 <directory>: nothing was written. It holds <the files of a flow it holds>.
 Next: <flow:flow-revise | no skill: the author decides what to do with the directory>
+```
+
+When step 8 waits for the date, it has not stopped: nothing is written yet, and the reply is:
+
+```
+<directory>: nothing is written yet. The agreement to write the four files stands; the date for the heading of the entry of DECISIONS.md is still to come. Give the date, and the files are written as shown.
 ```
 
 ## What this skill is not for

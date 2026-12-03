@@ -73,6 +73,7 @@ Step 0 above: the format document is read first. Then, when the author has not n
 
 - When it holds no file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), there is no flow to report on: say so and name `flow:flow-draft`. Stop here: steps 2 to 5 do not apply, and the report takes the form for a directory without a flow in step 6.
 - When it holds no `FLOW.md` but holds another of them, say which it holds, that there is no flow to report on, and that `flow:flow-draft` writes nothing in a directory that holds a file of a flow. Name no skill: the author decides what to do with the directory. Stop here as in the case above.
+- When it holds `FLOW.md` and no `SOURCES.md`, or a `SOURCES.md` whose first line is not its version line, the version cannot be read: say which of the two is lacking, `SOURCES.md` or the version line as its first line, and name no skill. Stop here as in the cases above; the report takes the form for a version that cannot be read in step 6.
 
 ### 2. Read the files and check them by reading
 
@@ -84,7 +85,7 @@ Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md`, a
 
 ### 3. The four conditions
 
-Decide each condition from the records, as the last section of the format document says. For each condition that does not hold, say what is missing: for example, no report `v3-read-main-<integer>.md`, or a report that a line `Read again in:` of an entry for the version names is not in `readers/`. An entry can carry several lines `Read again in:`, one for each part of the flow it changed; name each report that is missing.
+Decide each condition from the records, as the last section of the format document says. For each condition that does not hold, say what is missing: for example, no report `v3-read-main-<integer>.md`, or a report that a line `Read again in:` of an entry for the version names is not in `readers/`. An entry can carry several lines `Read again in:`, one for each part of the flow it changed; name each report that is missing. A report that a line `Releases:` of a later entry names is not missing: that reading is released.
 
 ### 4. Positions the author has to decide
 
@@ -102,6 +103,7 @@ Name the one skill that does the next thing, and do not run it. When more than o
 |---|---|
 | no file of a flow in the directory | `flow:flow-draft` |
 | no `FLOW.md` in the directory, but another file of a flow | nothing in this plugin |
+| `FLOW.md`, but no `SOURCES.md` or no version line as its first line | nothing in this plugin |
 | a change or an item to do still owed in the files | `flow:flow-revise`, within the version, or the author's word to leave the item |
 | no sequential reading of the whole flow for the version | `propositions:prop-proofread`, a sequential reading of the main sections, unless the flow has none, and of each appendix |
 | a reading of the corrections still missing | `propositions:prop-proofread`, each reading named by a line `Read again in:` whose report is not in `readers/` |
@@ -118,7 +120,7 @@ Report in this form:
 Conditions of version <n>, each decided from the records as the last section of the format document says:
 1. every change the version called for is in the files: each Applied: item of an entry headed version <n>, and each To do in version <n>: item of any entry, is shown in the files unless the author has left it: <holds | does not hold: what is missing>
 2. the whole flow has had a sequential reading by a reader who had read no earlier version: a report v<version>-read-main-<integer>.md for the main sections, which a flow with no idea before its first appendix line does not need, and a report v<version>-read-appendix-<letter>-<integer>.md for each appendix of FLOW.md: <holds | does not hold: what is missing>
-3. the corrections made after that reading have been read by another reader: every report that a line Read again in: of an entry headed version <n> names is in readers/: <holds | does not hold: each report named by a line Read again in: that is not in readers/>
+3. the corrections made after that reading have been read by another reader: every report that a line Read again in: of an entry headed version <n> names, and that no later entry releases, is in readers/: <holds | does not hold: each report named by a line Read again in: that is not in readers/>
 4. every item that DECISIONS.md lists as to do for the version is done or carries the author's word to leave it: it is done when the files show it, and left when a later entry of DECISIONS.md quotes the author's word to leave it: <holds | does not hold: what is missing>
 Author to decide: <ids, or none>
 Stands as approved: <yes, entry of <time> | no, and why>
@@ -136,6 +138,13 @@ When step 1 stopped at a directory without a flow, nothing of a flow was read an
 ```
 <directory>: there is no flow to report on. <It holds no file of a flow. | It holds <the files of a flow it holds>, and no FLOW.md.>
 Next: <flow:flow-draft | no skill: the author decides what to do with the directory>; this skill started no skill and no agent.
+```
+
+When step 1 stopped because the version cannot be read, no condition is reported; the report is:
+
+```
+<directory>: the version cannot be read. <It holds FLOW.md and no SOURCES.md. | The first line of SOURCES.md is not a version line.>
+Next: no skill: the author decides what to do with the directory; this skill started no skill and no agent.
 ```
 
 ## What this skill is not for

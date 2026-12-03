@@ -66,7 +66,7 @@ An approval is of the whole flow. A statement that approves some sections or som
 
 - It appends an approval entry only when the author, in the message being answered, states approval of the flow that was shown; the five statements above do not count.
 - It does not record an approval of a version that is incomplete under the four conditions of a version.
-- It shows the author the findings of severity HIGH that no later version or decision has answered before asking, answered as the last section of the format document defines it; such findings do not prevent the approval.
+- It shows the author the findings of severity HIGH that no later version or decision has answered before asking, answered as the last section of the format document defines it; such findings do not prevent the approval. Before it records, it computes the two values and the list of those findings again, and when either differs from what was shown it shows the flow again and asks again.
 - It records an approval of the whole flow only, with the two SHA-256 values as they were shown.
 - It only appends: it does not change or remove an earlier entry of `APPROVALS.md`.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
@@ -96,7 +96,9 @@ Step 0 above.
 
 When the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading.
 
-Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md`, and list `readers/`. The version is the integer of the first line of `SOURCES.md`. Check by reading, against the format document, and note what you find:
+When the directory holds no `FLOW.md`, stop: there is no flow to approve; say which files of a flow it holds. When it holds `FLOW.md` and no `SOURCES.md`, or a `SOURCES.md` whose first line is not its version line, stop: the version cannot be read; say which of the two is lacking. In both cases no approval is asked for or recorded, no value is computed, and the reply takes the form of step 9 for a stop before the version is read.
+
+Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md` when it exists, and list `readers/`. The version is the integer of the first line of `SOURCES.md`. Check by reading, against the format document, and note what you find:
 
 - both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its four kinds;
 - ids are unique: no idea id and no position id appears twice, and every id is well formed;
@@ -113,7 +115,7 @@ A version is complete when all four of these hold:
 3. the corrections made after that reading have been read by another reader;
 4. every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it.
 
-Decide each from the records, as the last section of the format document says. When any of them does not hold, record no approval: say which condition does not hold, name the skill that does the next thing (`propositions:prop-proofread` for a missing reading, `flow:flow-revise` for a change or an item still owed), and stop. The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9, with `no` and the condition that does not hold on the line `Approval recorded in APPROVALS.md:`.
+Decide each from the records, as the last section of the format document says. When any of them does not hold, record no approval: say which condition does not hold, name the skill that does the next thing (`propositions:prop-proofread` for a missing reading, `flow:flow-revise` for a change or an item still owed), and stop. The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9 for an incomplete version: it says which conditions do not hold and that no approval was asked for, and it gives no SHA-256 value and no list of findings, since steps 4 and 5 were not run.
 
 ### 4. Collect the unanswered HIGH findings
 
@@ -142,9 +144,11 @@ When it is unclear whether the reply states approval of this flow, write no entr
 
 Run `shasum -a 256 FLOW.md SOURCES.md` again in the directory of the flow. When either value differs from what was shown in step 6, write no entry: say that the flow changed after it was shown, and show it again from step 2.
 
+Collect the unanswered `HIGH` findings again, as in step 4. When the list differs from the one step 6 showed, write no entry: say that the findings changed after the flow was shown, and show it again from step 2, asking again.
+
 Besides the two values, read the records again and decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which.
 
-When both values are as shown and the four conditions still hold, append one entry to `APPROVALS.md` in the form of the format document: its heading with the time and its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as shown, and the author's statement verbatim, quoted as written. Take the date and the time of day from the conversation, or the time the author gave with the approval. When the reply states approval and gives no time that step 6 asked for, or gives a time without its date or its UTC offset, write no entry: ask for the approval and what is missing again in one question, because a later reply that gives only the time is not a statement of approval. Append with the Edit tool after the last line of `APPROVALS.md`, or create the file with the Write tool when it does not exist. Then read `APPROVALS.md` back: every earlier entry must be as it was, and the new entry must be the last.
+When both values are as shown, the list of unanswered `HIGH` findings is the one shown, and the four conditions still hold, append one entry to `APPROVALS.md` in the form of the format document: its heading with the time and its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as shown, and the author's statement verbatim, quoted as written. Take the date and the time of day from the conversation, or the time the author gave with the approval. When the reply states approval and gives no time that step 6 asked for, or gives a time without its date or its UTC offset, write no entry: ask for the approval and what is missing again in one question, because a later reply that gives only the time is not a statement of approval. Append with the Edit tool after the last line of `APPROVALS.md`, or create the file with the Write tool when it does not exist. Then read `APPROVALS.md` back: every earlier entry must be as it was, and the new entry must be the last.
 
 ### 9. Report
 
@@ -161,6 +165,23 @@ Checked by reading; no command checked any of these:
 - ids are unique: <no problem found, or the ids> (no command checked the ids)
 - every position has one source line: <no problem found, or the ids> (no command checked the source lines)
 - the four conditions of the version: <each, holds or does not hold> (decided by reading the records; no command checked them)
+```
+
+When step 3 found the version incomplete, the reply is:
+
+```
+<directory>: version <n> is not complete; no approval was asked for and none was recorded.
+Conditions that do not hold: <each, with what is missing and the skill that does the next thing>
+Checked by reading in step 2; no command checked any of these:
+- both files follow the format: <no problem found, or each problem with its line> (no command checked the format)
+- ids are unique: <no problem found, or the ids> (no command checked the ids)
+- every position has one source line: <no problem found, or the ids> (no command checked the source lines)
+```
+
+When step 2 stopped before the version was read, the reply is:
+
+```
+<directory>: no approval was asked for and none was recorded. <There is no FLOW.md; it holds <the files of a flow it holds>. | It holds FLOW.md and no SOURCES.md. | The first line of SOURCES.md is not a version line.>
 ```
 
 The flow stands as approved while the SHA-256 of `FLOW.md` and of `SOURCES.md` equal those of the last entry; `flow:flow-status` reports it. The report gives no verdict on the flow as a whole beyond the approval the author stated.
