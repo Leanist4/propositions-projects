@@ -12,7 +12,7 @@ In annotation mode the skill SHALL first run `validate-propositions.py` on the l
 
 #### Scenario: Uncovered text stops annotation
 
-- **WHEN** the coverage check reports an uncovered run in the introduction
+- **WHEN** the coverage check reports an uncovered run in the introduction that the author has not accepted in this conversation
 - **THEN** the skill stops before drafting sidecars and names `propositions:prop-extract` as the next step
 
 #### Scenario: Uncovered text the author accepted does not stop annotation
@@ -481,7 +481,7 @@ tests:
 
 What this specification calls annotation mode, next mode, write mode, reorganize mode and explain mode SHALL each be a skill of its own: `propositions:prop-annotate`, `propositions:prop-next`, `propositions:prop-write`, `propositions:prop-reorganize` and `propositions:prop-structure`, in that order. No skill SHALL offer two of them. In a requirement of this specification about one mode, "the skill" is the skill of that mode.
 
-`propositions:prop-annotate` SHALL take its moves-only path, which changes only `move` and `type`, when the sidecars exist, their tree is in place, and moves and types are the only thing they lack, at any length; otherwise it SHALL do everything that is missing by one full annotation, in batches when the ledger holds 100 or more propositions or is not in reading order, and in one pass otherwise. The batch steps SHALL NOT be a skill of their own.
+`propositions:prop-annotate` SHALL take its moves-only path, which changes only `move` and `type`, when the sidecars exist, their tree is in place, and moves and types are the only thing they lack, at any length; otherwise it SHALL do everything that is missing by one full annotation, in batches when the ledger holds 100 or more propositions that are not retired or is not in reading order, and in one pass otherwise. The batch steps SHALL NOT be a skill of their own.
 
 #### Scenario: A request names one skill
 
@@ -500,7 +500,7 @@ What this specification calls annotation mode, next mode, write mode, reorganize
 
 #### Scenario: A long ledger is annotated in batches by the same skill
 
-- **WHEN** `propositions:prop-annotate` runs on a ledger that holds 100 or more propositions
+- **WHEN** `propositions:prop-annotate` runs on a ledger that holds 100 or more propositions that are not retired
 - **THEN** it splits the work with `structure-batch.py split`, merges with `structure-batch.py merge`, and invokes no other skill of the plugin for the batches
 
 ##### Example: the batch steps of a ledger of 300 propositions
@@ -515,17 +515,20 @@ What this specification calls annotation mode, next mode, write mode, reorganize
 
 #### Scenario: A short ledger out of reading order is annotated in batches
 
-- **WHEN** `propositions:prop-annotate` runs on a ledger of 40 propositions, two of which are not in reading order
+- **WHEN** `propositions:prop-annotate` runs on a ledger of 40 propositions with no sidecars, two of which are not in reading order
 - **THEN** it takes the batched path, whose first step puts the ledger in reading order after the author confirms
 
 ##### Example: which path a ledger takes
 
-| Ledger | Path |
-| ------ | ---- |
+| Ledger (no sidecars) | Path |
+| -------------------- | ---- |
 | 300 propositions in reading order | in batches |
 | 100 propositions in reading order | in batches |
 | 99 propositions in reading order | in one pass |
+| 99 propositions in reading order and one retired | in one pass |
 | 40 propositions, two of them out of reading order | in batches, after the ledger is put in reading order |
+
+Sidecars whose tree is in place and that lack only moves and types take the moves-only path at any length and in any order; see the path of sidecars that exist.
 
 #### Scenario: Sidecars that lack only moves take the moves-only path
 
