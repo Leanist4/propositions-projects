@@ -40,7 +40,7 @@ Every release's notes MUST contain exactly one of:
 
 This is what lets downstream maintainers decide **deliberately** when to move their pin.
 
-The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version carries the statement above. A plugin version has an annotated tag only, `<plugin>-v<X.Y.Z>` (for example `propositions-v0.24.1` or `flow-v0.1.1`), and is not published as a GitHub release, which this repository makes for the command-line binary only, under its tags `propositions-cli-v<X.Y.Z>` (see "Releasing the command-line binary").
+The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version MUST carry the statement above. A plugin version has an annotated tag only, `<plugin>-v<X.Y.Z>` (for example `propositions-v0.24.1` or `flow-v0.1.1`), and is not published as a GitHub release, which this repository now makes for the command-line binary only, under its tags `propositions-cli-v<X.Y.Z>` (see "Releasing the command-line binary"). The one GitHub release of plugin versions, `v0.1.2`, is from before the `<plugin>-v<X.Y.Z>` tags.
 
 ## 6. Marketplace propagation check
 
