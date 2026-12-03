@@ -65,7 +65,8 @@ grep -cvE '^[[:space:]]*(//|$)|"retired"[[:space:]]*:' "$LEDGER/main.jsonl"
 
 It counts the lines that are neither empty, nor a `//` comment, nor a record with a `"retired"`
 key. In JSON only a key is followed by a colon, so a string that reads `retired` is not counted
-as one.
+as one. The schema has no other object with a `retired` key, so the line test matches the
+top-level key that `structure-batch.py` tests.
 
 ### Coverage: read the runs
 
