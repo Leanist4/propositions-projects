@@ -69,6 +69,7 @@ Within a version, only corrections of errors of fact, of mathematics and of cita
 - It adds a version tag naming the comment to the source line of each position it changes.
 - It keeps the identifier rules of the format: a position keeps its id when reworded or moved, a new position takes the next unused integer, and an id that left the flow, of an idea or of a position, is not given again.
 - It moves dropped positions to `REMOVED.md`, with their continuation lines and their source lines; it deletes no position.
+- It does not change or remove an entry of `DECISIONS.md`; an earlier request stops counting for a position or point only through a line `Supersedes:` written from the author's words.
 - It raises the version line by one when it starts a new version, and only then.
 - It does not change the body of a theorem-like environment without the author's word for that environment.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
@@ -134,6 +135,8 @@ Before changing `FLOW.md`, `SOURCES.md` or `REMOVED.md`, append to `DECISIONS.md
 Under `Author's words:` quote the author's comments verbatim; for corrections, quote the author's request for them verbatim. `Author's words:` always quotes the author. When the corrections answer a reading, name its report under `Read as:`. Write `Read as:` with how each comment is read: which positions it touches and what it asks of them.
 
 Do not reword the author's words. A comment in another language is quoted as written.
+
+When the author's words settle a conflict that a sentence check reported on a position or point, or withdraw a request that an earlier entry recorded, add to the entry one line `Supersedes:` for each earlier entry so replaced and each position or point, in the form of the format document. Write it only from the author's words, never from your own reading of which entry should stand; do not change or remove the earlier entry.
 
 ### 6. Apply the changes (most important step)
 

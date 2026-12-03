@@ -189,6 +189,8 @@ Where an id is after a revision:
 - `To do in version <integer>:` what the next version is to do, or `none`;
 - `Left for the author:` what the author has still to decide, or `none`.
 
+An entry may also carry lines `Supersedes:`, one for each earlier entry it replaces for one position or point, in the form `- Supersedes: (<heading of the earlier entry>) for <position id, or the idea id and the word point>`. A line `Supersedes:` is written only from the author's words: when the author settles a conflict that a sentence check reported, or withdraws a request that an earlier entry recorded. For that position or point, item 5 of the sentence check then leaves the earlier entry out. An entry is never changed or removed once written: an earlier request stops counting only through a later line `Supersedes:`.
+
 ```
 ## 2026-11-30 10:15 +08:00, version 2
 
@@ -208,6 +210,21 @@ Headings with and without a time of day:
 | `## 2026-11-30 10:15 +08:00, version 2` | the conversation gave the time |
 | `## 2026-12-02, version 3` | the conversation gave no time |
 | `## 2026-12-02, version 3 (2)` | the conversation gave no time, and `DECISIONS.md` already held one entry headed `2026-12-02, version 3` |
+
+An entry that settles a conflict the sentence check reported on `K4.2`, where `2026-12-01, version 2` asked to add the fare and `2026-12-02, version 3` to drop it:
+
+```
+## 2026-12-03 09:10 +08:00, version 3
+
+- Author's words:
+  > Keep the fare out of K4.2; the later request stands.
+- Read as: the conflict reported on K4.2 is settled for 2026-12-02, version 3, which drops the fare.
+- Applied: none; K4.2 already gives no fare.
+- Not applied, and why: none.
+- To do in version 4: none.
+- Left for the author: none.
+- Supersedes: (2026-12-01, version 2) for K4.2
+```
 
 A tag in a source line names the comment it answers by the heading of its entry, as in `v3: reworded (2026-12-02, version 3 (2))`. A source line holds one tag for each version that changed its position. When a version changes a position more than once, its one tag names every change, each followed by the heading of the entry that holds its comment, the changes joined by `and`: `v3: reworded (2026-12-02, version 3) and moved to K4 (2026-12-02, version 3 (2))`. A semicolon separates the parts of a source line and is not used inside a tag.
 
