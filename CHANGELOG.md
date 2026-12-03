@@ -26,6 +26,98 @@ and each can be changed. They touch `flow:flow-draft`, `flow:flow-revise`, `flow
 `propositions:flow-sentence-checker`, `propositions:prop-annotate`, and the state table that
 `propositions:prop-status` and `propositions:prop-all` share.
 
+Item 5 of the sentence check (`propositions:flow-sentence-checker`, the summary in
+`propositions:prop-proofread`, the format document and `flow:flow-revise`):
+
+- An entry of `DECISIONS.md` can carry a line `Supersedes:` that names an earlier entry by its
+  heading and the position or point for which it replaces what that entry asked. `flow:flow-revise`
+  writes the line only from the author's words, when they settle a conflict the checker reported or
+  withdraw an earlier request, in the entry that records those words. Words that ask for no change
+  are recorded at once, in an entry of the current version with `Applied: none`. For item 5 the
+  checker leaves out, for that sentence, every entry a later entry supersedes; when none is left,
+  item 5 does not apply to the sentence. A withdrawal of an item still to do is the author's word
+  to leave it.
+- The cases of item 5 are taken in one order. An entry outside any conflict whose request the
+  sentence does not meet gives `finding 5`, and the note also names the entries that cannot all be
+  met. Otherwise entries that cannot all be met, or an entry with no words of the author for its
+  change, give `cannot-tell 5`. Otherwise item 5 fails when the sentence does something none of the
+  entries asks. An entry without the author's words is never counted among the entries that cannot
+  all be met.
+- A finding lists every item that does not hold, 5 among them; `cannot-tell 5` is given only when
+  no item fails.
+- An entry is begun and completed by one run of `flow:flow-revise`, and once completed it is never
+  changed or removed.
+- The Examples that give a whole line of a sentence report say in their scenario that no other
+  item fails, where the line assumes it.
+
+Points that the readers of 0.24.1 found in text released before it. Each was open; none was a
+choice already made:
+
+- A reading is owed when a line `Read again in:` gives its name, no later line `Releases:` names
+  it, and its report is not in `readers/`. A line `Releases:` is written by the entry whose change
+  ends the range of a reading that is owed: an idea at an end of the range leaves the flow, the two
+  ends change order, or they come to stand in different parts of the flow. A released name is not
+  given again. The third condition of a complete version, `flow:flow-status` and the routing of
+  `propositions:prop-proofread` count the readings owed.
+- The format document says how the four conditions are read for version 1 as `flow:flow-draft`
+  writes it, and where the words of each condition end, which are the words the skills give.
+- A part of the flow that holds no idea gets no reader: a request to read it dispatches none and
+  saves nothing, and a reading of the whole flow has a reader for the main sections and one for
+  each appendix that holds an idea.
+- `flow:flow-status` and `flow:flow-approve` stop, and say which is lacking, when the directory has
+  no `FLOW.md`, or has it without a `SOURCES.md` whose first line gives the version.
+- Reply forms of their own: `flow:flow-draft` while it waits for the date, `flow:flow-revise` when
+  it records comments without starting a version, `flow:flow-approve` on a version that is not
+  complete.
+- Before it records, `flow:flow-approve` reads the records again, computes the two hashes and the
+  unanswered `HIGH` findings again, and decides the four conditions again. A condition that no
+  longer holds comes first: no entry is written, the author is not asked again, and the reply says
+  that approval was asked for and which condition fails. With the four conditions still holding, a
+  hash or a list that differs from what was shown is shown again and asked again.
+- A reply that examined nothing, an empty reply and an unfinished report are not saved: a
+  sequential-reading report is finished when it ends with its line `Read:`, a sentence report when
+  every point and position of the range has its line. The author is given the reason the agent
+  gave, or shown what came back and told to run it again.
+- Two entries with the same time and version: the heading of the second ends with ` (2)` after the
+  version. An item of an entry is found by the entry's heading and the position or point it names;
+  an entry can hold more than one item for one position or point. A `HIGH` finding is answered by
+  a change when the item that records the change names the report and quotes the question of that
+  finding.
+- What may be corrected within a version is one list, the same in the specification, the format
+  document, `plugins/flow/docs/SKILLS.md` and `flow:flow-revise`: the correction of an error of
+  fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a
+  clause that no source supports, and a change that answers a finding of a reading of this version.
+- `propositions:prop-annotate` says which path applies, and the state table leaves that choice to
+  it: the path that adds only moves and types, at any length, when the tree is in place and those
+  are all that is missing; otherwise one full annotation, in batches for a ledger of 100
+  propositions or more or one not in reading order. The 100 counts the propositions that are not
+  retired, and the state table counts them by their key.
+- Scenarios that had no Example of their own action have one.
+
+Not built: tests that run a skill against a fixed directory and a transcript. The skills are text
+a model follows, so such a test needs a model run, which neither suite does.
+
+Who accepts text that no proposition covers. `propositions:prop-extract` and
+`propositions:prop-write` already said that only the author does; the state table and
+`propositions:prop-annotate` now say the same. The state table lists the uncovered runs it did not
+count, asks the author once, and passes on only what the author accepted; when it left no run
+uncounted it asks nothing. `propositions:prop-annotate` goes on only when every uncovered run is
+one the author accepted in this conversation. No file records the acceptance.
+
+Documents:
+
+- `plugins/propositions/README.md` names the four agents of the plugin.
+- `docs/RELEASE-FLOW.md`: the release notes of a plugin version are its section of this file, which
+  carries the contract statement; step 4 makes the annotated tag `<plugin>-v<X.Y.Z>` that the
+  releases since 0.12.0 carry. The section of 0.24.1 was written before that sentence and carries
+  no statement; its contract was unchanged as well.
+
+Left open, and listed in issue 170. These came from the check of the corrections above, and each
+would add a rule: where the lines `Supersedes:` go when the same words also ask for a change and
+no entry of the run records them; how a `HIGH` finding at a point, not a position, is answered by
+a change; whether an entry that `flow:flow-draft` writes counts as completed; and whether one line
+`Supersedes:` withdraws every item of the earlier entry for that position.
+
 ## [0.24.1] - 2026-12-03
 
 The `flow` plugin (`plugins/flow/`) is 0.1.1 with this release; the two plugins change together,
