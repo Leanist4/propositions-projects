@@ -565,7 +565,8 @@ the item, or `cannot-tell`, against these five items and no other:
    still holds;
 4. every thread in the positions of an idea is in its point or has a recorded reason for being
    left out;
-5. the sentence does what the author's recorded comment asks of it and no more.
+5. the sentence does what the author's recorded comment asks of it and no more, for each entry
+   whose `Applied:` names it.
 
 A point is listed as `<idea id> point`. A point or position that a report does not list has not
 been examined.
