@@ -364,7 +364,7 @@ def test_limit_an_iso_week_date_of_ten_characters_passes_the_date_check():
 def test_limit_a_ledger_line_that_is_a_number_or_null_ends_in_a_traceback(tmp_path):
     sidecar, ledger = write(tmp_path, [rec()])
     base = ledger.read_text()
-    for value in ("5", "null"):
+    for value in ("5", "true", "false", "null", '"identity"', '"id"', '["id"]'):
         ledger.write_text(base + value + "\n")
         r = run_validate(sidecar, ledger)
         assert r.returncode == 1 and "Traceback" in r.stderr, value
@@ -375,9 +375,10 @@ def test_limit_a_ledger_line_that_is_a_number_or_null_ends_in_a_traceback(tmp_pa
 
 
 def test_limit_a_mark_of_more_than_one_character_is_passed_over_without_a_message():
-    records, problems, _ = convert(line("ok", ID_A, "First claim holds for all n.")
-                                   + line("x", ID_B, "Second, define the operator T."))
-    assert problems == []
+    records, problems, skipped = convert(line("ok", ID_A, "First claim holds for all n.")
+                                         + line("", ID_A, "First claim holds for all n.")
+                                         + line("x", ID_B, "Second, define the operator T."))
+    assert problems == [] and skipped == []
     assert [r["prop_id"] for r in records] == [ID_B]
     _, problems, _ = convert(line("?", ID_A, "First claim holds for all n."))
     assert problems

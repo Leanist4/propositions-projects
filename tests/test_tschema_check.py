@@ -325,6 +325,21 @@ def test_a_record_with_a_t1_finding_is_not_checked_further(tmp_path):
     assert "(no claim names a source)" in r.stdout
 
 
+def test_a_t1_record_gets_no_t3_t5_or_t6(tmp_path):
+    wrong_place = claim(distance="close", location="L1")
+    r = run(tmp_path, [wrong_place])
+    assert found(r) == {"[T1]"}
+    no_evidence = claim(distance="close")
+    no_evidence.pop("evidence", None)
+    r = run(tmp_path, [no_evidence])
+    assert found(r) == {"[T1]"}
+    rel = {"kind": "relation", "id": ID2, "pair": [ID1], "source_relation": "causal",
+           "rendered_relation": "causal"}
+    logic = {"kind": "logic", "id": ID3, "target": ID1, "drift_type": "not-a-type"}
+    r = run(tmp_path, [claim(), rel, logic])
+    assert found(r) == {"[T1]"}
+
+
 def test_a_claim_with_t2_gets_no_t3(tmp_path):
     r = run(tmp_path, [claim(text="這句話不在文件裡。", location="L1")])
     assert "[T2]" in found(r) and "[T3]" not in found(r)
