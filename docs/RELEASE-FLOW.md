@@ -25,11 +25,11 @@ The two listings must agree per plugin. **A mismatch blocks the release** — fi
 ## 4. Tag + push
 
 ```bash
-git tag v<X.Y.Z>
-git push origin main v<X.Y.Z>
+git tag -a <plugin>-v<X.Y.Z> -m "<plugin> <X.Y.Z>"
+git push origin main <plugin>-v<X.Y.Z>
 ```
 
-One plugin tag per release commit; the tag is what pinned consumers (CI workflows) check out. Push the tag by name, not with `--tags`: the binary has its own tags (see "Releasing the command-line binary"), and `--tags` would publish any of them that is still local.
+One tag for each plugin whose version the release commit changes (for example `propositions-v0.24.1` and `flow-v0.1.1` on one commit); the tag is what pinned consumers (CI workflows) check out. Push the tag by name, not with `--tags`: the binary has its own tags (see "Releasing the command-line binary"), and `--tags` would publish any of them that is still local.
 
 ## 5. Release notes — pinned entry-point contract statement (required field)
 
@@ -39,6 +39,8 @@ Every release's notes MUST contain exactly one of:
 - An enumerated list of the breaking changes to that contract, each with a migration instruction for pinned consumers (what to change in their workflow before bumping the pin).
 
 This is what lets downstream maintainers decide **deliberately** when to move their pin.
+
+The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version MUST carry the statement above. A plugin version has an annotated tag only, `<plugin>-v<X.Y.Z>` (for example `propositions-v0.24.1` or `flow-v0.1.1`), and is not published as a GitHub release, which this repository now makes for the command-line binary only, under its tags `propositions-cli-v<X.Y.Z>` (see "Releasing the command-line binary"). The one GitHub release of plugin versions, `v0.1.2`, is from before the `<plugin>-v<X.Y.Z>` tags.
 
 ## 6. Marketplace propagation check
 

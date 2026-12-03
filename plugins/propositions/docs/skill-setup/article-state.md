@@ -38,7 +38,7 @@ before it are settled.
 | `ledger-incomplete` | the coverage check leaves uncovered sentences of the body | `/propositions:prop-extract`, one section at a time |
 | `no-structure` | `structure.json` or `discourse.jsonl` is missing | `/propositions:prop-annotate`, which annotates 100 propositions or more, or a ledger not in reading order, in batches, and a shorter ledger in reading order in one pass |
 | `structure-invalid` | `validate-structure.py --partial` exits non-zero | Stop and report; point to `/propositions:prop-annotate` |
-| `no-moves` | `structure-metrics.py` has no `moves` field, or its `proposition_share` or `paragraph_share` is below 1 | The moves-only path of `/propositions:prop-annotate` |
+| `no-moves` | `structure-metrics.py` has no `moves` field, or its `proposition_share` or `paragraph_share` is below 1 | `/propositions:prop-annotate`, which takes its moves-only path at any length when the tree is in place and only moves and types are missing, and otherwise does one full annotation |
 | `ready` | none of the above | The read-out and the report |
 
 ```bash
@@ -52,8 +52,20 @@ python3 "$SCRIPTS/structure-metrics.py" --jsonl "$LEDGER/main.jsonl" --format js
 
 The states depend on exit codes, so run these without a pipe: `| tail` reports the exit code of
 `tail`. An empty `main.jsonl` passes the validator, so a freshly scaffolded ledger is
-`ledger-incomplete`, not `ledger-invalid`. The `grep -c` counts retired propositions too, which is
-close enough for the 100 threshold.
+`ledger-incomplete`, not `ledger-invalid`. The `grep -c` counts every line with an id, retired
+propositions included, so it is an upper bound of the number of propositions: under 100, the
+ledger holds fewer than 100. When it is 100 or more, count the propositions that are not retired
+(records without a `"retired"` key) before choosing the batched path, so that the threshold of 100
+is exact. This prints the number of propositions that are not retired; the batched path applies
+when it is 100 or more:
+
+```bash
+grep -cvE '^[[:space:]]*(//|$)|"retired"[[:space:]]*:' "$LEDGER/main.jsonl"
+```
+
+It counts the lines that are neither empty, nor a `//` comment, nor a record with a `"retired"`
+key. In JSON only a key is followed by a colon, so a string that reads `retired` is not counted
+as one.
 
 ### Coverage: read the runs
 
@@ -66,9 +78,15 @@ with no sentence (a bare `\vspace{1em}`), headings, front matter, author stateme
 after the body (contributions, funding, competing interests), appendix instruments and the
 bibliography do not.
 
-This is a judgment, so keep the location of every run you did not count: the report lists them, so
-that the user can check them. Pass these runs to `/propositions:prop-annotate` when you invoke it,
-as runs already read and accepted, because its precondition stops on any uncovered text.
+Which runs count is a judgment that decides the state; it accepts nothing. Keep the location of
+every run you did not count: the report lists them, so that the user can check them. Ask the author
+once, in one question that lists them all, which of them the author accepts leaving out; only the
+author accepts, and you never accept one on the author's behalf. When you kept no such run, ask
+nothing and pass none. Pass these runs to
+`/propositions:prop-annotate` when you invoke it, only those the author accepted, and say that the
+author accepted them in this conversation: a run the author did not accept is uncovered text, and
+annotation's precondition stops on it. No file records the acceptance; it holds for the
+conversation in which the author gave it.
 
 ## Read-out
 
@@ -104,7 +122,7 @@ End a run that reached `ready` with these items, in this order:
 
 1. The state reached and the steps run.
 2. The validator result.
-3. The uncovered runs not counted, by location.
+3. The uncovered runs not counted, by location, and which of them the author accepted.
 4. The sections with their roles, and the paragraph count (`paragraphs` in `structure-metrics.py`).
 5. The counts of moves and paragraph types (`counts` and `type_counts` under `moves`).
 6. The findings from the check without `--partial`.

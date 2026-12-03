@@ -119,14 +119,15 @@ struct FlowSecondReadingFix1Tests {
     /// Item 4: the specification gives the condition under which a correction is read again.
     @Test func `A correction is read again only when made after the sequential reading`() throws {
         let requirement = try SecondReadingFix1.specRequirement("flow-skills", "A flow is revised one version at a time")
-        #expect(FlowPlugin.missing(["are corrections of this kind, and when they are made after the version's sequential reading they SHALL"], in: requirement).isEmpty,
+        #expect(FlowPlugin.missing(["A correction made after the version's sequential reading SHALL, like every other change made to `FLOW.md` after it, be recorded with its lines `Read again in:`"], in: requirement).isEmpty,
                 "the revision requirement records the two corrections with Read again in: without the condition")
     }
 
-    /// Item 5: the format document no longer adds "or of what a reading found" to what a correction is.
-    @Test func `The format document does not add what a reading found to the corrections`() throws {
-        #expect(!FlowPlugin.plain(try SecondReading.formatText()).contains(FlowPlugin.plain("or of citation, or of what a reading found")),
-                "docs/FLOW.md still says a correction is of what a reading found")
+    /// Item 5 made the format document give the three kinds of the specification; round 4 (B12)
+    /// gives all four places one list, which names a change that answers a finding of a reading.
+    @Test func `The format document gives the one list of corrections`() throws {
+        #expect(FlowPlugin.missing([FlowMainFindingsTests.correctionList], in: try SecondReading.formatText()).isEmpty,
+                "docs/FLOW.md does not give the one list of corrections")
     }
 
     /// Item 6: every reply about a flow carries the disclosure; the format duty belongs to a skill
@@ -164,12 +165,14 @@ struct FlowSecondReadingFix1Tests {
     /// Item 10: the example of cannot-tell 5 states the case in which item 5 applies and cannot be judged.
     // spec-example: flow-skills / lines of a sentence report
     @Test func `The example of cannot-tell 5 is a point that Applied names`() throws {
-        let line = "K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change"
+        let line = "K3 point | cannot-tell 5 | Applied: names it as changed; 2026-12-01, version 2 gives no words of the author for that change"
         #expect(FlowPlugin.missing([line], in: try SecondReading.sentenceChecker()).isEmpty, "flow-sentence-checker does not show the case")
         #expect(!FlowPlugin.plain(try SecondReading.sentenceChecker()).contains(FlowPlugin.plain("cannot-tell 5 | no recorded comment")))
+        #expect(!FlowPlugin.plain(try SecondReading.sentenceChecker()).contains(FlowPlugin.plain("no entry gives the author's words for that change")),
+                "flow-sentence-checker still gives the K3 line without the heading of the entry")
         let rows = try SecondReading.specExample("flow-skills", "lines of a sentence report")
-        #expect(rows.last == ["a point that a line `Applied:` names as changed, when no entry gives the author's words for that change",
-                              "`K3 point \\| cannot-tell 5 \\| Applied: names it as changed; no entry gives the author's words for that change`"])
+        #expect(rows.last == ["a point that a line `Applied:` names as changed, when the one entry that names it gives no words of the author for that change",
+                              "`K3 point \\| cannot-tell 5 \\| Applied: names it as changed; 2026-12-01, version 2 gives no words of the author for that change`"])
     }
 
     /// Item 11: a change of a point is an item of its own under Applied:; the marker alone is no proof.

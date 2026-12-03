@@ -11,11 +11,8 @@ struct FlowItem5EveryEntryTests {
     @Test func `The sentence checker judges a sentence against every entry that names it`() throws {
         let text = try SecondReading.sentenceChecker()
         let absent = FlowPlugin.missing([
-            "When the lines Applied: of more than one entry name the sentence, it is judged against the author's words of all of those entries together",
-            "it meets item 5 when it does what each of them asks and does nothing that none of them asks",
-            "When those entries cannot all be met, the author decides: if no item fails, the line is cannot-tell 5; if another item fails, the line is that finding",
+            // The rule as round 4 orders it is checked in FlowItem5OpenCasesTests.
             "the note names the headings of the entries that cannot all be met",
-            "item 5 does not hold (finding 5) if the sentence fails what another of them asks, and otherwise item 5 cannot be told (cannot-tell 5)",
             Self.conflictLine,
         ], in: text)
         #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
@@ -31,11 +28,7 @@ struct FlowItem5EveryEntryTests {
     @Test func `The specification's example of conflicting entries is the agent's example`() throws {
         let rule = try SecondReadingFix1.specRequirement("flow-skills", Self.requirement)
         let absent = FlowPlugin.missing([
-            "SHALL judge it against the author's words of all of those entries together",
-            "SHALL hold item (5) met only when the sentence does what each of them asks and does nothing that none of them asks",
-            "When those entries cannot all be met, the checker SHALL give cannot-tell 5 if no item fails and the finding of that item if another item fails",
             "the headings of the entries that cannot all be met",
-            "the checker SHALL hold that item (5) does not hold when the sentence fails what another of them asks, and otherwise that item (5) cannot be told",
             "the line SHALL then give one of the three results as for any sentence, so that it gives cannot-tell 5 only when no item fails, and a finding lists every item that does not hold",
             "the second asks K4.2 to give the departure time of the second ferry, and no other item fails for K4.2",
         ], in: rule)

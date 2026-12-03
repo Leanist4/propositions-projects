@@ -693,7 +693,7 @@ struct FlowPluginTreeTests {
         problems += FlowPlugin.missing(FlowPlugin.conditions + [
             FlowPlugin.revisionCheck,
             "only these four are asked",
-            "only corrections of errors of fact, of mathematics and of citation",
+            "only these are applied: the corrections, which are the correction of an error of fact, of mathematics or of citation",
             "records the author's comments verbatim in DECISIONS.md before changing the flow",
             "leaves every position line that no comment touches unchanged byte for byte",
             "adds a version tag naming the comment to the source line of each position it changes",
@@ -801,8 +801,8 @@ struct FlowPluginTreeTests {
             // Rules added after the review (F5, F17).
             "ask for it before reading",
             "An entry can carry several lines Read again in:, one for each part of the flow it changed; name each report that is missing",
-            "each reading named by a line Read again in: whose report is not in readers/",
-            "each report named by a line Read again in: that is not in readers/",
+            "each reading named by a line Read again in: that no line Releases: of a later entry names and whose report is not in readers/",
+            "each report named by a line Read again in: that no later entry releases and that is not in readers/",
             // The directory is asked for before step 1 looks at it, and a directory without FLOW.md is one of two cases (G1).
             "When it holds no file of a flow (FLOW.md, SOURCES.md, REMOVED.md, DECISIONS.md, APPROVALS.md, or a directory readers/), there is no flow to report on: say so and name flow:flow-draft",
             "When it holds no FLOW.md but holds another of them, say which it holds, that there is no flow to report on, and that flow:flow-draft writes nothing in a directory that holds a file of a flow",
@@ -901,7 +901,7 @@ struct FlowPluginTreeTests {
         let text = try Self.agent("flow-sentence-checker")
         let absent = FlowPlugin.missingWords(FlowPlugin.results, in: text) + FlowPlugin.missing(FlowPlugin.items + [
             "these five items and no other", "every point and every position", "K2.4 | ok",
-            "K2 point | finding 1 |", "K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change",
+            "K2 point | finding 1 |", "K3 point | cannot-tell 5 | Applied: names it as changed; 2026-12-01, version 2 gives no words of the author for that change",
             "K2.3 | finding 2 | \"its inequality\": none named in K2.3 or before",
         ], in: text)
         #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
@@ -1006,7 +1006,7 @@ struct FlowPluginTreeTests {
             "only when the author asks for one",
             // J3
             "does not end with its line Read:, it is not a finished report",
-            "holds no line that gives a point or a position its result, it is not a finished report",
+            "lacks the line of a point or a position of the range, it is not a finished report",
             "show the author what came back",
             "neither is a reply that is not a finished report",
         ], in: section)
@@ -1078,7 +1078,7 @@ struct FlowPluginTreeTests {
     @Test func `The skill table of the plugin sends each request to its skill`() throws {
         let text = try FlowPlugin.read(FlowPlugin.skillTable)
         // F19: a correction within the version goes to flow-revise too.
-        let correction = "A correction within the current version, of an error of fact, of mathematics or of citation, or of what a reading found, is also flow:flow-revise"
+        let correction = "A correction within the current version is also flow:flow-revise; the corrections are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version"
         #expect(FlowPlugin.missing([correction], in: text).isEmpty, "docs/SKILLS.md does not send a correction within the version to flow:flow-revise")
         let rows = FlowPlugin.tables(text).flatMap { $0 }
             .map { $0.map { $0.replacingOccurrences(of: "`", with: "") } }
