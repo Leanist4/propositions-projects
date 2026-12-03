@@ -5,8 +5,9 @@ description: >-
   ledger: record beside the ledger the article's commitments to the reader, its section roles,
   what each sentence and paragraph does, and the dependency tree of which proposition hangs on
   which (S1–S9), drafted in staging and written only after confirmation. A ledger of 100
-  propositions or more, or one not in reading order, is annotated in batches by subagents, and
-  sidecars whose tree already exists get only their moves and paragraph types. Use whenever a
+  propositions or more, or one not in reading order, is annotated in batches by subagents (the
+  100 being 100 propositions or more that are not retired), and sidecars whose tree already
+  exists get only their moves and paragraph types. Use whenever a
   user wants to annotate the structure of this manuscript ("標註文章結構", "annotate the article
   structure", "check the structure" meaning annotate it (validating sidecars that exist is
   /propositions:prop-validate), section roles, "整篇標註", "分批標註", "annotate the whole paper
