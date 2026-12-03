@@ -278,7 +278,7 @@ struct FlowPluginCheckTests {
 
     @Test func `Closed-list words are matched whole and in their case`() {
         #expect(FlowPlugin.missingWords(["GAP", "ORDER", "ok"], in: "a gap in the order; GAPS; `K2.4 | ok`") == ["GAP", "ORDER"])
-        #expect(FlowPlugin.missingWords(["cannot-tell"], in: "`K3 point | cannot-tell 5 | no recorded comment`") == [])
+        #expect(FlowPlugin.missingWords(["cannot-tell"], in: "`K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change`") == [])
     }
 
     @Test func `Tools are read from a list or from one line`() {
@@ -522,7 +522,7 @@ struct FlowPluginTreeTests {
         let ids = [
             ["`K3`", "idea", "yes", ""], ["`K3b`", "idea", "yes", "split off from K3"],
             ["`K03`", "idea", "yes", "read as written; leading zeros are not removed"],
-            ["`k3`", "idea", "no", "lower-case letter first"], ["`K3.4`", "position", "yes", "under K3 or K3b"],
+            ["`k3`", "idea", "no", "lower-case letter first"], ["`K3.4`", "position", "yes", "created under K3 or K3b"],
             ["`K3b.4`", "position", "no", "a position id drops the lower-case letter"],
             ["`K3.4a`", "position", "no", "no letter after the number"],
         ]
@@ -602,11 +602,20 @@ struct FlowPluginTreeTests {
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
-    @Test func `The template decisions file holds one dated entry with its fields`() throws {
+    /// Each entry of the template decisions file is dated and gives every field; since #170 it
+    /// holds the entry that applied version 2 as well (finding 8).
+    @Test func `The template decisions file holds dated entries, each with its fields`() throws {
         let text = try Self.text(FlowPlugin.templates.appendingPathComponent("DECISIONS.md"))
-        #expect(FlowPlugin.lines(text).contains { $0.wholeMatch(of: /## [0-9]{4}-[0-9]{2}-[0-9]{2} .*/) != nil })
-        let absent = FlowPlugin.missing(FlowPlugin.decisionFields, in: text)
-        #expect(absent.isEmpty, "templates/flow/DECISIONS.md lacks \(absent)")
+        let headings = FlowPlugin.lines(text).filter { $0.hasPrefix("## ") }
+        #expect(headings.count >= 2 && headings.allSatisfy { $0.wholeMatch(of: /## [0-9]{4}-[0-9]{2}-[0-9]{2} .*/) != nil }, "\(headings)")
+        // The file begins with "## ", so a newline is put before it: every entry, the first
+        // included, is then one component after the first (#170 correction round, item 12).
+        let entries = Array(("\n" + text).components(separatedBy: "\n## ").dropFirst())
+        #expect(entries.count == headings.count, "\(entries.count) entries for \(headings.count) headings")
+        for entry in entries {
+            let absent = FlowPlugin.missing(FlowPlugin.decisionFields, in: entry)
+            #expect(absent.isEmpty, "an entry of templates/flow/DECISIONS.md lacks \(absent)")
+        }
     }
 
     // MARK: The skills (tasks 3.1 to 3.3)
@@ -642,9 +651,10 @@ struct FlowPluginTreeTests {
             "When the directory holds another file of a flow but no FLOW.md, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory",
             "When FLOW.md is among them, say that a flow exists in that directory and name flow:flow-revise, the skill that makes its next version",
             "When FLOW.md is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory",
-            "say which one appeared, and name a skill or none as step 2 says for a directory that holds it",
+            // Every file that appeared is named, and the skill is named from all of them (finding 10).
+            "say which of them appeared, and name a skill or none as step 2 says, from all the files of a flow the directory then holds",
             "look at the directory of the flow again, immediately before writing",
-            "has appeared there since step 2, write nothing, say which one appeared",
+            "has appeared there since step 2, stop: write nothing, say which of them appeared",
             "A claim is kept when some position states it and the source line of that position names where it comes from",
             "a claim of the base text that the ledger lacks is listed for the author, not dropped, and no ledger file is written for it",
             "[<environment> <label>]", "[<environment>: <name>]", "[<environment>]",
@@ -666,7 +676,8 @@ struct FlowPluginTreeTests {
         }
         for retired in ["or any other file of a flow, it writes nothing, says which file it found, and names flow:flow-revise",
                         "say which of them it holds and that a flow exists in that directory, and name flow:flow-revise",
-                        "say which one appeared, and name flow:flow-revise"]
+                        "say which one appeared, and name flow:flow-revise",
+                        "say which one appeared, and name a skill or none as step 2 says for a directory that holds it"]
         where FlowPlugin.plain(text).contains(FlowPlugin.plain(retired)) {
             problems.append("flow-draft still sends a directory without FLOW.md to flow:flow-revise: '\(retired)'")
         }
@@ -703,7 +714,8 @@ struct FlowPluginTreeTests {
             "(<the heading of the entry that holds the comment>)",
             "That entry is the entry of step 5 for a comment or a correction of this run, and the earlier entry for an item it recorded under To do in version <this version>",
             // One tag per version for every kind of change, stated once for all the bullets (G4).
-            "A source line holds one tag for each version: a position changed more than once in the same version, by rewording, by a move or by both, keeps one tag of that version, extended with the later change and its entry",
+            // Each later change of the same version is joined with its entry, as the format document shows (finding 4).
+            "A source line holds one tag for each version: a position changed more than once in the same version, by rewording, by a move or by both, keeps one tag of that version, extended with and <the later change> (<the heading of its entry>)",
             "new when its content is in no base text",
             "takes an id the format allows that FLOW.md, REMOVED.md and DECISIONS.md do not name",
             "An idea id that has left the flow is not given to another idea",
@@ -746,10 +758,8 @@ struct FlowPluginTreeTests {
             "of the whole flow",
             // Rules added after the review (F7, F12 to F14, F17, F18).
             "The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9",
-            "A finding of severity HIGH is answered in two cases only",
-            "the position it names was changed after the reading in answer to it",
-            "names the report",
-            "an entry of DECISIONS.md records the author's word on it",
+            // When a finding of severity HIGH is answered is stated in the format document, which
+            // flow-approve names (decision 3-5); FlowSecondReadingDecisionTests checks both.
             "When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge",
             "the paths of the FLOW.md and the SOURCES.md whose values are shown",
             "decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which",
@@ -763,6 +773,8 @@ struct FlowPluginTreeTests {
             ["\"continue\"", "no"],
             ["\"fine\"", "no"],
             ["the second option of a list the skill offered", "no"],
+            // Decision 4-3: an approval stated when the skill is asked for is a statement in an earlier message.
+            ["\"I approve this flow.\", in the message that asked for this skill, before version 4 was shown", "no"],
         ]
         if FlowPlugin.table(in: text, firstColumn: replies.map { $0[0] }) != replies {
             problems.append("flow-approve lacks the table of replies \(replies)")
@@ -889,7 +901,7 @@ struct FlowPluginTreeTests {
         let text = try Self.agent("flow-sentence-checker")
         let absent = FlowPlugin.missingWords(FlowPlugin.results, in: text) + FlowPlugin.missing(FlowPlugin.items + [
             "these five items and no other", "every point and every position", "K2.4 | ok",
-            "K2 point | finding 1 |", "K3 point | cannot-tell 5 | no recorded comment",
+            "K2 point | finding 1 |", "K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change",
             "K2.3 | finding 2 | \"its inequality\": none named in K2.3 or before",
         ], in: text)
         #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
@@ -985,7 +997,7 @@ struct FlowPluginTreeTests {
             "one line Read again in: for each part of the flow that holds a changed idea",
             "a range of ideas lies within one part of the flow",
             "run one reading for each part, each over the ideas of the range in that part and each by a fresh reader",
-            "run one sequential reading for each line Read again in:",
+            "Run one sequential reading for each name that a line Read again in: of an entry for the current version gives",
             "when there is no such line, say so and run no reading",
             "a sentence check takes one range of ideas, which may run across parts, and one checker",
             // J2
@@ -1028,7 +1040,7 @@ struct FlowPluginTreeTests {
     @Test func `The common part of judging a flow says that nothing checked the format in every reply`() throws {
         let common = try LedgerSkill.section(try Self.judging(), from: "## Judging a flow", to: "\n### The sequential reading")
         let absent = FlowPlugin.missing([
-            "Every reply of the two procedures, also one that stops before a reading is run or that saves nothing, says that no command checked the format of the flow files and that this skill did not check them by reading",
+            "Every reply this skill gives the author about a flow, the one question it asks for what is missing included, and also one that stops before a reading is run or that saves nothing, says that no command checked the format of the flow files and that this skill did not check them by reading",
         ], in: common)
         #expect(absent.isEmpty, "the common part of Judging a flow lacks \(absent)")
     }

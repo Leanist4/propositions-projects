@@ -170,7 +170,8 @@ struct AnnotateSkillTests {
             #expect(text.contains(command), "the skill does not run \(command)")
         }
         let flat = LedgerSkill.flat(text)
-        for sentence in ["about 100 propositions or more", "the instruction to label only the tree.",
+        // Decision 2-1 (#170): the threshold is exactly 100; "about 100" is checked as absent in FlowSecondReadingTests.
+        for sentence in ["of 100 propositions or more", "the instruction to label only the tree.",
                          "It does not draft or change the tree.", "This is the one step here that changes the ledger"] {
             #expect(flat.contains(sentence), "the skill does not say '\(sentence)'")
         }

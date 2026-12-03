@@ -39,7 +39,7 @@ The one command it runs is `shasum -a 256 FLOW.md SOURCES.md`, with the director
 - the version, the integer of the first line of `SOURCES.md`;
 - which of the four conditions of the version hold and which do not:
   1. every change the version called for is in the files;
-  2. the whole flow has had a sequential reading by a reader who had read no earlier version;
+  2. the whole flow has had a sequential reading by a reader who had read no earlier version; a flow with no idea before its first appendix line has no main sections to read, and its appendices are the whole flow;
   3. the corrections made after that reading have been read by another reader;
   4. every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it;
 - the positions whose source line holds `author to decide`;
@@ -60,21 +60,19 @@ Create these tasks with TaskCreate before starting, all at once, and mark each o
 
 | # | Task | Kind |
 |---|------|------|
-| 1 | Read docs/FLOW.md of the flow plugin | mechanical |
+| 1 | Read docs/FLOW.md of the flow plugin, then settle the directory | mechanical |
 | 2 | Read the files of the flow and check them by reading | check |
 | 3 | Decide each of the four conditions from the records | judgment |
 | 4 | List the positions marked author to decide | mechanical |
 | 5 | Compare the two files with the last approval | mechanical |
 | 6 | Name the next skill and report | — |
 
-### 1. Read the format
+### 1. Read the format, and settle the directory
 
-When the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading.
+Step 0 above: the format document is read first. Then, when the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading any file of the flow. Then look at the directory of the flow:
 
-Step 0 above. Then look at the directory of the flow:
-
-- When it holds no file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), there is no flow to report on: say so and name `flow:flow-draft`.
-- When it holds no `FLOW.md` but holds another of them, say which it holds, that there is no flow to report on, and that `flow:flow-draft` writes nothing in a directory that holds a file of a flow. Name no skill: the author decides what to do with the directory.
+- When it holds no file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), there is no flow to report on: say so and name `flow:flow-draft`. Stop here: steps 2 to 5 do not apply, and the report takes the form for a directory without a flow in step 6.
+- When it holds no `FLOW.md` but holds another of them, say which it holds, that there is no flow to report on, and that `flow:flow-draft` writes nothing in a directory that holds a file of a flow. Name no skill: the author decides what to do with the directory. Stop here as in the case above.
 
 ### 2. Read the files and check them by reading
 
@@ -98,27 +96,30 @@ When `APPROVALS.md` holds an entry, run `shasum -a 256 FLOW.md SOURCES.md` with 
 
 ### 6. The next skill, and the report
 
-Name the one skill that does the next thing, and do not run it:
+Name the one skill that does the next thing, and do not run it. When more than one row holds, name the skill of the first row that holds, in the order of the table:
 
 | What the reading found | Next |
 |---|---|
 | no file of a flow in the directory | `flow:flow-draft` |
 | no `FLOW.md` in the directory, but another file of a flow | nothing in this plugin |
-| no sequential reading of the whole flow for the version | `propositions:prop-proofread`, a sequential reading of the main sections and of each appendix |
+| a change or an item to do still owed in the files | `flow:flow-revise`, within the version, or the author's word to leave the item |
+| no sequential reading of the whole flow for the version | `propositions:prop-proofread`, a sequential reading of the main sections, unless the flow has none, and of each appendix |
 | a reading of the corrections still missing | `propositions:prop-proofread`, each reading named by a line `Read again in:` whose report is not in `readers/` |
-| a change, an item to do, or a format problem still in the files | `flow:flow-revise`, within the version, or the author's word to leave the item |
-| the version is complete and does not stand as approved | `flow:flow-approve` when the author approves it, or `flow:flow-revise` for the author's comments |
+| a format problem in the files | `flow:flow-revise`, which corrects it when the author asks |
+| the version is complete and does not stand as approved | `flow:flow-approve` |
 | the version is complete and stands as approved | nothing in this plugin |
+
+When the next skill is `flow:flow-approve`, say also that it shows the author the findings of severity `HIGH` that are not answered, as the last section of the format document defines it.
 
 Report in this form:
 
 ```
 <directory>: version <n>.
-Conditions of version <n>:
-1. every change the version called for is in the files: <holds | does not hold: what is missing>
-2. sequential reading of the whole flow by a reader who had read no earlier version: <holds | does not hold: what is missing>
-3. corrections after that reading read by another reader: <holds | does not hold: each report named by a line Read again in: that is not in readers/>
-4. items to do for the version done or left by the author's word: <holds | does not hold: what is missing>
+Conditions of version <n>, each decided from the records as the last section of the format document says:
+1. every change the version called for is in the files: each Applied: item of an entry headed version <n>, and each To do in version <n>: item of any entry, is shown in the files unless the author has left it: <holds | does not hold: what is missing>
+2. the whole flow has had a sequential reading by a reader who had read no earlier version: a report v<version>-read-main-<integer>.md for the main sections, which a flow with no idea before its first appendix line does not need, and a report v<version>-read-appendix-<letter>-<integer>.md for each appendix of FLOW.md: <holds | does not hold: what is missing>
+3. the corrections made after that reading have been read by another reader: every report that a line Read again in: of an entry headed version <n> names is in readers/: <holds | does not hold: each report named by a line Read again in: that is not in readers/>
+4. every item that DECISIONS.md lists as to do for the version is done or carries the author's word to leave it: it is done when the files show it, and left when a later entry of DECISIONS.md quotes the author's word to leave it: <holds | does not hold: what is missing>
 Author to decide: <ids, or none>
 Stands as approved: <yes, entry of <time> | no, and why>
 Checked by reading; no command checked any of these:
@@ -129,6 +130,13 @@ Next: <the skill>; this skill started no skill and no agent.
 ```
 
 The report gives no verdict on the flow as a whole: it says what the records show and which checks were made by reading.
+
+When step 1 stopped at a directory without a flow, nothing of a flow was read and no condition is reported; the report is:
+
+```
+<directory>: there is no flow to report on. <It holds no file of a flow. | It holds <the files of a flow it holds>, and no FLOW.md.>
+Next: <flow:flow-draft | no skill: the author decides what to do with the directory>; this skill started no skill and no agent.
+```
 
 ## What this skill is not for
 

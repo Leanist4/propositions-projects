@@ -50,7 +50,7 @@ It starts a new version only when the previous version is complete; otherwise it
 
 ## What a version accepts
 
-Within a version, only corrections of errors of fact, of mathematics and of citation, and the four items above, are applied. The author's comments on a version go to the next version unless the author says to apply one at once.
+Within a version, only corrections of errors of fact, of mathematics and of citation, and the four items above, are applied. Adding a unit that a number lacks and removing a clause that no source supports, as a reason no source gives, are corrections of this kind; made after the version's sequential reading, they give the entry its lines `Read again in:` like any other change. The author's comments on a version go to the next version unless the author says to apply one at once.
 
 | Change asked during version 3 | Applied in |
 | ----------------------------- | ---------- |
@@ -58,6 +58,8 @@ Within a version, only corrections of errors of fact, of mathematics and of cita
 | a sign error in a derivation | version 3 |
 | the author's wish to move an example later | version 4 |
 | the author's wish to move an example later, with the words "apply it now" | version 3 |
+| a unit missing after a number, as `2` written for `2 hours` | version 3 |
+| a clause that no source supports, as "because the harbour was closed" in a position whose sources do not give it | version 3 |
 
 ## What it guarantees
 
@@ -95,6 +97,8 @@ Step 0 above.
 ### 2. Read the flow and check it by reading
 
 When the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading.
+
+When the directory holds no `FLOW.md`, stop: change no file, say which files of a flow it holds, and that there is no flow to revise. When it holds `FLOW.md` and no `SOURCES.md`, or a `SOURCES.md` whose first line is not its version line, stop: change no file, and say that the version cannot be read. In both cases no version was started and no file was changed: report the missing file, or the first line of `SOURCES.md` that is not a version line, as applicable, and that the checks of step 2 were not made.
 
 Read `FLOW.md`, `SOURCES.md`, `REMOVED.md` and `DECISIONS.md` in full, and list `readers/`. Keep the text of `FLOW.md` and `SOURCES.md` as read: it is the previous text, against which step 7 compares. The version is the integer of the first line of `SOURCES.md`.
 
@@ -136,17 +140,18 @@ Do not reword the author's words. A comment in another language is quoted as wri
 Apply each comment or correction to the positions it touches, and to nothing else. For a new version, apply together with the new comments the items that earlier entries recorded under `To do in version <this version>`, and name each of them in `Applied:` or in `Not applied, and why:`. Use the Edit tool, one position or one line at a time, so that every other line keeps its bytes. A position is its position line with its continuation lines.
 
 - A position no comment touches keeps its position line and its continuation lines byte for byte: do not rewrap, re-punctuate, rename inside or renumber it.
-- A reworded position keeps its id. Its source line gains a tag `v<version>: <what changed> (<the heading of the entry that holds the comment>)`. That entry is the entry of step 5 for a comment or a correction of this run, and the earlier entry for an item it recorded under `To do in version <this version>`.
+- Every tag this skill writes is `v<version>: <what changed> (<the heading of the entry that holds the comment>)`. That entry is the entry of step 5 for a comment or a correction of this run, and the earlier entry for an item it recorded under `To do in version <this version>`; when the author repeats in this run an item that an earlier entry recorded, the tag names the earlier entry, and the entry of step 5 says under `Read as:` which item it repeats.
+- A reworded position keeps its id, and its source line gains a tag.
 - A moved position keeps its id; its position line and its continuation lines move under its new idea, its source line moves to the same place in `SOURCES.md`, and the source line gains a tag.
 - A new position takes the next integer not used for that letter and integer in `FLOW.md` or in `REMOVED.md`. Its source line holds its sources, `new` when its content is in no base text, and a tag.
-- A source line holds one tag for each version: a position changed more than once in the same version, by rewording, by a move or by both, keeps one tag of that version, extended with the later change and its entry.
+- A source line holds one tag for each version: a position changed more than once in the same version, by rewording, by a move or by both, keeps one tag of that version, extended with ` and <the later change> (<the heading of its entry>)`, as the format document shows.
 - A new idea, or an idea split off, takes an id the format allows that `FLOW.md`, `REMOVED.md` and `DECISIONS.md` do not name, with a lower-case letter when it is split off from or inserted after an idea; its point line follows it immediately. An idea id that has left the flow is not given to another idea.
 - A dropped position is moved, its position line, its continuation lines and its source line as written, to `REMOVED.md` under the heading line the format document gives for it, `## removed from <idea id> in version <integer>: <reason in one sentence>`, where the integer is the version being made.
 - The body of a theorem-like environment is not changed unless the author's word names that environment. A comment that would change one without such a word is not applied to it; list it for the author.
-- When the comment changes what an idea's positions support, rewrite the point so that it adds nothing its positions lack, and record the change in the entry.
+- When the comment changes what an idea's positions support, rewrite the point so that it adds nothing its positions lack, and record the change in the entry as an item of its own under `Applied:`: `<idea id> point`, what was changed, and, for a change that an earlier entry recorded as to do, the heading of that entry; two changes to one point are two items.
 - Do not state a result, a number or a citation that neither the base text nor the author supplied; where one is needed, write `author to decide` in the source line.
 - For a new version, raise the version line of `SOURCES.md` by one.
-- Any change made to `FLOW.md` within a version after the version's sequential reading, that is, once `readers/` holds a report `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, gives the entry lines `Read again in:`: a correction, an item the version owed and a comment applied at once alike. The entry gets one line `Read again in:` for each part of the flow that holds a changed idea, the main sections being one part and each appendix another, with the name of the report the reading of the changed ideas of that part is to be saved as: `v<version>-read-<first changed idea of the part>-<last changed idea of the part>-<integer>.md`, the integer one more than the reports of that scope already in `readers/`. A change that only removes positions is read at the idea they were removed from when that idea is still in the flow, and otherwise at the ideas on either side of where it stood.
+- Any change made to `FLOW.md` within a version after the version's sequential reading, that is, once `readers/` holds a report `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, gives the entry lines `Read again in:`: a correction, an item the version owed and a comment applied at once alike. The entry gets one line `Read again in:` for each part of the flow that holds a changed idea, the main sections being one part and each appendix another, with the name of the report the reading of the changed ideas of that part is to be saved as: `v<version>-read-<first changed idea of the part>-<last changed idea of the part>-<integer>.md`, the integer one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` of the entries for this version already give, and 1 when there is neither. A name that a line `Read again in:` already gives is taken whether or not its report is in `readers/`: no two lines `Read again in:` give the same name. A change that only removes positions is read at the idea they were removed from when that idea is still in the flow, and otherwise at the ideas on either side of where it stood.
 
 A choice the comments leave open is made at the plain default, written, and listed for the author under `Left for the author:`.
 
@@ -165,7 +170,7 @@ Correct what the reading finds that this change introduced, then read again. A f
 
 ### 8. Complete the entry
 
-Fill in the rest of the entry of step 5: `Applied:` with the positions changed, added, moved and removed, and the items owed by the version that were done; `Not applied, and why:`; `To do in version <next>:` with the comments that go to the next version, or `none`; `Left for the author:` with the open choices and the comments not applied to an environment, or `none`.
+Fill in the rest of the entry of step 5: `Applied:` with the positions changed, added, moved and removed, each change of a point as an item of its own, `<idea id> point` with what was changed, and the items owed by the version that were done, each with the heading of the entry that recorded it; `Not applied, and why:`; `To do in version <next>:` with the comments that go to the next version, or `none`; `Left for the author:` with the open choices and the comments not applied to an environment, or `none`.
 
 ### 9. Report
 

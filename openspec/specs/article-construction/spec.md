@@ -302,6 +302,7 @@ code:
   - plugins/propositions/hooks/cli.lock
 -->
 
+---
 ### Requirement: Write mode writes from an approved outline record, read back by a reader
 
 `propositions:prop-write` SHALL, when the author asks to write from the outline, take its plan from one paragraph record of the outline: by default the first record in the paragraph file that does not carry `dropped`, whose section stands as approved (`propositions outline status`), and that `outline-trace.jsonl` does not name (`propositions outline trace`); another record only when the author names it. When there is none, the skill stops and says that the section has to be approved with `propositions:prop-approve`. The paragraph says the record's points in order and nothing the points do not say; a point with `pending` gets `{PENDING: <its pending text>}`; a record that carries `carry` is the block its `from` names, copied with only the changes its `edits` lists; the first record of a section whose heading is not in the draft comes with that heading line (`write prepare --heading`). `write prepare` runs with `--outline` and `--outline-paragraph`.
@@ -330,6 +331,7 @@ code:
   - CLAUDE.md
 -->
 
+---
 ### Requirement: Reorganize mode rewrites a finished manuscript from its revised outline
 
 The `propositions:prop-reorganize` skill SHALL rewrite a finished manuscript from an outline revised with `propositions:prop-outline-revise` and approved as a whole with `propositions:prop-approve`, through `propositions write prepare --rewrite`, behind one confirmation. It stops unless `propositions outline status` shows every section and the order of sections standing as approved. In the staged copies it writes the sections in the outline's order, each paragraph from one record: a record that carries `carry` is its `from` block copied with only its `edits`; any other says its points, keeping as written each sentence of its `from` passages that still says a point; `pending` points get placeholders; what is not a paragraph (preamble, title, bibliography) stays. It brings the staged ledger up with the revision procedure of `propositions:prop-sync`, retiring a proposition that is not found again with the new propositions of the record whose `from` names its passage as replacements (none when no record names it); rebuilds the two structure sidecars by the annotation procedure of `propositions:prop-annotate`; writes `outline-map.jsonl`; runs `write check`, the ledger validator, the structure validator, `revise check` and `cite-order` on the copies; dispatches `propositions:outline-point-reader` for each paragraph written from a record that does not carry `carry`; shows the author the diff of every changed file, the counts of propositions found again, retired and added, the placeholders and the readers' findings; asks once; and runs `write commit` on confirmation, reporting where the originals are (`backup/restore.jsonl`) and running `outline trace` after it. A change to the copies after the question runs the gates and the readers again and asks again.
@@ -355,6 +357,7 @@ code:
   - plugins/propositions/.claude-plugin/plugin.json
 -->
 
+---
 ### Requirement: Write mode and reorganize mode follow the article file, the plan of commitments and the destinations
 
 `propositions:prop-write` SHALL read the `banned` list of the staged `article.json`, when `write prepare` copied one, before it writes the paragraph, and not write those phrasings; when `write check` reports one, it rewords the paragraph and does not change `article.json`.
@@ -395,6 +398,7 @@ code:
   - CLAUDE.md
 -->
 
+---
 ### Requirement: Write mode puts each example, definition and result after its question
 
 In write mode (including when it writes from an outline record) and in reorganize mode, the skill SHALL, for each example, definition or result it writes, do one of two things: place it after text that raises the question it answers, earlier in the paragraph or anywhere before it (the obligation group `motivation`, axiom `academic-writing/A2_motivated_by_prefix`); or, when nothing before it raises that question, write the sentence that raises it first or tell the author that nothing does. A sentence written to raise a question SHALL only restate what the agreed paragraph already argues; one that would state a choice, a gap or a claim the author has not made is a placeholder. When writing from an outline record, whose points fix the order, the skill SHALL tell the author instead of reordering the points. What it tells the author, and each sentence it wrote to raise such a question, is shown with the paragraph (in reorganize mode, with the rewrite), before the author confirms the write.
@@ -464,7 +468,7 @@ tests:
 
 What this specification calls annotation mode, next mode, write mode, reorganize mode and explain mode SHALL each be a skill of its own: `propositions:prop-annotate`, `propositions:prop-next`, `propositions:prop-write`, `propositions:prop-reorganize` and `propositions:prop-structure`, in that order. No skill SHALL offer two of them. In a requirement of this specification about one mode, "the skill" is the skill of that mode.
 
-`propositions:prop-annotate` SHALL annotate in batches when the ledger holds 100 or more propositions and in one pass otherwise, and SHALL have a moves-only path that changes only `move` and `type`. The batch steps SHALL NOT be a skill of their own.
+`propositions:prop-annotate` SHALL annotate in batches when the ledger holds 100 or more propositions or is not in reading order, and in one pass otherwise, and SHALL have a moves-only path that changes only `move` and `type`. The batch steps SHALL NOT be a skill of their own.
 
 #### Scenario: A request names one skill
 
@@ -485,6 +489,20 @@ What this specification calls annotation mode, next mode, write mode, reorganize
 
 - **WHEN** `propositions:prop-annotate` runs on a ledger that holds 100 or more propositions
 - **THEN** it splits the work with `structure-batch.py split`, merges with `structure-batch.py merge`, and invokes no other skill of the plugin for the batches
+
+#### Scenario: A short ledger out of reading order is annotated in batches
+
+- **WHEN** `propositions:prop-annotate` runs on a ledger of 40 propositions, two of which are not in reading order
+- **THEN** it takes the batched path, whose first step puts the ledger in reading order after the author confirms
+
+##### Example: which path a ledger takes
+
+| Ledger | Path |
+| ------ | ---- |
+| 300 propositions in reading order | in batches |
+| 100 propositions in reading order | in batches |
+| 99 propositions in reading order | in one pass |
+| 40 propositions, two of them out of reading order | in batches, after the ledger is put in reading order |
 
 ---
 ### Requirement: Construction requests route to the skill of the request

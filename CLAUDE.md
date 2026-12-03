@@ -47,7 +47,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 | `/propositions:prop-fix` | 修作者點名的發現,而且只修這些:走查的發現、前提檢查的發現、掃讀列出的卡點、稽核報告裡要修的項目。每一筆照分派表決定改哪裡(帳冊、稿件與它旁邊的檔,或開 issue),先顯示、確認後才寫;不自己找問題 |
 | `/propositions:prop-audit` | 跨檔案軸,cross-artifact drift audit (R1 symbols / R2 citations / R3 code-manuscript / R4 prop-iso);報告裡要修的項目交給 `/propositions:prop-fix` |
 | `/propositions:prop-clarify` | 可讀性軸,作者指出的一段:說出讀者卡在哪裡並改寫(不需要 JSONL) |
-| `/propositions:prop-annotate` | 建構軸,整篇文章的層次:標註承諾(研究問題、目的、假設、章節計畫、近距離承諾)、章節角色與三層依存樹(句在段內的頭、段在節內的頭、節的 parent),存成帳冊旁的 `structure.json`／`discourse.jsonl`(格式 2.0,S1–S9 檢查)。長稿(約 100 筆命題以上,或帳冊不在閱讀順序)先把帳冊排成閱讀順序(`propositions ledger-order`,dry-run gated),再依段落切批、分給 subagent、合併回暫存附檔(`structure-batch.py`);依存樹已有時用 `--moves-only` 只標 `move`、`type`。審查與寫入都在同一個 skill(#26、#30) |
+| `/propositions:prop-annotate` | 建構軸,整篇文章的層次:標註承諾(研究問題、目的、假設、章節計畫、近距離承諾)、章節角色與三層依存樹(句在段內的頭、段在節內的頭、節的 parent),存成帳冊旁的 `structure.json`／`discourse.jsonl`(格式 2.0,S1–S9 檢查)。長稿(100 筆命題以上,或帳冊不在閱讀順序)先把帳冊排成閱讀順序(`propositions ledger-order`,dry-run gated),再依段落切批、分給 subagent、合併回暫存附檔(`structure-batch.py`);依存樹已有時用 `--moves-only` 只標 `move`、`type`。審查與寫入都在同一個 skill(#26、#30) |
 | `/propositions:prop-structure` | 解釋一段裡句子之間的關係(`structure-explain.py`,#33),不寫檔 |
 | `/propositions:prop-next` | 寫到一半的稿件:依右邊緣與未兌現的承諾提出下一句的候選,每個候選寫出預期的 `move`,並參考連結清單的走法(提示不是規則,不改候選順序,#36);不寫檔 |
 | `/propositions:prop-write` | 在作者確認一次之後,把下一段連同它的命題與附檔紀錄寫進稿件(`propositions write`,佔位寫成 `{PENDING: …}`,#49);也能照通過確認的綱要一筆一筆寫,寫完由只有 Read 工具的 agent `propositions:outline-point-reader` 比對段落有沒有說到每一句要點,對應記在綱要目錄的 `outline-trace.jsonl`(#51) |

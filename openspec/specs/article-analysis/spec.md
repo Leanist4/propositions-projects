@@ -46,7 +46,7 @@ code:
 ---
 ### Requirement: Each state has one action
 
-`propositions:prop-all` SHALL act on the state as follows and in no other way: `no-ledger` invokes `propositions:prop-onboard`; `ledger-invalid` stops and points to `propositions:prop-validate`; `ledger-incomplete` invokes `propositions:prop-extract` on one section at a time; `no-structure` invokes `propositions:prop-annotate`, which annotates in batches when the ledger holds 100 or more propositions and in one pass otherwise; `structure-invalid` stops and points to `propositions:prop-annotate`; `no-moves` invokes the moves-only path of `propositions:prop-annotate` at any length; `ready` produces the read-out and the report. After an invoked skill finishes, the skill SHALL determine the state again. The skill SHALL NOT restate the procedure of an invoked skill.
+`propositions:prop-all` SHALL act on the state as follows and in no other way: `no-ledger` invokes `propositions:prop-onboard`; `ledger-invalid` stops and points to `propositions:prop-validate`; `ledger-incomplete` invokes `propositions:prop-extract` on one section at a time; `no-structure` invokes `propositions:prop-annotate`, which annotates in batches when the ledger holds 100 or more propositions or is not in reading order, and in one pass otherwise; `structure-invalid` stops and points to `propositions:prop-annotate`; `no-moves` invokes the moves-only path of `propositions:prop-annotate` at any length; `ready` produces the read-out and the report. After an invoked skill finishes, the skill SHALL determine the state again. The skill SHALL NOT restate the procedure of an invoked skill.
 
 #### Scenario: A long manuscript without sidecars
 
@@ -55,8 +55,15 @@ code:
 
 #### Scenario: A short manuscript without sidecars
 
-- **WHEN** the state is `no-structure` and the ledger holds 40 propositions
+- **WHEN** the state is `no-structure` and the ledger holds 40 propositions in reading order
 - **THEN** the skill invokes `propositions:prop-annotate`, which annotates in one pass
+
+##### Example: short ledgers without sidecars
+
+| Ledger | `propositions:prop-annotate` annotates |
+| ------ | -------------------------------------- |
+| 40 propositions in reading order | in one pass |
+| 40 propositions, two of them out of reading order | in batches |
 
 #### Scenario: A short manuscript without moves
 
