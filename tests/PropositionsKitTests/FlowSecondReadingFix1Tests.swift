@@ -123,7 +123,7 @@ struct FlowSecondReadingFix1Tests {
                 "the revision requirement records the two corrections with Read again in: without the condition")
     }
 
-    /// Item 5: the format document says what a correction is as the specification and flow-revise do.
+    /// Item 5: the format document no longer adds "or of what a reading found" to what a correction is.
     @Test func `The format document does not add what a reading found to the corrections`() throws {
         #expect(!FlowPlugin.plain(try SecondReading.formatText()).contains(FlowPlugin.plain("or of citation, or of what a reading found")),
                 "docs/FLOW.md still says a correction is of what a reading found")
