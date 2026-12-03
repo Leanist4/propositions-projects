@@ -25,11 +25,11 @@ The two listings must agree per plugin. **A mismatch blocks the release** — fi
 ## 4. Tag + push
 
 ```bash
-git tag v<X.Y.Z>
-git push origin main v<X.Y.Z>
+git tag -a <plugin>-v<X.Y.Z> -m "<plugin> <X.Y.Z>"
+git push origin main <plugin>-v<X.Y.Z>
 ```
 
-One plugin tag per release commit; the tag is what pinned consumers (CI workflows) check out. Push the tag by name, not with `--tags`: the binary has its own tags (see "Releasing the command-line binary"), and `--tags` would publish any of them that is still local.
+One tag for each plugin whose version the release commit changes (for example `propositions-v0.24.1` and `flow-v0.1.1` on one commit); the tag is what pinned consumers (CI workflows) check out. Push the tag by name, not with `--tags`: the binary has its own tags (see "Releasing the command-line binary"), and `--tags` would publish any of them that is still local.
 
 ## 5. Release notes — pinned entry-point contract statement (required field)
 
