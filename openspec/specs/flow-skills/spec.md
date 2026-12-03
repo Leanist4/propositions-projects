@@ -181,7 +181,7 @@ Both agents SHALL be shipped by the `propositions` plugin and SHALL have the too
 | a point that joins three unrelated statements | `K2 point \| finding 1 \| three statements: ...` |
 | a position that says "its inequality" with no inequality named before | `K2.3 \| finding 2 \| "its inequality": none named in K2.3 or before` |
 | a position with one statement and nothing unnamed | `K2.4 \| ok` |
-| a point for which no record says what the author asked | `K3 point \| cannot-tell 5 \| no recorded comment` |
+| a point that a line `Applied:` names as changed, when no entry gives the author's words for that change | `K3 point \| cannot-tell 5 \| Applied: names it as changed; no entry gives the author's words for that change` |
 
 #### Scenario: The flow is unchanged by a judging
 
@@ -243,9 +243,9 @@ Both agents SHALL be shipped by the `propositions` plugin and SHALL have the too
 ---
 ### Requirement: A flow is revised one version at a time
 
-`flow:flow-revise` SHALL start a new version only when the previous version is complete, and otherwise SHALL list what is missing and stop. A version is complete when all four of these hold, and only these four are asked: every change the version called for is in the files; the whole flow has had a sequential reading by a reader who had read no earlier version; the corrections made after that reading have been read by another reader; every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it. Within a version, only corrections of errors of fact, of mathematics and of citation, and the four items above, SHALL be applied; adding a unit that a number lacks and removing a clause that no source supports, as a reason no source gives, are corrections of this kind, and, like every change made to `FLOW.md` after the version's sequential reading, they SHALL be recorded with their lines `Read again in:`. The author's comments on a version SHALL go to the next version unless the author says to apply one at once.
+`flow:flow-revise` SHALL start a new version only when the previous version is complete, and otherwise SHALL list what is missing and stop. A version is complete when all four of these hold, and only these four are asked: every change the version called for is in the files; the whole flow has had a sequential reading by a reader who had read no earlier version; the corrections made after that reading have been read by another reader; every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it. Within a version, only corrections of errors of fact, of mathematics and of citation, and the four items above, SHALL be applied; adding a unit that a number lacks and removing a clause that no source supports, as a reason no source gives, are corrections of this kind, and when they are made after the version's sequential reading they SHALL, like every other change made to `FLOW.md` after it, be recorded with their lines `Read again in:`. The author's comments on a version SHALL go to the next version unless the author says to apply one at once.
 
-In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in `DECISIONS.md` before changing the flow, SHALL leave every position line that no comment touches unchanged byte for byte, SHALL add a version tag naming the comment to the source line of each position it changes, SHALL keep the identifier rules of the format, SHALL move dropped positions to `REMOVED.md`, and SHALL raise the version line by one. It SHALL NOT change the body of a theorem-like environment without the author's word for that environment. When the directory of the flow holds no `FLOW.md`, or holds no `SOURCES.md` whose first line gives the version, `flow:flow-revise` SHALL change no file and SHALL say what is missing.
+In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in `DECISIONS.md` before changing the flow, SHALL leave every position line that no comment touches unchanged byte for byte, SHALL add a version tag naming the comment to the source line of each position it changes, SHALL record each change of a point as an item of its own under `Applied:` that gives `<idea id> point`, says what was changed and, for a change that an earlier entry recorded as to do, names the heading of that entry, SHALL keep the identifier rules of the format, SHALL move dropped positions to `REMOVED.md`, and SHALL raise the version line by one. It SHALL NOT change the body of a theorem-like environment without the author's word for that environment. When the directory of the flow holds no `FLOW.md`, or holds no `SOURCES.md` whose first line gives the version, `flow:flow-revise` SHALL change no file and SHALL say what is missing.
 
 #### Scenario: A new version is refused while the previous one is incomplete
 
@@ -280,6 +280,18 @@ In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in
 | `FLOW.md`, `SOURCES.md` with its version line, `REMOVED.md`, `DECISIONS.md` | revises |
 | `SOURCES.md`, `DECISIONS.md` and no `FLOW.md` | changes no file; says `FLOW.md` is missing |
 | `FLOW.md` and no `SOURCES.md` | changes no file; says the version cannot be read |
+
+#### Scenario: A change of a point is an item of its own
+
+- **WHEN** version 3 rewords the point of `K3` twice, once as the comment of its own entry asks and once for an item that the entry `2026-12-01, version 2` recorded as to do
+- **THEN** the line `Applied:` of the entry headed version 3 holds two items for `K3 point`, each saying what was changed, and the second names `2026-12-01, version 2`
+
+##### Example: items for a point under Applied:
+
+| What version 3 did to the point of `K3` | Item under `Applied:` |
+| --------------------------------------- | --------------------- |
+| reworded it to name the second ferry, as the comment of the entry asks | `K3 point reworded to name the second ferry` |
+| reworded it to drop the fare, an item the entry `2026-12-01, version 2` recorded as to do | `K3 point reworded to drop the fare (2026-12-01, version 2)` |
 
 ---
 ### Requirement: Only the author's statement in the current message approves a flow
@@ -318,8 +330,15 @@ In the first five rows the message is the author's reply after version 4 was sho
 
 #### Scenario: The next skill is named, not run
 
-- **WHEN** `flow:flow-status` finds that the version has had no sequential reading
+- **WHEN** `flow:flow-status` finds that the version owes no change and no item and has had no sequential reading
 - **THEN** its report names `propositions:prop-proofread` as the next step and no agent has been started
+
+##### Example: a version with no sequential reading
+
+| Version 3 has had no sequential reading, and | Next |
+| -------------------------------------------- | ---- |
+| owes no change and no item | `propositions:prop-proofread` |
+| still owes an item | `flow:flow-revise` |
 
 #### Scenario: A directory without a flow is reported and nothing more is read
 
