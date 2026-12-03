@@ -52,7 +52,7 @@ struct UncoveredTextAcceptanceTests {
             "Only the author accepts an uncovered run; no skill accepts one on the author's behalf",
         ], in: construction).isEmpty, "article-construction does not stop on runs the author did not accept")
         let answers = try SecondReading.specExample("article-analysis", "uncovered runs and the author's answer")
-        #expect(answers.map { $0.last ?? "" } == ["`\\vspace{1em}` and the funding statement", "none"], "\(answers)")
+        #expect(answers.map { $0.last ?? "" } == ["`\\vspace{1em}` and the funding statement", "none", "none"], "\(answers)")
         let annotation = try SecondReading.specExample("article-construction", "uncovered runs at annotation")
         #expect(annotation.map { $0.last ?? "" } == ["goes on", "stops and names the paragraph of Section 2", "stops and names it"], "\(annotation)")
     }
