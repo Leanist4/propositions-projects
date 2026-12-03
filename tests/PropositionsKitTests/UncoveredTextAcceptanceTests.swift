@@ -30,7 +30,7 @@ struct UncoveredTextAcceptanceTests {
     @Test func `prop-annotate goes on only over runs the author accepted`() throws {
         let annotate = try LedgerSkill.text("prop-annotate")
         let absent = FlowPlugin.missing([
-            "If the validator exits non-zero, or any range reports uncovered text that the author has not accepted, stop",
+            "If the validator exits non-zero, or any range reports uncovered text that the author has not accepted, **stop**",
             "name each uncovered run the author has not accepted",
             "An uncovered run counts as accepted only when the author accepted leaving it out in this conversation",
             "This skill never accepts one itself",
