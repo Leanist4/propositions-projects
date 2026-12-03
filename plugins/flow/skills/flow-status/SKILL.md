@@ -39,7 +39,7 @@ The one command it runs is `shasum -a 256 FLOW.md SOURCES.md`, with the director
 - the version, the integer of the first line of `SOURCES.md`;
 - which of the four conditions of the version hold and which do not:
   1. every change the version called for is in the files;
-  2. the whole flow has had a sequential reading by a reader who had read no earlier version; a flow with no idea before its first appendix line has no main sections to read, and its appendices are the whole flow;
+  2. the whole flow has had a sequential reading by a reader who had read no earlier version; a flow with no idea before its first appendix line has no main sections to read, and its appendices are the whole flow; an appendix with no idea needs no reading;
   3. the corrections made after that reading have been read by another reader;
   4. every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it;
 - the positions whose source line holds `author to decide`;
@@ -105,8 +105,8 @@ Name the one skill that does the next thing, and do not run it. When more than o
 | no `FLOW.md` in the directory, but another file of a flow | nothing in this plugin |
 | `FLOW.md`, but no `SOURCES.md` or no version line as its first line | nothing in this plugin |
 | a change or an item to do still owed in the files | `flow:flow-revise`, within the version, or the author's word to leave the item |
-| no sequential reading of the whole flow for the version | `propositions:prop-proofread`, a sequential reading of the main sections, unless the flow has none, and of each appendix |
-| a reading of the corrections still missing | `propositions:prop-proofread`, each reading named by a line `Read again in:` whose report is not in `readers/` |
+| no sequential reading of the whole flow for the version | `propositions:prop-proofread`, a sequential reading of the main sections, unless the flow has none, and of each appendix that holds an idea |
+| a reading of the corrections still missing | `propositions:prop-proofread`, each reading named by a line `Read again in:` that no line `Releases:` of a later entry names and whose report is not in `readers/` |
 | a format problem in the files | `flow:flow-revise`, which corrects it when the author asks |
 | the version is complete and does not stand as approved | `flow:flow-approve` |
 | the version is complete and stands as approved | nothing in this plugin |
@@ -119,8 +119,8 @@ Report in this form:
 <directory>: version <n>.
 Conditions of version <n>, each decided from the records as the last section of the format document says:
 1. every change the version called for is in the files: each Applied: item of an entry headed version <n>, and each To do in version <n>: item of any entry, is shown in the files unless the author has left it: <holds | does not hold: what is missing>
-2. the whole flow has had a sequential reading by a reader who had read no earlier version: a report v<version>-read-main-<integer>.md for the main sections, which a flow with no idea before its first appendix line does not need, and a report v<version>-read-appendix-<letter>-<integer>.md for each appendix of FLOW.md: <holds | does not hold: what is missing>
-3. the corrections made after that reading have been read by another reader: every report that a line Read again in: of an entry headed version <n> names, and that no later entry releases, is in readers/: <holds | does not hold: each report named by a line Read again in: that is not in readers/>
+2. the whole flow has had a sequential reading by a reader who had read no earlier version: a report v<version>-read-main-<integer>.md for the main sections, which a flow with no idea before its first appendix line does not need, and a report v<version>-read-appendix-<letter>-<integer>.md for each appendix of FLOW.md that holds an idea: <holds | does not hold: what is missing>
+3. the corrections made after that reading have been read by another reader: every report that a line Read again in: of an entry headed version <n> names, and that no later entry releases, is in readers/: <holds | does not hold: each report named by a line Read again in: that no later entry releases and that is not in readers/>
 4. every item that DECISIONS.md lists as to do for the version is done or carries the author's word to leave it: it is done when the files show it, and left when a later entry of DECISIONS.md quotes the author's word to leave it: <holds | does not hold: what is missing>
 Author to decide: <ids, or none>
 Stands as approved: <yes, entry of <time> | no, and why>

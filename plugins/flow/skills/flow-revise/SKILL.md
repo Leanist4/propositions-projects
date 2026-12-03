@@ -50,7 +50,7 @@ It starts a new version only when the previous version is complete; otherwise it
 
 ## What a version accepts
 
-Within a version, only these are applied: the corrections, which are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version; an item the version still owes; and a comment the author says to apply at once. A correction made after the version's sequential reading gives the entry its lines `Read again in:` like any other change. The author's comments on a version go to the next version unless the author says to apply one at once.
+Within a version, only these are applied: the corrections, which are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version; an item the version still owes; and a comment the author says to apply at once. A correction made after the version's sequential reading gives the entry its lines `Read again in:` like any other change. The author's comments on a version go to the next version unless the author says to apply one at once. Words that settle a conflict a sentence check reported, or withdraw a request, and ask for no change are recorded at once in an entry of the current version, and nothing is applied.
 
 | Change asked during version 3 | Applied in |
 | ----------------------------- | ---------- |
@@ -61,6 +61,7 @@ Within a version, only these are applied: the corrections, which are the correct
 | a unit missing after a number, as `2` written for `2 hours` | version 3 |
 | a clause that no source supports, as "because the harbour was closed" in a position whose sources do not give it | version 3 |
 | a move of `K2.3` after `K2.1` that answers an `ORDER` finding of `v3-read-main-1.md` | version 3 |
+| the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2` | recorded in version 3; nothing applied |
 
 ## What it guarantees
 
@@ -70,7 +71,7 @@ Within a version, only these are applied: the corrections, which are the correct
 - It adds a version tag naming the comment to the source line of each position it changes.
 - It keeps the identifier rules of the format: a position keeps its id when reworded or moved, a new position takes the next unused integer, and an id that left the flow, of an idea or of a position, is not given again.
 - It moves dropped positions to `REMOVED.md`, with their continuation lines and their source lines; it deletes no position.
-- It does not change or remove an entry of `DECISIONS.md`; an earlier request stops counting for a position or point only through a line `Supersedes:` written from the author's words.
+- It does not change or remove a completed entry of `DECISIONS.md`; an earlier request stops counting for a position or point only through a line `Supersedes:` written from the author's words.
 - It raises the version line by one when it starts a new version, and only then.
 - It does not change the body of a theorem-like environment without the author's word for that environment.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
@@ -116,6 +117,7 @@ When the reading finds a format problem, list it with its line number. A format 
 
 - The author gives comments on the flow and asks for the next version, or asks for the next version from the comments already recorded under `To do in version <next>`: go to step 4.
 - The author asks to correct what a reading found (name the report it answers), names an error of fact, of mathematics or of citation, asks for an item the version still owes, or says of a comment to apply it at once ("apply it now"): this is a change within the version. Skip step 4; the version line stays as it is.
+- The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines `Supersedes:` and `Applied: none`, with the reason when the position already meets the request that stands. Skip step 4; no new version is started and the version line stays. When the same words also ask for a change, that change takes the branch of this list that fits it, and the lines `Supersedes:` are written in the entry that records the words.
 - Any other comment during a version goes to the next version. Say so, and record it in `DECISIONS.md` under `To do in version <next>` when the author agrees.
 
 When it is unclear which of these the author asked, ask, once, before changing anything.
@@ -124,24 +126,24 @@ When it is unclear which of these the author asked, ask, once, before changing a
 
 For a new version, take the four conditions above in turn and decide each from the records, as the last section of the format document says. When any of them does not hold, start no version and change no file of the flow. List what is missing, each item with the skill that does it:
 
-- no sequential reading of the whole flow, or a report named by a line `Read again in:` that is not yet in `readers/`: `propositions:prop-proofread`, with the name of each report still missing;
+- no sequential reading of the whole flow, or a reading still owed, that is, one that a line `Read again in:` of an entry for the version gives, that no line `Releases:` of a later entry names, and whose report is not yet in `readers/`: `propositions:prop-proofread`, with the name of each report still missing;
 - a change or an item of `DECISIONS.md` not yet done: this skill, as a change within the version, or the author's word to leave it;
 
 and stop. Then ask whether to record the author's new comments in `DECISIONS.md` under `To do in version <next>`, so that they are kept until the version can start; record them only if the author says so, and then reply in the form of step 9 for recorded comments.
 
 ### 5. Record the author's words first
 
-Before changing `FLOW.md`, `SOURCES.md` or `REMOVED.md`, append to `DECISIONS.md` a new entry in the form of the format document: its heading with the date, the time of day with its UTC offset when the conversation gives it, and the version the changes belong to (the new version, or the current one for a change within the version). Take the date, and the time of day when it is given, from the conversation; do not guess a time and do not run a command for it, and ask for the date when the conversation does not give it. When `DECISIONS.md` already holds an entry with the same date, the same time of day when one is given, and the same version, end the heading with the count of the new entry among them in brackets, ` (2)` for the second and ` (3)` for the third, as the format document shows, so that every heading names one entry.
+Before changing `FLOW.md`, `SOURCES.md` or `REMOVED.md`, append to `DECISIONS.md` a new entry in the form of the format document; this begins the entry, which step 8 completes. Give it its heading with the date, the time of day with its UTC offset when the conversation gives it, and the version the changes belong to (the new version, or the current one for a change within the version or for words recorded at once in step 3). Take the date, and the time of day when it is given, from the conversation; do not guess a time and do not run a command for it, and ask for the date when the conversation does not give it. When `DECISIONS.md` already holds an entry with the same date, the same time of day when one is given, and the same version, end the heading with the count of the new entry among them in brackets, ` (2)` for the second and ` (3)` for the third, as the format document shows, so that every heading names one entry.
 
-Under `Author's words:` quote the author's comments verbatim; for corrections, quote the author's request for them verbatim. `Author's words:` always quotes the author. When the corrections answer a reading, name its report under `Read as:`. Write `Read as:` with how each comment is read: which positions it touches and what it asks of them.
+Under `Author's words:` quote the author's comments verbatim; for corrections, quote the author's request for them verbatim. `Author's words:` always quotes the author. When the corrections answer a reading, name its report under `Read as:`, in the clause for each position they change, and quote there the question of each finding of severity `HIGH` of that report at that position that the change answers. Write `Read as:` with how each comment is read: which positions it touches and what it asks of them.
 
 Do not reword the author's words. A comment in another language is quoted as written.
 
-When the author's words settle a conflict that a sentence check reported on a position or point, or withdraw a request that an earlier entry recorded, add to the entry one line `Supersedes:` for each earlier entry so replaced and each position or point, in the form of the format document. Write it only from the author's words, never from your own reading of which entry should stand; do not change or remove the earlier entry.
+When the author's words settle a conflict that a sentence check reported on a position or point, or withdraw a request that an earlier entry recorded, add to the entry one line `Supersedes:` for each earlier entry so replaced and each position or point, in the form of the format document. The entry is the one that records those words; when they ask for no change, it is an entry of the current version, as step 3 says. Write it only from the author's words, never from your own reading of which entry should stand; do not change or remove the earlier entry.
 
 ### 6. Apply the changes (most important step)
 
-Apply each comment or correction to the positions it touches, and to nothing else. For a new version, apply together with the new comments the items that earlier entries recorded under `To do in version <this version>`, and name each of them in `Applied:` or in `Not applied, and why:`. Use the Edit tool, one position or one line at a time, so that every other line keeps its bytes. A position is its position line with its continuation lines.
+Apply each comment or correction to the positions it touches, and to nothing else. For a new version, apply together with the new comments the items that earlier entries recorded under `To do in version <this version>`, and name each of them in `Applied:` or in `Not applied, and why:`. An item that the author's words withdraw by a line `Supersedes:`, in this run's entry or in an earlier one, is not applied: name it under `Not applied, and why:` with the heading of the entry that quotes the withdrawal; it counts as left, not owed. Use the Edit tool, one position or one line at a time, so that every other line keeps its bytes. A position is its position line with its continuation lines.
 
 - A position no comment touches keeps its position line and its continuation lines byte for byte: do not rewrap, re-punctuate, rename inside or renumber it.
 - Every tag this skill writes is `v<version>: <what changed> (<the heading of the entry that holds the comment>)`. That entry is the entry of step 5 for a comment or a correction of this run, and the earlier entry for an item it recorded under `To do in version <this version>`; when the author repeats in this run an item that an earlier entry recorded, the tag names the earlier entry, and the entry of step 5 says under `Read as:` which item it repeats. The description `<what changed>` holds no parenthesised heading, so that `and` joins two changes only directly after the closing parenthesis of a heading.
@@ -156,7 +158,7 @@ Apply each comment or correction to the positions it touches, and to nothing els
 - Do not state a result, a number or a citation that neither the base text nor the author supplied; where one is needed, write `author to decide` in the source line.
 - For a new version, raise the version line of `SOURCES.md` by one.
 - Any change made to `FLOW.md` within a version after the version's sequential reading, that is, once `readers/` holds a report `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, gives the entry lines `Read again in:`: a correction, an item the version owed and a comment applied at once alike. The entry gets one line `Read again in:` for each part of the flow that holds a changed idea, the main sections being one part and each appendix another, with the name of the report the reading of the changed ideas of that part is to be saved as: `v<version>-read-<first changed idea of the part>-<last changed idea of the part>-<integer>.md`, the integer one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` of the entries for this version already give, and 1 when there is neither. A name that a line `Read again in:` already gives is taken whether or not its report is in `readers/`: no two lines `Read again in:` give the same name. A change that only removes positions is read at the idea they were removed from when that idea is still in the flow, and otherwise at the ideas on either side of where it stood.
-- When the change ends the range of a report that a line `Read again in:` of an earlier entry for this version gives and that is not in `readers/`, because an idea at an end of the range leaves the flow or the last end now stands before the first, add a line `Releases:` naming that report, and count the ideas of that range still in the flow among the changed ideas of this entry, as the format document says.
+- When the change ends the range of a reading still owed, one that a line `Read again in:` of an earlier entry for this version gives, that no line `Releases:` of a later entry names, and whose report is not in `readers/`, because an idea at an end of the range leaves the flow, the last end now stands before the first, or the two ends now stand in different parts of the flow, add a line `Releases:` naming that report, and count the ideas of that range still in the flow among the changed ideas of this entry, as the format document says.
 
 A choice the comments leave open is made at the plain default, written, and listed for the author under `Left for the author:`.
 
@@ -175,7 +177,7 @@ Correct what the reading finds that this change introduced, then read again. A f
 
 ### 8. Complete the entry
 
-Fill in the rest of the entry of step 5: `Applied:` with the positions changed, added, moved and removed, each change of a point as an item of its own, `<idea id> point` with what was changed, and the items owed by the version that were done, each with the heading of the entry that recorded it; `Not applied, and why:`; `To do in version <next>:` with the comments that go to the next version, or `none`; `Left for the author:` with the open choices and the comments not applied to an environment, or `none`; and the lines `Read again in:` and `Releases:` that step 6 calls for, taken from the files as step 7 left them. The range of a line `Read again in:` is fixed when the entry is written here: a correction made after that is a new entry with its own lines.
+Fill in the rest of the entry of step 5: `Applied:` with the positions changed, added, moved and removed, each change of a point as an item of its own, `<idea id> point` with what was changed, and the items owed by the version that were done, each with the heading of the entry that recorded it; `Not applied, and why:`; `To do in version <next>:` with the comments that go to the next version, or `none`; `Left for the author:` with the open choices and the comments not applied to an environment, or `none`; and the lines `Read again in:` and `Releases:` that step 6 calls for, taken from the files as step 7 left them. The range of a line `Read again in:` is fixed when the entry is completed here: a correction made after that is a new entry with its own lines.
 
 ### 9. Report
 
@@ -192,7 +194,7 @@ Checked by reading; no command checked any of these:
 - every position has one source line: <no problem found, or the ids> (no command checked the source lines)
 - every id of the previous version is in the flow file or the removed file: <no problem found, or the ids> (no command checked it)
 - untouched positions unchanged byte for byte: <no difference found, or the ids> (no command compared them)
-Next: <propositions:prop-proofread for the sequential reading of version n, or for each reading named by a line Read again in:>
+Next: <propositions:prop-proofread for the sequential reading of version n, or for each reading still owed>
 ```
 
 When it stopped in step 4, the report lists what is missing instead, with the skill for each, and says that no version was started and no file of the flow was changed. It still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form above:

@@ -455,8 +455,10 @@ and no more:
   idea, the main sections being one part and each appendix another. Each line names the report
   that the reading of the changed ideas of its part is to be saved as under `readers/`: a
   sequential reading whose scope is the first and last changed idea of that part. A later entry
-  releases such a report by a line `Releases: <report name>` when its range no longer exists in
-  `FLOW.md`; a released report is not read.
+  releases such a report by a line `Releases: <report name>` when the change it records ends the
+  range: an idea at an end of the range leaves the flow, the last end of the range now stands
+  before the first, or the two ends of the range now stand in different parts of the flow; a
+  released report is not read.
 
 To route its work this skill reads, of the files of a flow, only the version line of `SOURCES.md`,
 the section, appendix and idea lines of `FLOW.md` and the ids of its position lines, and the
@@ -492,7 +494,9 @@ there is no flow file to read.
 A section the author names is the range from its first idea to its last. When the part the
 author names holds no idea (the main sections of a flow with no idea before its first appendix
 line, or a section or an appendix without ideas), dispatch nothing and save nothing: tell the
-author that the part holds no idea. For the sequential
+author that the part holds no idea. When the author asks for the whole flow, the same holds for
+each of its parts: a part that holds no idea gets no reader, and the reply names it and says that
+it holds no idea. For the sequential
 reading, a range of ideas lies within one part of the flow, the main sections or one appendix:
 when the range the author names runs from one part into another, run one reading for each part,
 each over the ideas of the range in that part and each by a fresh reader. The request "read the corrected
@@ -518,8 +522,9 @@ under `readers/` is what the agent returned, unchanged.
    sections are read by one reader; each appendix by another, which reads the main sections first
    as context; a range of ideas, which lies within one part, by another, which reads from the top
    to the end of the range and reports on the range. The whole flow is the main sections and every
-   appendix, one reader each; a flow with no idea before its first appendix line has no main
-   sections to read, and its whole flow is its appendices, one reader each. Dispatch it in the
+   appendix that holds an idea, one reader each; a flow with no idea before its first appendix line
+   has no main sections to read, and its whole flow is its appendices that hold an idea, one reader
+   each. Dispatch it in the
    foreground and wait for it to return before saving what it returns; do not schedule a wake-up
    for it.
 3. Save what each agent returns, unchanged, under `readers/` of the flow as
@@ -575,8 +580,10 @@ the item, or `cannot-tell`, against these five items and no other:
 4. every thread in the positions of an idea is in its point or has a recorded reason for being
    left out;
 5. the sentence does what each entry whose `Applied:` names it asks, and nothing that none of them
-   asks, leaving out an entry that a later entry's `Supersedes:` replaces for that sentence; entries
-   that cannot all be met give `cannot-tell 5` unless an item fails.
+   asks, leaving out an entry that a later entry's `Supersedes:` replaces for that sentence, and a
+   sentence whose every such entry is superseded has no item 5; entries that cannot all be met, or
+   an entry with no words of the author for its change, give `cannot-tell 5` unless an item fails;
+   the agent `propositions:flow-sentence-checker` gives the full order.
 
 A point is listed as `<idea id> point`. A point or position that a report does not list has not
 been examined.

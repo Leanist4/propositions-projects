@@ -66,7 +66,7 @@ An approval is of the whole flow. A statement that approves some sections or som
 
 - It appends an approval entry only when the author, in the message being answered, states approval of the flow that was shown; the five statements above do not count.
 - It does not record an approval of a version that is incomplete under the four conditions of a version.
-- It shows the author the findings of severity HIGH that no later version or decision has answered before asking, answered as the last section of the format document defines it; such findings do not prevent the approval. Before it records, it computes the two values and the list of those findings again, and when either differs from what was shown it shows the flow again and asks again.
+- It shows the author the findings of severity HIGH that no later version or decision has answered before asking, answered as the last section of the format document defines it; such findings do not prevent the approval. Before it records, it computes the two values and the list of those findings again, from the records read again, and when either differs from what was shown it shows the flow again and asks again.
 - It records an approval of the whole flow only, with the two SHA-256 values as they were shown.
 - It only appends: it does not change or remove an earlier entry of `APPROVALS.md`.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
@@ -119,7 +119,7 @@ Decide each from the records, as the last section of the format document says. W
 
 ### 4. Collect the unanswered HIGH findings
 
-Read the reports in `readers/`. List every finding of severity `HIGH` that is not answered, as the last section of the format document says, with its report and its position. When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge. These findings are shown to the author; they do not prevent the approval.
+Read the reports in `readers/`, and judge each against the `DECISIONS.md` read with them. List every finding of severity `HIGH` that is not answered, as the last section of the format document says, with its report and its position. When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge. These findings are shown to the author; they do not prevent the approval.
 
 ### 5. Compute the two values
 
@@ -144,9 +144,9 @@ When it is unclear whether the reply states approval of this flow, write no entr
 
 Run `shasum -a 256 FLOW.md SOURCES.md` again in the directory of the flow. When either value differs from what was shown in step 6, write no entry: say that the flow changed after it was shown, and show it again from step 2.
 
-Collect the unanswered `HIGH` findings again, as in step 4. When the list differs from the one step 6 showed, write no entry: say that the findings changed after the flow was shown, and show it again from step 2, asking again.
+Read `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and the reports in `readers/` again, and list `readers/` again; what follows uses what was just read. Collect the unanswered `HIGH` findings again, as in step 4. When the list differs from the one step 6 showed, write no entry: say that the findings changed after the flow was shown, and show it again from step 2, asking again.
 
-Besides the two values, read the records again and decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which.
+From the same reading, decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which, in the form of step 9: its line `Approval recorded in APPROVALS.md` gives no, says that approval was asked for and is not recorded because that condition no longer holds, and gives what is missing and the skill that does the next thing, with the two values as shown; do not ask again.
 
 When both values are as shown, the list of unanswered `HIGH` findings is the one shown, and the four conditions still hold, append one entry to `APPROVALS.md` in the form of the format document: its heading with the time and its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as shown, and the author's statement verbatim, quoted as written. Take the date and the time of day from the conversation, or the time the author gave with the approval. When the reply states approval and gives no time that step 6 asked for, or gives a time without its date or its UTC offset, write no entry: ask for the approval and what is missing again in one question, because a later reply that gives only the time is not a statement of approval. Append with the Edit tool after the last line of `APPROVALS.md`, or create the file with the Write tool when it does not exist. Then read `APPROVALS.md` back: every earlier entry must be as it was, and the new entry must be the last.
 
