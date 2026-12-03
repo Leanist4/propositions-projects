@@ -28,8 +28,11 @@ struct FlowRound4AgreementTests {
         #expect(Self.absent([
             "The four conditions come before a value or a list that differs. From the same reading, decide the four conditions of step 3 once more",
             "do not ask again, and do not show the flow again, whether or not a value or the list differs",
+            "and decides the four conditions again. When a condition no longer holds it records nothing and does not ask again; otherwise, when either differs from what was shown, it shows the flow again and asks again",
             "When the four conditions still hold, act on what differs. When either value differs from what was shown in step 6, write no entry",
         ], approve).isEmpty, "flow-approve does not decide the four conditions first")
+        #expect(!Self.says(approve, "from the records read again, and when either differs from what was shown it shows the flow again"),
+                "the guarantees of flow-approve still show the flow again whatever the four conditions are")
         #expect(!Self.says(approve, "again in the directory of the flow. When either value differs from what was shown in step 6"),
                 "flow-approve still acts on a changed value before it decides the four conditions")
 

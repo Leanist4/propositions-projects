@@ -66,7 +66,7 @@ An approval is of the whole flow. A statement that approves some sections or som
 
 - It appends an approval entry only when the author, in the message being answered, states approval of the flow that was shown; the five statements above do not count.
 - It does not record an approval of a version that is incomplete under the four conditions of a version.
-- It shows the author the findings of severity HIGH that no later version or decision has answered before asking, answered as the last section of the format document defines it; such findings do not prevent the approval. Before it records, it computes the two values and the list of those findings again, from the records read again, and when either differs from what was shown it shows the flow again and asks again.
+- It shows the author the findings of severity HIGH that no later version or decision has answered before asking, answered as the last section of the format document defines it; such findings do not prevent the approval. Before it records, it computes the two values and the list of those findings again, from the records read again, and decides the four conditions again. When a condition no longer holds it records nothing and does not ask again; otherwise, when either differs from what was shown, it shows the flow again and asks again.
 - It records an approval of the whole flow only, with the two SHA-256 values as they were shown.
 - It only appends: it does not change or remove an earlier entry of `APPROVALS.md`.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
