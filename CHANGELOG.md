@@ -22,7 +22,8 @@ The maintainer's nine choices of 2026-12-03:
   needs no reading of main sections, there and in `propositions:prop-proofread`.
 - The integer of a new report under `readers/` is one more than the largest integer of the reports
   of that kind, scope and version, not one more than their count, in the format document,
-  `flow:flow-revise` and `propositions:prop-proofread`.
+  `flow:flow-revise` and `propositions:prop-proofread`. Names that lines `Read again in:` already
+  give count as well, as the third group below says.
 - `propositions:prop-proofread` says in its general rule that nothing is saved in the cases its
   procedures list.
 - When a finding of severity `HIGH` counts as answered is written in the format document, as
