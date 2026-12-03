@@ -161,6 +161,7 @@ struct FlowRound5Tests {
     /// F8: a run that step 8 sent back to step 2 asked for approval; when step 3 then finds the
     /// version incomplete, the reply says so and does not say that no approval was asked for.
     // spec-example: flow-skills / what is computed again before recording
+    // spec-example: flow-skills / a condition that no longer holds after the showing
     @Test func `F8 a run sent back after showing says that approval was asked for`() throws {
         let approve = try SecondReading.skill("flow-approve")
         let stepThree = try LedgerSkill.section(approve, from: "### 3. Is the version complete?", to: "\n### ")
@@ -174,7 +175,10 @@ struct FlowRound5Tests {
         let rule = try Self.requirement("flow-skills", Self.approvalRequirement)
         #expect(Self.says(rule, "When the flow was shown, a value or the list differed while the four conditions still held, and the version is found incomplete when the flow is read again to be shown again, its reply SHALL say that approval was asked for in this run and is not recorded, and which conditions do not hold, and SHALL NOT say that no approval was asked for"),
                 "the approval requirement does not give the reply of a run sent back")
+        // Round 5 fix (X3): the row moved, with the two after it, under a scenario of its own.
         let rows = try SecondReading.specExample("flow-skills", "what is computed again before recording")
-        #expect(rows.count == 7 && rows[4] == Self.askedRow, "the fifth row of what is computed again is \(rows.count > 4 ? rows[4] : [])")
+        let moved = try SecondReading.specExample("flow-skills", "a condition that no longer holds after the showing")
+        #expect(rows.count == 4 && !rows.contains(Self.askedRow) && moved.count == 3 && moved.first == Self.askedRow,
+                "the row of a run sent back is not the first of a condition that no longer holds: \(moved)")
     }
 }

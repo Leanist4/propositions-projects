@@ -232,6 +232,7 @@ struct FlowRound4FixFlowTests {
     // MARK: - L2-4, L2-8
 
     // spec-example: flow-skills / what is computed again before recording
+    // spec-example: flow-skills / a condition that no longer holds after the showing
     @Test func `L2-4 and L2-8 flow-approve reads the records again and replies to a condition that no longer holds`() throws {
         let approve = try SecondReading.skill("flow-approve")
         #expect(Self.absent([
@@ -251,7 +252,10 @@ struct FlowRound4FixFlowTests {
         ], rule).isEmpty, "the approval requirement does not read the records again or reply to a condition that no longer holds")
         let rows = try SecondReading.specExample("flow-skills", "what is computed again before recording")
         #expect(rows.contains(["the two values, and one unanswered `HIGH` finding at `K4.2`", "the same two values, and no unanswered `HIGH` finding, because a new entry of `DECISIONS.md` records the author's word on it", "no: shown again"]), "\(rows)")
-        #expect(rows.last == ["the two values, and the four conditions hold", "the same two values, and the second condition no longer holds", "no: says which condition, not shown again"], "\(rows)")
+        // Round 5 fix (X3): the rows of a condition that no longer holds moved under a scenario of their own.
+        #expect(rows.last == ["the two values, and one unanswered `HIGH` finding at `K4.2`", "the same two values, and no unanswered `HIGH` finding, because a new entry of `DECISIONS.md` records the author's word on it", "no: shown again"], "\(rows)")
+        let notShown = try SecondReading.specExample("flow-skills", "a condition that no longer holds after the showing")
+        #expect(notShown.last == ["the two values, and the four conditions hold", "the same two values, and the second condition no longer holds", "no: says which condition, not shown again"], "\(notShown)")
     }
 
     // MARK: - L2-7

@@ -440,7 +440,8 @@ struct FlowSecondReadingFindingTests {
         #expect(absent.isEmpty, "judging a flow lacks \(absent)")
         #expect(try SecondReading.specExample("flow-skills", "the readings of the corrections").count == 4)
         // Round 5 (F7): the row of an appendix with no idea moved under a scenario of its own.
-        #expect(try SecondReading.specExample("flow-skills", "the readers of the whole flow").count == 3)
+        // Round 5 fix (X6): the two rows of a flow with main sections moved under a scenario of their own.
+        #expect(try SecondReading.specExample("flow-skills", "the readers of the whole flow").count == 1)
         #expect(try SecondReading.specExample("flow-skills", "dispatching and saving").count == 2)
     }
 
