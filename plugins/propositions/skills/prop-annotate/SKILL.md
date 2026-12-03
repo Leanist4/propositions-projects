@@ -113,9 +113,15 @@ Then run `check-extraction-coverage.py` over every line range the ledger is mean
 python3 "$COVERAGE" --tex "$FILE" --lines "$A-$B" --jsonl "$LEDGER/main.jsonl" --main "$MAIN"
 ```
 
-If the validator exits non-zero or any range reports uncovered text, **stop**: report the
-failures and send the user to `/propositions:prop-extract`. Structure laid over a ledger with gaps
-would mislabel the propositions on both sides of each gap. Write nothing.
+If the validator exits non-zero, or any range reports uncovered text that the author has not
+accepted, **stop**: report the failures, name each uncovered run the author has not accepted, and
+send the user to `/propositions:prop-extract`. Structure laid over a ledger with gaps would
+mislabel the propositions on both sides of each gap. Write nothing. An uncovered run counts as
+accepted only when the author accepted leaving it out in this conversation: by answering a skill
+that asked, such as `/propositions:prop-extract` or the article state, or in a message to this
+skill. A run that another skill passes as accepted counts only when it says that the author
+accepted it. This skill never accepts one itself. When every uncovered run is one the author
+accepted, go on.
 
 Which path applies: when the sidecars exist, their tree is in place, and moves and types are the
 only thing they lack, the moves-only path applies, at any length: it labels those two fields and

@@ -73,9 +73,14 @@ with no sentence (a bare `\vspace{1em}`), headings, front matter, author stateme
 after the body (contributions, funding, competing interests), appendix instruments and the
 bibliography do not.
 
-This is a judgment, so keep the location of every run you did not count: the report lists them, so
-that the user can check them. Pass these runs to `/propositions:prop-annotate` when you invoke it,
-as runs already read and accepted, because its precondition stops on any uncovered text.
+Which runs count is a judgment that decides the state; it accepts nothing. Keep the location of
+every run you did not count: the report lists them, so that the user can check them. Ask the author
+once, in one question that lists them all, which of them the author accepts leaving out; only the
+author accepts, and you never accept one on the author's behalf. Pass these runs to
+`/propositions:prop-annotate` when you invoke it, only those the author accepted, and say that the
+author accepted them in this conversation: a run the author did not accept is uncovered text, and
+annotation's precondition stops on it. No file records the acceptance; it holds for the
+conversation in which the author gave it.
 
 ## Read-out
 
@@ -111,7 +116,7 @@ End a run that reached `ready` with these items, in this order:
 
 1. The state reached and the steps run.
 2. The validator result.
-3. The uncovered runs not counted, by location.
+3. The uncovered runs not counted, by location, and which of them the author accepted.
 4. The sections with their roles, and the paragraph count (`paragraphs` in `structure-metrics.py`).
 5. The counts of moves and paragraph types (`counts` and `type_counts` under `moves`).
 6. The findings from the check without `--partial`.
