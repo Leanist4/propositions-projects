@@ -66,7 +66,10 @@ struct Round5PropositionsTests {
 
     // spec-example: article-analysis / no-moves and the tree
     /// P4: the scenario of `no-moves` says that the sidecars hold the tree, and an Example shows the
-    /// state with a tree that is not in place, where `prop-annotate` does one full annotation.
+    /// state with a tree that is not in place, where `prop-annotate` does one full annotation. The
+    /// only unfinished tree the state admits is a head still `pending`: `validate-structure.py
+    /// --partial` reports a missing record under S1 as an error, so a tree without the records of a
+    /// section is `structure-invalid`, not `no-moves`.
     @Test func `P4 no-moves with a tree not in place is one full annotation`() throws {
         let analysis = try SecondReadingFix1.specRequirement("article-analysis", "Each state has one action")
         #expect(FlowPlugin.missing([
@@ -76,7 +79,7 @@ struct Round5PropositionsTests {
         let rows = try SecondReading.specExample("article-analysis", "no-moves and the tree")
         #expect(rows == [
             ["the tree is in place; moves and types are missing", "the moves-only path; the tree is left alone"],
-            ["the tree lacks a section; moves and types are missing", "one full annotation"],
+            ["a head is still `pending`; moves and types are missing", "one full annotation"],
         ], "\(rows)")
     }
 
