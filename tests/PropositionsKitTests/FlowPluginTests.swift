@@ -972,7 +972,7 @@ struct FlowPluginTreeTests {
     @Test func `prop-proofread judges a flow with the two agents and changes none of its files`() throws {
         let section = try Self.judging()
         let absent = FlowPlugin.missingWords(FlowPlugin.kinds + FlowPlugin.severities + FlowPlugin.results, in: section)
-            + FlowPlugin.missing(FlowPlugin.agents + FlowPlugin.items + FlowPlugin.flowFiles + [
+            + FlowPlugin.missing(FlowPlugin.agents + FlowPlugin.proofreadItems + FlowPlugin.flowFiles + [
                 "readers/", "a fresh agent for every reading", "and nothing else",
                 "the only files of a flow it writes are the reports under readers/",
                 "a reply that examined nothing is not saved under readers/",

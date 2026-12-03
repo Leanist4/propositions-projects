@@ -120,6 +120,11 @@ enum FlowPlugin {
         "every thread in the positions of an idea is in its point or has a recorded reason for being left out",
         "the sentence does what the author's recorded comment asks of it and no more",
     ]
+    /// The five items as the summary in prop-proofread gives them: its item 5 covers the entries
+    /// whose `Applied:` names the sentence, taken together (#170).
+    static let proofreadItems = Array(items.dropLast()) + [
+        "the sentence does what each entry whose Applied: names it asks and nothing that none of them asks; entries that cannot all be met give cannot-tell 5 unless another item fails",
+    ]
     static let results = ["ok", "finding", "cannot-tell"]
     /// The files of a flow that judging does not change.
     static let flowFiles = ["FLOW.md", "SOURCES.md", "REMOVED.md", "DECISIONS.md", "APPROVALS.md"]
