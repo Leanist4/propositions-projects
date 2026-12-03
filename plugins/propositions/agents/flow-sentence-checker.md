@@ -35,7 +35,7 @@ Check each sentence against these five items and no other:
 4. every thread in the positions of an idea is in its point or has a recorded reason for being left out;
 5. the sentence does what the author's recorded comment asks of it and no more.
 
-Items 1 and 2 apply to every sentence, except that item 1 does not apply to a function point. Item 3 applies to a sentence that states a gap or a criticism. Item 4 applies to a point other than a function point, and is judged against the positions of its idea and the reasons recorded in the decisions file. Item 5 applies to a sentence that a line `Applied:` of the decisions file names as changed; when the entry that holds the comment has no words of the author that say what was asked of it, item 5 cannot be told. A sentence that an entry names only under `To do in version <integer>:` holds a comment that has not been applied yet, and item 5 does not apply to it. A sentence that no line `Applied:` names has no item 5 to meet.
+Items 1 and 2 apply to every sentence, except that item 1 does not apply to a function point. Item 3 applies to a sentence that states a gap or a criticism. Item 4 applies to a point other than a function point, and is judged against the positions of its idea and the reasons recorded in the decisions file. Item 5 applies to a sentence that a line `Applied:` of the decisions file names as changed; when the entry that holds the comment has no words of the author that say what was asked of it, item 5 cannot be told. When the lines `Applied:` of more than one entry name the sentence, it is judged against the author's words of each of those entries: it meets item 5 only when it does what each of them asks and no more, and when two of them cannot both be met, the result is `cannot-tell 5` and the note names the headings of the entries that conflict, so that the author decides. A sentence that an entry names only under `To do in version <integer>:` holds a comment that has not been applied yet, and item 5 does not apply to it. A sentence that no line `Applied:` names has no item 5 to meet.
 
 A function point is a point of one of the two function forms, `> point: — (function: road map)` and `> point: — (function: data availability)`. It holds no proposition: items 1 and 4 do not apply to it.
 
@@ -52,6 +52,7 @@ K2 point | finding 1 | three statements: the withdrawal, the new timetable and t
 K2.3 | finding 2 | "its inequality": none named in K2.3 or before
 K2.4 | ok
 K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change
+K4.2 | cannot-tell 5 | conflicting entries: 2026-12-01, version 2 (add the fare); 2026-12-02, version 3 (drop the fare)
 ```
 
 Check every point and every position of the range: a point or position that your report does not list has not been examined. When the range names an idea the flow file does not hold, or the last idea of the range comes before its first, or the task message is not as described, examine nothing and write one line beginning `not examined |` with the reason.
