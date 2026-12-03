@@ -346,3 +346,40 @@ def test_full_id_duplicated_in_the_ledger_aborts():
     records, problems, _ = convert(line("x", ID_A, "First claim holds…"), ledger=dup,
                                    allow_unmatched=True)
     assert records == [] and problems
+
+
+# ---- Limits the specification states (verification-records) ----
+# Each test holds one sentence of the specification that says what the code as it stands does
+# not do. When the code changes, the test fails and the sentence has to change with it.
+
+def test_limit_an_iso_week_date_of_ten_characters_passes_the_date_check():
+    import pytest
+    if sys.version_info < (3, 11):
+        pytest.skip("date.fromisoformat accepts ISO week dates from Python 3.11")
+    errs, _ = codes([rec(checked_at="2026-W01-1")])
+    assert "V4" not in errs
+    assert "V4" in codes([rec(checked_at="2026-02-30")])[0]
+
+
+def test_limit_a_ledger_line_that_is_a_number_or_null_ends_in_a_traceback(tmp_path):
+    sidecar, ledger = write(tmp_path, [rec()])
+    base = ledger.read_text()
+    for value in ("5", "true", "false", "null", '"identity"', '"id"', '["id"]'):
+        ledger.write_text(base + value + "\n")
+        r = run_validate(sidecar, ledger)
+        assert r.returncode == 1 and "Traceback" in r.stderr, value
+    for value in ('"a string"', "[1, 2]"):
+        ledger.write_text(base + value + "\n")
+        r = run_validate(sidecar, ledger)
+        assert r.returncode == 2 and "Traceback" not in r.stderr, value
+
+
+def test_limit_a_mark_of_more_than_one_character_is_passed_over_without_a_message():
+    records, problems, skipped = convert(line("ok", ID_A, "First claim holds for all n.")
+                                         + line("", ID_A, "First claim holds for all n.")
+                                         + line("x", ID_B, "Second, define the operator T."))
+    assert problems == [] and skipped == []
+    assert [r["prop_id"] for r in records] == [ID_B]
+    _, problems, _ = convert(line("?", ID_A, "First claim holds for all n."))
+    assert problems
+

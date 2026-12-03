@@ -313,3 +313,73 @@ def test_unreadable_source_is_not_counted_as_checked(tmp_path):
     loc = {"type": "transcript", "ref": "x", "path": "sources/nope.srt"}
     r = run(tmp_path, [claim(source_locator=loc)])
     assert "0 checked against the source" in r.stdout
+
+
+# ---- Statements of the specification written on 2026-12-03, before the archive ----
+# Each test holds one sentence that describes what the validator does today.
+
+def test_a_record_with_a_t1_finding_is_not_checked_further(tmp_path):
+    bad = claim(distance="close", text="這句話不在文件裡。", evidence="完全捏造的引語內容")
+    r = run(tmp_path, [bad])
+    assert r.returncode == 1 and found(r) == {"[T1]"}
+    assert "(no claim names a source)" in r.stdout
+
+
+def test_a_t1_record_gets_no_t3_t5_or_t6(tmp_path):
+    wrong_place = claim(distance="close", location="L1")
+    r = run(tmp_path, [wrong_place])
+    assert found(r) == {"[T1]"}
+    no_evidence = claim(distance="close")
+    no_evidence.pop("evidence", None)
+    r = run(tmp_path, [no_evidence])
+    assert found(r) == {"[T1]"}
+    rel = {"kind": "relation", "id": ID2, "pair": [ID1], "source_relation": "causal",
+           "rendered_relation": "causal"}
+    logic = {"kind": "logic", "id": ID3, "target": ID1, "drift_type": "not-a-type"}
+    r = run(tmp_path, [claim(), rel, logic])
+    assert found(r) == {"[T1]"}
+
+
+def test_a_claim_with_t2_gets_no_t3(tmp_path):
+    r = run(tmp_path, [claim(text="這句話不在文件裡。", location="L1")])
+    assert "[T2]" in found(r) and "[T3]" not in found(r)
+
+
+def test_a_malformed_pair_or_target_is_t1_and_not_t6(tmp_path):
+    rel = {"kind": "relation", "id": ID2, "pair": [ID1, ID1, ID1],
+           "source_relation": "causal", "rendered_relation": "causal"}
+    logic = {"kind": "logic", "id": ID3, "target": 5, "drift_type": "modality"}
+    r = run(tmp_path, [claim(), rel, logic])
+    assert found(r) == {"[T1]"}
+
+
+def test_a_pair_naming_a_claim_with_a_t1_finding_is_t6(tmp_path):
+    rel = {"kind": "relation", "id": ID3, "pair": [ID1, ID2],
+           "source_relation": "causal", "rendered_relation": "causal"}
+    r = run(tmp_path, [claim(), claim(cid=ID2, distance="close"), rel])
+    assert found(r) == {"[T1]", "[T6]"}
+
+
+def test_short_evidence_and_unreadable_source_are_counted_in_neither_column(tmp_path):
+    short = claim(evidence="資料")
+    missing = claim(cid=ID2, source_locator={"type": "transcript", "ref": "x",
+                                             "path": "sources/none.srt"})
+    r = run(tmp_path, [short, missing])
+    assert r.returncode == 1
+    assert "transcript: 0 checked against the source, 0 not machine-checked" in r.stdout
+
+
+def test_final_line_counts_claims_that_name_no_source(tmp_path):
+    named = claim()
+    unnamed = claim(cid=ID2, text="下次會議請主計室說明報帳流程。", location="L5",
+                    support="inferred")
+    r = run(tmp_path, [named, unnamed])
+    assert r.returncode == 0
+    assert r.stdout.rstrip().splitlines()[-1].startswith("✓ NO ERRORS — 1 of 2 claim(s)")
+
+
+def test_final_line_of_a_run_with_errors_is_the_error_count(tmp_path):
+    r = run(tmp_path, [claim(text="這句話不在文件裡。")])
+    assert r.returncode == 1
+    assert r.stdout.rstrip().splitlines()[-1] == "=== 1 ERROR(s) ==="
+
