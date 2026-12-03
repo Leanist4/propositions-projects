@@ -40,8 +40,9 @@ label of the option chosen, then the coordinator's description of it):
 - Item 5 of the sentence check, when a sentence is named by the lines `Applied:` of more than one
   entry: 「每一則都要符合」, every entry whose `Applied:` names the sentence must be met; when they
   conflict, the checker reports `cannot-tell` and it goes to the author. Not chosen: 「照最後一則」,
-  the last entry alone governs, and 「先不定」. `propositions:flow-sentence-checker`, the
-  specification and `propositions:prop-proofread` say so.
+  the last entry alone governs, and 「先不定」. `propositions:flow-sentence-checker` and the
+  specification say so; the summary of item 5 in `propositions:prop-proofread` names each entry
+  whose `Applied:` names the sentence.
 - The order in which `flow:flow-status` names the next skill: 「維持：先點名 flow-revise」, the order
   as it stands, a change or an item the version owes, the sequential reading, the reading of the
   corrections, a format problem, then the author's approval. Nothing changes in the skill.
