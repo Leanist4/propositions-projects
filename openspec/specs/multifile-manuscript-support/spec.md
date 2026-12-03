@@ -26,6 +26,17 @@ The ledger schema (v1.6+) SHALL accept `location` values of the form `<relpath>.
 - **WHEN** a ledger with `schema_version` lower than 1.6 contains a file-prefixed location
 - **THEN** R13 reports a failure naming the prop and instructing a schema-version upgrade, rather than silently accepting or ignoring the prefix
 
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - docs/SCHEMA.md
+  - plugins/propositions/scripts/validate-propositions.py
+tests:
+  - tests/test_multifile_support.py
+-->
+
 ---
 ### Requirement: Input-tree resolution from the main file
 

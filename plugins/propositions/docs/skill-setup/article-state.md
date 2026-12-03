@@ -36,7 +36,7 @@ before it are settled.
 | `no-ledger` | `$LEDGER/_meta.json` is missing | `/propositions:prop-onboard` |
 | `ledger-invalid` | `validate-propositions.py` exits non-zero | Stop and report; point to `/propositions:prop-validate` |
 | `ledger-incomplete` | the coverage check leaves uncovered sentences of the body | `/propositions:prop-extract`, one section at a time |
-| `no-structure` | `structure.json` or `discourse.jsonl` is missing | `/propositions:prop-annotate`, which annotates 100 propositions or more, or a ledger not in reading order, in batches, and a shorter ledger in reading order in one pass |
+| `no-structure` | `structure.json` or `discourse.jsonl` is missing | `/propositions:prop-annotate`, which annotates 100 propositions or more, or a ledger not in reading order, in batches, and a shorter ledger in reading order in one pass; the 100 counts only the propositions that are not retired |
 | `structure-invalid` | `validate-structure.py --partial` exits non-zero | Stop and report; point to `/propositions:prop-annotate` |
 | `no-moves` | `structure-metrics.py` has no `moves` field, or its `proposition_share` or `paragraph_share` is below 1 | `/propositions:prop-annotate`, which takes its moves-only path at any length when the tree is in place and only moves and types are missing, and otherwise does one full annotation |
 | `ready` | none of the above | The read-out and the report |
@@ -65,7 +65,8 @@ grep -cvE '^[[:space:]]*(//|$)|"retired"[[:space:]]*:' "$LEDGER/main.jsonl"
 
 It counts the lines that are neither empty, nor a `//` comment, nor a record with a `"retired"`
 key. In JSON only a key is followed by a colon, so a string that reads `retired` is not counted
-as one.
+as one. The schema has no other object with a `retired` key, so the line test matches the
+top-level key that `structure-batch.py` tests.
 
 ### Coverage: read the runs
 

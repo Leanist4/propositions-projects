@@ -99,7 +99,8 @@ struct FlowRound4FixFlowTests {
         let settle = FlowPlugin.plain(stepThree).range(of: FlowPlugin.plain("and ask for no change: record them at once"))
         let other = FlowPlugin.plain(stepThree).range(of: FlowPlugin.plain("Any other comment during a version goes to the next version"))
         #expect(settle != nil && other != nil && settle!.lowerBound < other!.lowerBound, "the branch of a settlement does not come before the branch of any other comment")
-        let row = ["the author's words \"Keep the fare out of K4.2; the later request stands.\" after a sentence check reported a conflict on `K4.2`", "recorded in version 3; nothing applied"]
+        // Round 5 (F2): the row says that K4.2 already gives no fare.
+        let row = ["the author's words \"Keep the fare out of K4.2; the later request stands.\" after a sentence check reported a conflict on `K4.2`, and `K4.2` already gives no fare", "recorded in version 3; nothing applied"]
         #expect(FlowPlugin.tables(revise).flatMap { $0 }.contains(row), "flow-revise lacks the row of a settlement")
         #expect(try SecondReading.specExample("flow-skills", "what a version accepts").contains(row), "the specification lacks the row of a settlement")
         let format = try SecondReading.formatText()
@@ -128,8 +129,8 @@ struct FlowRound4FixFlowTests {
 
     // MARK: - L2-1
 
-    // spec-example: flow-skills / the readers of the whole flow
-    // spec-example: flow-skills / the sequential reading of version 3
+    // spec-example: flow-skills / the readers of a flow with an appendix that holds no idea
+    // spec-example: flow-skills / the sequential reading of a flow with an appendix that holds no idea
     @Test func `L2-1 an appendix with no idea needs no reading`() throws {
         let last = try SecondReading.lastSection()
         #expect(Self.absent([
@@ -151,9 +152,10 @@ struct FlowRound4FixFlowTests {
                             try Self.requirement("flow-skills", Self.judgingRequirement)).isEmpty)
         #expect(Self.absent(["needs no reading of main sections and that an appendix with no idea needs no reading"],
                             try Self.requirement("flow-skills", Self.statusRequirement)).isEmpty)
-        let readers = try SecondReading.specExample("flow-skills", "the readers of the whole flow")
+        // Round 5 (F7): the two rows stand under scenarios of their own.
+        let readers = try SecondReading.specExample("flow-skills", "the readers of a flow with an appendix that holds no idea")
         #expect(readers.contains(["main sections, Appendix A, and Appendix B with no idea", "two: the main sections, Appendix A"]), "\(readers)")
-        let reading = try SecondReading.specExample("flow-skills", "the sequential reading of version 3")
+        let reading = try SecondReading.specExample("flow-skills", "the sequential reading of a flow with an appendix that holds no idea")
         #expect(reading.contains(["main sections, Appendix A, and Appendix B with no idea", "`v3-read-main-1.md`, `v3-read-appendix-A-1.md`", "holds"]), "\(reading)")
     }
 
@@ -230,6 +232,7 @@ struct FlowRound4FixFlowTests {
     // MARK: - L2-4, L2-8
 
     // spec-example: flow-skills / what is computed again before recording
+    // spec-example: flow-skills / a condition that no longer holds after the showing
     @Test func `L2-4 and L2-8 flow-approve reads the records again and replies to a condition that no longer holds`() throws {
         let approve = try SecondReading.skill("flow-approve")
         #expect(Self.absent([
@@ -249,7 +252,10 @@ struct FlowRound4FixFlowTests {
         ], rule).isEmpty, "the approval requirement does not read the records again or reply to a condition that no longer holds")
         let rows = try SecondReading.specExample("flow-skills", "what is computed again before recording")
         #expect(rows.contains(["the two values, and one unanswered `HIGH` finding at `K4.2`", "the same two values, and no unanswered `HIGH` finding, because a new entry of `DECISIONS.md` records the author's word on it", "no: shown again"]), "\(rows)")
-        #expect(rows.last == ["the two values, and the four conditions hold", "the same two values, and the second condition no longer holds", "no: says which condition, not shown again"], "\(rows)")
+        // Round 5 fix (X3): the rows of a condition that no longer holds moved under a scenario of their own.
+        #expect(rows.last == ["the two values, and one unanswered `HIGH` finding at `K4.2`", "the same two values, and no unanswered `HIGH` finding, because a new entry of `DECISIONS.md` records the author's word on it", "no: shown again"], "\(rows)")
+        let notShown = try SecondReading.specExample("flow-skills", "a condition that no longer holds after the showing")
+        #expect(notShown.last == ["the two values, and the four conditions hold", "the same two values, and the second condition no longer holds", "no: says which condition, not shown again"], "\(notShown)")
     }
 
     // MARK: - L2-7

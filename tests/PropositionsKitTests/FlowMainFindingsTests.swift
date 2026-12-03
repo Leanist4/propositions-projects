@@ -153,6 +153,7 @@ struct FlowMainFindingsTests {
 
     // spec-example: flow-skills / replies of flow:flow-approve that ask for nothing
     // spec-example: flow-skills / what is computed again before recording
+    // spec-example: flow-skills / a condition that no longer holds after the showing
     @Test func `B7 and B8 flow-approve replies to an incomplete version and computes the findings again`() throws {
         let approve = try SecondReading.skill("flow-approve")
         #expect(FlowPlugin.missing([
@@ -171,7 +172,12 @@ struct FlowMainFindingsTests {
         #expect(FlowPlugin.missing(["SHALL give no SHA-256 value and no list of findings",
                                     "it SHALL compute the two SHA-256 values and the list of unanswered findings of severity `HIGH` again"], in: rule).isEmpty)
         let computed = try SecondReading.specExample("flow-skills", "what is computed again before recording")
-        #expect(computed.map { $0.last ?? "" } == ["yes", "no: shown again", "no: shown again", "no: shown again", "no: says which condition, not shown again", "no: says which condition, not shown again"], "\(computed)")
+        // Round 5 (F8): a fifth row, a run sent back after the showing that finds the version incomplete.
+        // Round 5 fix (X3): that row and the two after it moved under a scenario of their own.
+        #expect(computed.map { $0.last ?? "" } == ["yes", "no: shown again", "no: shown again", "no: shown again"], "\(computed)")
+        let notShown = try SecondReading.specExample("flow-skills", "a condition that no longer holds after the showing")
+        #expect(notShown.map { $0.last ?? "" } == ["no: says that approval was asked for in this run and which condition does not hold, not shown again",
+                                                   "no: says which condition, not shown again", "no: says which condition, not shown again"], "\(notShown)")
         let asks = try SecondReading.specExample("flow-skills", "replies of flow:flow-approve that ask for nothing")
         #expect(asks.count == 3, "\(asks)")
     }

@@ -67,8 +67,25 @@ code:
 
 #### Scenario: A short manuscript without moves
 
-- **WHEN** the state is `no-moves` and the ledger holds 40 propositions
+- **WHEN** the state is `no-moves`, the ledger holds 40 propositions and the tree is in place
 - **THEN** the skill invokes `propositions:prop-annotate`, which takes the moves-only path when the tree is in place and leaves the dependency tree alone
+
+##### Example: no-moves and the tree
+
+| The sidecars | `propositions:prop-annotate` does |
+| ------------ | --------------------------------- |
+| the tree is in place; moves and types are missing | the moves-only path; the tree is left alone |
+
+#### Scenario: A manuscript without moves whose tree has a pending head
+
+- **WHEN** the state is `no-moves` and a head of the tree is still `pending`
+- **THEN** the skill invokes `propositions:prop-annotate`, which does everything that is missing by one full annotation
+
+##### Example: no-moves and a pending head
+
+| The sidecars | `propositions:prop-annotate` does |
+| ------------ | --------------------------------- |
+| a head is still `pending`; moves and types are missing | one full annotation |
 
 #### Scenario: An invalid ledger is not repaired
 
@@ -109,6 +126,16 @@ The skill SHALL run `check-extraction-coverage.py` on the lines between `\begin{
 | ---------------- | ------------------- | ----------------------- |
 | `\vspace{1em}` and the funding statement | "Both may be left out." | `\vspace{1em}` and the funding statement |
 | `\vspace{1em}` and the funding statement | no answer yet | none |
+
+#### Scenario: No run was left out
+
+- **WHEN** there is no uncovered run that the skill did not count
+- **THEN** the skill asks the author no question about runs to leave out and passes no run to `propositions:prop-annotate`
+
+##### Example: no run left out
+
+| Runs not counted | The author's answer | Runs passed as accepted |
+| ---------------- | ------------------- | ----------------------- |
 | none | no question asked | none |
 
 
@@ -264,7 +291,10 @@ source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
   - propositions-projects.code-workspace
--->### Requirement: Reading the state and running the next step are two skills
+-->
+
+---
+### Requirement: Reading the state and running the next step are two skills
 
 `propositions:prop-status` SHALL determine the state, produce the read-out and the report, write nothing to the manuscript, the ledger, the sidecars or the outline files, and invoke no other skill. `propositions:prop-all` SHALL determine the state by the same procedure, act on it as the requirement "Each state has one action" says, and end with the same read-out. The two skills SHALL read the procedure that determines the state from one file of the plugin, so that on the same files they report the same state.
 
@@ -287,3 +317,13 @@ In the other requirements of this specification, "the skill" is `propositions:pr
 | a main file and no `_meta.json` | `no-ledger` | invokes `propositions:prop-onboard` |
 | a ledger that fails `validate-propositions.py` | `ledger-invalid` | stops and points to `propositions:prop-validate` |
 | a valid, fully covered ledger and no `structure.json` | `no-structure` | invokes `propositions:prop-annotate` |
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/CompositionSkillsTests.swift
+-->

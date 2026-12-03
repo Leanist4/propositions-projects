@@ -61,7 +61,8 @@ Within a version, only these are applied: the corrections, which are the correct
 | a unit missing after a number, as `2` written for `2 hours` | version 3 |
 | a clause that no source supports, as "because the harbour was closed" in a position whose sources do not give it | version 3 |
 | a move of `K2.3` after `K2.1` that answers an `ORDER` finding of `v3-read-main-1.md` | version 3 |
-| the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2` | recorded in version 3; nothing applied |
+| the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2`, and `K4.2` already gives no fare | recorded in version 3; nothing applied |
+| the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2`, `K4.2` gives the fare, and the author does not agree to record the request to drop it | the settlement recorded in version 3, nothing applied; the request to drop the fare goes to version 4 and is not recorded |
 
 ## What it guarantees
 
@@ -117,14 +118,14 @@ When the reading finds a format problem, list it with its line number. A format 
 
 - The author gives comments on the flow and asks for the next version, or asks for the next version from the comments already recorded under `To do in version <next>`: go to step 4.
 - The author asks to correct what a reading found (name the report it answers), names an error of fact, of mathematics or of citation, asks for an item the version still owes, or says of a comment to apply it at once ("apply it now"): this is a change within the version. Skip step 4; the version line stays as it is.
-- The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines `Supersedes:` and `Applied: none`, with the reason when the position already meets the request that stands. Skip step 4; no new version is started and the version line stays. When the same words also ask for a change, that change takes the branch of this list that fits it, and the lines `Supersedes:` are written in the entry that records the words.
+- The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines `Supersedes:` and `Applied: none`, with the reason when the position already meets the request that stands. Skip step 4; no new version is started and the version line stays. When the position does not meet the request that stands, the words ask for a change and take the branch that fits it. When the same words also ask for a change, that change takes the branch of this list that fits it, and the lines `Supersedes:` are written in the entry that records the words. When the same words also ask for a change and no entry of this run records those words, the part of them that settles the conflict or withdraws the request is recorded at once in an entry of the current version, as for words that ask for no change. Only the settling or withdrawing words are recorded this way: the request for a change is recorded only as its own branch says, so that a comment the author did not agree to record stays unrecorded.
 - Any other comment during a version goes to the next version. Say so, and record it in `DECISIONS.md` under `To do in version <next>` when the author agrees.
 
 When it is unclear which of these the author asked, ask, once, before changing anything.
 
 ### 4. Is the previous version complete?
 
-For a new version, take the four conditions above in turn and decide each from the records, as the last section of the format document says. When any of them does not hold, start no version and change no file of the flow. List what is missing, each item with the skill that does it:
+For a new version, take the four conditions above in turn and decide each from the records, as the last section of the format document says. When any of them does not hold, start no version and change no file of the flow other than the entry that step 3 records at once for words that settle a conflict or withdraw a request. List what is missing, each item with the skill that does it:
 
 - no sequential reading of the whole flow, or a reading still owed, that is, one that a line `Read again in:` of an entry for the version gives, that no line `Releases:` of a later entry names, and whose report is not yet in `readers/`: `propositions:prop-proofread`, with the name of each report still missing;
 - a change or an item of `DECISIONS.md` not yet done: this skill, as a change within the version, or the author's word to leave it;
@@ -135,7 +136,7 @@ and stop. Then ask whether to record the author's new comments in `DECISIONS.md`
 
 Before changing `FLOW.md`, `SOURCES.md` or `REMOVED.md`, append to `DECISIONS.md` a new entry in the form of the format document; this begins the entry, which step 8 completes. Give it its heading with the date, the time of day with its UTC offset when the conversation gives it, and the version the changes belong to (the new version, or the current one for a change within the version or for words recorded at once in step 3). Take the date, and the time of day when it is given, from the conversation; do not guess a time and do not run a command for it, and ask for the date when the conversation does not give it. When `DECISIONS.md` already holds an entry with the same date, the same time of day when one is given, and the same version, end the heading with the count of the new entry among them in brackets, ` (2)` for the second and ` (3)` for the third, as the format document shows, so that every heading names one entry.
 
-Under `Author's words:` quote the author's comments verbatim; for corrections, quote the author's request for them verbatim. `Author's words:` always quotes the author. When the corrections answer a reading, name its report under `Read as:`, in the clause for each position they change, and quote there the question of each finding of severity `HIGH` of that report at that position that the change answers. Write `Read as:` with how each comment is read: which positions it touches and what it asks of them.
+Under `Author's words:` quote the author's comments verbatim; for corrections, quote the author's request for them verbatim. `Author's words:` always quotes the author. When the corrections answer a reading, name its report under `Read as:`, in the clause for each position they change, and quote there the question of each finding of severity `HIGH` of that report at that position that the change answers; do the same in the clause for the point of an idea when they change its point, for each finding of severity `HIGH` of that report at `<idea id> point` that the change answers. Write `Read as:` with how each comment is read: which positions it touches and what it asks of them.
 
 Do not reword the author's words. A comment in another language is quoted as written.
 
@@ -197,7 +198,7 @@ Checked by reading; no command checked any of these:
 Next: <propositions:prop-proofread for the sequential reading of version n, or for each reading still owed>
 ```
 
-When it stopped in step 4, the report lists what is missing instead, with the skill for each, and says that no version was started and no file of the flow was changed. It still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form above:
+When it stopped in step 4, the report lists what is missing instead, with the skill for each, and says that no version was started and no file of the flow was changed; when step 3 recorded at once words that settle a conflict or withdraw a request, it names that entry and says that no other file of the flow was changed, as below. It still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form above:
 
 ```
 <directory>: version <n>; no version was started and no file of the flow was changed.
@@ -207,6 +208,14 @@ Checked by reading in step 2; no command checked any of these:
 - ids are unique: <no problem found, or the ids> (no command checked the ids)
 - every position has one source line: <no problem found, or the ids> (no command checked the source lines)
 ```
+
+When step 3 recorded at once, in this run, words that settle a conflict or withdraw a request, the first line is instead
+
+```
+<directory>: version <n>; no version was started. <The settlement | The withdrawal> was recorded in DECISIONS.md, in the entry <heading>; no other file of the flow was changed.
+```
+
+and the lines after it are those of the reply above.
 
 When the author then says to record the comments and they are recorded, the reply is:
 

@@ -14,7 +14,7 @@ struct FlowRound4AgreementTests {
 
     /// A value or the list that differs asks for the flow to be shown again; a condition that no
     /// longer holds asks for nothing again. When both happen, the condition decides.
-    // spec-example: flow-skills / what is computed again before recording
+    // spec-example: flow-skills / a condition that no longer holds after the showing
     @Test func `a condition that no longer holds is decided before a value or a list that differs`() throws {
         let rule = try SecondReadingFix1.specRequirement("flow-skills", Self.approvalRequirement)
         #expect(Self.absent([
@@ -36,7 +36,8 @@ struct FlowRound4AgreementTests {
         #expect(!Self.says(approve, "again in the directory of the flow. When either value differs from what was shown in step 6"),
                 "flow-approve still acts on a changed value before it decides the four conditions")
 
-        let rows = try SecondReading.specExample("flow-skills", "what is computed again before recording")
+        // Round 5 fix (X3): the row of a condition that no longer holds moved under a scenario of its own.
+        let rows = try SecondReading.specExample("flow-skills", "a condition that no longer holds after the showing")
         #expect(rows.contains(["the two values, and the four conditions hold", "another value of `FLOW.md`, and the third condition no longer holds", "no: says which condition, not shown again"]), "\(rows)")
     }
 

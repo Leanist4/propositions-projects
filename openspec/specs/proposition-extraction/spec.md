@@ -20,6 +20,16 @@ The propositions plugin SHALL ship a skill whose `SKILL.md` declares `name: prop
 - **WHEN** a reader opens a skill of the plugin that mentions extracting text into propositions, other than `propositions:prop-extract`
 - **THEN** that skill names `propositions:prop-extract` as the procedure for extraction and does not restate its steps
 
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-extract/SKILL.md
+tests:
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+-->
+
 ---
 ### Requirement: Profile selects the extraction reference
 

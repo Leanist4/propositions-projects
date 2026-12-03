@@ -1571,6 +1571,21 @@ The six outline actions SHALL be carried out as follows, and by no other skill: 
 - **WHEN** `propositions:prop-approve` is about to show an outline for approval
 - **THEN** the premise check has run on that outline first, as the requirement "A premise check runs before an outline is shown for approval" says, without the author invoking `propositions:prop-proofread`
 
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/agents/outline-checker.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineSkillsTests.swift
+-->
+
 ---
 ### Requirement: The outline actions write only the three outline files
 
@@ -1670,6 +1685,20 @@ No executable check: this requirement is about what the skill does in a conversa
 - **WHEN** a write leaves the paragraph records `p-1` and `p-10`, and no `id` repeats
 - **THEN** the skill reports no repeated `id`
 
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-approve/SKILL.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineSkillsTests.swift
+-->
+
 ---
 ### Requirement: Derive, draft and revise write the keys for unread files, planned commitments and length targets
 
@@ -1687,3 +1716,11 @@ No executable check: the actions are instructions that a model follows. The two 
 
 - **WHEN** derive reads a manuscript whose sections hold only includes of files git ignores, and the author gives a sentence for each section
 - **THEN** the section records carry `unread`, the paragraph file is empty, and the skill shows the outline and names the files
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+-->
