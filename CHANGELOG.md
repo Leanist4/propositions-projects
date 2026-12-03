@@ -7,6 +7,12 @@ recorded in the git history and the issues they name.
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-03
+
+The `flow` plugin (`plugins/flow/`) is 0.1.1 with this release; the two plugins change together,
+as the entries below say. No skill is added or removed, and the command-line binary is the one
+0.24.0 pins.
+
 ### Changed
 
 Issue 170. Three kinds of change are kept apart below: the choices the maintainer made, what
