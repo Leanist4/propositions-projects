@@ -205,7 +205,7 @@ The directory of a flow SHALL hold, beside `FLOW.md`, `SOURCES.md` and `REMOVED.
 
 #### Scenario: The next report of a scope is numbered after the largest
 
-- **WHEN** `readers/` holds `v3-read-K3-K3-2.md` and no `v3-read-K3-K3-1.md`, and a reading of the range `K3` to `K3` of version 3 is to be named
+- **WHEN** `readers/` holds `v3-read-K3-K3-2.md` and no `v3-read-K3-K3-1.md`, no line `Read again in:` already gives a name of that kind, scope and version with a larger integer, and a reading of the range `K3` to `K3` of version 3 is to be named
 - **THEN** its name is `v3-read-K3-K3-3.md`, not `v3-read-K3-K3-2.md`
 
 #### Scenario: A name that a line Read again in already gives is taken
