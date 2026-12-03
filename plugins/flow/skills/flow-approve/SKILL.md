@@ -58,7 +58,7 @@ In the first five rows the message is the author's reply after version 4 was sho
 | the second option of a list the skill offered | no |
 | "I approve this flow.", in the message that asked for this skill, before version 4 was shown | no |
 
-The last row is the first of the five: by the time the author is asked, after the flow has been shown, the message that asked for this skill is an earlier message, and it approved no flow that had been shown.
+The last row shows the first of the five exclusions, a statement in an earlier message: by the time the author is asked, after the flow has been shown, the message that asked for this skill is an earlier message, and it approved no flow that had been shown.
 
 An approval is of the whole flow. A statement that approves some sections or some ideas only is not a statement of approval of the flow that was shown, and no entry is written for it. This skill never offers a list of options to choose an approval from: it asks in plain words and waits for the author's own words.
 
