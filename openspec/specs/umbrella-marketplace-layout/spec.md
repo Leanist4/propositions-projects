@@ -114,6 +114,17 @@ The core plugin SHALL declare the supported propositions-ledger schema range (cu
 - **THEN** the supported schema range is stated, including version-conditional validator rules (v1.2+ / v1.4+)
 - **AND** no SCHEMA.md copy exists in this repository
 
+
+<!-- @trace
+source: idd-176-schema-range
+updated: 2026-12-03
+code:
+  - plugins/propositions/.claude-plugin/plugin.json
+  - plugins/propositions/README.md
+tests:
+  - tests/PropositionsKitTests/SchemaRangeTests.swift
+-->
+
 ---
 ### Requirement: Migration notes for installed users
 

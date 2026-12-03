@@ -291,7 +291,10 @@ source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
   - propositions-projects.code-workspace
--->### Requirement: Reading the state and running the next step are two skills
+-->
+
+---
+### Requirement: Reading the state and running the next step are two skills
 
 `propositions:prop-status` SHALL determine the state, produce the read-out and the report, write nothing to the manuscript, the ledger, the sidecars or the outline files, and invoke no other skill. `propositions:prop-all` SHALL determine the state by the same procedure, act on it as the requirement "Each state has one action" says, and end with the same read-out. The two skills SHALL read the procedure that determines the state from one file of the plugin, so that on the same files they report the same state.
 
@@ -314,3 +317,13 @@ In the other requirements of this specification, "the skill" is `propositions:pr
 | a main file and no `_meta.json` | `no-ledger` | invokes `propositions:prop-onboard` |
 | a ledger that fails `validate-propositions.py` | `ledger-invalid` | stops and points to `propositions:prop-validate` |
 | a valid, fully covered ledger and no `structure.json` | `no-structure` | invokes `propositions:prop-annotate` |
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/CompositionSkillsTests.swift
+-->

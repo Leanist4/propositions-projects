@@ -28,6 +28,17 @@ In annotation mode the skill SHALL first run `validate-propositions.py` on the l
 | the funding statement and a paragraph of Section 2 | the funding statement only | stops and names the paragraph of Section 2 |
 | a paragraph of Section 2, passed by another skill as accepted without saying that the author accepted it | no | stops and names it |
 
+
+<!-- @trace
+source: idd-170-round4-fix-prop
+updated: 2026-12-03
+code:
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+tests:
+  - tests/PropositionsKitTests/AnnotationPathFindingsTests.swift
+  - tests/PropositionsKitTests/UncoveredTextAcceptanceTests.swift
+-->
+
 ---
 ### Requirement: Annotation writes sidecars only after validation and confirmation
 
@@ -545,6 +556,24 @@ Sidecars whose tree is in place and that lack only moves and types take the move
 | none | 40 propositions in reading order | one full annotation, in one pass |
 | the tree lacks a section; moves are missing | 40 propositions in reading order | one full annotation, in one pass |
 
+
+<!-- @trace
+source: idd-170-round5-prop
+updated: 2026-12-03
+code:
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+  - plugins/propositions/skills/prop-next/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-structure/SKILL.md
+  - plugins/propositions/skills/prop-write/SKILL.md
+tests:
+  - tests/PropositionsKitTests/AnnotationPathFindingsTests.swift
+  - tests/PropositionsKitTests/ConstructionSkillsTests.swift
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+  - tests/PropositionsKitTests/Round5PropositionsTests.swift
+-->
+
 ---
 ### Requirement: Construction requests route to the skill of the request
 
@@ -559,3 +588,20 @@ The descriptions SHALL claim requests as follows. `propositions:prop-annotate`: 
 
 - **WHEN** a user asks how the sentences of a paragraph relate to each other
 - **THEN** the request matches `propositions:prop-structure`
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - plugins/propositions/skills/prop-next/SKILL.md
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-structure/SKILL.md
+  - plugins/propositions/skills/prop-sync/SKILL.md
+  - plugins/propositions/skills/prop-validate/SKILL.md
+  - plugins/propositions/skills/prop-write/SKILL.md
+tests:
+  - tests/PropositionsKitTests/ConstructionSkillsTests.swift
+-->
