@@ -147,9 +147,8 @@ struct FlowSecondReadingDecisionTests {
                 #expect(!plain.contains(FlowPlugin.plain(old)), "\(name) still says '\(old)'")
             }
         }
-        let pending = "is given again: one reading made after both changes answers both lines"
-        #expect(FlowPlugin.missing([pending], in: texts[0].1).isEmpty, "docs/FLOW.md does not say what a name already given becomes")
-        #expect(FlowPlugin.missing([pending], in: texts[1].1).isEmpty, "flow-revise does not say what a name already given becomes")
+        // A name already given is no longer given again (#170 correction round, item 3):
+        // FlowSecondReadingFix1Tests checks that it is taken instead.
     }
 
     // spec-example: flow-file / the integer of the next report
@@ -239,7 +238,7 @@ struct FlowSecondReadingDecisionTests {
                 "flow-approve does not carry the table of replies of the specification")
         let absent = FlowPlugin.missing([
             "In the first five rows the message is the author's reply after version 4 was shown",
-            "The last row is the first of the five",
+            "The last row shows the first of the five exclusions",
             "When the message that asked for this skill already states approval, say in the same reply that no entry is written for it",
         ], in: approve)
         #expect(absent.isEmpty, "flow-approve lacks \(absent)")
@@ -359,10 +358,10 @@ struct FlowSecondReadingFindingTests {
     @Test func `The records show two items on one position and a changed point`() throws {
         let absent = FlowPlugin.missing([
             "two items on one position are two changes named in its one tag",
-            "A changed point, which has no source line, shows it by <idea id> point in the Applied: line of an entry headed version N",
+            "A changed point, which has no source line, shows it by an item of its own in the Applied: line of an entry headed version N",
         ], in: try SecondReading.lastSection())
         #expect(absent.isEmpty, "the last section of docs/FLOW.md lacks \(absent)")
-        #expect(FlowPlugin.missing(["as <idea id> point under Applied:"], in: try SecondReading.skill("flow-revise")).isEmpty,
+        #expect(FlowPlugin.missing(["record the change in the entry as an item of its own under Applied:"], in: try SecondReading.skill("flow-revise")).isEmpty,
                 "flow-revise does not record a changed point")
     }
 
@@ -429,7 +428,7 @@ struct FlowSecondReadingFindingTests {
         let judging = try SecondReading.judging()
         let absent = FlowPlugin.missing([
             "The request \"read the corrected ideas again\" names the sequential reading and leaves the part to the records: do not ask for a part",
-            "once for each name even when two lines give it",
+            "Run one sequential reading for each name that a line Read again in: of an entry for the current version gives",
             "When the directory of the flow holds no FLOW.md, stop before any agent is dispatched",
             "When SOURCES.md is missing or its first line is not a version line, stop and say so",
         ], in: judging)

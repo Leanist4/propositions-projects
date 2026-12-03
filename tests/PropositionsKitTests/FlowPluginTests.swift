@@ -278,7 +278,7 @@ struct FlowPluginCheckTests {
 
     @Test func `Closed-list words are matched whole and in their case`() {
         #expect(FlowPlugin.missingWords(["GAP", "ORDER", "ok"], in: "a gap in the order; GAPS; `K2.4 | ok`") == ["GAP", "ORDER"])
-        #expect(FlowPlugin.missingWords(["cannot-tell"], in: "`K3 point | cannot-tell 5 | no recorded comment`") == [])
+        #expect(FlowPlugin.missingWords(["cannot-tell"], in: "`K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change`") == [])
     }
 
     @Test func `Tools are read from a list or from one line`() {
@@ -522,7 +522,7 @@ struct FlowPluginTreeTests {
         let ids = [
             ["`K3`", "idea", "yes", ""], ["`K3b`", "idea", "yes", "split off from K3"],
             ["`K03`", "idea", "yes", "read as written; leading zeros are not removed"],
-            ["`k3`", "idea", "no", "lower-case letter first"], ["`K3.4`", "position", "yes", "under K3 or K3b"],
+            ["`k3`", "idea", "no", "lower-case letter first"], ["`K3.4`", "position", "yes", "created under K3 or K3b"],
             ["`K3b.4`", "position", "no", "a position id drops the lower-case letter"],
             ["`K3.4a`", "position", "no", "no letter after the number"],
         ]
@@ -608,7 +608,11 @@ struct FlowPluginTreeTests {
         let text = try Self.text(FlowPlugin.templates.appendingPathComponent("DECISIONS.md"))
         let headings = FlowPlugin.lines(text).filter { $0.hasPrefix("## ") }
         #expect(headings.count >= 2 && headings.allSatisfy { $0.wholeMatch(of: /## [0-9]{4}-[0-9]{2}-[0-9]{2} .*/) != nil }, "\(headings)")
-        for entry in text.components(separatedBy: "\n## ").dropFirst() {
+        // The file begins with "## ", so a newline is put before it: every entry, the first
+        // included, is then one component after the first (#170 correction round, item 12).
+        let entries = Array(("\n" + text).components(separatedBy: "\n## ").dropFirst())
+        #expect(entries.count == headings.count, "\(entries.count) entries for \(headings.count) headings")
+        for entry in entries {
             let absent = FlowPlugin.missing(FlowPlugin.decisionFields, in: entry)
             #expect(absent.isEmpty, "an entry of templates/flow/DECISIONS.md lacks \(absent)")
         }
@@ -897,7 +901,7 @@ struct FlowPluginTreeTests {
         let text = try Self.agent("flow-sentence-checker")
         let absent = FlowPlugin.missingWords(FlowPlugin.results, in: text) + FlowPlugin.missing(FlowPlugin.items + [
             "these five items and no other", "every point and every position", "K2.4 | ok",
-            "K2 point | finding 1 |", "K3 point | cannot-tell 5 | no recorded comment",
+            "K2 point | finding 1 |", "K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change",
             "K2.3 | finding 2 | \"its inequality\": none named in K2.3 or before",
         ], in: text)
         #expect(absent.isEmpty, "flow-sentence-checker lacks \(absent)")
@@ -1036,7 +1040,7 @@ struct FlowPluginTreeTests {
     @Test func `The common part of judging a flow says that nothing checked the format in every reply`() throws {
         let common = try LedgerSkill.section(try Self.judging(), from: "## Judging a flow", to: "\n### The sequential reading")
         let absent = FlowPlugin.missing([
-            "Every reply of the two procedures, also one that stops before a reading is run or that saves nothing, says that no command checked the format of the flow files and that this skill did not check them by reading",
+            "Every reply this skill gives the author about a flow, the one question it asks for what is missing included, and also one that stops before a reading is run or that saves nothing, says that no command checked the format of the flow files and that this skill did not check them by reading",
         ], in: common)
         #expect(absent.isEmpty, "the common part of Judging a flow lacks \(absent)")
     }
