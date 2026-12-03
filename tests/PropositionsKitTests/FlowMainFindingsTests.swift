@@ -171,7 +171,10 @@ struct FlowMainFindingsTests {
         #expect(FlowPlugin.missing(["SHALL give no SHA-256 value and no list of findings",
                                     "it SHALL compute the two SHA-256 values and the list of unanswered findings of severity `HIGH` again"], in: rule).isEmpty)
         let computed = try SecondReading.specExample("flow-skills", "what is computed again before recording")
-        #expect(computed.map { $0.last ?? "" } == ["yes", "no: shown again", "no: shown again", "no: shown again", "no: says which condition, not shown again", "no: says which condition, not shown again"], "\(computed)")
+        // Round 5 (F8): a fifth row, a run sent back after the showing that finds the version incomplete.
+        #expect(computed.map { $0.last ?? "" } == ["yes", "no: shown again", "no: shown again", "no: shown again",
+                                                   "no: says that approval was asked for in this run and which condition does not hold, not shown again",
+                                                   "no: says which condition, not shown again", "no: says which condition, not shown again"], "\(computed)")
         let asks = try SecondReading.specExample("flow-skills", "replies of flow:flow-approve that ask for nothing")
         #expect(asks.count == 3, "\(asks)")
     }
