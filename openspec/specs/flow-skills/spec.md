@@ -336,6 +336,18 @@ Both agents SHALL be shipped by the `propositions` plugin and SHALL have the too
 | `SOURCES.md` | SHA-256 `4cee9503f5ee2027abc5ae2882f873b9e964db6762ed59b9e7b24cd829de94ab` | SHA-256 `4cee9503f5ee2027abc5ae2882f873b9e964db6762ed59b9e7b24cd829de94ab` |
 | `readers/` | `v3-read-appendix-A-1.md` | `v3-read-appendix-A-1.md` and `v3-read-main-1.md` |
 
+#### Scenario: A flow with main sections is read by one reader for each part
+
+- **WHEN** an idea of `FLOW.md` stands in its main sections, every appendix of the flow holds an idea, and the author asks for a sequential reading of the whole flow
+- **THEN** one reader is dispatched for the main sections and one for each appendix
+
+##### Example: the readers of a flow with main sections
+
+| The flow | Readers for the whole flow |
+| -------- | -------------------------- |
+| main sections and Appendices A and B | three: the main sections, Appendix A, Appendix B |
+| main sections and no appendix | one: the main sections |
+
 #### Scenario: A flow of appendices only is read without a reading of the main sections
 
 - **WHEN** the first idea of `FLOW.md` stands after its first appendix line and the author asks for a sequential reading of the whole flow
@@ -345,8 +357,6 @@ Both agents SHALL be shipped by the `propositions` plugin and SHALL have the too
 
 | The flow | Readers for the whole flow |
 | -------- | -------------------------- |
-| main sections and Appendices A and B | three: the main sections, Appendix A, Appendix B |
-| main sections and no appendix | one: the main sections |
 | Appendix A only, with no idea before it | one: Appendix A |
 
 #### Scenario: An appendix with no idea gets no reader
@@ -421,7 +431,7 @@ Both agents SHALL be shipped by the `propositions` plugin and SHALL have the too
 #### Scenario: Reading the corrected ideas again takes its ranges from the records
 
 - **WHEN** the author asks to read the corrected ideas again
-- **THEN** the skill asks for no part, runs one sequential reading for each report named by a line `Read again in:` of an entry for the current version that is not yet in `readers/`, and runs none when there is no such report
+- **THEN** the skill asks for no part, runs one sequential reading for each report named by a line `Read again in:` of an entry for the current version that is not yet in `readers/` and that no line `Releases:` of a later entry names, and runs none when there is no such report
 
 ##### Example: the readings of the corrections
 
@@ -568,7 +578,7 @@ tests:
 
 `flow:flow-revise` SHALL start a new version only when the previous version is complete, and otherwise SHALL list what is missing and stop. A version is complete when all four of these hold, and only these four are asked: every change the version called for is in the files; the whole flow has had a sequential reading by a reader who had read no earlier version; the corrections made after that reading have been read by another reader; every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it. Within a version, only these SHALL be applied: the corrections, which are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version; an item the version still owes; and a comment the author says to apply at once. A correction made after the version's sequential reading SHALL, like every other change made to `FLOW.md` after it, be recorded with its lines `Read again in:`. The author's comments on a version SHALL go to the next version unless the author says to apply one at once, or the comment settles a conflict or withdraws a request and asks for no change, which SHALL be recorded at once in an entry of the current version.
 
-In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in `DECISIONS.md` before changing the flow, SHALL leave every position line that no comment touches unchanged byte for byte, SHALL add a version tag naming the comment to the source line of each position it changes, SHALL record each change of a point as an item of its own under `Applied:` that gives `<idea id> point`, says what was changed and, for a change that an earlier entry recorded as to do, names the heading of that entry, SHALL keep the identifier rules of the format, SHALL move dropped positions to `REMOVED.md`, and SHALL raise the version line by one. It SHALL NOT change the body of a theorem-like environment without the author's word for that environment. When the author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, `flow:flow-revise` SHALL record it in the entry that records those words, which for words that ask for no change is a new entry of the current version, by a line `Supersedes:` that names the earlier entry by its heading and the position or point, written only from the author's words, and SHALL NOT change or remove the earlier entry. When the same words also ask for a change and no entry of the run records those words, the part of them that settles the conflict or withdraws the request SHALL be recorded at once in an entry of the current version, as for words that ask for no change; only the settling or withdrawing words SHALL be recorded so, and the request for a change SHALL be recorded only as the branch of `flow:flow-revise` that fits it says, so that a comment the author did not agree to record stays unrecorded. A line `Supersedes:` replaces, and withdraws, every item of the earlier entry for that position or point. A queued item that such a line withdraws SHALL NOT be applied; `flow:flow-revise` SHALL name it under `Not applied, and why:` with the heading of the entry that quotes the withdrawal, and it counts as left by the author's word. When the directory of the flow holds no `FLOW.md`, or holds no `SOURCES.md` whose first line gives the version, `flow:flow-revise` SHALL change no file and SHALL say what is missing. When a change ends the range of a reading that is still owed, one that a line `Read again in:` of an earlier entry for the version gives, that no line `Releases:` of a later entry names, and whose report is not in `readers/`, `flow:flow-revise` SHALL add to the entry a line `Releases:` that names that report. The range of a line `Read again in:` SHALL be fixed when its entry is completed, at the end of the run that began it; a later correction is a new entry with its own lines. An entry that `flow:flow-draft` writes, or that `flow:flow-revise` writes in one step to record comments, is completed when it is written. `flow:flow-revise` SHALL NOT change or remove a completed entry. When it has refused a new version and the author says to record the comments, it SHALL record them under `To do in version <next>`, change no other file, and reply with the entry that holds them, that no version was started, and which conditions the previous version lacks.
+In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in `DECISIONS.md` before changing the flow, SHALL leave every position line that no comment touches unchanged byte for byte, SHALL add a version tag naming the comment to the source line of each position it changes, SHALL record each change of a point as an item of its own under `Applied:` that gives `<idea id> point`, says what was changed and, for a change that an earlier entry recorded as to do, names the heading of that entry, SHALL keep the identifier rules of the format, SHALL move dropped positions to `REMOVED.md`, and SHALL raise the version line by one. It SHALL NOT change the body of a theorem-like environment without the author's word for that environment. When the author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, `flow:flow-revise` SHALL record it in the entry that records those words, which for words that ask for no change is a new entry of the current version, by a line `Supersedes:` that names the earlier entry by its heading and the position or point, written only from the author's words, and SHALL NOT change or remove the earlier entry. When the same words also ask for a change and no entry of the run records those words, the part of them that settles the conflict or withdraws the request SHALL be recorded at once in an entry of the current version, as for words that ask for no change; only the settling or withdrawing words SHALL be recorded so, and the request for a change SHALL be recorded only as the branch of `flow:flow-revise` that fits it says, so that a comment the author did not agree to record stays unrecorded. A line `Supersedes:` replaces, and withdraws, every item of the earlier entry for that position or point. A queued item that such a line withdraws SHALL NOT be applied; `flow:flow-revise` SHALL name it under `Not applied, and why:` with the heading of the entry that quotes the withdrawal, and it counts as left by the author's word. When the directory of the flow holds no `FLOW.md`, or holds no `SOURCES.md` whose first line gives the version, `flow:flow-revise` SHALL change no file and SHALL say what is missing. When a change ends the range of a reading that is still owed, one that a line `Read again in:` of an earlier entry for the version gives, that no line `Releases:` of a later entry names, and whose report is not in `readers/`, `flow:flow-revise` SHALL add to the entry a line `Releases:` that names that report. The range of a line `Read again in:` SHALL be fixed when its entry is completed, at the end of the run that began it; a later correction is a new entry with its own lines. An entry that `flow:flow-draft` writes, or that `flow:flow-revise` writes in one step to record comments, is completed when it is written. `flow:flow-revise` SHALL NOT change or remove a completed entry. When it has refused a new version and the author says to record the comments, it SHALL record them under `To do in version <next>`, change no other file, and reply with the entry that holds them, that no version was started, and which conditions the previous version lacks. When it refuses a new version, its reply SHALL say that no version was started and that no file of the flow was changed; when the run has recorded at once, in an entry of the current version, words that settle a conflict or withdraw a request, the reply SHALL instead name that entry and say that no other file of the flow was changed.
 
 #### Scenario: A new version is refused while the previous one is incomplete
 
@@ -671,6 +681,17 @@ In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in
 | first | `flow/: version 3; no version was started. The comments were recorded in DECISIONS.md, in the entry 2026-12-03 10:05 +08:00, version 3, under To do in version 4; no other file of the flow was changed.` |
 | second | `Version 3 still lacks: the reading v3-read-K3-K3-1.md (propositions:prop-proofread)` |
 
+#### Scenario: A refused version after a settlement recorded at once
+
+- **WHEN** `flow:flow-revise` refused version 4 because version 3 has had no reading of its corrections, and the run has recorded at once, in the entry `2026-12-03 10:05 +08:00, version 3`, the author's words that settle the conflict a sentence check reported on `K4.2`
+- **THEN** no other file of the flow is changed, and the first line of the reply says that no version was started, names that entry, and says that no other file of the flow was changed
+
+##### Example: the reply of a refused version after a settlement recorded at once
+
+| Line | Text |
+| ---- | ---- |
+| first | `flow/: version 3; no version was started. The settlement was recorded in DECISIONS.md, in the entry 2026-12-03 10:05 +08:00, version 3; no other file of the flow was changed.` |
+
 
 <!-- @trace
 source: idd-170-round5-flow
@@ -692,7 +713,7 @@ tests:
 ---
 ### Requirement: Only the author's statement in the current message approves a flow
 
-`flow:flow-approve` SHALL append an approval entry only when the author, in the message being answered, states approval of the flow that was shown. These five SHALL NOT count as approval, and only these five are excluded by rule: a statement in an earlier message; a reply such as "continue" or "fine" that does not name the flow; the skill's own inference; the absence of findings; an answer chosen from a list of options. `flow:flow-approve` SHALL NOT record an approval of a version that is incomplete under the four conditions of a version, and SHALL show the author the findings of severity `HIGH` that no later version or decision has answered before asking, answered as `plugins/flow/docs/FLOW.md` defines it; such findings do not prevent the approval. A statement of approval in the message that asks for `flow:flow-approve`, before the flow is shown, is a statement in an earlier message by the time the author is asked: no entry is appended for it, and the reply says why the author is asked again. An approval SHALL be of the whole flow. When the directory holds no `FLOW.md`, or holds `FLOW.md` and no `SOURCES.md` whose first line gives the version, `flow:flow-approve` SHALL stop, ask for no approval, record none, and say which is lacking. When the version is found incomplete before the flow is shown, its reply SHALL say which conditions do not hold and that no approval was asked for, and SHALL give no SHA-256 value and no list of findings. When the flow was shown, a value or the list differed while the four conditions still held, and the version is found incomplete when the flow is read again to be shown again, its reply SHALL say that approval was asked for in this run and is not recorded, and which conditions do not hold, and SHALL NOT say that no approval was asked for. Before it records, it SHALL read `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and the reports in `readers/` again; it SHALL compute the two SHA-256 values and the list of unanswered findings of severity `HIGH` again, the list from what it read again, and SHALL decide the four conditions again from it; when a condition no longer holds, it SHALL write no entry, ask nothing again, and say that approval was asked for and which condition no longer holds, whether or not a value or the list differs; when the four conditions still hold and either value or the list differs from what was shown, it SHALL write no entry, show the flow again and ask again.
+`flow:flow-approve` SHALL append an approval entry only when the author, in the message being answered, states approval of the flow that was shown. These five SHALL NOT count as approval, and only these five are excluded by rule: a statement in an earlier message; a reply such as "continue" or "fine" that does not name the flow; the skill's own inference; the absence of findings; an answer chosen from a list of options. `flow:flow-approve` SHALL NOT record an approval of a version that is incomplete under the four conditions of a version, and SHALL show the author the findings of severity `HIGH` that no later version or decision has answered before asking, answered as `plugins/flow/docs/FLOW.md` defines it; such findings do not prevent the approval. A statement of approval in the message that asks for `flow:flow-approve`, before the flow is shown, is a statement in an earlier message by the time the author is asked: no entry is appended for it, and the reply says why the author is asked again. An approval SHALL be of the whole flow. When the directory holds no `FLOW.md`, or holds `FLOW.md` and no `SOURCES.md` whose first line gives the version, `flow:flow-approve` SHALL stop, ask for no approval, record none, and say which is lacking. When the version is found incomplete before the flow is shown, its reply SHALL say which conditions do not hold and that no approval was asked for, and SHALL give no SHA-256 value and no list of findings. When the flow was shown, a value or the list differed while the four conditions still held, and the version is found incomplete when the flow is read again to be shown again, its reply SHALL say that approval was asked for in this run and is not recorded, and which conditions do not hold, and SHALL NOT say that no approval was asked for, and SHALL give no SHA-256 value and no list of findings. Before it records, it SHALL read `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and the reports in `readers/` again; it SHALL compute the two SHA-256 values and the list of unanswered findings of severity `HIGH` again, the list from what it read again, and SHALL decide the four conditions again from it; when a condition no longer holds, it SHALL write no entry, ask nothing again, and say that approval was asked for and which condition no longer holds, whether or not a value or the list differs; when the four conditions still hold and either value or the list differs from what was shown, it SHALL write no entry, show the flow again and ask again, unless the version is found incomplete when the flow is read again to be shown again, when it shows nothing and asks nothing again.
 
 A flow stands as approved while the SHA-256 of `FLOW.md` and of `SOURCES.md` equal those of the last entry of `APPROVALS.md`.
 
@@ -752,6 +773,16 @@ In the first five rows the message is the author's reply after version 4 was sho
 | the two values, and no unanswered `HIGH` finding | the same two values, and one unanswered `HIGH` finding at `K4.2` | no: shown again |
 | the two values | another value of `FLOW.md` | no: shown again |
 | the two values, and one unanswered `HIGH` finding at `K4.2` | the same two values, and no unanswered `HIGH` finding, because a new entry of `DECISIONS.md` records the author's word on it | no: shown again |
+
+#### Scenario: A condition that no longer holds after the showing is said, and nothing is shown again
+
+- **WHEN** `flow:flow-approve` showed version 4 with the four conditions holding and the author replies "I approve this flow.", and a condition no longer holds when the records are read again before recording, or holds then and no longer holds when the flow is read again to be shown again because a value or the list differs
+- **THEN** no entry is appended, the flow is not shown again and the author is not asked again, and the reply says that approval was asked for and which condition does not hold
+
+##### Example: a condition that no longer holds after the showing
+
+| Shown before the question | Computed again before recording | Entry appended |
+| ------------------------- | ------------------------------- | -------------- |
 | the two values, and the four conditions hold | another value of `FLOW.md`, and the four conditions still hold; when the flow is read again to be shown again, the third condition does not hold | no: says that approval was asked for in this run and which condition does not hold, not shown again |
 | the two values, and the four conditions hold | another value of `FLOW.md`, and the third condition no longer holds | no: says which condition, not shown again |
 | the two values, and the four conditions hold | the same two values, and the second condition no longer holds | no: says which condition, not shown again |
@@ -826,6 +857,18 @@ tests:
 | nothing; the flow does not stand as approved | `flow:flow-approve` |
 | nothing; the flow stands as approved | nothing in this plugin |
 
+#### Scenario: A flow with main sections needs a reading of the main sections
+
+- **WHEN** an idea of `FLOW.md` of version 3 stands in its main sections, the flow has one appendix, Appendix A, which holds an idea, and `readers/` holds `v3-read-appendix-A-1.md`
+- **THEN** the report gives the condition of the sequential reading as holding when `readers/` also holds `v3-read-main-1.md`, and otherwise as not holding, because there is no reading of the main sections
+
+##### Example: the sequential reading of a flow with main sections
+
+| The flow | Reports in `readers/` | The condition |
+| -------- | --------------------- | ------------- |
+| main sections and Appendix A | `v3-read-main-1.md`, `v3-read-appendix-A-1.md` | holds |
+| main sections and Appendix A | `v3-read-appendix-A-1.md` | does not hold: no reading of the main sections |
+
 #### Scenario: A flow of appendices only needs no reading of main sections
 
 - **WHEN** the first idea of `FLOW.md` of version 3 stands after its first appendix line, the flow has one appendix, and `readers/` holds `v3-read-appendix-A-1.md`
@@ -835,8 +878,6 @@ tests:
 
 | The flow | Reports in `readers/` | The condition |
 | -------- | --------------------- | ------------- |
-| main sections and Appendix A | `v3-read-main-1.md`, `v3-read-appendix-A-1.md` | holds |
-| main sections and Appendix A | `v3-read-appendix-A-1.md` | does not hold: no reading of the main sections |
 | Appendix A only, with no idea before it | `v3-read-appendix-A-1.md` | holds |
 
 #### Scenario: An appendix with no idea needs no reading
