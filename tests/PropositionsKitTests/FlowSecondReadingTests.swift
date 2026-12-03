@@ -207,12 +207,13 @@ struct FlowSecondReadingDecisionTests {
         #expect(try SecondReading.carries(revise, "flow-skills", "what a version accepts"),
                 "flow-revise does not carry the table of what a version accepts")
         let absent = FlowPlugin.missing([
-            "Adding a unit that a number lacks and removing a clause that no source supports, as a reason no source gives, are corrections of this kind",
-            "they give the entry its lines Read again in: like any other change",
+            // Round 4 (B12) gives the two kinds a place in the one list of corrections.
+            "the addition of a unit that a number lacks, the removal of a clause that no source supports",
+            "A correction made after the version's sequential reading gives the entry its lines Read again in: like any other change",
         ], in: revise)
         #expect(absent.isEmpty, "flow-revise lacks \(absent)")
         let format = FlowPlugin.missing([
-            "adding a unit that a number lacks, as 2 hours for a bare 2, and removing a clause that no source supports, as because the harbour was closed from a position whose sources do not give it, are corrections",
+            "Adding 2 hours for a bare 2 and removing because the harbour was closed from a position whose sources do not give it are corrections of the second and third kinds; they are made within the version, and they give the entry its lines Read again in: like any other change",
         ], in: try SecondReading.formatText())
         #expect(format.isEmpty, "docs/FLOW.md lacks \(format)")
     }

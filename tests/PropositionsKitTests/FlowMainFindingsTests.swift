@@ -25,7 +25,7 @@ struct FlowMainFindingsTests {
     /// range; condition 3 counts only names that no later entry released.
     // spec-example: flow-file / readings released and readings still owed
     @Test func `B1 a reading whose range left the flow is released`() throws {
-        let decisions = try SecondReadingFix1.decisionsSection()
+        let decisions = try Self.format()
         let absent = FlowPlugin.missing([
             "An entry may also carry lines Releases:, in the form - Releases: <report name>",
             "whose range the change of this entry ends: an idea at an end of the range leaves the flow, or the last end of the range now stands before the first",
@@ -197,7 +197,7 @@ struct FlowMainFindingsTests {
     // spec-example: flow-file / headings of entries of one minute and one version
     // spec-example: flow-file / the changes a tag names
     @Test func `B10 and B11 headings are unique and a tag names items`() throws {
-        let decisions = try SecondReadingFix1.decisionsSection()
+        let decisions = try Self.format()
         #expect(FlowPlugin.missing([
             "Every heading names one entry: when DECISIONS.md already holds an entry with the same date, the same time of day when there is one, and the same version",
             "with a time of day or without one",
