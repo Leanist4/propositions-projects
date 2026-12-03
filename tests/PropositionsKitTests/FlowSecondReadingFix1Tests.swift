@@ -119,14 +119,15 @@ struct FlowSecondReadingFix1Tests {
     /// Item 4: the specification gives the condition under which a correction is read again.
     @Test func `A correction is read again only when made after the sequential reading`() throws {
         let requirement = try SecondReadingFix1.specRequirement("flow-skills", "A flow is revised one version at a time")
-        #expect(FlowPlugin.missing(["are corrections of this kind, and when they are made after the version's sequential reading they SHALL"], in: requirement).isEmpty,
+        #expect(FlowPlugin.missing(["A correction made after the version's sequential reading SHALL, like every other change made to `FLOW.md` after it, be recorded with its lines `Read again in:`"], in: requirement).isEmpty,
                 "the revision requirement records the two corrections with Read again in: without the condition")
     }
 
-    /// Item 5: the format document no longer adds "or of what a reading found" to what a correction is.
-    @Test func `The format document does not add what a reading found to the corrections`() throws {
-        #expect(!FlowPlugin.plain(try SecondReading.formatText()).contains(FlowPlugin.plain("or of citation, or of what a reading found")),
-                "docs/FLOW.md still says a correction is of what a reading found")
+    /// Item 5 made the format document give the three kinds of the specification; round 4 (B12)
+    /// gives all four places one list, which names a change that answers a finding of a reading.
+    @Test func `The format document gives the one list of corrections`() throws {
+        #expect(FlowPlugin.missing([FlowMainFindingsTests.correctionList], in: try SecondReading.formatText()).isEmpty,
+                "docs/FLOW.md does not give the one list of corrections")
     }
 
     /// Item 6: every reply about a flow carries the disclosure; the format duty belongs to a skill

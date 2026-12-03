@@ -693,7 +693,7 @@ struct FlowPluginTreeTests {
         problems += FlowPlugin.missing(FlowPlugin.conditions + [
             FlowPlugin.revisionCheck,
             "only these four are asked",
-            "only corrections of errors of fact, of mathematics and of citation",
+            "only these are applied: the corrections, which are the correction of an error of fact, of mathematics or of citation",
             "records the author's comments verbatim in DECISIONS.md before changing the flow",
             "leaves every position line that no comment touches unchanged byte for byte",
             "adds a version tag naming the comment to the source line of each position it changes",
@@ -1006,7 +1006,7 @@ struct FlowPluginTreeTests {
             "only when the author asks for one",
             // J3
             "does not end with its line Read:, it is not a finished report",
-            "holds no line that gives a point or a position its result, it is not a finished report",
+            "lacks the line of a point or a position of the range, it is not a finished report",
             "show the author what came back",
             "neither is a reply that is not a finished report",
         ], in: section)
@@ -1078,7 +1078,7 @@ struct FlowPluginTreeTests {
     @Test func `The skill table of the plugin sends each request to its skill`() throws {
         let text = try FlowPlugin.read(FlowPlugin.skillTable)
         // F19: a correction within the version goes to flow-revise too.
-        let correction = "A correction within the current version, of an error of fact, of mathematics or of citation, or of what a reading found, is also flow:flow-revise"
+        let correction = "A correction within the current version is also flow:flow-revise; the corrections are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version"
         #expect(FlowPlugin.missing([correction], in: text).isEmpty, "docs/SKILLS.md does not send a correction within the version to flow:flow-revise")
         let rows = FlowPlugin.tables(text).flatMap { $0 }
             .map { $0.map { $0.replacingOccurrences(of: "`", with: "") } }
