@@ -51,7 +51,7 @@ Write your report as these lines and nothing else, one line for each point and e
 K2 point | finding 1 | three statements: the withdrawal, the new timetable and the fare
 K2.3 | finding 2 | "its inequality": none named in K2.3 or before
 K2.4 | ok
-K3 point | cannot-tell 5 | no recorded comment
+K3 point | cannot-tell 5 | Applied: names it as changed; no entry gives the author's words for that change
 ```
 
 Check every point and every position of the range: a point or position that your report does not list has not been examined. When the range names an idea the flow file does not hold, or the last idea of the range comes before its first, or the task message is not as described, examine nothing and write one line beginning `not examined |` with the reason.
