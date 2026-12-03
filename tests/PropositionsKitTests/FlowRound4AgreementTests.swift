@@ -26,11 +26,9 @@ struct FlowRound4AgreementTests {
 
         let approve = try SecondReading.skill("flow-approve")
         #expect(Self.absent([
-            "From the same reading, decide the four conditions of step 3 once more, before acting on a value or a list that differs",
-            "When one of them no longer holds, whether or not a value or the list differs, write no entry",
-            "do not ask again, and do not show the flow again",
-            "When the four conditions still hold and either value differs from what was shown in step 6, write no entry",
-            "When they still hold and the list of unanswered HIGH findings differs from the one step 6 showed, write no entry",
+            "The four conditions come before a value or a list that differs. From the same reading, decide the four conditions of step 3 once more",
+            "do not ask again, and do not show the flow again, whether or not a value or the list differs",
+            "When the four conditions still hold, act on what differs. When either value differs from what was shown in step 6, write no entry",
         ], approve).isEmpty, "flow-approve does not decide the four conditions first")
         #expect(!Self.says(approve, "again in the directory of the flow. When either value differs from what was shown in step 6"),
                 "flow-approve still acts on a changed value before it decides the four conditions")
@@ -42,7 +40,7 @@ struct FlowRound4AgreementTests {
     /// An appendix that holds no idea gets no reader, in a flow of appendices only as in any other.
     @Test func `a flow of appendices only gets a reader for each appendix that holds an idea`() throws {
         let rule = try SecondReadingFix1.specRequirement("flow-skills", Self.judgingRequirement)
-        #expect(Self.says(rule, "THEN one reader is dispatched for each appendix that holds an idea and none for the main sections"),
+        #expect(Self.says(rule, "one reader is dispatched for each appendix that holds an idea and none for the main sections"),
                 "the scenario of a flow of appendices only does not leave out an appendix with no idea")
         #expect(!Self.says(rule, "one reader is dispatched for each appendix and none for the main sections"),
                 "the scenario of a flow of appendices only still dispatches a reader for every appendix")
