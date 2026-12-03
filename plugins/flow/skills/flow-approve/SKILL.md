@@ -115,7 +115,7 @@ A version is complete when all four of these hold:
 3. the corrections made after that reading have been read by another reader;
 4. every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it.
 
-Decide each from the records, as the last section of the format document says. When any of them does not hold, record no approval: say which condition does not hold, name the skill that does the next thing (`propositions:prop-proofread` for a missing reading, `flow:flow-revise` for a change or an item still owed), and stop. The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9 for an incomplete version: it says which conditions do not hold and that no approval was asked for, and it gives no SHA-256 value and no list of findings, since steps 4 and 5 were not run.
+Decide each from the records, as the last section of the format document says. When any of them does not hold, record no approval: say which condition does not hold, name the skill that does the next thing (`propositions:prop-proofread` for a missing reading, `flow:flow-revise` for a change or an item still owed), and stop. The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9 for an incomplete version: it says which conditions do not hold and that no approval was asked for, and it gives no SHA-256 value and no list of findings, since steps 4 and 5 were not run. When step 8 sent the run back to step 2, approval was asked for in this run: the reply then says that approval was asked for in this run and is not recorded, and which conditions do not hold, and it does not say that no approval was asked for; its first line is the one step 9 gives for that case.
 
 ### 4. Collect the unanswered HIGH findings
 
@@ -177,6 +177,14 @@ Checked by reading in step 2; no command checked any of these:
 - ids are unique: <no problem found, or the ids> (no command checked the ids)
 - every position has one source line: <no problem found, or the ids> (no command checked the source lines)
 ```
+
+When step 3 found the version incomplete after step 8 sent the run back to step 2, the first line is instead
+
+```
+<directory>: version <n> is not complete; approval was asked for in this run and is not recorded.
+```
+
+and the lines after it are those of the reply above.
 
 When step 2 stopped before the version was read, the reply is:
 

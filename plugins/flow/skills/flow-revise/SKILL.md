@@ -61,7 +61,8 @@ Within a version, only these are applied: the corrections, which are the correct
 | a unit missing after a number, as `2` written for `2 hours` | version 3 |
 | a clause that no source supports, as "because the harbour was closed" in a position whose sources do not give it | version 3 |
 | a move of `K2.3` after `K2.1` that answers an `ORDER` finding of `v3-read-main-1.md` | version 3 |
-| the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2` | recorded in version 3; nothing applied |
+| the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2`, and `K4.2` already gives no fare | recorded in version 3; nothing applied |
+| the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2`, `K4.2` gives the fare, and the author does not agree to record the request to drop it | the settlement recorded in version 3, nothing applied; the request to drop the fare goes to version 4 and is not recorded |
 
 ## What it guarantees
 
@@ -117,7 +118,7 @@ When the reading finds a format problem, list it with its line number. A format 
 
 - The author gives comments on the flow and asks for the next version, or asks for the next version from the comments already recorded under `To do in version <next>`: go to step 4.
 - The author asks to correct what a reading found (name the report it answers), names an error of fact, of mathematics or of citation, asks for an item the version still owes, or says of a comment to apply it at once ("apply it now"): this is a change within the version. Skip step 4; the version line stays as it is.
-- The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines `Supersedes:` and `Applied: none`, with the reason when the position already meets the request that stands. Skip step 4; no new version is started and the version line stays. When the same words also ask for a change, that change takes the branch of this list that fits it, and the lines `Supersedes:` are written in the entry that records the words.
+- The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines `Supersedes:` and `Applied: none`, with the reason when the position already meets the request that stands. Skip step 4; no new version is started and the version line stays. When the position does not meet the request that stands, the words ask for a change and take the branch that fits it. When the same words also ask for a change, that change takes the branch of this list that fits it, and the lines `Supersedes:` are written in the entry that records the words. When the same words also ask for a change and no entry of this run records those words, the part of them that settles the conflict or withdraws the request is recorded at once in an entry of the current version, as for words that ask for no change. Only the settling or withdrawing words are recorded this way: the request for a change is recorded only as its own branch says, so that a comment the author did not agree to record stays unrecorded.
 - Any other comment during a version goes to the next version. Say so, and record it in `DECISIONS.md` under `To do in version <next>` when the author agrees.
 
 When it is unclear which of these the author asked, ask, once, before changing anything.
