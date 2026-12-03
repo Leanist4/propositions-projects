@@ -65,21 +65,21 @@ struct Round5PropositionsTests {
     // MARK: - P4
 
     // spec-example: article-analysis / no-moves and the tree
-    /// P4: the scenario of `no-moves` says that the sidecars hold the tree, and an Example shows the
-    /// state with a tree that is not in place, where `prop-annotate` does one full annotation. The
-    /// only unfinished tree the state admits is a head still `pending`: `validate-structure.py
-    /// --partial` reports a missing record under S1 as an error, so a tree without the records of a
-    /// section is `structure-invalid`, not `no-moves`.
+    /// P4: the scenario of `no-moves` says that the tree is in place, in the words of its Example,
+    /// and that Example holds that one row. The state with a head still `pending`, where
+    /// `prop-annotate` does one full annotation, has a scenario and an Example of its own
+    /// (`Round5PropFixTests`). The only unfinished tree the state admits is a head still `pending`:
+    /// `validate-structure.py --partial` reports a missing record under S1 as an error, so a tree
+    /// without the records of a section is `structure-invalid`, not `no-moves`.
     @Test func `P4 no-moves with a tree not in place is one full annotation`() throws {
         let analysis = try SecondReadingFix1.specRequirement("article-analysis", "Each state has one action")
         #expect(FlowPlugin.missing([
-            "- **WHEN** the state is `no-moves`, the ledger holds 40 propositions and its sidecars hold the tree",
+            "- **WHEN** the state is `no-moves`, the ledger holds 40 propositions and the tree is in place",
             "the skill invokes `propositions:prop-annotate`, which takes the moves-only path when the tree is in place and leaves the dependency tree alone",
-        ], in: analysis).isEmpty, "article-analysis does not say that the sidecars hold the tree")
+        ], in: analysis).isEmpty, "article-analysis does not say that the tree is in place")
         let rows = try SecondReading.specExample("article-analysis", "no-moves and the tree")
         #expect(rows == [
             ["the tree is in place; moves and types are missing", "the moves-only path; the tree is left alone"],
-            ["a head is still `pending`; moves and types are missing", "one full annotation"],
         ], "\(rows)")
     }
 
@@ -122,8 +122,8 @@ struct Round5PropositionsTests {
         let notes = try Self.step(5, in: flow)
         #expect(FlowPlugin.missing([
             "The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version MUST carry the statement above.",
-            "Plugins released together share one section, headed by the version of `propositions` (for example `## [0.24.2]`, whose text gives `flow` 0.1.2), and that section carries one statement for all of them.",
-            "A release of another plugin alone gets its own section, headed by that plugin's name and version, as `## [flow <X.Y.Z>]`.",
+            "- `propositions`, alone or with other plugins: the version of `propositions`, as `## [0.24.2] - 2026-12-03`; the text of the section gives the version of each other plugin released with it (that section gives `flow` 0.1.2).",
+            "- One plugin other than `propositions`: that plugin's name and version, as `## [flow <X.Y.Z>] - <YYYY-MM-DD>`.",
         ], in: notes).isEmpty, "step 5 does not say how plugins released together share a section")
     }
 
