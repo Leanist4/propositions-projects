@@ -46,6 +46,19 @@ In a position line the id ends at the first ` | `, the role at the second, and e
 - **WHEN** a skill reads a flow file that holds the line `> hands on: To Section 3: the withdrawal date.`
 - **THEN** it reports that line, with its line number, as a format problem and says that no command checked the file
 
+
+<!-- @trace
+source: idd-170-second-reading-fix1
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingFix1Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
+
 ---
 ### Requirement: Ideas and positions carry identifiers that are never reused
 
@@ -101,6 +114,20 @@ An idea id SHALL be one capital letter followed by an integer, optionally follow
 | `K3.9` | `K3b` | `K3b` | none: a position of `K3b` is written `K3.<integer>` |
 | `K4.2` | `K4` | `K4` | none |
 
+
+<!-- @trace
+source: idd-170-main-findings
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingFix1Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
+
 ---
 ### Requirement: A position has one of nine roles
 
@@ -122,6 +149,17 @@ The role of a position SHALL be one of these nine words and no other: `question`
 
 - **WHEN** a position line has the role `remark`
 - **THEN** a skill that checks the format of the file reports it as a format problem and names the nine roles
+
+
+<!-- @trace
+source: idd-170-main-findings
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+-->
 
 ---
 ### Requirement: Every idea states one point
@@ -145,6 +183,18 @@ Every idea line SHALL be followed immediately by one point line. The point SHALL
 
 - **WHEN** an idea only tells the reader the order of the sections
 - **THEN** its point line is `> point: — (function: road map)`
+
+
+<!-- @trace
+source: idd-170-main-findings
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+-->
 
 ---
 ### Requirement: The flow file holds only what a reader is given
@@ -182,6 +232,18 @@ Every idea line SHALL be followed immediately by one point line. The point SHALL
 - **WHEN** a skill reads a flow whose `FLOW.md` holds `K3.8` and whose `SOURCES.md` has no line for `K3.8`
 - **THEN** it reports `K3.8` as having no source line and says that no command checked the two files against each other
 
+
+<!-- @trace
+source: idd-142-flow-plugin
+updated: 2026-12-02
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
+
 ---
 ### Requirement: A position that leaves the flow moves to the removed file
 
@@ -199,6 +261,17 @@ A position SHALL NOT be deleted. A position that leaves the flow SHALL be moved 
 | `K3.4` | reworded | one line | one line | none |
 | `K3.5` | dropped | none | none | position line and source line |
 | `K3.6` | moved to idea `K4` | one line, under `K4` | one line | none |
+
+
+<!-- @trace
+source: idd-142-flow-plugin
+updated: 2026-12-02
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
 
 ---
 ### Requirement: Decisions, reader reports and approvals are kept beside the flow
@@ -301,6 +374,20 @@ The directory of a flow SHALL hold, beside `FLOW.md`, `SOURCES.md` and `REMOVED.
 | `v3-read-K3-K5-1.md` | moved idea `K5` into Appendix A, so that the two ends of the range stand in different parts | `- Releases: v3-read-K3-K5-1.md` |
 | `v3-read-K3-K5-1.md`, which an entry before the later one already released | removed the positions of `K3`, so that `K3` left the flow | none |
 
+
+<!-- @trace
+source: idd-170-round5-flow
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
+  - tests/PropositionsKitTests/FlowRound5Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingFix1Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
+
 ---
 ### Requirement: The format is written in one document
 
@@ -354,3 +441,23 @@ The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the ide
 | an entry of `DECISIONS.md` records the author's word on that finding | yes |
 | `K3.4` was reworded after the reading for another comment, and no entry names the report | no: the finding is listed with that change beside it |
 | nothing about `K3.4` after the reading | no |
+
+<!-- @trace
+source: idd-170-round4-fix-flow
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+  - plugins/flow/skills/flow-approve/SKILL.md
+  - plugins/flow/skills/flow-draft/SKILL.md
+  - plugins/flow/skills/flow-revise/SKILL.md
+  - plugins/flow/skills/flow-status/SKILL.md
+  - plugins/propositions/agents/flow-reader.md
+  - plugins/propositions/agents/flow-sentence-checker.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->

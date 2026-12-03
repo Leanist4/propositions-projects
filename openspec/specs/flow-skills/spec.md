@@ -35,6 +35,20 @@ Each description SHALL state the request, and SHALL name `propositions:prop-proo
 | I approve this flow | `flow:flow-approve` |
 | which version is this, and what is still missing | `flow:flow-status` |
 
+
+<!-- @trace
+source: idd-142-flow-plugin
+updated: 2026-12-02
+code:
+  - plugins/flow/skills/flow-approve/SKILL.md
+  - plugins/flow/skills/flow-draft/SKILL.md
+  - plugins/flow/skills/flow-revise/SKILL.md
+  - plugins/flow/skills/flow-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+-->
+
 ---
 ### Requirement: The flow plugin depends on propositions and changes none of its files
 
@@ -44,6 +58,18 @@ The manifest `plugins/flow/.claude-plugin/plugin.json` SHALL declare the depende
 
 - **WHEN** `flow:flow-draft` is asked to lay out the flow of a manuscript that has no ledger
 - **THEN** it says that sources cannot cite ledger propositions, names `propositions:prop-onboard` and `propositions:prop-extract`, and writes no ledger file
+
+
+<!-- @trace
+source: idd-142-flow-plugin
+updated: 2026-12-02
+code:
+  - plugins/flow/.claude-plugin/plugin.json
+  - plugins/flow/skills/flow-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+-->
 
 ---
 ### Requirement: The flow plugin ships no executable code
@@ -63,6 +89,23 @@ No file under `plugins/flow/` SHALL be a source file (`.py`, `.sh`, `.swift`, or
 | a fenced block beginning `python3 - <<'PY'` | no |
 | `jq '.version' file.json` | no |
 | a file `plugins/flow/scripts/check.sh` | no |
+
+
+<!-- @trace
+source: idd-142-flow-plugin
+updated: 2026-12-02
+code:
+  - plugins/flow/README.md
+  - plugins/flow/docs/FLOW.md
+  - plugins/flow/docs/SKILLS.md
+  - plugins/flow/skills/flow-approve/SKILL.md
+  - plugins/flow/skills/flow-draft/SKILL.md
+  - plugins/flow/skills/flow-revise/SKILL.md
+  - plugins/flow/skills/flow-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+-->
 
 ---
 ### Requirement: What no command checks is said in the output
@@ -115,6 +158,20 @@ Each skill of the `flow` plugin that reads a flow SHALL check, by reading, that 
 | `FLOW.md` | the section, appendix and idea lines, and the ids of the position lines | to turn a section into a range of ideas and a range into one range for each part, to tell a part that holds no idea, and to tell whether a sentence report has a line for every point and position of its range |
 | `DECISIONS.md` | the headings and the lines `Read again in:` and `Releases:` | to find the readings of corrections still owed |
 | `REMOVED.md`, `APPROVALS.md` | nothing | |
+
+
+<!-- @trace
+source: idd-170-round5-flow
+updated: 2026-12-03
+code:
+  - plugins/flow/skills/flow-status/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowRound5Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
 
 ---
 ### Requirement: Drafting keeps every claim of the base text
@@ -192,6 +249,18 @@ When `flow:flow-draft` lays out a flow from an existing manuscript, it SHALL kee
 | ------------- | ----------------------- |
 | the author agreed, and the date is still to come | `flow/: nothing is written yet. The agreement to write the four files stands; the date for the heading of the entry of DECISIONS.md is still to come. Give the date, and the files are written as shown.` |
 | `FLOW.md` appeared in the directory before writing | `flow/: nothing was written. It holds FLOW.md.` |
+
+
+<!-- @trace
+source: idd-170-main-findings
+updated: 2026-12-03
+code:
+  - plugins/flow/skills/flow-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
 
 ---
 ### Requirement: Judging a flow belongs to prop-proofread and is done by agents that can only read
@@ -473,6 +542,27 @@ Both agents SHALL be shipped by the `propositions` plugin and SHALL have the too
 | sentence check of `K1` to `K3` | fourteen lines, one for each point and position | yes |
 | sentence check of `K1` to `K3` | thirteen lines, none for `K3.4` | no |
 
+
+<!-- @trace
+source: idd-170-round5-flow
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+  - plugins/propositions/agents/flow-reader.md
+  - plugins/propositions/agents/flow-sentence-checker.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowItem5EveryEntryTests.swift
+  - tests/PropositionsKitTests/FlowItem5OpenCasesTests.swift
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowRound4AgreementTests.swift
+  - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
+  - tests/PropositionsKitTests/FlowRound5Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingFix1Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
+
 ---
 ### Requirement: A flow is revised one version at a time
 
@@ -581,6 +671,24 @@ In a revision, `flow:flow-revise` SHALL record the author's comments verbatim in
 | first | `flow/: version 3; no version was started. The comments were recorded in DECISIONS.md, in the entry 2026-12-03 10:05 +08:00, version 3, under To do in version 4; no other file of the flow was changed.` |
 | second | `Version 3 still lacks: the reading v3-read-K3-K3-1.md (propositions:prop-proofread)` |
 
+
+<!-- @trace
+source: idd-170-round5-flow
+updated: 2026-12-03
+code:
+  - plugins/flow/skills/flow-draft/SKILL.md
+  - plugins/flow/skills/flow-revise/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowItem5OpenCasesTests.swift
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
+  - tests/PropositionsKitTests/FlowRound5Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingFix1Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
+
 ---
 ### Requirement: Only the author's statement in the current message approves a flow
 
@@ -647,6 +755,24 @@ In the first five rows the message is the author's reply after version 4 was sho
 | the two values, and the four conditions hold | another value of `FLOW.md`, and the four conditions still hold; when the flow is read again to be shown again, the third condition does not hold | no: says that approval was asked for in this run and which condition does not hold, not shown again |
 | the two values, and the four conditions hold | another value of `FLOW.md`, and the third condition no longer holds | no: says which condition, not shown again |
 | the two values, and the four conditions hold | the same two values, and the second condition no longer holds | no: says which condition, not shown again |
+
+
+<!-- @trace
+source: idd-170-round5-flow
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+  - plugins/flow/skills/flow-approve/SKILL.md
+  - plugins/flow/skills/flow-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginCase.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowRound4AgreementTests.swift
+  - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
+  - tests/PropositionsKitTests/FlowRound5Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
 
 ---
 ### Requirement: Reporting the state runs nothing and writes nothing
@@ -735,3 +861,18 @@ In the first five rows the message is the author's reply after version 4 was sho
 | ------------------- | ---------- | ---- |
 | `FLOW.md` and no `SOURCES.md` | the version cannot be read; it holds `FLOW.md` and no `SOURCES.md` | no skill |
 | `FLOW.md`, and a `SOURCES.md` whose first line is not a version line | the version cannot be read; the first line of `SOURCES.md` is not a version line | no skill |
+
+<!-- @trace
+source: idd-170-round5-flow
+updated: 2026-12-03
+code:
+  - plugins/flow/docs/FLOW.md
+  - plugins/flow/skills/flow-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowMainFindingsTests.swift
+  - tests/PropositionsKitTests/FlowPluginTests.swift
+  - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
+  - tests/PropositionsKitTests/FlowRound5Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingFix1Tests.swift
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->

@@ -47,6 +47,34 @@ The propositions plugin SHALL ship exactly the eighteen skills of the table belo
 - **WHEN** `propositions:prop-write` runs its gates before it asks for confirmation
 - **THEN** the gates are run by scripts and commands of the plugin, and no skill is invoked for them
 
+
+<!-- @trace
+source: idd-142-flow-plugin
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+  - plugins/propositions/skills/prop-audit/SKILL.md
+  - plugins/propositions/skills/prop-clarify/SKILL.md
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - plugins/propositions/skills/prop-fix/SKILL.md
+  - plugins/propositions/skills/prop-next/SKILL.md
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+  - plugins/propositions/skills/prop-structure/SKILL.md
+  - plugins/propositions/skills/prop-sync/SKILL.md
+  - plugins/propositions/skills/prop-validate/SKILL.md
+  - plugins/propositions/skills/prop-write/SKILL.md
+tests:
+  - tests/PropositionsKitTests/SkillDivisionCase.swift
+  - tests/PropositionsKitTests/SkillDivisionTests.swift
+-->
+
 ---
 ### Requirement: Retired skill names are not used
 
@@ -78,6 +106,16 @@ The names `prop-ledger`, `prop-construct`, `prop-construct-batch`, `prop-outline
 
 - **WHEN** `CHANGELOG.md` is read
 - **THEN** it has one row for each of: the four operations of `prop-ledger`; the five modes of `prop-construct`; the two paths of `prop-construct-batch`; the six actions of `prop-outline`; the state determination and the run of `prop-analyze`; the three uses of `prop-clarity-audit`; `prop-manuscript-audit`; the revision mode of `prop-extract`; and Step 5 of `prop-proofread`; and each row names the replacing skill
+
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - CHANGELOG.md
+tests:
+  - tests/PropositionsKitTests/SkillDivisionTests.swift
+-->
 
 ---
 ### Requirement: A skill that judges does not fix
@@ -111,6 +149,22 @@ The names `prop-ledger`, `prop-construct`, `prop-construct-batch`, `prop-outline
 | fix the stalls you found in section 3 | `propositions:prop-fix` | the manuscript, after confirmation |
 | this paragraph is hard to read | `propositions:prop-clarify` | the passage in the manuscript, rewritten as the rewriting method says (explained first, then edited and compiled) |
 
+
+<!-- @trace
+source: idd-142-flow-plugin
+updated: 2026-12-02
+code:
+  - plugins/propositions/agents/flow-reader.md
+  - plugins/propositions/agents/flow-sentence-checker.md
+  - plugins/propositions/agents/outline-checker.md
+  - plugins/propositions/skills/prop-clarify/SKILL.md
+  - plugins/propositions/skills/prop-fix/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+tests:
+  - tests/PropositionsKitTests/CheckingSkillsTests.swift
+  - tests/PropositionsKitTests/OutlineSkillsTests.swift
+-->
+
 ---
 ### Requirement: One skill runs every validator
 
@@ -134,6 +188,16 @@ The names `prop-ledger`, `prop-construct`, `prop-construct-batch`, `prop-outline
 | the above and `structure.json`, `discourse.jsonl` | the above and the structure validator |
 | the above and `verification.jsonl` | the above and the verification validator |
 
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-validate/SKILL.md
+tests:
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+-->
+
 ---
 ### Requirement: A lookup table lists the skills by what they work on
 
@@ -150,6 +214,17 @@ The names `prop-ledger`, `prop-construct`, `prop-construct-batch`, `prop-outline
 - **WHEN** the test of this requirement runs
 - **THEN** it fails and names `prop-fix`
 
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/docs/SKILLS.md
+tests:
+  - tests/PropositionsKitTests/SkillDivisionCase.swift
+  - tests/PropositionsKitTests/SkillDivisionTests.swift
+-->
+
 ---
 ### Requirement: Descriptions carry the words of the request
 
@@ -159,3 +234,31 @@ The description of each skill SHALL state the request of its row in the table of
 
 - **WHEN** the description of `propositions:prop-structure` is read
 - **THEN** it contains the word "explain" and does not contain `prop-construct`
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+  - plugins/propositions/skills/prop-audit/SKILL.md
+  - plugins/propositions/skills/prop-clarify/SKILL.md
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - plugins/propositions/skills/prop-fix/SKILL.md
+  - plugins/propositions/skills/prop-next/SKILL.md
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+  - plugins/propositions/skills/prop-structure/SKILL.md
+  - plugins/propositions/skills/prop-sync/SKILL.md
+  - plugins/propositions/skills/prop-validate/SKILL.md
+  - plugins/propositions/skills/prop-write/SKILL.md
+tests:
+  - tests/PropositionsKitTests/ConstructionSkillsTests.swift
+  - tests/PropositionsKitTests/SkillDivisionCase.swift
+  - tests/PropositionsKitTests/SkillDivisionTests.swift
+-->

@@ -15,6 +15,16 @@ The onboarding skill SHALL present a dry-run listing of every file it would crea
 - **WHEN** the dry-run listing is shown and the user declines
 - **THEN** no file is created and the operation reports abort without error
 
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+tests:
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+-->
+
 ---
 ### Requirement: Onboarding hands off to extraction and validation
 
@@ -25,6 +35,16 @@ After scaffolding, the onboarding skill SHALL instruct the user to proceed with 
 - **WHEN** scaffolding completes successfully
 - **THEN** the completion report names `propositions:prop-extract` as the next step, states that it ends with the ledger validator gate, and gives the resolved `--jsonl` and `--tex` paths for this repo
 
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+tests:
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+-->
+
 ---
 ### Requirement: Onboarding surfaces the lifecycle playbook
 
@@ -34,6 +54,18 @@ The plugin SHALL ship a lifecycle playbook document covering the full adoption a
 
 - **WHEN** the onboarding skill completes a scaffold
 - **THEN** the created ledger README contains a lifecycle summary and a reference to the plugin's playbook document, and no full playbook copy exists in the user's repository
+
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - plugins/propositions/docs/PLAYBOOK.md
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+  - plugins/propositions/templates/ledger/README.md
+tests:
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+-->
 
 ---
 ### Requirement: Onboarding scaffolds a ledger for a manuscript without one
@@ -59,3 +91,15 @@ The plugin SHALL provide an onboarding skill, `propositions:prop-onboard`, that,
 
 - **WHEN** the onboarding skill has scaffolded a ledger and no proposition has been extracted
 - **THEN** `validate-propositions.py` exits 0 on the empty `main.jsonl`, and `check-extraction-coverage.py` reports the manuscript's body as uncovered
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - docs/SCHEMA.md
+  - plugins/propositions/docs/EXTRACTION-PROMPT.md
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+  - plugins/propositions/templates/ledger/README.md
+tests:
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+-->
