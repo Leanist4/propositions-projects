@@ -142,7 +142,7 @@ When `flow:flow-draft` lays out a flow from an existing manuscript, it SHALL kee
 The request to have a flow judged SHALL be answered by `propositions:prop-proofread`, which judges and SHALL NOT change `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` or `APPROVALS.md`. It SHALL offer two procedures for a flow and run the one, or both, that the author asks for:
 
 - the sequential reading: the agent `propositions:flow-reader` is given the path of `FLOW.md` and the part to examine and nothing else, reads the positions in order without looking ahead, and reports findings, each of one of the eight kinds `FORWARD`, `GAP`, `ORDER`, `RETURN`, `REPEAT`, `CONTRA`, `OVERCLAIM`, `WORDING`, with one of the severities `HIGH`, `MEDIUM`, `LOW`, the position, and the question a reader would ask there; at the end it lists the questions still open;
-- the sentence check: the agent `propositions:flow-sentence-checker` is given the paths of `FLOW.md` and `DECISIONS.md` and the range of ideas to examine, and gives every point and every position of the range one line with one of `ok`, `finding` with the number of the item, or `cannot-tell`, against these five items and no other: (1) the sentence holds one main proposition; (2) what the sentence refers to can be identified from this sentence and the ones before it; (3) a sentence that states a gap or a criticism says what the problem is and whether the conclusion still holds; (4) every thread in the positions of an idea is in its point or has a recorded reason for being left out; (5) the sentence does what the author's recorded comment asks of it and no more. Item (5) applies to a sentence that a line `Applied:` of `DECISIONS.md` names as changed; a sentence that an entry names only under `To do in version <integer>:` holds a comment not yet applied, and item (5) does not apply to it.
+- the sentence check: the agent `propositions:flow-sentence-checker` is given the paths of `FLOW.md` and `DECISIONS.md` and the range of ideas to examine, and gives every point and every position of the range one line with one of `ok`, `finding` with the number of the item, or `cannot-tell`, against these five items and no other: (1) the sentence holds one main proposition; (2) what the sentence refers to can be identified from this sentence and the ones before it; (3) a sentence that states a gap or a criticism says what the problem is and whether the conclusion still holds; (4) every thread in the positions of an idea is in its point or has a recorded reason for being left out; (5) the sentence does what the author's recorded comment asks of it and no more. Item (5) applies to a sentence that a line `Applied:` of `DECISIONS.md` names as changed; a sentence that an entry names only under `To do in version <integer>:` holds a comment not yet applied, and item (5) does not apply to it. When the lines `Applied:` of more than one entry name a sentence, the checker SHALL judge it against the author's words of each of those entries, SHALL hold item (5) met only when the sentence does what each of them asks and no more, and, when two of them cannot both be met, SHALL give `cannot-tell 5` with a note that names the headings of the entries that conflict, so that the author decides.
 
 Both agents SHALL be shipped by the `propositions` plugin and SHALL have the tool `Read` and no other. A reader SHALL be a fresh agent for each reading and SHALL NOT be given `SOURCES.md`, `REMOVED.md`, the conversation, an earlier version or an earlier report. The main sections and each appendix SHALL be read by separate readers, the appendix reader reading the main sections first as context. A flow with no idea before its first appendix line has no main sections to read: its whole flow is its appendices. Each agent SHALL be dispatched in the foreground, and what it returns SHALL be saved only after it has returned; no wake-up SHALL be scheduled for it. A request to read the corrected ideas again SHALL be taken as a sequential reading over the ranges that the lines `Read again in:` of the entries for the current version name, without asking the author for a part. When the directory of the flow holds no `FLOW.md`, no agent SHALL be dispatched. `propositions:prop-proofread` SHALL save each finished report under `readers/` of the flow, named as the format gives, and SHALL write no other file of the flow; a reply that examined nothing, an empty reply and a reply that is not a finished report SHALL NOT be saved. A point or position that a sentence report does not list has not been examined.
 
@@ -225,6 +225,29 @@ Both agents SHALL be shipped by the `propositions` plugin and SHALL have the too
 | a line `Applied:` names `K2.3` as reworded | applies |
 | only a line `To do in version 4:` names `K2.3` | does not apply |
 | no entry names `K2.3` | does not apply |
+
+#### Scenario: Two entries that agree on a sentence are both met
+
+- **WHEN** the lines `Applied:` of the entries `2026-12-01, version 2` and `2026-12-02, version 3` both name `K4.2`, the first asking it to name the second ferry and the second asking it to give that ferry's departure time
+- **THEN** item 5 of `K4.2` is judged against both entries: it holds when `K4.2` does both and no more, and it does not hold when `K4.2` leaves one of them undone
+
+##### Example: two entries that agree on a sentence
+
+| Entries whose `Applied:` names `K4.2`, and what each asked | `K4.2` | Line of the report |
+| ---------------------------------------------------------- | ------ | ------------------ |
+| `2026-12-01, version 2`: name the second ferry; `2026-12-02, version 3`: give its departure time | "The second ferry leaves at 7:10." | `K4.2 \| ok` |
+| `2026-12-01, version 2`: name the second ferry; `2026-12-02, version 3`: give its departure time | "A second ferry also runs." | `K4.2 \| finding 5 \| no departure time, which 2026-12-02, version 3 asks for` |
+
+#### Scenario: Two entries that conflict on a sentence go to the author
+
+- **WHEN** the line `Applied:` of the entry `2026-12-01, version 2` names `K4.2` for adding the fare and the line `Applied:` of the entry `2026-12-02, version 3` names `K4.2` for dropping the fare
+- **THEN** the line of `K4.2` gives `cannot-tell 5`, and its note names both entries by their headings
+
+##### Example: two entries that conflict on a sentence
+
+| Entries whose `Applied:` names `K4.2`, and what each asked | `K4.2` | Line of the report |
+| ---------------------------------------------------------- | ------ | ------------------ |
+| `2026-12-01, version 2`: add the fare; `2026-12-02, version 3`: drop the fare | "The second ferry leaves at 7:10 and costs 40 crowns." | `K4.2 \| cannot-tell 5 \| conflicting entries: 2026-12-01, version 2 (add the fare); 2026-12-02, version 3 (drop the fare)` |
 
 #### Scenario: Reading the corrected ideas again takes its ranges from the records
 
