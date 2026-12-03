@@ -2,10 +2,105 @@
 
 All notable changes to this repository are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Versions are those of the
-`propositions` plugin (`plugins/propositions/.claude-plugin/plugin.json`); earlier versions are
-recorded in the git history and the issues they name.
+`propositions` plugin (`plugins/propositions/.claude-plugin/plugin.json`), except that a release
+that does not change `propositions` is headed by the name and version of each plugin it changes,
+as `[flow <X.Y.Z>]` (`docs/RELEASE-FLOW.md`, step 5); earlier versions are recorded in the git
+history and the issues they name.
 
 ## [Unreleased]
+
+## [0.24.3] - 2026-12-03
+
+The `flow` plugin (`plugins/flow/`) is 0.1.3 with this release; the two plugins change together,
+as the entries below say. No skill is added or removed, and the command-line binary is the one
+0.24.0 pins.
+
+Pinned entry-point contract unchanged: no file under the root `scripts/`,
+`plugins/propositions/scripts/`, `plugins/propositions/hooks/` or `Sources/` differs from 0.24.2.
+
+### Changed
+
+Issue 170, the points the readers of 0.24.2 raised, and issue 176. On 2026-12-03 the maintainer's
+instruction was 「好，現在做完」: finish what is left. How each point was changed follows the earlier
+answer 「沒問題，照著你的方式改就好」. Every rule below was written by the coordinator under those two
+answers. None of them is a choice the maintainer made among options, and each can be changed. The
+questions these changes leave open are listed in issue 179.
+
+`flow:flow-revise` and the format document (`plugins/flow/docs/FLOW.md`):
+
+- When the author's words settle a conflict or withdraw a request and also ask for a change, and
+  no entry of the run records those words, the part that settles or withdraws is recorded at once
+  in an entry of the current version. Only that part is recorded so.
+- When a new version is refused after such an entry was written, no version is started and no
+  other file of the flow is changed. The reply names the entry, and its first line says that the
+  settlement or the withdrawal was recorded in `DECISIONS.md`.
+- When the position does not meet the request that stands, the author's words ask for a change
+  and take the branch that fits it.
+- An entry that `flow:flow-draft` writes, or that `flow:flow-revise` writes in one step to record
+  comments, is completed when it is written.
+- A line `Supersedes:` replaces, and withdraws, every item of the earlier entry for that position
+  or point.
+- The clause of `Read as:` is written for a changed point as for a changed position: it names
+  the report and quotes the question of each finding of severity `HIGH` at `<idea id> point` that
+  the change answers. A finding at a point is answered by a change under the same condition as a
+  finding at a position, and a point changed after the reading for another reason does not answer
+  it.
+
+`flow:flow-approve`:
+
+- When approval was asked for in a run and the version is then found incomplete as the flow is
+  read again, the reply says that approval was asked for in this run and is not recorded, and
+  which conditions do not hold. It gives no SHA-256 value and no list of findings, and the flow
+  is not shown again and the author is not asked again.
+- The reply for a version found incomplete before approval was asked for is unchanged; the
+  sentence that gives it now says that it does not apply to a run that was sent back.
+
+The specification of the `flow` skills (`openspec/specs/flow-skills/spec.md`), in the
+requirements of `propositions:prop-proofread`, the skill that judges a flow, of `flow:flow-status`
+and of `flow:flow-approve`; the files of the first two skills are unchanged:
+
+- `propositions:prop-proofread` routes a reading over the ranges of the readings still owed, as
+  the format document defines them, so a report that a later line `Releases:` names is not read
+  again.
+- Each Example row stands under a scenario whose condition it meets. Rows for an appendix that
+  holds no idea and for a flow with main sections (`propositions:prop-proofread` and
+  `flow:flow-status`), and rows for a condition that no longer holds after the showing
+  (`flow:flow-approve`), moved to scenarios of their own; no row was dropped.
+
+`propositions:prop-annotate`, `propositions:prop-status` and `propositions:prop-all`:
+
+- The 100 that sends a ledger to annotation in batches counts the propositions that are not
+  retired. The state table, the description of `propositions:prop-annotate` and the repository
+  `CLAUDE.md` say so; the Example now reads "100 records in reading order, one of them retired"
+  for the ledger that is annotated in one pass.
+- In the state `no-moves`, a manuscript whose tree is in place takes the moves-only path, and one
+  whose tree still has a `pending` head gets one full annotation. Each case has its own scenario.
+- When no uncovered run was left out, the author is asked nothing and no run is passed on. This
+  case has its own scenario.
+
+Releasing (`docs/RELEASE-FLOW.md`), issue 170:
+
+- Step 3 checks, before the tag, that `CHANGELOG.md` has the section of the release and that the
+  section carries the contract statement. Step 5 gives the heading of the section for each case:
+  `propositions` alone or with other plugins, one other plugin, and two or more other plugins.
+- `plugins/propositions/README.md` has a line `Version: <X.Y.Z>`; a test fails while it differs
+  from the manifest.
+
+Schema range, issue 176:
+
+- The README table of schema versions has rows for 1.8 and 1.9 and states the supported range as
+  up to 1.9, as the manifest and the specification `umbrella-marketplace-layout` do. A test
+  fails when the README, the manifest, the specification and the marketplace description name
+  different versions.
+- The README row for 1.4 and `docs/SCHEMA.md` say which keys of a `retired` block the validator
+  checks: the four required keys, and not the optional ones.
+
+Specifications:
+
+- Thirty-seven `@trace` blocks were added, one for each requirement written since 2026-12-02 that
+  had none (176 in all), and one requirement heading that an earlier archive had joined to the
+  end of a block is on its own line again. Requirements written before that date that have no
+  block are listed in issue 67.
 
 ## [0.24.2] - 2026-12-03
 
