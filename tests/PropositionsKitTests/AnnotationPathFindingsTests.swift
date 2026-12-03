@@ -75,7 +75,7 @@ struct AnnotationPathFindingsTests {
             "runs on a ledger that holds 100 or more propositions that are not retired",
         ], in: construction).isEmpty, "article-construction does not count the propositions that are not retired")
         let paths = try SecondReading.specExample("article-construction", "which path a ledger takes")
-        #expect(paths.contains(["99 propositions in reading order and one retired", "in one pass"]), "\(paths)")
+        #expect(paths.contains(["100 records in reading order, one of them retired", "in one pass"]), "\(paths)")
         let analysis = try SecondReadingFix1.specRequirement("article-analysis", "Each state has one action")
         #expect(FlowPlugin.missing([
             "which annotates in batches when the ledger holds 100 or more propositions that are not retired or is not in reading order",
@@ -124,8 +124,9 @@ struct AnnotationPathFindingsTests {
 
     // MARK: - L3-6
 
-    // spec-example: article-analysis / uncovered runs and the author's answer
-    /// L3-6: with no uncovered run left out, nothing is asked and nothing is passed.
+    // spec-example: article-analysis / no run left out
+    /// L3-6: with no uncovered run left out, nothing is asked and nothing is passed. Round 5 moved
+    /// this case to a scenario and an Example of its own.
     @Test func `L3-6 with no run left out the author is not asked`() throws {
         #expect(FlowPlugin.missing([
             "you never accept one on the author's behalf. When you kept no such run, ask nothing and pass none.",
@@ -134,7 +135,7 @@ struct AnnotationPathFindingsTests {
         #expect(FlowPlugin.missing([
             "When there is no uncovered run it did not count, the skill SHALL NOT ask the question and SHALL pass none.",
         ], in: analysis).isEmpty, "article-analysis does not say what happens with no run left out")
-        let answers = try SecondReading.specExample("article-analysis", "uncovered runs and the author's answer")
-        #expect(answers.contains(["none", "no question asked", "none"]), "\(answers)")
+        let answers = try SecondReading.specExample("article-analysis", "no run left out")
+        #expect(answers == [["none", "no question asked", "none"]], "\(answers)")
     }
 }
