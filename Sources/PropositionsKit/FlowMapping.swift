@@ -73,7 +73,7 @@ enum FlowRenumberCheck {
         for pair in mapping.pairs where !ids.contains(pair.new) {
             findings.append("\(mapping.name) names \(pair.new), which \(FlowDirectory.flowFile) lacks")
         }
-        if findings.isEmpty, FlowRenumbering(directory).changed > 0 {
+        if FlowRenumbering(directory).changed > 0 {
             findings.append("\(FlowDirectory.flowFile): the ids are not in order")
         }
         guard findings.isEmpty else { return (findings, false) }

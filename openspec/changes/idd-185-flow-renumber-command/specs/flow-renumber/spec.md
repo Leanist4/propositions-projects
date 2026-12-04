@@ -38,11 +38,11 @@ Every row is line 5 of a `FLOW.md` whose lines 1 to 4 are `# A ferry study: the 
 
 - **GIVEN** a `FLOW.md` in which every line ends with a carriage return and a line feed, and whose position `K3.1` is followed by a blank line and then the line `  the early crossing and the evening crossing.`
 - **WHEN** `propositions flow renumber <directory>` is run
-- **THEN** no format problem is reported, and the continuation line belongs to `K3.1`
+- **THEN** no format problem is reported: the line after the blank line is read as a continuation line, not as a line outside the format
 
 ### Requirement: SOURCES.md is read against FLOW.md
 
-The commands SHALL read `SOURCES.md` in the same directory and SHALL classify each line as the version line (`> version: <digits>`, line 1 only), a section line, a section note (`> enters with: `, `> hands on: `, `> note: ` or `> displays: ` followed by text), a source line (`- <position id> | <sources>`), or a blank line. They SHALL report as a format problem, in the way and with the exit code of the previous requirement: a line of none of these kinds; a first line that is not the version line; a section note with a source line between it and the section line before it, or with no section line before it; a section line that is not, as written, the section line `FLOW.md` has at that place in the order of its section lines; a position of `FLOW.md` with no source line; a source line whose id `FLOW.md` lacks; a second source line for one id; and a source line that is not at the place of its position, counted in the order of the positions of `FLOW.md` and under the same section line.
+The commands SHALL read `SOURCES.md` in the same directory and SHALL classify each line as the version line (`> version: <digits>`, line 1 only), a section line, a section note (`> enters with: `, `> hands on: `, `> note: ` or `> displays: ` followed by text), a source line (`- <position id> | <sources>`), or a blank line. They SHALL report as a format problem, in the way and with the exit code of the previous requirement: a line of none of these kinds; a first line that is not the version line; a section note with a source line between it and the section line before it, or with no section line before it; a section line that is not, as written, the section line `FLOW.md` has at that place in the order of its section lines; a position of `FLOW.md` with no source line; a source line whose id `FLOW.md` lacks; a second source line for one id; a source line that is not at the place of its position, counted in the order of the positions of `FLOW.md` and under the same section line; and a last section line of `FLOW.md` that `SOURCES.md` ends without.
 
 #### Scenario: A position without a source line stops the command
 
@@ -60,6 +60,12 @@ The commands SHALL read `SOURCES.md` in the same directory and SHALL classify ea
 | `# Section 1. Setting`, `- K3.1 \| new`, `- K3.2 \| new`, `- K9.9 \| new`, `# Section 2. Result`, `- K4.1 \| new` | `flow renumber: SOURCES.md:5: a source line for K9.9, which FLOW.md lacks` |
 | `# Section 1. The setting`, `- K3.1 \| new`, `- K3.2 \| new`, `# Section 2. Result`, `- K4.1 \| new` | `flow renumber: SOURCES.md:2: not the section line FLOW.md has here` |
 | `> version: three` as line 1 | `flow renumber: SOURCES.md:1: the first line is not the version line` |
+
+##### Example: a section line with no position after it
+
+- **GIVEN** a `FLOW.md` that ends with the line `# Appendix A. Proofs` after its last position, and a `SOURCES.md` that holds every source line and not that section line
+- **WHEN** `propositions flow renumber <directory>` is run
+- **THEN** standard error holds `flow renumber: SOURCES.md: the section line # Appendix A. Proofs of FLOW.md is missing` and the exit code is 2; with the line added at the end of `SOURCES.md` the files are read
 
 ### Requirement: A position takes the prefix of its idea and the next number of that prefix
 

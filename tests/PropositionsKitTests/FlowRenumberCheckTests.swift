@@ -85,6 +85,36 @@ struct FlowRenumberCheckTests {
         #expect(result.exitCode == 0)
     }
 
+    @Test func `A wrong version and ids out of order are both reported`() throws {
+        let box = try Self.renumbered()
+        var flow = try box.text("FLOW.md").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        flow.swapAt(5, 6)
+        try box.write(flow.joined(separator: "\n"), to: "FLOW.md")
+        var sources = try box.text("SOURCES.md").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        sources.swapAt(3, 4)
+        sources[0] = "> version: 5"
+        try box.write(sources.joined(separator: "\n"), to: "SOURCES.md")
+        let result = box.run(["renumber-check", "."])
+        #expect(result.stdout == [
+            "SOURCES.md is at version 5; RENUMBER_v4.tsv made version 4",
+            "FLOW.md: the ids are not in order",
+        ])
+        #expect(result.exitCode == 1)
+    }
+
+    @Test func `A mapping file under a symbolic link cannot be read, by the check or by the lookup`() throws {
+        let box = try Self.renumbered()
+        let real = box.url.appendingPathComponent("mapping-elsewhere.tsv")
+        try FileManager.default.moveItem(at: box.url.appendingPathComponent("RENUMBER_v4.tsv"), to: real)
+        try FileManager.default.createSymbolicLink(at: box.url.appendingPathComponent("RENUMBER_v4.tsv"), withDestinationURL: real)
+        let check = box.run(["renumber-check", "."])
+        #expect(check.stderr == ["flow renumber-check: cannot read RENUMBER_v4.tsv"])
+        #expect(check.exitCode == 2)
+        let id = box.run(["id", ".", "K3.2"])
+        #expect(id.stderr == ["flow id: cannot read RENUMBER_v4.tsv"])
+        #expect(id.exitCode == 2)
+    }
+
     @Test func `A file whose name is not the one the command writes is not a mapping file`() throws {
         let box = try Self.renumbered()
         try box.write("K3.1\tK3.1\n", to: "RENUMBER_v0099.tsv")

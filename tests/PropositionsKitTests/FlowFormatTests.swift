@@ -241,3 +241,84 @@ struct FlowFormatTests {
         #expect(id.exitCode == 2)
     }
 }
+
+/// Refusals and readings the examples of the specification do not name one by one.
+struct FlowFormatEdgeTests {
+    // spec-example: flow-renumber / a section line with no position after it
+    @Test func `A last section line that SOURCES.md ends without is reported`() throws {
+        let flow = FlowCase.text(FlowCase.head + ["- K3.1 | claim | The ferry was withdrawn.", "# Appendix A. Proofs"])
+        let box = try FlowBox()
+        try box.write(flow, to: "FLOW.md")
+        try box.write("> version: 1\n# Section 1. Setting\n- K3.1 | new\n", to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == ["flow renumber: SOURCES.md: the section line # Appendix A. Proofs of FLOW.md is missing"])
+        #expect(result.exitCode == 2)
+        try box.write("> version: 1\n# Section 1. Setting\n- K3.1 | new\n# Appendix A. Proofs\n", to: "SOURCES.md")
+        let read = box.run(["renumber", "."])
+        #expect(read.stdout == ["flow renumber: version 1, 1 positions, every id is in order"])
+        #expect(read.exitCode == 0)
+    }
+
+    @Test func `An appendix line is a section line, and a section line written otherwise is not`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text([
+            "# A ferry study: the flow", "# Appendix B. Proofs", "## B2 The derivation", "> point: The sign changes once.",
+            "- B2.1 | claim | The sign changes once.",
+        ]), version: 1)
+        #expect(box.run(["renumber", "."]).exitCode == 0)
+        for line in ["# Appendix b. Proofs", "# Appendix B Proofs", "# Section two. Setting", "# Section 2.", "# Notes"] {
+            try box.write(FlowCase.text(["# A ferry study: the flow", line]), to: "FLOW.md")
+            try box.write("> version: 1\n", to: "SOURCES.md")
+            let result = box.run(["renumber", "."])
+            #expect(result.stderr == ["flow renumber: FLOW.md:2: not a line of the format"], "\(line)")
+        }
+    }
+
+    @Test func `A line that is not UTF-8 is a line outside the format, in either file`() throws {
+        let box = try FlowBox()
+        var flow = Data(FlowCase.text(FlowCase.head).utf8)
+        flow.append(contentsOf: [0x2D, 0x20, 0xFF, 0xFE, 0x0A])
+        try box.write(flow, to: "FLOW.md")
+        var sources = Data("> version: 1\n# Section 1. Setting\n".utf8)
+        sources.append(contentsOf: [0xC3, 0x28, 0x0A])
+        try box.write(sources, to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == [
+            "flow renumber: FLOW.md:5: not a line of the format",
+            "flow renumber: SOURCES.md:3: not a line of the format",
+        ])
+        #expect(result.exitCode == 2)
+    }
+
+    @Test func `A source line whose id is not a position id is reported`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text(FlowCase.head + ["- K3.1 | claim | The ferry was withdrawn."]), to: "FLOW.md")
+        try box.write("> version: 1\n# Section 1. Setting\n- K3 | new\n", to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == ["flow renumber: SOURCES.md:3: K3 is not a position id"])
+        #expect(result.exitCode == 2)
+    }
+
+    @Test func `A continuation line keeps its line number and its text through a renumbering`() throws {
+        // The line after the blank line belongs to the position before it: it is read, an id it
+        // names is reported with its own line number, and --write leaves it as written.
+        let lines = FlowCase.head + [
+            "- K3.4 | support | The withdrawal left two crossings a day:",
+            "",
+            "  the early crossing, which K3.9 describes.",
+            "- K3.9 | claim | The early crossing stayed.",
+        ]
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(lines), version: 1)
+        try box.approve(version: 1)
+        let result = box.run(["renumber", ".", "--write"])
+        #expect(result.exitCode == 0)
+        #expect(result.stdout.contains("  FLOW.md:7 names K3.9, which becomes K3.2"))
+        #expect(try box.text("FLOW.md") == FlowCase.text(FlowCase.head + [
+            "- K3.1 | support | The withdrawal left two crossings a day:",
+            "",
+            "  the early crossing, which K3.9 describes.",
+            "- K3.2 | claim | The early crossing stayed.",
+        ]))
+    }
+}

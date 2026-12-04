@@ -9,6 +9,7 @@
 - [x] 2.3 [after: 1.1] 寫測試：Example「carriage returns and continuation lines are read」，每行以 CRLF 結尾、位置後面隔一個空行接續行的 `FLOW.md` 沒有格式問題。標記 `spec-example: flow-renumber / carriage returns and continuation lines are read`。驗證：2.5 之前失敗、之後通過。
 - [x] 2.4 [after: 1.1] 寫測試：requirement「SOURCES.md is read against FLOW.md」的 Example「source lines against the positions K3.1, K3.2 under Section 1 and K4.1 under Section 2」表裡每一列的訊息與結束碼。標記 `spec-example: flow-renumber / source lines against the positions K3.1, K3.2 under Section 1 and K4.1 under Section 2`。驗證：2.5 之前失敗、之後通過。
 - [x] 2.5 [after: 2.1, 2.2, 2.3, 2.4] 照設計「檔案以位元組保存，只在 line feed 切行」與「一份讀取程式 FlowFile 給三個子命令共用」實作讀取：`FLOW.md` 與 `SOURCES.md` 的每一行被分到規格列出的種類，每個位置知道自己所在的 idea 與 section，格式問題帶檔名與行號回報，只讀一般檔案。放在 Sources/PropositionsKit/FlowFile.swift。驗證：2.1 到 2.4 的測試通過。
+- [x] 2.6 [after: 2.5] 寫測試：requirement「SOURCES.md is read against FLOW.md」的 Example「a section line with no position after it」：`FLOW.md` 最後一行是 section 行、`SOURCES.md` 沒有那一行時回報並以 2 結束，補上之後讀得進去。標記 `spec-example: flow-renumber / a section line with no position after it`。驗證：這個測試通過（Spectra 驗證指出這條錯誤路徑沒有寫進規格與測試之後補的；程式在 2.5 已有這個判斷）。
 
 ## 3. 新 id 與 dry run
 
@@ -27,14 +28,14 @@
 ## 5. 檢查
 
 - [x] 5.1 [after: 4.3] 寫測試：requirement「The check puts the ids back and compares with the approval record」的 Example「what the check reports」表裡九種情形的輸出與結束碼。標記 `spec-example: flow-renumber / what the check reports`。驗證：5.2 之前失敗、之後通過。
-- [x] 5.2 [after: 5.1] 照設計「檢查用對照檔重建核准時的檔，不留備份」實作 `flow renumber-check`（Sources/PropositionsKit/FlowRenumberCheck.swift），不寫任何檔。驗證：5.1 的測試通過；對 4.1 寫出的目錄執行，印出 `ok renumber-check: …`。
+- [x] 5.2 [after: 5.1] 照設計「檢查用對照檔重建核准時的檔，不留備份」實作 `flow renumber-check`（Sources/PropositionsKit/FlowMapping.swift），不寫任何檔。驗證：5.1 的測試通過；對 4.1 寫出的目錄執行，印出 `ok renumber-check: …`。
 
 ## 6. id 查詢
 
 - [x] 6.1 [after: 2.5] 寫測試：requirement「An id of an earlier version is found through the mapping files」的 Example「ids through two renumberings」表裡九列的輸出與結束碼。標記 `spec-example: flow-renumber / ids through two renumberings`。驗證：6.4 之前失敗、之後通過。
 - [x] 6.2 [after: 2.5] 寫測試：requirement「The earlier ids of a position are listed」的 Example「the history of three positions」表裡四列。標記 `spec-example: flow-renumber / the history of three positions`。驗證：6.4 之前失敗、之後通過。
 - [x] 6.3 [after: 2.5] 寫測試：Example「a position added between two renumberings」的兩行輸出與結束碼 0。標記 `spec-example: flow-renumber / a position added between two renumberings`。驗證：6.4 之前失敗、之後通過。
-- [x] 6.4 [after: 6.1, 6.2, 6.3, 3.5] 實作 `flow id` 的兩個方向（Sources/PropositionsKit/FlowID.swift），不寫任何檔。驗證：6.1 到 6.3 的測試通過。
+- [x] 6.4 [after: 6.1, 6.2, 6.3, 3.5] 實作 `flow id` 的兩個方向（Sources/PropositionsKit/FlowMapping.swift），不寫任何檔。驗證：6.1 到 6.3 的測試通過。
 
 ## 7. 指令的共通行為
 
@@ -46,4 +47,4 @@
 - [x] 8.1 [after: 7.2] binary 版本是 0.9.0：`Sources/PropositionsKit/Version.swift` 的值改成 `0.9.0`，讀這個值的既有測試與文件一起跟上。驗證：`swift run propositions --version` 印 `0.9.0`，`swift test` 裡比對版本的測試通過。
 - [x] 8.2 [after: 8.1] 根目錄 `CLAUDE.md` 的 Compatibility 段與 `.claude/rules/swift-is-the-implementation-language.md` 的現況段寫出這三個子命令在 binary 0.9.0 裡、尚未發布、還沒有 skill 呼叫（#184）。驗證：兩段的內容複查；`swift test` 裡比對這些文件的守衛測試通過。
 - [x] 8.3 [after: 8.2] requirement「The id rules of the flow format are not changed by these commands」成立：`git diff --stat origin/main -- plugins openspec/specs/flow-file openspec/specs/flow-skills` 沒有輸出。驗證：執行這個指令並確認輸出是空的。
-- [x] 8.4 [after: 8.3] 兩套測試全過：`swift test` 與 `python3 -m pytest tests/ -q`。驗證：兩個指令的結束碼都是 0，把通過的數目記在這一項。結果（2026-12-04）：`swift test` 748 個測試、85 組，全過；`python3 -m pytest tests/ -q` 907 passed、3 skipped。
+- [x] 8.4 [after: 8.3] 兩套測試全過：`swift test` 與 `python3 -m pytest tests/ -q`。驗證：兩個指令的結束碼都是 0，把通過的數目記在這一項。結果（2026-12-04）：`swift test` 755 個測試、86 組，全過（Spectra 驗證之後補測試，由 748 增加）；`python3 -m pytest tests/ -q` 907 passed、3 skipped。

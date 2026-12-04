@@ -191,6 +191,7 @@ struct FlowRenumberTests {
         ("no entry", "approval: none (APPROVALS.md has no entry)"),
         ("an earlier version", "approval: none (the last approval, 2026-12-02 15:40 +08:00, is of version 2)"),
         ("another FLOW.md", "approval: none (FLOW.md is not as approved on 2026-12-02 15:40 +08:00)"),
+        ("another SOURCES.md", "approval: none (SOURCES.md is not as approved on 2026-12-02 15:40 +08:00)"),
         ("both files others", "approval: none (FLOW.md and SOURCES.md are not as approved on 2026-12-02 15:40 +08:00)"),
         ("no line for SOURCES.md", "approval: none (the last entry of APPROVALS.md cannot be read)"),
     ]
@@ -215,6 +216,8 @@ struct FlowRenumberTests {
             try box.write(FlowCase.approval(version: 2, flow: flowHash, sources: sourcesHash, at: time), to: "APPROVALS.md")
         case "another FLOW.md":
             try box.write(FlowCase.approval(version: 3, flow: other, sources: sourcesHash, at: time), to: "APPROVALS.md")
+        case "another SOURCES.md":
+            try box.write(FlowCase.approval(version: 3, flow: flowHash, sources: other, at: time), to: "APPROVALS.md")
         case "both files others":
             try box.write(FlowCase.approval(version: 3, flow: other, sources: other, at: time), to: "APPROVALS.md")
         default:

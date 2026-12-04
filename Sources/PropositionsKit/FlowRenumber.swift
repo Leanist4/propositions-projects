@@ -221,31 +221,52 @@ enum FlowRenumberWrite {
         Data(entries.map { "\($0.old)\t\($0.new)\n" }.joined().utf8)
     }
 
-    /// Writes the mapping file, then `SOURCES.md`, then `FLOW.md`. When one cannot be written, what
-    /// was written before it is undone. Returns nil when all three are written, and otherwise what
-    /// went wrong, ready to print.
+    /// Writes the three files: each is first written beside its place under another name, and only
+    /// when all three are there are they put in place, the mapping file, then `SOURCES.md`, then
+    /// `FLOW.md`. When one cannot be put in place, what was put before it is undone. Returns nil
+    /// when all three are in place, and otherwise what went wrong, ready to print.
     static func write(directory: URL, flow: Data, sources: Data, mappingName: String, mapping: Data, originalSources: Data) -> String? {
         let manager = FileManager.default
         let mappingURL = directory.appendingPathComponent(mappingName)
         let sourcesURL = directory.appendingPathComponent(FlowDirectory.sourcesFile)
         let flowURL = directory.appendingPathComponent(FlowDirectory.flowFile)
-        /// Replaces a file by rename, so that a reader sees the old file or the new one, and keeps its mode.
-        func replace(_ url: URL, with data: Data) -> Bool {
-            let mode = (try? manager.attributesOfItem(atPath: url.path))?[.posixPermissions]
-            do { try data.write(to: url, options: .atomic) } catch { return false }
-            if let mode { try? manager.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path) }
-            return true
+        let tag = UUID().uuidString
+        func staged(_ name: String) -> URL { directory.appendingPathComponent(".\(name).renumber-\(tag)") }
+        /// Writes `data` beside `url` under another name, with the mode of the file at `url` when there is one.
+        func stage(_ data: Data, for url: URL) -> URL? {
+            let copy = staged(url.lastPathComponent)
+            guard (try? data.write(to: copy, options: .withoutOverwriting)) != nil else { return nil }
+            if let mode = (try? manager.attributesOfItem(atPath: url.path))?[.posixPermissions] {
+                try? manager.setAttributes([.posixPermissions: mode], ofItemAtPath: copy.path)
+            }
+            return copy
         }
-        do { try mapping.write(to: mappingURL, options: .withoutOverwriting) } catch {
+        /// Puts a staged file in the place of `url`: a reader sees the old file or the new one.
+        func replace(_ url: URL, with copy: URL) -> Bool { rename(copy.path, url.path) == 0 }
+
+        var copies: [URL] = []
+        func discard() { for copy in copies { try? manager.removeItem(at: copy) } }
+        for (data, url) in [(mapping, mappingURL), (sources, sourcesURL), (flow, flowURL)] {
+            guard let copy = stage(data, for: url) else {
+                discard()
+                return "the directory cannot be written to; no file was changed"
+            }
+            copies.append(copy)
+        }
+        // The mapping file is not to replace a file that appeared in the meantime.
+        do { try manager.moveItem(at: copies[0], to: mappingURL) } catch {
+            discard()
             return "\(mappingName) cannot be written; no file was changed"
         }
-        guard replace(sourcesURL, with: sources) else {
+        guard replace(sourcesURL, with: copies[1]) else {
             let removed = (try? manager.removeItem(at: mappingURL)) != nil
+            discard()
             return "\(FlowDirectory.sourcesFile) cannot be written; " + (removed ? "\(mappingName) was removed and no file was changed" : "\(mappingName) is left in the directory and could not be removed")
         }
-        guard replace(flowURL, with: flow) else {
-            let restored = replace(sourcesURL, with: originalSources)
+        guard replace(flowURL, with: copies[2]) else {
+            let restored = stage(originalSources, for: sourcesURL).map { replace(sourcesURL, with: $0) } ?? false
             let removed = (try? manager.removeItem(at: mappingURL)) != nil
+            discard()
             if restored && removed {
                 return "\(FlowDirectory.flowFile) cannot be written; \(FlowDirectory.sourcesFile) was put back and \(mappingName) removed"
             }

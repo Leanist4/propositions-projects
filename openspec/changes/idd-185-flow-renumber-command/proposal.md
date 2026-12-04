@@ -33,7 +33,7 @@ flow 的位置 id 是穩定的：位置改寫、搬到別的 idea 都不換 id�
 
 ## Impact
 
-- 新增的程式：Sources/PropositionsKit/FlowFile.swift、Sources/PropositionsKit/FlowRenumber.swift、Sources/PropositionsKit/FlowRenumberCheck.swift、Sources/PropositionsKit/FlowID.swift、Sources/PropositionsKit/FlowRun.swift
+- 新增的程式：Sources/PropositionsKit/FlowFile.swift、Sources/PropositionsKit/FlowRenumber.swift、Sources/PropositionsKit/FlowMapping.swift、Sources/PropositionsKit/FlowRun.swift
 - 修改的程式：Sources/PropositionsKit/CLI.swift（根指令加 `flow`、分派與 help）、Sources/PropositionsKit/Version.swift
 - 新增的測試：tests/PropositionsKitTests/FlowRenumberCase.swift、tests/PropositionsKitTests/FlowFormatTests.swift、tests/PropositionsKitTests/FlowRenumberTests.swift、tests/PropositionsKitTests/FlowRenumberWriteTests.swift、tests/PropositionsKitTests/FlowRenumberCheckTests.swift、tests/PropositionsKitTests/FlowIDTests.swift、tests/PropositionsKitTests/FlowCommandTests.swift
 - 修改的文件：CLAUDE.md、.claude/rules/swift-is-the-implementation-language.md
