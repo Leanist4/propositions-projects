@@ -386,7 +386,7 @@ struct FlowWriteStepTests {
     }
 
     // spec-example: flow-renumber / a directory with a file left by a write
-    @Test func `A file left by a write stops every command`() throws {
+    @Test func `A name that begins with a period and holds .renumber- stops every command`() throws {
         let box = try FlowBox.approvedThree()
         try box.write("as it was read\n", to: ".SOURCES.md.renumber-1A2B.kept")
         try box.write("the new file\n", to: ".FLOW.md.renumber-1A2B")
