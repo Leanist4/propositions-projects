@@ -52,6 +52,42 @@ struct FlowFormatTests {
         #expect(try box.snapshot() == before)
     }
 
+    // spec-example: flow-renumber / an id that is not well formed and is carried twice
+    @Test func `An id that is not well formed and is carried twice is reported as both`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text([
+            "# A ferry study: the flow",
+            "# Section 1. Setting",
+            "## K3 Why",
+            "> point: P.",
+            "- K3b.1 | claim | One.",
+            "- K3b.1 | support | Two.",
+        ]), to: "FLOW.md")
+        try box.write("> version: 1\n# Section 1. Setting\n", to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == [
+            "flow renumber: FLOW.md:5: K3b.1 is not a position id",
+            "flow renumber: FLOW.md:6: K3b.1 is not a position id",
+            "flow renumber: FLOW.md:6: the position id K3b.1 is already on line 5",
+        ])
+        #expect(result.exitCode == 2)
+
+        // The same for an idea id.
+        try box.write(FlowCase.text([
+            "# A ferry study: the flow",
+            "# Section 1. Setting",
+            "## k3 Why",
+            "> point: P.",
+            "## k3 Why again",
+            "> point: Q.",
+        ]), to: "FLOW.md")
+        #expect(box.run(["renumber", "."]).stderr == [
+            "flow renumber: FLOW.md:3: k3 is not an idea id",
+            "flow renumber: FLOW.md:5: k3 is not an idea id",
+            "flow renumber: FLOW.md:5: the idea id k3 is already on line 3",
+        ])
+    }
+
     // spec-example: flow-renumber / an id carried twice and a position under no idea
     @Test func `An id carried twice and a position under no idea are both reported`() throws {
         let box = try FlowBox()

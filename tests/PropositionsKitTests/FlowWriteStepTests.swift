@@ -5,6 +5,19 @@ import Testing
 /// The steps of `propositions flow renumber --write`: what the directory holds when one of them
 /// cannot be done, and the files a write leaves when it is stopped. A test makes a step fail by
 /// replacing one operation on files and leaving the others as they are.
+/// Says once that it is the first time it is asked.
+final class Tried: @unchecked Sendable {
+    private let lock = NSLock()
+    private var asked = false
+    func first() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if asked { return false }
+        asked = true
+        return true
+    }
+}
+
 struct FlowWriteStepTests {
     static let newFlow = FlowCase.text(FlowCase.three)
         .replacingOccurrences(of: "- K3.9 |", with: "- K3.2 |")
@@ -16,7 +29,9 @@ struct FlowWriteStepTests {
 
     static let rows = [
         "none", "a new file cannot be created", "a new file is created and not written whole",
-        "a new file is written whole and cannot be handed to the system", "the name of a new file is taken",
+        "a new file is written whole and cannot be handed to the system", "a new file is written whole and cannot be closed",
+        "the name of a new file is taken", "the name the mapping file was created under, removed when the write ends",
+        "FLOW.md and the rename back, the three names gone",
         "SOURCES.md is replaced while the new files are created", "the second name is removed by another program", "the second name", "FLOW.md is changed",
         "SOURCES.md is replaced by a file with the same bytes", "the permission bits of FLOW.md are changed",
         "the mapping file has appeared", "the mapping file for another reason", "the name the mapping file was created under",
@@ -47,6 +62,30 @@ struct FlowWriteStepTests {
                 path.contains("/.FLOW.md.renumber-")
                     ? FlowRenumberWrite.create(path, data, mode: mode, sync: { _ in false })
                     : system.create(path, data, mode)
+            }
+        case "a new file is written whole and cannot be closed":
+            steps.create = { path, data, mode in
+                path.contains("/.FLOW.md.renumber-")
+                    ? FlowRenumberWrite.create(path, data, mode: mode, shut: { close($0); return false })
+                    : system.create(path, data, mode)
+            }
+        case "the name the mapping file was created under, removed when the write ends":
+            // The first removal, at the fourth step, fails; the one at the end is done.
+            let tried = Tried()
+            steps.remove = { path in path.contains("/.RENUMBER_v4.tsv.renumber-") && tried.first() ? false : system.remove(path) }
+        case "FLOW.md and the rename back, the three names gone":
+            // Another program removes the mapping file and the two names the write would keep.
+            steps.rename = { from, to in
+                if to.hasSuffix("/FLOW.md") {
+                    unlink(from)
+                    unlink(directory.appendingPathComponent("RENUMBER_v4.tsv").path)
+                    return false
+                }
+                if from.hasSuffix(".kept") {
+                    unlink(from)
+                    return false
+                }
+                return system.rename(from, to)
             }
         case "SOURCES.md is replaced while the new files are created":
             // Before the second step: the file that gets the second name is then the other program's.
@@ -143,7 +182,8 @@ struct FlowWriteStepTests {
         case "a new file cannot be created":
             #expect(result.stderr == ["flow renumber: not written: the directory cannot be written to"])
             #expect(try box.snapshot() == before)
-        case "a new file is created and not written whole", "a new file is written whole and cannot be handed to the system":
+        case "a new file is created and not written whole", "a new file is written whole and cannot be handed to the system",
+             "a new file is written whole and cannot be closed":
             // The file that was created is removed with the others.
             #expect(result.stderr == ["flow renumber: not written: the directory cannot be written to"])
             #expect(try box.snapshot() == before)
@@ -183,6 +223,15 @@ struct FlowWriteStepTests {
             #expect(try box.data("FLOW.md") == oldFlow)
             #expect(try box.data("SOURCES.md") == oldSources)
             #expect(others == left)
+        case "the name the mapping file was created under, removed when the write ends":
+            #expect(result.stderr == ["flow renumber: not written: RENUMBER_v4.tsv cannot be written"])
+            #expect(try box.snapshot() == before)
+        case "FLOW.md and the rename back, the three names gone":
+            // SOURCES.md is the new file: the write is unfinished although no name is left to list.
+            #expect(result.stderr == ["flow renumber: left unfinished: FLOW.md cannot be written and SOURCES.md could not be put back"])
+            #expect(try box.data("FLOW.md") == oldFlow)
+            #expect(try box.text("SOURCES.md") == Self.newSources())
+            #expect(others.isEmpty)
         case "the second name":
             #expect(result.stderr == ["flow renumber: not written: SOURCES.md cannot be kept under a second name in the directory"])
             #expect(try box.snapshot() == before)
@@ -315,6 +364,26 @@ struct FlowWriteStepTests {
     }
 
     static let commands = ["renumber", "renumber-check", "id"]
+
+    // spec-example: flow-renumber / a name in which a combining character follows the mark
+    @Test func `A combining character after the mark or the period does not hide a name left by a write`() throws {
+        // The line is compared in bytes: as text, the combining character joins the one before it.
+        for name in [".FLOW.md.renumber-\u{301}tag", ".\u{301}FLOW.md.renumber-tag"] {
+            let box = try FlowBox.approvedThree()
+            try box.write("left\n", to: name)
+            let result = box.run(["renumber", "."])
+            try #require(result.stderr.count == 1)
+            let line = Array(result.stderr[0].utf8)
+            #expect(line == Array("flow renumber: \(name) is left by a flow renumber --write that did not finish".utf8))
+            #expect(line.starts(with: Array("flow renumber: .".utf8)))
+            #expect(result.stdout.isEmpty)
+            #expect(result.exitCode == 2)
+        }
+        // A name that does not begin with a period is not such a name.
+        let box = try FlowBox.approvedThree()
+        try box.write("notes\n", to: "notes.renumber-old")
+        #expect(box.run(["renumber", "."]).exitCode == 1)
+    }
 
     // spec-example: flow-renumber / a directory with a file left by a write
     @Test func `A file left by a write stops every command`() throws {

@@ -41,6 +41,11 @@ struct FlowCommandTests {
             #expect(result.stderr == ["flow renumber-check: cannot read APPROVALS.md"])
         case "id without an id": result = box.run(["id", "."])
         case "id with a malformed id":
+            let plain = box.run(["id", ".", "k3.1"])
+            #expect(plain.stderr == ["flow id: k3.1 is not a position id"])
+            #expect(plain.exitCode == 2)
+            // The id is looked at before the directory: a file left by a write does not come first.
+            try box.write("left\n", to: ".FLOW.md.renumber-1A2B")
             result = box.run(["id", ".", "k3.1"])
             #expect(result.stderr == ["flow id: k3.1 is not a position id"])
         case "help of renumber": result = box.run(["renumber", "--help"])
@@ -82,15 +87,22 @@ struct FlowCommandTests {
             let help = box.run([command, "--help"])
             #expect(help.exitCode == 0)
             #expect(help.stdout.joined(separator: "\n").contains("Exit codes: 0 "))
-            // Among the cases of 2: a directory that holds a file left by a write.
+            // Among the cases of 2: a directory that holds a file under a name of a write.
             let words = help.stdout.joined(separator: " ").split(whereSeparator: { $0 == " " || $0 == "\n" }).joined(separator: " ")
-            #expect(words.contains("holds a file that a write left under a name with .renumber- in it"), "\(command)")
+            #expect(words.contains("holds a file under a name that begins with a period and has .renumber- in it"), "\(command)")
             if command == "renumber" {
                 // Every refusal of --write is named.
-                for refusal in ["the version has no next version", "a mapping file of a later version is there", "is read-only"] {
+                for refusal in [
+                    "the last entry of APPROVALS.md is of the version of SOURCES.md and records the two files",
+                    "the version has no next version", "a mapping file of a later version is there", "is read-only",
+                    "the new files would not go back to the files that were read",
+                    "When every id is in order nothing is written, with or without --write, and the approval record is not read",
+                ] {
                     #expect(words.contains(refusal), "\(refusal)")
                 }
                 #expect(words.contains("when ids would change, whether the flow stands as approved"))
+                // The sentence on what a write leaves names the names, not every file that is left.
+                #expect(!words.contains("holds such a file"))
             }
             let named = PropositionsCLI.run(["help", "flow", command], workingDirectory: box.url)
             #expect(named.stdout == help.stdout)
