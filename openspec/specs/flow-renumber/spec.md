@@ -8,7 +8,7 @@ The position ids of a flow keep their value when a position is reworded or moved
 
 ### Requirement: The flow commands read FLOW.md as the format document writes it
 
-The commands of this capability SHALL read `FLOW.md` in the directory they are given, as a regular file, and SHALL classify each line as one of: the title line (`# <label>: the flow`, line 1 only), a section line (`# Section <digits>. <title>` or `# Appendix <capital letter>. <title>`), an idea line (`## <idea id> <name>`), a point line (`> point: <text>`), a position line (`- <position id> | <role> | <content>`), a continuation line (a line that begins with two spaces and holds another character), or a blank line (empty, or spaces and tabs only). A carriage return at the end of a line SHALL NOT count when the line is classified. An idea id SHALL be one capital letter A to Z, one or more digits, and at most one lower-case letter a to z; a position id SHALL be one capital letter, one or more digits, a period and one or more digits. Ids SHALL be compared as written. `propositions flow renumber` SHALL report each of the following as a format problem of `FLOW.md`, with its line number, on standard error, and SHALL then exit with 2 without printing a report and without writing a file: a line of none of these kinds; a first line that is not the title line; a position line that holds ` || `; a position line whose id, or an idea line whose id, is not well formed; an idea id or a position id that an earlier line already carries; a role that is not one of `question`, `context`, `definition`, `claim`, `support`, `example`, `contrast`, `scope`, `transition`; a position line that no idea line precedes; an idea line whose next line is not a point line; a point line whose previous line is not an idea line; and a continuation line with no position line before it since the last idea line. `propositions flow renumber-check` and `propositions flow id` SHALL refuse the same files in the same way under their own names.
+The commands of this capability SHALL read `FLOW.md` in the directory they are given and SHALL classify each line as one of: the title line (`# <label>: the flow`, line 1 only), a section line (`# Section <digits>. <title>` or `# Appendix <capital letter>. <title>`), an idea line (`## <idea id> <name>`), a point line (`> point: <text>`), a position line (`- <position id> | <role> | <content>`), a continuation line (a line that begins with two spaces and holds another character), or a blank line (empty, or spaces and tabs only; line 1 is never read as a blank line). The label, the title, the name, the text and the content of these forms SHALL each hold a character other than a space or a tab. A carriage return at the end of a line SHALL NOT count when the line is classified; every other byte of the line counts, a byte order mark included, and a line that is not UTF-8 is a line of none of these kinds. An idea id SHALL be one capital letter A to Z, one or more digits, and at most one lower-case letter a to z; a position id SHALL be one capital letter, one or more digits, a period and one or more digits. Ids SHALL be compared as written. `propositions flow renumber` SHALL report each of the following as a format problem of `FLOW.md`, with its line number, on standard error, and SHALL then exit with 2 without printing a report and without writing a file: a line of none of these kinds; a first line that is not the title line; a position line that holds ` || `; a position line whose id, or an idea line whose id, is not well formed; an idea id or a position id that an earlier line already carries; a role that is not one of `question`, `context`, `definition`, `claim`, `support`, `example`, `contrast`, `scope`, `transition`; a position line that no idea line precedes; an idea line whose next line is not a point line; a point line whose previous line is not an idea line; and a continuation line whose nearest earlier line that is not blank is neither a position line nor a continuation line. `propositions flow renumber-check` and `propositions flow id` SHALL refuse the same files in the same way under their own names.
 
 #### Scenario: A file written before the present format is refused
 
@@ -42,10 +42,23 @@ Every row is line 5 of a `FLOW.md` whose lines 1 to 4 are `# A ferry study: the 
 - **WHEN** `propositions flow renumber <directory>` is run
 - **THEN** no format problem is reported: the line after the blank line is read as a continuation line, not as a line outside the format
 
+##### Example: a byte order mark, a content that holds nothing and a continuation line after a section line
+
+The flow is that of the example "lines of FLOW.md and the problem each is reported with" with the line `- K3.1 | claim | The ferry was withdrawn.` as line 5. Each row changes it in one way; `<BOM>` stands for the three bytes of a byte order mark.
+
+| Change | Message on standard error |
+| ------ | ------------------------- |
+| line 1 is `<BOM># A ferry study: the flow` | `flow renumber: FLOW.md:1: the first line is not the title line` |
+| line 5 is `<BOM>- K3.1 \| claim \| The ferry was withdrawn.` | `flow renumber: FLOW.md:5: not a line of the format` |
+| line 5 is `- K3.1 \| claim \| ` with nothing after its last space | `flow renumber: FLOW.md:5: not a line of the format` |
+| line 5 is `- K3.1 \| claim \| ` followed by two spaces and a tab | `flow renumber: FLOW.md:5: not a line of the format` |
+| lines 6 and 7 are added: `# Section 2. Result` and `  the early crossing.` | `flow renumber: FLOW.md:7: a continuation line that follows no position` |
+| lines 6 and 7 are added: a blank line and `  the early crossing.` | none: the file is read |
+
 ---
 ### Requirement: SOURCES.md is read against FLOW.md
 
-The commands SHALL read `SOURCES.md` in the same directory and SHALL classify each line as the version line (`> version: <digits>`, line 1 only), a section line, a section note (`> enters with: `, `> hands on: `, `> note: ` or `> displays: ` followed by text), a source line (`- <position id> | <sources>`), or a blank line. They SHALL report as a format problem, in the way and with the exit code of the previous requirement: a line of none of these kinds; a first line that is not the version line; a section note with a source line between it and the section line before it, or with no section line before it; a section line that is not, as written, the section line `FLOW.md` has at that place in the order of its section lines; a position of `FLOW.md` with no source line; a source line whose id `FLOW.md` lacks; a second source line for one id; a source line that is not at the place of its position, counted in the order of the positions of `FLOW.md` and under the same section line; and a last section line of `FLOW.md` that `SOURCES.md` ends without.
+The commands SHALL read `SOURCES.md` in the same directory and SHALL classify each line as the version line (`> version: <version>`, line 1 only), a section line, a section note (`> enters with: `, `> hands on: `, `> note: ` or `> displays: ` followed by text), a source line (`- <position id> | <sources>`), or a blank line, reading the bytes of a line as the previous requirement does; the text of a note and the sources of a source line SHALL each hold a character other than a space or a tab. They SHALL report as a format problem, in the way and with the exit code of the previous requirement: a line of none of these kinds; a first line that is not the version line; a section note with a source line between it and the section line before it, or with no section line before it; a section line whose bytes, the carriage return at its end aside, are not those of the section line `FLOW.md` has at that place in the order of its section lines; a position of `FLOW.md` with no source line; a source line whose id `FLOW.md` lacks; a second source line for one id; a source line that is not at the place of its position, counted in the order of the positions of `FLOW.md` and under the same section line; and a last section line of `FLOW.md` that `SOURCES.md` ends without. Every problem of a line of `FLOW.md` and of a line of `SOURCES.md` SHALL be reported, those of `FLOW.md` first. The problems that set `SOURCES.md` against `FLOW.md` SHALL be looked for only when no line of either file has a problem of its own: then every position with no source line, every source line whose id `FLOW.md` lacks and every second source line SHALL be reported, and only when there is none of these, the first place where a source line or a section line is not where `FLOW.md` has it, or else the section line that is missing at the end, and no later place.
 
 #### Scenario: A position without a source line stops the command
 
@@ -69,6 +82,28 @@ The commands SHALL read `SOURCES.md` in the same directory and SHALL classify ea
 - **GIVEN** a `FLOW.md` that ends with the line `# Appendix A. Proofs` after its last position, and a `SOURCES.md` that holds every source line and not that section line
 - **WHEN** `propositions flow renumber <directory>` is run
 - **THEN** standard error holds `flow renumber: SOURCES.md: the section line # Appendix A. Proofs of FLOW.md is missing` and the exit code is 2; with the line added at the end of `SOURCES.md` the files are read
+
+##### Example: a note and a source line that hold nothing, and a byte order mark
+
+`FLOW.md` is the four lines of the example "lines of FLOW.md and the problem each is reported with" and the position line `- K3.1 | claim | The ferry was withdrawn.`; `SOURCES.md` is `> version: 3`, `# Section 1. Setting`, `> note: The harbour record is cited here.` and `- K3.1 | new`. Each row replaces one line of `SOURCES.md`; `<BOM>` stands for the three bytes of a byte order mark.
+
+| Line of `SOURCES.md` | Standard error, in full |
+| -------------------- | ----------------------- |
+| line 3 is `> note: ` with nothing after its space | `flow renumber: SOURCES.md:3: not a line of the format` |
+| line 4 is `- K3.1 \| ` with nothing after its last space | `flow renumber: SOURCES.md:4: not a line of the format` |
+| line 1 is `<BOM>> version: 3` | `flow renumber: SOURCES.md:1: the first line is not the version line` |
+
+##### Example: the problems of the lines come before the two files are set against each other
+
+- **GIVEN** a `FLOW.md` whose lines 5 and 6 are `- K3.1 | remark | One.` and `- K3.2 | claim | Two.`, and a `SOURCES.md` whose lines are `> version: 3`, `# Section 1. Setting`, `stray` and `- K3.2 | new`
+- **WHEN** `propositions flow renumber <directory>` is run, then run again with the role of line 5 set to `claim` and the line `stray` removed, then run again with the line `- K3.1 | new` added at the end of `SOURCES.md` and a line `- K9.9 | new` after it
+- **THEN** standard error of the first run is the two lines `flow renumber: FLOW.md:5: remark is not one of the nine roles` and `flow renumber: SOURCES.md:3: not a line of the format`, and says nothing of the source line `K3.1` lacks; that of the second run is the one line `flow renumber: SOURCES.md: no source line for K3.1`; that of the third run is the one line `flow renumber: SOURCES.md:5: a source line for K9.9, which FLOW.md lacks`, and says nothing of the source line of `K3.2` that stands before that of `K3.1`
+
+##### Example: two section lines that look alike
+
+- **GIVEN** a `FLOW.md` whose section line is `# Section 1. Café` with its last letter written as the one character U+00E9, and a `SOURCES.md` whose section line reads the same and writes that letter as `e` followed by U+0301
+- **WHEN** `propositions flow renumber <directory>` is run
+- **THEN** standard error holds `flow renumber: SOURCES.md:2: not the section line FLOW.md has here` and the exit code is 2
 
 ---
 ### Requirement: A position takes the prefix of its idea and the next number of that prefix
@@ -95,7 +130,7 @@ The new id of a position SHALL be the id of the idea it stands under without tha
 ---
 ### Requirement: A dry run lists the positions that are out of order
 
-Without `--write`, `propositions flow renumber <directory>` SHALL write no file. When no id would change it SHALL print the one line `flow renumber: version <N>, <P> positions, every id is in order` and exit with 0. Otherwise it SHALL print, in this order: the line `flow renumber: version <N>, <P> positions, <C> would change`; for each idea that holds a position out of order, in the order of the file, the idea line without its `## `, followed by one line for each such position, `  <id as written> -> <new id>  <reason>`; the line `renamed, in order already: <R>`, followed with `--all` by one line `  <id as written> -> <new id>` for each of those R positions; the lines the requirement on ids named outside an id field gives; the line the requirement on the approved state gives; and the line `dry run: nothing was written`. It SHALL then exit with 1. A position is out of order for one of two reasons, the first that applies: `created under <prefix>` when the prefix of its id as written is not the prefix of the idea it stands under; `steps back after <id>` when the integer of its id, read as a number, is smaller than that of the nearest earlier position of the file whose id has the same prefix, `<id>` being that position as written. A position whose id changes for neither reason counts under `renamed, in order already`.
+Without `--write`, `propositions flow renumber <directory>` SHALL write no file. When no id would change it SHALL print the one line `flow renumber: version <N>, <P> positions, every id is in order` and exit with 0. Otherwise it SHALL print, in this order: the line `flow renumber: version <N>, <P> positions, <C> would change`; for each idea that holds a position out of order, in the order of the file, the idea line without its `## `, followed by one line for each such position, `  <id as written> -> <new id>  <reason>`; the line `renamed, in order already: <R>`, followed with `--all` by one line `  <id as written> -> <new id>` for each of those R positions; the lines the requirement on ids named outside an id field gives; the line the requirement on the approved state gives; and the line `dry run: nothing was written`. It SHALL then exit with 1. A position is out of order for one of two reasons, the first that applies: `created under <prefix>` when the prefix of its id as written is not the prefix of the idea it stands under; `steps back after <id>` when the integer of its id, read as a number, is smaller than that of the nearest earlier position of the file whose id has the same prefix, `<id>` being that position as written. A position whose id changes for neither reason counts under `renamed, in order already`. A position that is out of order SHALL be listed whether or not its id changes: when its new id is its id as written, its line shows that id on both sides of the arrow, and it does not count in C.
 
 #### Scenario: A flow whose ids already follow the order
 
@@ -122,10 +157,27 @@ dry run: nothing was written
 
 and the exit code is 1; with `--all` the three lines `  K3.9 -> K3.2`, `  K3.12 -> K3.5` and `  K4.03 -> K4.2` follow the line `renamed, in order already: 3`
 
+##### Example: a position that steps back and keeps its id
+
+- **GIVEN** a flow at version 1 whose idea `## K3 Why the timetable changed` holds the two positions `K3.5` and `K3.2`, in that order, and no `APPROVALS.md`
+- **WHEN** `propositions flow renumber <directory>` is run
+- **THEN** standard output is
+
+```
+flow renumber: version 1, 2 positions, 1 would change
+K3 Why the timetable changed
+  K3.2 -> K3.2  steps back after K3.5
+renamed, in order already: 1
+approval: none (no APPROVALS.md)
+dry run: nothing was written
+```
+
+and the exit code is 1: `K3.5` becomes `K3.1` and is counted, not listed, and `K3.2` is listed although it keeps its id
+
 ---
 ### Requirement: Ids named outside an id field are reported and left as written
 
-`propositions flow renumber` SHALL look, in `FLOW.md` and `SOURCES.md`, at every place outside the id field of a position line or source line for a position id: a capital letter, digits, a period and digits, not preceded by a letter A to Z or a to z, a digit 0 to 9 or a period, and not followed by such a letter, such a digit, or a period and a digit. A character outside those, a Chinese character for one, on either side does not hide the id. For each such id that is the id as written of a position whose id would change, it SHALL print `  <file>:<line> names <id>, which becomes <new id>`; for each that is the id of no position as written and is the new id of one, it SHALL print `  <file>:<line> names <id>, which no position has now and <id as written> would take`. These lines SHALL follow a line `named outside an id field: <M>` and SHALL be left out, with that line, when M is 0. The text of those places SHALL NOT be changed by `--write`.
+`propositions flow renumber` SHALL look, in `FLOW.md` and `SOURCES.md`, at every place outside the id field of a position line or source line for a position id: a capital letter, digits, a period and digits, not preceded by a letter A to Z or a to z, a digit 0 to 9 or a period, and not followed by such a letter, such a digit, or a period and a digit. A character outside those, a Chinese character for one, on either side does not hide the id. For each such id that is the id as written of a position whose id would change, it SHALL print `  <file>:<line> names <id>, which becomes <new id>`; for each that is the id of no position as written and is the new id of one, it SHALL print `  <file>:<line> names <id>, which no position has now and <id as written> would take`. An id that one line names more than once SHALL be printed once for that line, at the place of its first naming, and the ids of one line SHALL be printed in the order of their first naming. These lines SHALL follow a line `named outside an id field: <M>`, M being the number of lines printed, and SHALL be left out, with that line, when M is 0. The text of those places SHALL NOT be changed by `--write`.
 
 #### Scenario: A position whose content names another position
 
@@ -145,10 +197,16 @@ The flow is that of the example "new ids of a flow whose positions were moved an
 | `- K4.03 \| support \| 如K3.6所述，渡輪停駛。` | `  FLOW.md:15 names K3.6, which becomes K3.3` |
 | `- K4.03 \| support \| See K3.1.` | none |
 
+##### Example: an id named twice in one line
+
+- **GIVEN** a flow whose idea `K3` holds the positions `K3.1`, `K3.9` and `K3.6`, in that order, with the continuation line `  as K3.6 says, and K3.6 again, before K3.9.` as line 7, after the position `K3.9`, and whose `SOURCES.md` holds `> note: K3.9 was moved here.` as line 3 and `- K3.9 | manuscript: Section 2; v2: split from K3.6 (2026-11-30, version 2)` as line 5
+- **WHEN** `propositions flow renumber <directory>` is run
+- **THEN** the report holds, in this order, `named outside an id field: 4`, `  FLOW.md:7 names K3.6, which becomes K3.3`, `  FLOW.md:7 names K3.9, which becomes K3.2`, `  SOURCES.md:3 names K3.9, which becomes K3.2` and `  SOURCES.md:5 names K3.6, which becomes K3.3`: line 7 names `K3.6` twice and is printed for it once
+
 ---
 ### Requirement: The approved state is read from the approval record
 
-A flow stands as approved when `APPROVALS.md` is a regular file of the directory, its last entry (the lines after the last line that begins `## approval `) holds a line `- version: <digits>`, a line `- FLOW.md: <64 hexadecimal digits>` and a line `- SOURCES.md: <64 hexadecimal digits>`, that version is the version of `SOURCES.md`, and the two values are the SHA-256 of the bytes of `FLOW.md` and `SOURCES.md`. A report of `propositions flow renumber` SHALL hold one line that begins `approval: ` and says which of these holds, and `--write` SHALL be refused unless the flow stands as approved.
+An entry of `APPROVALS.md` SHALL begin at a line whose bytes begin `## approval ` and end before the next such line; what follows on that line is the time of the entry. An entry can be read when its first line is UTF-8 and it holds exactly one line that begins `- version: `, exactly one that begins `- FLOW.md: ` and exactly one that begins `- SOURCES.md: `, the first followed by a version and each of the other two by 64 hexadecimal digits, in either case of the letters, and nothing after them but a carriage return at the end of the line. A flow whose last entry cannot be read does not stand as approved: the entry before it SHALL NOT be used in its place. A flow stands as approved when `APPROVALS.md` is a regular file of the directory, its last entry can be read, the version of that entry is the version of `SOURCES.md`, and its two values are the SHA-256 of the bytes of `FLOW.md` and `SOURCES.md`. A report of `propositions flow renumber` SHALL hold one line that begins `approval: ` and says which of these holds, and `--write` SHALL be refused unless the flow stands as approved.
 
 #### Scenario: A flow changed since its approval is not renumbered
 
@@ -169,10 +227,22 @@ The flow is at version 3 and the last entry is headed `## approval 2026-12-02 15
 | both values are others | `approval: none (FLOW.md and SOURCES.md are not as approved on 2026-12-02 15:40 +08:00)` |
 | the entry has no line `- SOURCES.md: ` | `approval: none (the last entry of APPROVALS.md cannot be read)` |
 
+##### Example: a last entry that cannot be read
+
+The flow is at version 3. `APPROVALS.md` holds an entry of version 3 that records the two files as they are, and after it a last entry that would record them too but for what its row says. In every row the line of the report is `approval: none (the last entry of APPROVALS.md cannot be read)`, and `--write` is refused with `flow renumber: not written: the flow does not stand as approved`.
+
+| The last entry |
+| -------------- |
+| holds the line `- version: 3` twice |
+| holds a second line `- FLOW.md: ` with another value |
+| has a byte that is not UTF-8 in the line that begins `## approval ` |
+| writes its version as `03` |
+| gives 63 hexadecimal digits for `SOURCES.md` |
+
 ---
 ### Requirement: Writing changes the id fields and the version line and nothing else
 
-`propositions flow renumber <directory> --write`, for a flow at version N that stands as approved and in which at least one id would change, SHALL replace, in `FLOW.md`, the id of every position line and, in `SOURCES.md`, the id of every source line by the new id, SHALL replace the digits of the version line of `SOURCES.md` by N+1, and SHALL leave every other byte of the two files as it was, the line endings and the presence or absence of a final line ending included. It SHALL write `RENUMBER_v<N+1>.tsv` in the directory: one line for each position of `FLOW.md`, in the order of the file, holding the id as it was written, one tab character, the new id and a line feed, the positions whose id did not change included, and no other line. It SHALL write nothing else and SHALL NOT read or change `DECISIONS.md`, `REMOVED.md` or `readers/`. Before it writes, it SHALL put the ids and the version back in the new contents by the mapping and SHALL refuse to write unless the result is, byte for byte, the two files it read. It SHALL print the report with, in place of the last line, `written: FLOW.md, SOURCES.md (version <N+1>), RENUMBER_v<N+1>.tsv`, and exit with 0. It SHALL refuse, with the exit code 2, a line on standard error and no file changed, when `RENUMBER_v<N+1>.tsv` is already in the directory. A write that is refused, for this reason or because the flow does not stand as approved, SHALL print the report without its last line. When a file cannot be written it SHALL put back the files it had already replaced, remove the mapping file it wrote, say so on standard error and exit with 2.
+`propositions flow renumber <directory> --write`, for a flow at version N that stands as approved and in which at least one id would change, SHALL replace, in `FLOW.md`, the id of every position line and, in `SOURCES.md`, the id of every source line by the new id, SHALL replace the digits of the version line of `SOURCES.md` by N+1, and SHALL leave every other byte of the two files as it was, the line endings and the presence or absence of a final line ending included. It SHALL write `RENUMBER_v<N+1>.tsv` in the directory: one line for each position of `FLOW.md`, in the order of the file, holding the id as it was written, one tab character, the new id and a line feed, the positions whose id did not change included, and no other line. It SHALL write nothing else and SHALL NOT read or change `DECISIONS.md`, `REMOVED.md` or `readers/`. Before it writes, it SHALL put the ids and the version back in the new contents by the mapping and SHALL refuse to write unless the result is, byte for byte, the two files it read. It SHALL print the report with, in place of the last line, `written: FLOW.md, SOURCES.md (version <N+1>), RENUMBER_v<N+1>.tsv`, and exit with 0. It SHALL refuse to write, with the report printed without its last line, one line on standard error, the exit code 2 and no file changed, in each of these cases, the first that holds: the flow does not stand as approved (`flow renumber: not written: the flow does not stand as approved`); N+1 is not a version, which is so for the version written with eighteen nines and for no other (`flow renumber: not written: the version <N> has no next version`); the directory holds a mapping file `RENUMBER_v<M>.tsv` with M greater than N, whatever kind of file is under that name (`flow renumber: not written: RENUMBER_v<M>.tsv is already there`, with the smallest such M); the permission bits of `FLOW.md`, or else of `SOURCES.md`, give the owner of the file no permission to write (`flow renumber: not written: <file> is read-only`). How the files are then put in place, and what the command does when a step of that cannot be done, is the requirement on a write that is prepared in full.
 
 #### Scenario: Only id fields and the version line differ after writing
 
@@ -187,18 +257,24 @@ The flow is at version 3 and the last entry is headed `## approval 2026-12-02 15
 
 ##### Example: when --write writes nothing
 
+The flow is at version 3 but in the row that names another version.
+
 | State of the directory | Standard error | Exit code | Files changed |
 | ---------------------- | -------------- | --------- | ------------- |
 | approved, ids out of order, no `RENUMBER_v4.tsv` | none | 0 | `FLOW.md`, `SOURCES.md`, new `RENUMBER_v4.tsv` |
 | approved, every id in order | none | 0 | none |
 | not approved, ids out of order | `flow renumber: not written: the flow does not stand as approved` | 2 | none |
 | approved, ids out of order, `RENUMBER_v4.tsv` is there | `flow renumber: not written: RENUMBER_v4.tsv is already there` | 2 | none |
-| approved, ids out of order, the directory cannot be written to | a line that begins `flow renumber: not written: ` | 2 | none |
+| approved, ids out of order, `RENUMBER_v9.tsv` is there and no `RENUMBER_v4.tsv` | `flow renumber: not written: RENUMBER_v9.tsv is already there` | 2 | none |
+| approved at version 999999999999999999, ids out of order | `flow renumber: not written: the version 999999999999999999 has no next version` | 2 | none |
+| approved, ids out of order, `FLOW.md` has the permission bits `r--r--r--` | `flow renumber: not written: FLOW.md is read-only` | 2 | none |
+| approved, ids out of order, `SOURCES.md` has the permission bits `r--r--r--` | `flow renumber: not written: SOURCES.md is read-only` | 2 | none |
+| approved, ids out of order, the directory cannot be written to | `flow renumber: not written: the directory cannot be written to` | 2 | none |
 
 ---
 ### Requirement: The check puts the ids back and compares with the approval record
 
-`propositions flow renumber-check <directory>` SHALL take the mapping file `RENUMBER_v<M>.tsv` of the directory with the largest M, M being an integer written without leading zeros, as `--write` names the file; a file under another name is not a mapping file. It SHALL report, each on a line of standard output and with the exit code 1: a line of the mapping file that is not two position ids with one tab between them, and an old id or a new id the file holds twice; and, when the mapping file has no such line, a version of `SOURCES.md` that is not M; a position of `FLOW.md` whose id is not a new id of the mapping, and a new id of the mapping that `FLOW.md` lacks; and ids of `FLOW.md` that the numbering of this capability would change. When none of these holds it SHALL replace, in the bytes of `FLOW.md` and `SOURCES.md`, each id field by the old id of the mapping and the digits of the version line by M-1, compute the SHA-256 of both, and look in `APPROVALS.md` for an entry of version M-1 that records both values. When it finds one it SHALL print `ok renumber-check: FLOW.md and SOURCES.md are version <M-1> as approved on <time>, with <C> position ids renamed by RENUMBER_v<M>.tsv`, C being the number of lines of the mapping whose two ids differ, and exit with 0. Otherwise it SHALL say which of the two files, with its ids put back, no approval of version M-1 records, and exit with 1. It SHALL exit with 2 when the directory holds no mapping file. It SHALL write no file.
+`propositions flow renumber-check <directory>` SHALL take the mapping file `RENUMBER_v<M>.tsv` of the directory with the largest M; a file under another name is not a mapping file. A line of a mapping file SHALL be two position ids with one tab character between them and nothing else, and ends with the line feed: a carriage return is not part of a line of a mapping file. The command SHALL report, each on a line of standard output and with the exit code 1: a line of the mapping file that is not of that form, and an old id or a new id the file holds twice; and, when the mapping file has no such line, a version of `SOURCES.md` that is not M; a position of `FLOW.md` whose id is not a new id of the mapping, and a new id of the mapping that `FLOW.md` lacks; and ids of `FLOW.md` that the numbering of this capability would change. When none of these holds it SHALL replace, in the bytes of `FLOW.md` and `SOURCES.md`, each id field by the old id of the mapping and the digits of the version line by M-1, and compute the SHA-256 of both. It SHALL then take the last entry of `APPROVALS.md` whose version is M-1 or cannot be read, and no other entry. When there is no such entry it SHALL print `APPROVALS.md has no approval of version <M-1>` and exit with 1. When that entry cannot be read it SHALL print `APPROVALS.md: the last entry that could be the approval of version <M-1> cannot be read` and exit with 1. When that entry records both values it SHALL print `ok renumber-check: FLOW.md and SOURCES.md are version <M-1> as approved on <time>, with <C> position ids renamed by RENUMBER_v<M>.tsv`, C being the number of lines of the mapping whose two ids differ, and exit with 0. Otherwise it SHALL print, for each of the two files whose value that entry does not record, `<file>, with its ids put back, is not the <file> of the last approval of version <M-1>`, and exit with 1. It SHALL exit with 2, with a line on standard error, when the directory holds no mapping file, when the mapping file it takes cannot be read, and when `APPROVALS.md` cannot be read. It SHALL write no file.
 
 #### Scenario: A renumbered flow is shown to be the approved flow
 
@@ -213,18 +289,31 @@ The directory was renumbered from version 3, approved on 2026-12-02 15:40 +08:00
 | --------------------------------- | --------------- | --------- |
 | none | `ok renumber-check: FLOW.md and SOURCES.md are version 3 as approved on 2026-12-02 15:40 +08:00, with 2 position ids renamed by RENUMBER_v4.tsv` | 0 |
 | a new approval of version 4 appended to `APPROVALS.md` | the same line | 0 |
-| one word of a position's content changed | `FLOW.md, with its ids put back, is not the FLOW.md of an approval of version 3` | 1 |
-| one source line's text changed | `SOURCES.md, with its ids put back, is not the SOURCES.md of an approval of version 3` | 1 |
+| one word of a position's content changed | `FLOW.md, with its ids put back, is not the FLOW.md of the last approval of version 3` | 1 |
+| one source line's text changed | `SOURCES.md, with its ids put back, is not the SOURCES.md of the last approval of version 3` | 1 |
 | the version line set to 5 | `SOURCES.md is at version 5; RENUMBER_v4.tsv made version 4` | 1 |
 | a line `K3.9<TAB>K3.2` of the mapping written twice | `RENUMBER_v4.tsv:3: the old id K3.9 is already on line 2` and `RENUMBER_v4.tsv:3: the new id K3.2 is already on line 2` | 1 |
 | a line of the mapping with a space in place of the tab | `RENUMBER_v4.tsv:2: not two position ids with a tab between them` | 1 |
+| a carriage return put before the line feed of line 2 of the mapping | `RENUMBER_v4.tsv:2: not two position ids with a tab between them` | 1 |
 | two position lines of `FLOW.md` exchanged, with their source lines | `FLOW.md: the ids are not in order` | 1 |
 | `RENUMBER_v4.tsv` removed | none; standard error holds `flow renumber-check: no RENUMBER_v<integer>.tsv in the directory` | 2 |
+
+##### Example: which entry of the approval record the check takes
+
+The flow was approved at version 3 twice: on 2026-12-01 10:00 +08:00 with the position `K3.9` reading `The ferry was NOT withdrawn.`, and on 2026-12-02 15:40 +08:00 with it reading `The ferry was withdrawn.` It was then renumbered to version 4.
+
+| Change made after the renumbering | Standard output | Exit code |
+| --------------------------------- | --------------- | --------- |
+| none | `ok renumber-check: FLOW.md and SOURCES.md are version 3 as approved on 2026-12-02 15:40 +08:00, with 2 position ids renamed by RENUMBER_v4.tsv` | 0 |
+| the content of that position set back to `The ferry was NOT withdrawn.` | `FLOW.md, with its ids put back, is not the FLOW.md of the last approval of version 3` | 1 |
+| an entry appended whose line `- version: ` is written twice | `APPROVALS.md: the last entry that could be the approval of version 3 cannot be read` | 1 |
+| an entry of version 4 appended whose value for `FLOW.md` has 63 digits | the line of the first row | 0 |
+| both entries of version 3 rewritten as entries of version 2 | `APPROVALS.md has no approval of version 3` | 1 |
 
 ---
 ### Requirement: An id of an earlier version is found through the mapping files
 
-`propositions flow id <directory> <position id> --from-version <v>` SHALL take every mapping file `RENUMBER_v<M>.tsv` of the directory with M greater than v, in the order of M, and SHALL replace the id by the new id of the line whose old id it is, one file after another. When a file has no line with that old id it SHALL print `<id> of version <v> left the flow before version <M>` and exit with 1 without reading the later files. After the last file it SHALL print `<id> of version <v> is <id now>` and exit with 0 when `FLOW.md` holds that position, and `<id> of version <v> is <id now>, which FLOW.md does not hold` with the exit code 1 when it does not. It SHALL exit with 2 when v is not an integer from 1 to the version of `SOURCES.md`, or when the id given is not a position id. It SHALL write no file.
+`propositions flow id <directory> <position id> --from-version <v>` SHALL exit with 2, with a line on standard error, when the id given is not a position id, and when v is not an integer from 1 to the version N of `SOURCES.md`. It SHALL then refuse, with the line `flow id: RENUMBER_v<M>.tsv is of version <M>; the flow is at version <N>` on standard error and the exit code 2, a directory that holds a mapping file with M greater than N, the smallest such M being named, and SHALL read no mapping file before it does so. It SHALL take the mapping files `RENUMBER_v<M>.tsv` of the directory with M greater than v, in the order of M, and SHALL replace the id by the new id of the line whose old id it is, one file after another, reading each file only when it comes to it. When a file it comes to cannot be read, or has a line that `propositions flow renumber-check` reports for a mapping file, it SHALL print that on standard error under its own name and exit with 2. When a file has no line with that old id it SHALL print `<id> of version <v> left the flow before version <M>` and exit with 1 without reading the later files. After the last file it SHALL print `<id> of version <v> is <id now>` and exit with 0 when `FLOW.md` holds that position, and `<id> of version <v> is <id now>, which FLOW.md does not hold` with the exit code 1 when it does not. It SHALL write no file.
 
 #### Scenario: A record of an earlier version names a position that was renumbered twice
 
@@ -247,10 +336,21 @@ The directory was renumbered from version 3, approved on 2026-12-02 15:40 +08:00
 | `K9.9 --from-version 7` | `K9.9 of version 7 is K9.9, which FLOW.md does not hold` | 1 |
 | `K3.6 --from-version 8` | none; standard error holds `flow id: the flow is at version 7` | 2 |
 
+##### Example: a mapping file the lookup does not come to
+
+`RENUMBER_v4.tsv` holds `K3.9<TAB>K3.2` and `K3.6<TAB>K3.3`; `RENUMBER_v7.tsv` holds the one line `K3.2 K3.1`, with a space where the tab belongs; `FLOW.md`, at version 8, holds `K3.1` and `K4.1`. The last row adds a file `RENUMBER_v9.tsv` to the directory.
+
+| Arguments after the directory | Result | Exit code |
+| ----------------------------- | ------ | --------- |
+| `K4.1 --from-version 7` | standard output `K4.1 of version 7 is K4.1`: no mapping file is of a version after 7 | 0 |
+| `K3.5 --from-version 2` | standard output `K3.5 of version 2 left the flow before version 4`: the file of version 7 is not read | 1 |
+| `K3.6 --from-version 2` | standard error `flow id: RENUMBER_v7.tsv:1: not two position ids with a tab between them` | 2 |
+| `K4.1 --from-version 8`, with `RENUMBER_v9.tsv` in the directory | standard error `flow id: RENUMBER_v9.tsv is of version 9; the flow is at version 8` | 2 |
+
 ---
 ### Requirement: The earlier ids of a position are listed
 
-`propositions flow id <directory> <position id>`, without `--from-version`, SHALL treat the id as that of a position of `FLOW.md` and SHALL print the id the position had in each run of versions, newest first. It SHALL read the mapping files from the largest M down, starting with the id given and no upper version. For each file: when the id is a new id of the file, it SHALL print `<id> from version <M>` when there is no upper version and `<id> from version <M> to version <U - 1>` when the upper version is U, and SHALL go on with the old id of that line and M as the upper version; when the id is not a new id of the file, the position was not in the flow when version M was made, and it SHALL print `<id>, not in the flow when version <M> was made` when there is no upper version and `<id> to version <U - 1>, not in the flow when version <M> was made` when the upper version is U, and stop. After the file with the smallest M it SHALL print `<id> to version <U - 1>`. When the directory holds no mapping file it SHALL print `<id> in every version`. It SHALL print `<id> is not a position of FLOW.md` and exit with 1 when `FLOW.md` lacks the id, and otherwise exit with 0. It SHALL write no file.
+`propositions flow id <directory> <position id>`, without `--from-version`, SHALL treat the id as that of a position of `FLOW.md`. It SHALL print `<id> is not a position of FLOW.md` and exit with 1 when `FLOW.md` lacks the id, and SHALL read no mapping file then. It SHALL refuse a directory that holds a mapping file of a version after that of `SOURCES.md` as the previous requirement does. Otherwise it SHALL print the id the position had in each run of versions, newest first. It SHALL read the mapping files from the largest M down, each only when it comes to it, starting with the id given and no upper version; a file it comes to that cannot be read, or has a line that `propositions flow renumber-check` reports for a mapping file, SHALL stop the command as the previous requirement says. For each file: when the id is a new id of the file, it SHALL print `<id> from version <M>` when there is no upper version and `<id> from version <M> to version <U - 1>` when the upper version is U, and SHALL go on with the old id of that line and M as the upper version; when the id is not a new id of the file, the position was not in the flow when version M was made, and it SHALL print `<id>, not in the flow when version <M> was made` when there is no upper version and `<id> to version <U - 1>, not in the flow when version <M> was made` when the upper version is U, and stop without reading the files of a smaller M. After the file with the smallest M it SHALL print `<id> to version <U - 1>`. When the directory holds no mapping file it SHALL print `<id> in every version`. It SHALL exit with 0 when it has printed the ids. It SHALL write no file.
 
 #### Scenario: The ids a position had before two renumberings
 
@@ -274,10 +374,20 @@ The mapping files are those of the example "ids through two renumberings"; `FLOW
 - **WHEN** `propositions flow id <directory> K3.2` is run
 - **THEN** standard output is the two lines `K3.2 from version 7` and `K3.5 to version 6, not in the flow when version 4 was made`, and the exit code is 0
 
+##### Example: a mapping file the history does not come to
+
+`RENUMBER_v4.tsv` holds the one line `K3.9 K3.1`, with a space where the tab belongs; `RENUMBER_v7.tsv` holds `K3.1<TAB>K3.1` and `K3.5<TAB>K3.2`; `FLOW.md`, at version 8, holds `K3.1`, `K3.2` and a position `K3.3` that was added in version 8.
+
+| Arguments after the directory | Result | Exit code |
+| ----------------------------- | ------ | --------- |
+| `K3.3` | standard output `K3.3, not in the flow when version 7 was made`: the file of version 4 is not read | 0 |
+| `K7.7` | standard output `K7.7 is not a position of FLOW.md`: no mapping file is read | 1 |
+| `K3.2` | standard error `flow id: RENUMBER_v4.tsv:1: not two position ids with a tab between them` | 2 |
+
 ---
 ### Requirement: The flow commands use the exit codes and the argument handling of the other commands
 
-Each command of this capability SHALL exit with 0 when it has nothing to report or has written, with 1 when it reports something (ids that would change in a dry run, a failed check, an id that is not found), and with 2 when a file cannot be read, a file has a format problem, an argument is wrong, or a write is refused. It SHALL read `FLOW.md`, `SOURCES.md`, `APPROVALS.md` and the mapping files as regular files only: a symbolic link or another kind of file under one of those names is a file that cannot be read. Text taken from a file SHALL be printed with its control characters escaped. `propositions flow --help`, `propositions flow renumber --help`, `propositions flow renumber-check --help` and `propositions flow id --help` SHALL print the help of the command named and exit with 0, and the help of each of the three SHALL state its exit codes.
+Each command of this capability SHALL exit with 0 when it has nothing to report or has written, with 1 when it reports something (ids that would change in a dry run, a failed check, an id that is not found), and with 2 when a file or the directory cannot be read, a file has a format problem, an argument is wrong, or a write is refused or left unfinished. It SHALL read `FLOW.md`, `SOURCES.md`, `APPROVALS.md` and the mapping files as regular files only, by opening the name without following a symbolic link and without waiting for another program, and then asking what it has opened: a symbolic link, a directory, a named pipe or another kind of file under one of those names is a file that cannot be read. A symbolic link that is the directory it is given, or a part of the path that leads to it, is followed; only the names inside the directory are read in this way. It SHALL list the names of the directory once; when they cannot be listed it SHALL print `cannot list the directory` on standard error under its own name and exit with 2, and SHALL NOT take the directory for one that holds no mapping file. Text taken from a file SHALL be printed with its control characters escaped. `propositions flow --help`, `propositions flow renumber --help`, `propositions flow renumber-check --help` and `propositions flow id --help` SHALL print the help of the command named and exit with 0, and the help of each of the three SHALL state its exit codes.
 
 #### Scenario: A directory without the flow files
 
@@ -298,14 +408,109 @@ Each command of this capability SHALL exit with 0 when it has nothing to report 
 | `flow renumber --help` | | 0 |
 | `flow id --help` | | 0 |
 
+##### Example: names that are not regular files, and a directory that cannot be listed
+
+The first, second and fourth rows are run for `flow renumber <directory>`, `flow renumber-check <directory>` and `flow id <directory> K3.1`, and `<command>` stands for `renumber`, `renumber-check` and `id`; the third row is run for `flow renumber <directory>` and `flow id <directory> K3.1`. The command returns in every row; it does not wait for a program to write to the pipe.
+
+| State of the directory | Standard error | Exit code |
+| ---------------------- | -------------- | --------- |
+| `FLOW.md` is a named pipe that no program has opened | `flow <command>: cannot read FLOW.md` | 2 |
+| `SOURCES.md` is a directory | `flow <command>: cannot read SOURCES.md` | 2 |
+| the directory is reached through a symbolic link to it and holds a flow whose ids are in order | none: `flow renumber` prints its one line and `flow id` prints `K3.1 in every version` | 0 |
+| the permission bits of the directory let its files be opened and its names not be listed | `flow <command>: cannot list the directory` | 2 |
+
 ---
 ### Requirement: The id rules of the flow format are not changed by these commands
 
-The requirements of the capability `flow-file` on identifiers (an id is not given to another position; the prefix of a position id does not change) and the list of skills of the capability `flow-skills` SHALL stand as they are while no skill calls these commands. The change of those requirements, the meaning of a mapping file for the records of a flow, and the skill that calls `propositions flow renumber` belong to the change that adds that skill.
-
-No executable check: this requirement states the boundary of the capability against two other capabilities; the tests that compare those capabilities with `plugins/flow/docs/FLOW.md` already fail when either is edited without the other.
+The requirements of the capability `flow-file` on identifiers (an id is not given to another position; the prefix of a position id does not change) and the list of skills of the capability `flow-skills` SHALL stand as they are while no skill calls these commands, and no file under `plugins/` SHALL name one of the three commands or a mapping file until the change that adds the skill that calls them. The change of those requirements, the meaning of a mapping file for the records of a flow, and the skill that calls `propositions flow renumber` belong to that change.
 
 #### Scenario: The plugin directories are untouched
 
 - **WHEN** this capability is added
 - **THEN** no file under `plugins/` and neither `openspec/specs/flow-file/spec.md` nor `openspec/specs/flow-skills/spec.md` is changed
+
+##### Example: what stands while no skill calls the commands
+
+| Where | What a test of this repository finds there |
+| ----- | ------------------------------------------ |
+| `openspec/specs/flow-file/spec.md` | the sentence `The prefix of a position id SHALL NOT change afterwards` and the sentence `An id that has left the flow SHALL NOT be given to another position.` |
+| `openspec/specs/flow-skills/spec.md` | the words `SHALL ship exactly these four skills, each in` |
+| `plugins/flow/skills/` | the four directories `flow-approve`, `flow-draft`, `flow-revise` and `flow-status`, and no other |
+| every file under `plugins/` | none of `flow renumber`, `renumber-check`, `propositions flow id` and `RENUMBER_v` |
+
+---
+### Requirement: A version is written in one way
+
+A version SHALL be written as one to eighteen digits 0 to 9 of which the first is not 0, so that the smallest version is 1 and the largest is the number written with eighteen nines. This form SHALL hold wherever a command of this capability reads a version: the version line of `SOURCES.md`, the line `- version: ` of an entry of `APPROVALS.md`, and the M of a mapping file `RENUMBER_v<M>.tsv`, where M SHALL also be 2 or more. A first line of `SOURCES.md` that holds anything else after `> version: ` SHALL be reported as a first line that is not the version line. A file whose name holds another M is not a mapping file: no command reads it, and no command takes it for the mapping of a version. The value of `--from-version` is an argument and not a version written in a file: it is read as an integer, so that `03` there is 3.
+
+#### Scenario: A version written with a leading zero is not read
+
+- **WHEN** the first line of `SOURCES.md` is `> version: 03`
+- **THEN** each of the three commands prints, under its own name, `SOURCES.md:1: the first line is not the version line` on standard error and exits with 2
+
+##### Example: versions as they are and are not written
+
+The first five rows are the first line of the `SOURCES.md` of a flow whose ids are in order, read by `propositions flow renumber <directory>`. The last three are the one file a renumbered directory holds under a name of that kind, read by `propositions flow renumber-check <directory>`.
+
+| Text | Result |
+| ---- | ------ |
+| `> version: 3` | standard output `flow renumber: version 3, 1 positions, every id is in order`, exit code 0 |
+| `> version: 999999999999999999` | standard output `flow renumber: version 999999999999999999, 1 positions, every id is in order`, exit code 0 |
+| `> version: 03` | standard error `flow renumber: SOURCES.md:1: the first line is not the version line`, exit code 2 |
+| `> version: 0` | the same line, exit code 2 |
+| `> version: 1000000000000000000` | the same line, exit code 2 |
+| a file named `RENUMBER_v04.tsv` | standard error `flow renumber-check: no RENUMBER_v<integer>.tsv in the directory`, exit code 2 |
+| a file named `RENUMBER_v1.tsv` | the same line, exit code 2 |
+| a file named `RENUMBER_v0.tsv` | the same line, exit code 2 |
+
+---
+### Requirement: A write is prepared in full, checked again, and undone when a step fails
+
+`propositions flow renumber <directory> --write` SHALL change the directory in these steps and in this order. First it SHALL create the three new files in the directory under the names `.FLOW.md.renumber-<tag>`, `.SOURCES.md.renumber-<tag>` and `.RENUMBER_v<N+1>.tsv.renumber-<tag>`, `<tag>` being the same for one run and not the name of a file that is there; the first two SHALL at no moment carry a permission bit that the file they replace lacks, and SHALL end with exactly its permission bits. Second it SHALL give the `SOURCES.md` that is there a second name, `.SOURCES.md.renumber-<tag>.kept`, without copying it. Third it SHALL read `FLOW.md` and `SOURCES.md` again and SHALL go on only when both are, byte for byte, the files it read at the start. Fourth it SHALL put the mapping file in place under its name `RENUMBER_v<N+1>.tsv`, never over a file that is there, and remove the name it created that file under. Fifth it SHALL put `SOURCES.md` in place, and sixth `FLOW.md`, each by one rename, so that another program finds under each name the old file or the new one and never a part of one. Last it SHALL remove the second name; when it cannot, all three files are in place, and it SHALL print the report without its last line and the line `flow renumber: left unfinished: the three files are written; left in the directory: ` followed by that name on standard error, and exit with 2. When the first, second, third or fourth step cannot be done it SHALL remove what it created, and no file of the directory has changed. When the fifth cannot be done it SHALL also remove the mapping file. When the sixth cannot be done it SHALL give `SOURCES.md` its name back by one rename of the second name, so that `SOURCES.md` is again the file that was there and not a copy of it, and SHALL remove the mapping file. In each of these cases it SHALL print the report without its last line, print one line on standard error that begins `flow renumber: not written: ` and names the step, and exit with 2. When the command ends and a file it created under a name that holds `.renumber-` is still in the directory, or the mapping file of a write that did not put all three files in place, that line SHALL begin `flow renumber: left unfinished: ` instead and SHALL end with `; left in the directory: ` and the names of those files, the mapping file first and the others in the order of their names, with a comma and a space between them; the exit code is 2. When `SOURCES.md` cannot be given its name back, the command SHALL leave the second name, the new `FLOW.md` under its `.renumber-` name and the mapping file where they are, so that the write can be finished or undone by hand. The command SHALL NOT lock the two files: a change another program makes to `FLOW.md` or `SOURCES.md` after the second reading and before the renames is replaced by the new file. After a write `FLOW.md` and `SOURCES.md` are new files with the permission bits of the old ones: another name the old file had keeps the old bytes, and its owner, its extended attributes and its access control list are not carried over.
+
+#### Scenario: A change made while the command runs is not overwritten
+
+- **WHEN** another program saves `FLOW.md` after the command has read it and before the command reads it the second time
+- **THEN** standard error holds `flow renumber: not written: FLOW.md changed while the command ran`, the exit code is 2, `FLOW.md` is the file the other program saved, and no other file of the directory has changed
+
+##### Example: the step of a write that cannot be done
+
+The directory holds an approved flow at version 3 in which two ids would change. Each row makes one step fail; the names in the last column are the names of the directory afterwards, beside `APPROVALS.md`, `FLOW.md` and `SOURCES.md`.
+
+| Step that cannot be done | Line on standard error after `flow renumber: ` | Bytes of `FLOW.md` and `SOURCES.md` | Other names |
+| ------------------------ | ---------------------------------------------- | ----------------------------------- | ----------- |
+| none | none; exit code 0 | the new ones | `RENUMBER_v4.tsv` |
+| the second name for `SOURCES.md` | `not written: SOURCES.md cannot be kept under a second name in the directory` | as read | none |
+| `FLOW.md` is changed before the second reading | `not written: FLOW.md changed while the command ran` | as the other program left them | none |
+| the mapping file, because a file of that name has appeared | `not written: RENUMBER_v4.tsv is already there` | as read | `RENUMBER_v4.tsv`, the file that appeared |
+| the mapping file, for another reason than a file of that name | `not written: RENUMBER_v4.tsv cannot be written` | as read | none |
+| `SOURCES.md` | `not written: SOURCES.md cannot be written` | as read | none |
+| `FLOW.md` | `not written: FLOW.md cannot be written; SOURCES.md was put back` | as read, and `SOURCES.md` is the same file as before, not a copy | none |
+| `SOURCES.md`, and then the removal of the mapping file | `left unfinished: SOURCES.md cannot be written; left in the directory: RENUMBER_v4.tsv` | as read | `RENUMBER_v4.tsv` |
+| `FLOW.md`, and then the removal of the mapping file | `left unfinished: FLOW.md cannot be written; SOURCES.md was put back; left in the directory: RENUMBER_v4.tsv` | as read, and `SOURCES.md` is the same file as before | `RENUMBER_v4.tsv` |
+| `FLOW.md`, and then the rename that gives `SOURCES.md` its name back | `left unfinished: FLOW.md cannot be written and SOURCES.md could not be put back; left in the directory: RENUMBER_v4.tsv, .FLOW.md.renumber-<tag>, .SOURCES.md.renumber-<tag>.kept` | `FLOW.md` as read, `SOURCES.md` the new one | `RENUMBER_v4.tsv`, `.FLOW.md.renumber-<tag>`, `.SOURCES.md.renumber-<tag>.kept` |
+| the removal of the second name, after all three files are in place | `left unfinished: the three files are written; left in the directory: .SOURCES.md.renumber-<tag>.kept` | the new ones | `RENUMBER_v4.tsv`, `.SOURCES.md.renumber-<tag>.kept` |
+
+Every row but the first has the exit code 2.
+
+##### Example: permissions and names of the files of a write
+
+- **GIVEN** an approved flow at version 3 in which two ids would change, whose `FLOW.md` has the permission bits `rw-------` and whose `SOURCES.md` has `rw-r-----` and a second name `sources-link` in the same directory
+- **WHEN** `propositions flow renumber <directory> --write` is run
+- **THEN** at the moment before the mapping file is put in place, `.FLOW.md.renumber-<tag>` has the bits `rw-------` and `.SOURCES.md.renumber-<tag>` has `rw-r-----`; after the command, `FLOW.md` has `rw-------`, `SOURCES.md` has `rw-r-----`, `sources-link` still holds the bytes `SOURCES.md` had before, and the directory holds no name with `.renumber-` in it
+
+---
+### Requirement: A file left by a write stops every command
+
+A name of the directory that begins with a period and holds `.renumber-` is a file that a `--write` created and did not remove. Each command of this capability SHALL refuse a directory that holds such a name, once it has opened `FLOW.md` and `SOURCES.md` and listed the names, so that a directory in which one of the two cannot be read is reported as that: it SHALL print, for each such name in the order of the names, `<name> is left by a flow renumber --write that did not finish` on standard error under its own name, SHALL print no problem of the lines of the two files, and SHALL exit with 2 without writing or removing a file. Of these names, the one that ends `.kept` holds `SOURCES.md` as the write read it, and the others hold the new file of the name between the first period and `.renumber-`.
+
+#### Scenario: A write that was stopped from outside is named
+
+- **WHEN** a `--write` was stopped after it had put the new `SOURCES.md` in place and before it put `FLOW.md` in place, and `propositions flow renumber-check <directory>` is run
+- **THEN** standard error names each file the write left, says nothing about the source lines that no longer match `FLOW.md`, and the exit code is 2
+
+##### Example: a directory with a file left by a write
+
+- **GIVEN** a directory that holds an approved flow at version 3, a file `.SOURCES.md.renumber-1A2B.kept` and a file `.FLOW.md.renumber-1A2B`
+- **WHEN** `propositions flow renumber <directory>`, `propositions flow renumber-check <directory>` and `propositions flow id <directory> K3.1` are run
+- **THEN** each prints on standard error, under its own name, the two lines `.FLOW.md.renumber-1A2B is left by a flow renumber --write that did not finish` and `.SOURCES.md.renumber-1A2B.kept is left by a flow renumber --write that did not finish`, prints nothing on standard output, exits with 2, and leaves every file of the directory as it was
