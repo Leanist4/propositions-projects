@@ -31,7 +31,8 @@ struct FlowWriteSteps: Sendable {
         create: { path, data, mode in FlowRenumberWrite.create(path, data, mode: mode) },
         link: { from, to in Darwin.link(from, to) == 0 ? 0 : errno },
         rename: { from, to in Darwin.rename(from, to) == 0 },
-        remove: { path in Darwin.unlink(path) == 0 },
+        // A name that is no longer there is removed.
+        remove: { path in Darwin.unlink(path) == 0 || errno == ENOENT },
         prepared: {})
 }
 
@@ -118,15 +119,19 @@ enum FlowRenumberWrite {
     }
 
     /// The file a name of the directory leads to, without following a link; nil when there is none.
-    private static func identity(_ path: String) -> (inode: UInt64, device: Int32)? {
+    private static func identity(_ path: String) -> FlowDirectory.FileIdentity? {
         var info = stat()
         guard lstat(path, &info) == 0 else { return nil }
-        return (UInt64(info.st_ino), Int32(info.st_dev))
+        return FlowDirectory.FileIdentity(inode: UInt64(info.st_ino), device: Int32(info.st_dev))
     }
 
     /// Puts the three files in place. `read` is the bytes of `FLOW.md` and `SOURCES.md` the
-    /// command read and `modes` the permission bits they had then; `new` is the bytes to put under
-    /// those names.
+    /// command read, `modes` the permission bits they had then and `identities` which files they
+    /// were; `new` is the bytes to put under those names.
+    ///
+    /// The command takes it that no other program changes the directory while it runs. It looks
+    /// for one in two places only: a name it is about to create and that is taken, and, in the
+    /// third step, the two files of the flow. Everywhere else it acts on names as it finds them.
     ///
     /// The three new files are first created beside their places under names of their own, and
     /// the `SOURCES.md` that is there is given a second name, so that everything needed to undo
@@ -135,6 +140,7 @@ enum FlowRenumberWrite {
     /// that order; when one cannot be, what was put before it is undone, `SOURCES.md` by giving
     /// its second name its name back.
     static func write(directory: URL, read: (flow: Data, sources: Data), modes: (flow: mode_t, sources: mode_t),
+                      identities: (flow: FlowDirectory.FileIdentity, sources: FlowDirectory.FileIdentity),
                       new: (flow: Data, sources: Data), mappingName: String, mapping: Data, steps: FlowWriteSteps) -> Outcome {
         func path(_ name: String) -> String { directory.appendingPathComponent(name).path }
         let flowFile = FlowDirectory.flowFile, sourcesFile = FlowDirectory.sourcesFile
@@ -145,7 +151,8 @@ enum FlowRenumberWrite {
         let newMapping = staged(mappingName), newSources = staged(sourcesFile), newFlow = staged(flowFile)
         let kept = newSources + ".kept"
         // The names this write has made beside the files and has neither removed nor given away.
-        // Only these are ever removed: a file another program put under one of the names stays.
+        // Only these names are ever removed, and by name: a name the write could not create
+        // because it was taken is not among them.
         var made: [String] = []
         var mappingPlaced = false
 
@@ -160,8 +167,9 @@ enum FlowRenumberWrite {
             return left.isEmpty ? .refused(message) : .unfinished(message + "; left in the directory: " + left.joined(separator: ", "))
         }
 
-        // 1. The three new files, each under a name of its own.
-        for (name, data, mode) in [(newMapping, mapping, nil), (newSources, new.sources, modes.sources), (newFlow, new.flow, modes.flow)] as [(String, Data, mode_t?)] {
+        // 1. The three new files, each under a name of its own. The mapping file takes the
+        //    permission bits of SOURCES.md: it is not readable by more than the sources are.
+        for (name, data, mode) in [(newMapping, mapping, modes.sources), (newSources, new.sources, modes.sources), (newFlow, new.flow, modes.flow)] as [(String, Data, mode_t?)] {
             switch steps.create(name, data, mode) {
             case .done: made.append(name)
             case .unfinished:
@@ -174,16 +182,19 @@ enum FlowRenumberWrite {
         guard steps.link(sourcesPath, kept) == 0 else { return end("\(sourcesFile) cannot be kept under a second name in the directory") }
         made.append(kept)
         steps.prepared()
-        // 3. The two files are still the ones that were read: the same bytes, the same permission
-        //    bits, and SOURCES.md the very file that has the second name.
-        for (name, file, bytes, mode) in [(flowFile, flowPath, read.flow, modes.flow), (sourcesFile, sourcesPath, read.sources, modes.sources)] {
-            guard let now = FlowDirectory.regular(at: URL(fileURLWithPath: file)).opened, now.data == bytes, now.mode == mode else {
+        // 3. The two files are still the ones that were opened at the start: the very files, with
+        //    the same bytes and the same permission bits, and SOURCES.md the file that has the
+        //    second name. Each is looked at once, FLOW.md first.
+        for (name, file, bytes, mode, identity) in [
+            (flowFile, flowPath, read.flow, modes.flow, identities.flow),
+            (sourcesFile, sourcesPath, read.sources, modes.sources, identities.sources),
+        ] {
+            guard let now = FlowDirectory.regular(at: URL(fileURLWithPath: file)).opened,
+                  now.identity == identity, now.data == bytes, now.mode == mode else {
                 return end("\(name) changed while the command ran")
             }
-            if name == sourcesFile {
-                guard let second = identity(kept), second.inode == now.inode, second.device == now.device else {
-                    return end("\(name) changed while the command ran")
-                }
+            if name == sourcesFile, Self.identity(kept) != now.identity {
+                return end("\(name) changed while the command ran")
             }
         }
         // 4. The mapping file, never in the place of a file that is there. The step is done when

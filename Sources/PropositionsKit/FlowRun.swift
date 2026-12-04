@@ -79,6 +79,7 @@ public enum FlowRun {
         }
         let outcome = FlowRenumberWrite.write(
             directory: read.url, read: (read.flow.data, read.sources.data), modes: (read.flowMode, read.sourcesMode),
+            identities: (read.flowIdentity, read.sourcesIdentity),
             new: (new.flow.data, new.sources.data),
             mappingName: mappingName, mapping: FlowRenumberWrite.mapping(plan.entries), steps: steps)
         switch outcome {

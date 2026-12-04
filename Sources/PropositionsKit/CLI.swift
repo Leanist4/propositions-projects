@@ -664,8 +664,8 @@ struct FlowRenumberOptions: ParsableCommand {
             name of an old file keeps the old bytes, and its owner, group, extended attributes and \
             access control list are not carried over.
             Exit codes: 0 every id is in order, or written; 1 a dry run in which ids would change; \
-            2 a file or the directory cannot be read or is not in the format, an argument is \
-            wrong, or the write is refused or left unfinished.
+            2 a file or the directory cannot be read or is not in the format, the directory holds \
+            a file left by a write, an argument is wrong, or the write is refused or left unfinished.
             """)
 
     @Argument(help: "The directory that holds the flow.")
@@ -692,7 +692,8 @@ struct FlowRenumberCheckOptions: ParsableCommand {
             are not, that entry of APPROVALS.md cannot be read or there is none, a line of the \
             mapping file is not in its form, or the mapping file does not fit the flow; 2 FLOW.md, \
             SOURCES.md, APPROVALS.md, the mapping file or the directory cannot be read, FLOW.md or \
-            SOURCES.md is not in the format, there is no mapping file, or an argument is wrong.
+            SOURCES.md is not in the format, the directory holds a file left by a write, there is \
+            no mapping file, or an argument is wrong.
             """)
 
     @Argument(help: "The directory that holds the flow.")
@@ -712,7 +713,8 @@ struct FlowIDOptions: ParsableCommand {
             Exit codes: 0 found; 1 the id left the flow before a renumbering, or FLOW.md does not \
             hold it; 2 a file or the directory cannot be read, FLOW.md or SOURCES.md is not in the \
             format, a mapping file the lookup comes to has a line that is not in its form, a \
-            mapping file is of a later version than the flow, or an argument is wrong.
+            mapping file is of a later version than the flow, the directory holds a file left by \
+            a write, or an argument is wrong.
             """)
 
     @Argument(help: "The directory that holds the flow.")

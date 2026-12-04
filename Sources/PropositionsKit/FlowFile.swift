@@ -130,6 +130,9 @@ struct FlowDirectory: Sendable {
     /// The permission bits the two files had when they were read.
     let flowMode: mode_t
     let sourcesMode: mode_t
+    /// Which files the two names led to when they were read.
+    let flowIdentity: FileIdentity
+    let sourcesIdentity: FileIdentity
     let ideas: [FlowIdea]
     let positions: [FlowPosition]
     let version: Int
@@ -148,12 +151,18 @@ struct FlowDirectory: Sendable {
         case unreadable
     }
 
-    /// A regular file as it was opened: its bytes, its permission bits, and which file it is.
+    /// Which file a name leads to: two names of one file have the same identity.
+    struct FileIdentity: Equatable, Sendable {
+        let inode: UInt64
+        let device: Int32
+    }
+
+    /// A regular file as it was opened: its bytes, the permission bits it had once they were
+    /// read, and which file it is.
     struct Opened {
         let data: Data
         let mode: mode_t
-        let inode: UInt64
-        let device: Int32
+        let identity: FileIdentity
     }
 
     /// Opens a regular file and reads it. A symbolic link, a directory or a named pipe under the
@@ -178,7 +187,10 @@ struct FlowDirectory: Sendable {
             if count == 0 { break }
             data.append(buffer, count: count)
         }
-        return (Opened(data: data, mode: info.st_mode & 0o7777, inode: UInt64(info.st_ino), device: Int32(info.st_dev)), false)
+        // The permission bits are those the file has now that its bytes are read.
+        var after = stat()
+        guard fstat(descriptor, &after) == 0 else { return (nil, false) }
+        return (Opened(data: data, mode: after.st_mode & 0o7777, identity: FileIdentity(inode: UInt64(info.st_ino), device: Int32(info.st_dev))), false)
     }
 
     /// The bytes of a regular file.
@@ -467,6 +479,7 @@ struct FlowDirectory: Sendable {
         let positions = found.map { FlowPosition(id: $0.id, line: $0.line, idea: $0.idea, sourceLine: sourceLines[$0.id]! - 1) }
         return .success(FlowDirectory(
             url: directory, flow: flow, sources: sources, flowMode: flowOpened.mode, sourcesMode: sourcesOpened.mode,
+            flowIdentity: flowOpened.identity, sourcesIdentity: sourcesOpened.identity,
             ideas: ideas, positions: positions, version: version, names: names))
     }
 
