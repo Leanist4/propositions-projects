@@ -11,7 +11,7 @@ struct FlowApproval: Sendable {
         case unreadable
     }
 
-    /// What follows `## approval ` on the first line; nil when that line is not UTF-8.
+    /// What follows `## approval ` on the first line, as it is written; nil when that line is not UTF-8.
     let time: String?
     let version: Field<Int>
     let flow: Field<String>
@@ -65,7 +65,7 @@ enum FlowApprovals {
             let bytes = Array(FlowBytes.content(line))
             if let time = value(bytes, after: "## approval ") {
                 close()
-                open = Open(time: time?.trimmingCharacters(in: .whitespaces))
+                open = Open(time: time)
             } else if open != nil {
                 if let version = value(bytes, after: "- version: ") {
                     open?.versions.append(version.flatMap { FlowID.version($0) })

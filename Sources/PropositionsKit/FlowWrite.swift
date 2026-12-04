@@ -1,8 +1,21 @@
 import Foundation
 
+/// What became of a file a write set out to create.
+enum FlowCreated: Sendable {
+    /// The file is there, whole, with its permission bits.
+    case done
+    /// No file was created: the name is taken, or the directory cannot be written to.
+    case notCreated
+    /// The file was created and is not whole, or does not have its permission bits.
+    case unfinished
+}
+
 /// The operations on files that a write is made of. The command uses `system`; a test replaces
 /// one of them to make that step of a write fail, and leaves the others as they are.
 struct FlowWriteSteps: Sendable {
+    /// Creates a file under a name that is not taken, with the bytes given and, when a mode is
+    /// given, with exactly its permission bits.
+    var create: @Sendable (_ path: String, _ data: Data, _ mode: mode_t?) -> FlowCreated
     /// Gives the file at the first path the second path as another name. Returns 0, or the error
     /// number: `EEXIST` when the second path is taken.
     var link: @Sendable (_ from: String, _ to: String) -> Int32
@@ -15,6 +28,7 @@ struct FlowWriteSteps: Sendable {
     var prepared: @Sendable () -> Void
 
     static let system = FlowWriteSteps(
+        create: { path, data, mode in FlowRenumberWrite.create(path, data, mode: mode) },
         link: { from, to in Darwin.link(from, to) == 0 ? 0 : errno },
         rename: { from, to in Darwin.rename(from, to) == 0 },
         remove: { path in Darwin.unlink(path) == 0 },
@@ -66,48 +80,53 @@ enum FlowRenumberWrite {
     enum Outcome: Equatable {
         /// All three files are in place and nothing else is left.
         case written
-        /// No file of the directory has changed. The text says why, ready to print after `not written: `.
+        /// `FLOW.md` and `SOURCES.md` are as they were and nothing of the write is left. The text
+        /// says why, ready to print after `not written: `.
         case refused(String)
         /// Files of this write are left in the directory. The text says what happened and names
         /// them, ready to print after `left unfinished: `.
         case unfinished(String)
     }
 
-    /// The permission bits of the regular file at `path`; nil when there is none.
-    private static func mode(_ path: String) -> mode_t? {
-        var info = stat()
-        guard lstat(path, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else { return nil }
-        return info.st_mode & 0o7777
-    }
-
-    /// Creates `path`, which must not be there, with `data`. With `mode` the file never has a
-    /// permission bit outside it, and ends with exactly those bits. The bytes are given to the
-    /// disk before the function returns.
-    private static func create(_ path: String, _ data: Data, mode: mode_t?) -> Bool {
+    /// Creates `path`, which must not be taken, with `data`. With `mode` the file is created with
+    /// no permission bit outside it and is given exactly those bits once its bytes are written;
+    /// the bits it then has are read back. The bytes are handed to the system to be written
+    /// before the function returns; that does not say that they have reached the disk.
+    static func create(_ path: String, _ data: Data, mode: mode_t?) -> FlowCreated {
         // The system takes the bits of the process mask away from the ones asked for here.
-        let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode ?? 0o666)
-        guard descriptor >= 0 else { return false }
-        var done = mode.map { fchmod(descriptor, $0) == 0 } ?? true
-        if done {
-            done = data.withUnsafeBytes { buffer -> Bool in
-                var offset = 0
-                while offset < buffer.count {
-                    let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
-                    if count < 0 {
-                        if errno == EINTR { continue }
-                        return false
-                    }
-                    offset += count
+        let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode.map { $0 & 0o777 } ?? 0o666)
+        guard descriptor >= 0 else { return .notCreated }
+        var done = data.withUnsafeBytes { buffer -> Bool in
+            var offset = 0
+            while offset < buffer.count {
+                let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
+                if count < 0 {
+                    if errno == EINTR { continue }
+                    return false
                 }
-                return true
+                offset += count
             }
+            return true
+        }
+        if done, let mode {
+            // Set after the bytes: writing can take bits away. Then read back what the file has.
+            var info = stat()
+            done = fchmod(descriptor, mode) == 0 && fstat(descriptor, &info) == 0 && (info.st_mode & 0o7777) == mode
         }
         if done { done = fsync(descriptor) == 0 }
-        return close(descriptor) == 0 && done
+        return close(descriptor) == 0 && done ? .done : .unfinished
+    }
+
+    /// The file a name of the directory leads to, without following a link; nil when there is none.
+    private static func identity(_ path: String) -> (inode: UInt64, device: Int32)? {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return nil }
+        return (UInt64(info.st_ino), Int32(info.st_dev))
     }
 
     /// Puts the three files in place. `read` is the bytes of `FLOW.md` and `SOURCES.md` the
-    /// command read, `new` the bytes to put under those names.
+    /// command read and `modes` the permission bits they had then; `new` is the bytes to put under
+    /// those names.
     ///
     /// The three new files are first created beside their places under names of their own, and
     /// the `SOURCES.md` that is there is given a second name, so that everything needed to undo
@@ -115,22 +134,18 @@ enum FlowRenumberWrite {
     /// read again. Only then are the mapping file, `SOURCES.md` and `FLOW.md` put in place, in
     /// that order; when one cannot be, what was put before it is undone, `SOURCES.md` by giving
     /// its second name its name back.
-    static func write(directory: URL, read: (flow: Data, sources: Data), new: (flow: Data, sources: Data),
-                      mappingName: String, mapping: Data, steps: FlowWriteSteps) -> Outcome {
+    static func write(directory: URL, read: (flow: Data, sources: Data), modes: (flow: mode_t, sources: mode_t),
+                      new: (flow: Data, sources: Data), mappingName: String, mapping: Data, steps: FlowWriteSteps) -> Outcome {
         func path(_ name: String) -> String { directory.appendingPathComponent(name).path }
         let flowFile = FlowDirectory.flowFile, sourcesFile = FlowDirectory.sourcesFile
         let flowPath = path(flowFile), sourcesPath = path(sourcesFile), mappingPath = path(mappingName)
-        guard let flowMode = mode(flowPath) else { return .refused("\(flowFile) changed while the command ran") }
-        guard let sourcesMode = mode(sourcesPath) else { return .refused("\(sourcesFile) changed while the command ran") }
-        // A file its owner may not write to is not replaced by one the owner may write to.
-        guard flowMode & S_IWUSR != 0 else { return .refused("\(flowFile) is read-only") }
-        guard sourcesMode & S_IWUSR != 0 else { return .refused("\(sourcesFile) is read-only") }
 
         let tag = UUID().uuidString
         func staged(_ name: String) -> String { path(".\(name)\(FlowDirectory.stagedMark)\(tag)") }
         let newMapping = staged(mappingName), newSources = staged(sourcesFile), newFlow = staged(flowFile)
         let kept = newSources + ".kept"
         // The names this write has made beside the files and has neither removed nor given away.
+        // Only these are ever removed: a file another program put under one of the names stays.
         var made: [String] = []
         var mappingPlaced = false
 
@@ -146,29 +161,38 @@ enum FlowRenumberWrite {
         }
 
         // 1. The three new files, each under a name of its own.
-        for (name, data, mode) in [(newMapping, mapping, nil), (newSources, new.sources, sourcesMode), (newFlow, new.flow, flowMode)] as [(String, Data, mode_t?)] {
-            let created = create(name, data, mode: mode)
-            // A file that was created and not filled is removed with the others.
-            if created || lstatExists(name) { made.append(name) }
-            guard created else { return end("the directory cannot be written to") }
+        for (name, data, mode) in [(newMapping, mapping, nil), (newSources, new.sources, modes.sources), (newFlow, new.flow, modes.flow)] as [(String, Data, mode_t?)] {
+            switch steps.create(name, data, mode) {
+            case .done: made.append(name)
+            case .unfinished:
+                made.append(name)
+                return end("the directory cannot be written to")
+            case .notCreated: return end("the directory cannot be written to")
+            }
         }
         // 2. A second name for the SOURCES.md that is there: the file itself, not a copy of it.
         guard steps.link(sourcesPath, kept) == 0 else { return end("\(sourcesFile) cannot be kept under a second name in the directory") }
         made.append(kept)
         steps.prepared()
-        // 3. The two files are still the ones that were read.
-        for (name, url, bytes) in [(flowFile, flowPath, read.flow), (sourcesFile, sourcesPath, read.sources)] {
-            guard case let .data(now) = FlowDirectory.file(at: URL(fileURLWithPath: url)), now == bytes else {
+        // 3. The two files are still the ones that were read: the same bytes, the same permission
+        //    bits, and SOURCES.md the very file that has the second name.
+        for (name, file, bytes, mode) in [(flowFile, flowPath, read.flow, modes.flow), (sourcesFile, sourcesPath, read.sources, modes.sources)] {
+            guard let now = FlowDirectory.regular(at: URL(fileURLWithPath: file)).opened, now.data == bytes, now.mode == mode else {
                 return end("\(name) changed while the command ran")
             }
+            if name == sourcesFile {
+                guard let second = identity(kept), second.inode == now.inode, second.device == now.device else {
+                    return end("\(name) changed while the command ran")
+                }
+            }
         }
-        // 4. The mapping file, never in the place of a file that is there.
+        // 4. The mapping file, never in the place of a file that is there. The step is done when
+        //    the name the file was created under is gone.
         let placed = steps.link(newMapping, mappingPath)
         guard placed == 0 else { return end(placed == EEXIST ? "\(mappingName) is already there" : "\(mappingName) cannot be written") }
         mappingPlaced = true
-        // The file has its name now; the name it was created under goes. When it cannot be
-        // removed here, it is removed, or named, when the write ends.
-        if steps.remove(newMapping) { made.removeAll { $0 == newMapping } }
+        guard steps.remove(newMapping) else { return end("\(mappingName) cannot be written") }
+        made.removeAll { $0 == newMapping }
         // 5. SOURCES.md.
         guard steps.rename(newSources, sourcesPath) else { return end("\(sourcesFile) cannot be written") }
         made.removeAll { $0 == newSources }
@@ -182,19 +206,14 @@ enum FlowRenumberWrite {
             return end("\(flowFile) cannot be written and \(sourcesFile) could not be put back", keep: [newFlow, kept], removeMapping: false)
         }
         made.removeAll { $0 == newFlow }
-        // 7. The second name and the first name of the mapping file are no longer needed.
+        // 7. The second name is no longer needed.
         let left = made.sorted().filter { !steps.remove($0) }.map { URL(fileURLWithPath: $0).lastPathComponent }
-        // The new names are given to the disk with the files they name.
+        // The new names are handed to the system with the files they name; an error here changes nothing.
         let descriptor = open(directory.path, O_RDONLY | O_CLOEXEC)
         if descriptor >= 0 {
             _ = fsync(descriptor)
             close(descriptor)
         }
         return left.isEmpty ? .written : .unfinished("the three files are written; left in the directory: " + left.joined(separator: ", "))
-    }
-
-    private static func lstatExists(_ path: String) -> Bool {
-        var info = stat()
-        return lstat(path, &info) == 0
     }
 }

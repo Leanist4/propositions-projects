@@ -59,6 +59,11 @@ public enum FlowRun {
         if let later = FlowMapping.names(in: read.names).first(where: { $0.version > read.version }) {
             return refuse("renumber", ["not written: \(later.name) is already there"], stdout: report)
         }
+        // A file its owner may not write to is not replaced by one the owner may write to. The bits
+        // are those the files had when they were read.
+        for (file, mode) in [(FlowDirectory.flowFile, read.flowMode), (FlowDirectory.sourcesFile, read.sourcesMode)] where mode & S_IWUSR == 0 {
+            return refuse("renumber", ["not written: \(file) is read-only"], stdout: report)
+        }
         let mappingName = FlowMapping.name(version: version)
         let places = zip(read.positions, plan.entries).map {
             FlowRenumberWrite.Place(line: $0.line, sourceLine: $0.sourceLine, from: $1.old, to: $1.new)
@@ -73,7 +78,8 @@ public enum FlowRun {
             return refuse("renumber", ["not written: the new files do not go back to the files that were read"], stdout: report)
         }
         let outcome = FlowRenumberWrite.write(
-            directory: read.url, read: (read.flow.data, read.sources.data), new: (new.flow.data, new.sources.data),
+            directory: read.url, read: (read.flow.data, read.sources.data), modes: (read.flowMode, read.sourcesMode),
+            new: (new.flow.data, new.sources.data),
             mappingName: mappingName, mapping: FlowRenumberWrite.mapping(plan.entries), steps: steps)
         switch outcome {
         case let .refused(why): return refuse("renumber", ["not written: \(why)"], stdout: report)

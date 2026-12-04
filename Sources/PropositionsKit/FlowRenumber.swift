@@ -93,9 +93,11 @@ struct FlowRenumbering: Sendable {
         var lines: [String] = []
         func scan(_ bytes: FlowBytes, _ idFields: [Int: String], _ file: String) {
             for (index, line) in bytes.lines.enumerated() {
-                guard var text = FlowBytes.text(line) else { continue }
                 // The id field itself is what the command renames; everything after it is looked at.
-                if let id = idFields[index] { text = String(text.dropFirst(2 + id.count)) }
+                // The field is `- ` and the id at the start of the line, counted in bytes.
+                var bytes = Array(FlowBytes.content(line))
+                if let id = idFields[index] { bytes.removeFirst(min(bytes.count, 2 + id.utf8.count)) }
+                guard let text = FlowBytes.exact(bytes) else { continue }
                 var seen: Set<String> = []
                 for id in ids(in: text) where seen.insert(id).inserted {
                     if let new = becomes[id] {

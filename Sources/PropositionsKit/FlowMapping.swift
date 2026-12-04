@@ -22,13 +22,14 @@ struct FlowMapping: Sendable {
     }
 
     /// Reads a mapping file; nil when it is not a regular file that can be read. A line is two
-    /// position ids with one tab between them and nothing else: a carriage return, a byte order
-    /// mark and a byte that is not UTF-8 are each something else.
+    /// position ids with one tab between them and nothing else, and a line feed ends it: a carriage
+    /// return, a byte order mark and a byte that is not UTF-8 are each something else.
     static func read(_ directory: URL, version: Int, name: String) -> FlowMapping? {
         guard case let .data(data) = FlowDirectory.file(at: directory.appendingPathComponent(name)) else { return nil }
         var pairs: [(String, String)] = [], problems: [String] = []
         var oldLines: [String: Int] = [:], newLines: [String: Int] = [:]
-        for (index, line) in FlowBytes(data).lines.enumerated() {
+        let lines = FlowBytes(data)
+        for (index, line) in lines.lines.enumerated() {
             let number = index + 1
             let fields = FlowBytes.exact(line)?.split(separator: "\t", omittingEmptySubsequences: false).map(String.init) ?? []
             guard fields.count == 2, FlowID.isPosition(fields[0]), FlowID.isPosition(fields[1]) else {
@@ -46,6 +47,10 @@ struct FlowMapping: Sendable {
                 newLines[fields[1]] = number
             }
             pairs.append((fields[0], fields[1]))
+        }
+        // Every line of a mapping file ends with a line feed, the last one too.
+        if !lines.lines.isEmpty && !lines.endsWithLineFeed {
+            problems.append("\(name):\(lines.lines.count): the line does not end with a line feed")
         }
         return FlowMapping(version: version, name: name, pairs: pairs, problems: problems)
     }
