@@ -84,8 +84,9 @@ enum FlowRenumberWrite {
         /// `FLOW.md` and `SOURCES.md` are as they were and nothing of the write is left. The text
         /// says why, ready to print after `not written: `.
         case refused(String)
-        /// Files of this write are left in the directory. The text says what happened and names
-        /// them, ready to print after `left unfinished: `.
+        /// Files of this write are left in the directory, or `SOURCES.md` is the new file beside
+        /// the old `FLOW.md`. The text says what happened and names what is left, ready to print
+        /// after `left unfinished: `.
         case unfinished(String)
     }
 
@@ -93,8 +94,10 @@ enum FlowRenumberWrite {
     /// no permission bit outside it and is given exactly those bits once its bytes are written;
     /// the bits it then has are read back. The bytes are handed to the system to be written
     /// before the function returns; that does not say that they have reached the disk. `sync`
-    /// hands an open file to the system and says whether the system took it; a test gives its own.
-    static func create(_ path: String, _ data: Data, mode: mode_t?, sync: (Int32) -> Bool = { fsync($0) == 0 }) -> FlowCreated {
+    /// hands an open file to the system and says whether the system took it, and `shut` closes it
+    /// and says whether that was done; a test gives its own.
+    static func create(_ path: String, _ data: Data, mode: mode_t?, sync: (Int32) -> Bool = { fsync($0) == 0 },
+                       shut: (Int32) -> Bool = { close($0) == 0 }) -> FlowCreated {
         // The system takes the bits of the process mask away from the ones asked for here.
         let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode.map { $0 & 0o777 } ?? 0o666)
         guard descriptor >= 0 else { return .notCreated }
@@ -102,8 +105,9 @@ enum FlowRenumberWrite {
             var offset = 0
             while offset < buffer.count {
                 let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
-                if count < 0 {
-                    if errno == EINTR { continue }
+                // A write that takes no byte does not go on: the file is not whole.
+                if count <= 0 {
+                    if count < 0, errno == EINTR { continue }
                     return false
                 }
                 offset += count
@@ -117,7 +121,7 @@ enum FlowRenumberWrite {
         }
         // A file the system does not take, or that cannot be closed, is not a file to put in place.
         if done { done = sync(descriptor) }
-        return close(descriptor) == 0 && done ? .done : .unfinished
+        return shut(descriptor) && done ? .done : .unfinished
     }
 
     /// The file a name of the directory leads to, without following a link; nil when there is none.
@@ -132,8 +136,9 @@ enum FlowRenumberWrite {
     /// were; `new` is the bytes to put under those names.
     ///
     /// The command takes it that no other program changes the directory while it runs. It looks
-    /// for one in two places only: a name it is about to create and that is taken, and, in the
-    /// third step, the two files of the flow. Everywhere else it acts on names as it finds them.
+    /// for one in two ways only: a name it is about to create and that is taken (first, second and
+    /// fourth step), and, in the third step, the two files of the flow. Everywhere else it acts on
+    /// names as it finds them.
     ///
     /// The three new files are first created beside their places under names of their own, and
     /// the `SOURCES.md` that is there is given a second name, so that everything needed to undo
@@ -159,16 +164,23 @@ enum FlowRenumberWrite {
         var mappingPlaced = false
 
         /// Ends a write that did not put all three files in place: removes the names it made, the
-        /// ones in `keep` apart, and the mapping file when `removeMapping` says so.
-        func end(_ message: String, keep: Set<String> = [], removeMapping: Bool = true) -> Outcome {
-            /// Whether a name is in the directory: what is listed as left is what is there.
-            func there(_ name: String) -> Bool { identity(name) != nil }
+        /// ones in `keep` apart, and the mapping file when `removeMapping` says so. `replaced`
+        /// says that `SOURCES.md` is the new file and could not be given its name back: the write
+        /// is then unfinished whatever is left.
+        func end(_ message: String, keep: Set<String> = [], removeMapping: Bool = true, replaced: Bool = false) -> Outcome {
+            /// Whether a name is in the directory: what is listed as left is what is there. A name
+            /// that cannot be looked at is taken to be there.
+            func there(_ name: String) -> Bool {
+                var info = stat()
+                return lstat(name, &info) == 0 || errno != ENOENT
+            }
             var left: [String] = []
             if mappingPlaced, removeMapping ? !steps.remove(mappingPath) : there(mappingPath) { left.append(mappingName) }
             for name in made.sorted() where keep.contains(name) ? there(name) : !steps.remove(name) {
                 left.append(URL(fileURLWithPath: name).lastPathComponent)
             }
-            return left.isEmpty ? .refused(message) : .unfinished(message + "; left in the directory: " + left.joined(separator: ", "))
+            if left.isEmpty { return replaced ? .unfinished(message) : .refused(message) }
+            return .unfinished(message + "; left in the directory: " + left.joined(separator: ", "))
         }
 
         // 1. The three new files, each under a name of its own. The mapping file takes the
@@ -218,13 +230,13 @@ enum FlowRenumberWrite {
                 return end("\(flowFile) cannot be written; \(sourcesFile) was put back")
             }
             // What is left is what finishes the write by hand, or undoes it.
-            return end("\(flowFile) cannot be written and \(sourcesFile) could not be put back", keep: [newFlow, kept], removeMapping: false)
+            return end("\(flowFile) cannot be written and \(sourcesFile) could not be put back", keep: [newFlow, kept], removeMapping: false, replaced: true)
         }
         made.removeAll { $0 == newFlow }
         // 7. The second name is no longer needed.
         let left = made.sorted().filter { !steps.remove($0) }.map { URL(fileURLWithPath: $0).lastPathComponent }
         // The new names are handed to the system with the files they name; an error here changes nothing.
-        let descriptor = open(directory.path, O_RDONLY | O_CLOEXEC)
+        let descriptor = open(directory.path, O_RDONLY | O_DIRECTORY | O_NONBLOCK | O_CLOEXEC)
         if descriptor >= 0 {
             _ = fsync(descriptor)
             close(descriptor)

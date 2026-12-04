@@ -340,7 +340,11 @@ struct FlowDirectory: Sendable {
         }
         // A file a write created and did not remove: that write did not finish, and what the two
         // files hold then says nothing about the flow. Such a directory is named and not read.
-        let left = names.filter { $0.hasPrefix(".") && $0.contains(stagedMark) }
+        // The period and the mark are looked for in the bytes of the name, as the marks of a line are.
+        let left = names.filter { name in
+            let bytes = Array(name.utf8)
+            return bytes.first == UInt8(ascii: ".") && find(bytes[...], stagedMark) != nil
+        }
         guard left.isEmpty else {
             return .failure(Failure(messages: left.map { "\(CiteOrder.visible($0)) is left by a flow renumber --write that did not finish" }))
         }
@@ -370,8 +374,10 @@ struct FlowDirectory: Sendable {
             case let .idea(id, name):
                 if !FlowID.isIdea(id) {
                     flowProblems.append(Problem(line: number, text: "\(CiteOrder.visible(id)) is not an idea id"))
-                } else if let earlier = ideaLines[id] {
-                    flowProblems.append(Problem(line: number, text: "the idea id \(id) is already on line \(earlier)"))
+                }
+                // An id carried twice is reported whether or not it is well formed: ids are compared as written.
+                if let earlier = ideaLines[id] {
+                    flowProblems.append(Problem(line: number, text: "the idea id \(CiteOrder.visible(id)) is already on line \(earlier)"))
                 } else {
                     ideaLines[id] = number
                 }
@@ -388,12 +394,10 @@ struct FlowDirectory: Sendable {
                 if ideas.isEmpty {
                     flowProblems.append(Problem(line: number, text: "the position \(CiteOrder.visible(id)) stands under no idea"))
                 }
-                if FlowID.isPosition(id) {
-                    if let earlier = positionLines[id] {
-                        flowProblems.append(Problem(line: number, text: "the position id \(id) is already on line \(earlier)"))
-                    } else {
-                        positionLines[id] = number
-                    }
+                if let earlier = positionLines[id] {
+                    flowProblems.append(Problem(line: number, text: "the position id \(CiteOrder.visible(id)) is already on line \(earlier)"))
+                } else {
+                    positionLines[id] = number
                 }
                 if !roles.contains(role) {
                     flowProblems.append(Problem(line: number, text: "\(CiteOrder.visible(role)) is not one of the nine roles"))
