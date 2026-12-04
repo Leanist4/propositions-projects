@@ -109,4 +109,53 @@ struct FlowIDTests {
         #expect(result.stdout.isEmpty)
         #expect(result.exitCode == 2)
     }
+
+    static let lookupCases: [(arguments: [String], later: Bool, stdout: [String], stderr: [String], exit: Int32)] = [
+        (["K4.1", "--from-version", "7"], false, ["K4.1 of version 7 is K4.1"], [], 0),
+        (["K3.5", "--from-version", "2"], false, ["K3.5 of version 2 left the flow before version 4"], [], 1),
+        (["K3.6", "--from-version", "2"], false, [], ["flow id: RENUMBER_v7.tsv:1: not two position ids with a tab between them"], 2),
+        (["K4.1", "--from-version", "8"], true, [], ["flow id: RENUMBER_v9.tsv is of version 9; the flow is at version 8"], 2),
+    ]
+
+    // spec-example: flow-renumber / a mapping file the lookup does not come to
+    @Test(arguments: lookupCases.indices)
+    func `The lookup reads a mapping file only when it comes to it, and none of a later version`(index: Int) throws {
+        let row = Self.lookupCases[index]
+        let box = try Self.twiceRenumbered(version: 8, positions: ["K3.1", "K4.1"])
+        try box.write("K3.2 K3.1\n", to: "RENUMBER_v7.tsv")
+        // A file of a later version is refused by its name: it is a directory here, and is not opened.
+        if row.later { try FileManager.default.createDirectory(atPath: box.path("RENUMBER_v9.tsv"), withIntermediateDirectories: false) }
+        let result = box.run(["id", "."] + row.arguments)
+        #expect(result.stdout == row.stdout)
+        #expect(result.stderr == row.stderr)
+        #expect(result.exitCode == row.exit)
+    }
+
+    static let reachCases: [(id: String, stdout: [String], stderr: [String], exit: Int32)] = [
+        ("K3.3", ["K3.3, not in the flow when version 7 was made"], [], 0),
+        ("K7.7", ["K7.7 is not a position of FLOW.md"], [], 1),
+        ("K3.2", [], ["flow id: RENUMBER_v4.tsv:1: not two position ids with a tab between them"], 2),
+    ]
+
+    // spec-example: flow-renumber / a mapping file the history does not come to
+    @Test(arguments: reachCases.map(\.id))
+    func `The history reads a mapping file only when it comes to it`(id: String) throws {
+        let row = try #require(Self.reachCases.first { $0.id == id })
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.head + ["- K3.1 | claim | One.", "- K3.2 | claim | Two.", "- K3.3 | claim | Three."]), version: 8)
+        try box.write("K3.9 K3.1\n", to: "RENUMBER_v4.tsv")
+        try box.write("K3.1\tK3.1\nK3.5\tK3.2\n", to: "RENUMBER_v7.tsv")
+        let result = box.run(["id", ".", id])
+        #expect(result.stdout == row.stdout)
+        #expect(result.stderr == row.stderr)
+        #expect(result.exitCode == row.exit)
+    }
+
+    @Test func `A mapping file of a later version stops the history too`() throws {
+        let box = try Self.twiceRenumbered(version: 6, positions: ["K3.1", "K4.1"])
+        let result = box.run(["id", ".", "K3.1"])
+        #expect(result.stderr == ["flow id: RENUMBER_v7.tsv is of version 7; the flow is at version 6"])
+        #expect(result.stdout.isEmpty)
+        #expect(result.exitCode == 2)
+    }
 }

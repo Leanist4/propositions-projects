@@ -73,32 +73,34 @@ struct FlowRenumberWriteTests {
         #expect(mode?.intValue == 0o600)
     }
 
-    @Test func `A version that has no next version is not renumbered`() throws {
-        let box = try FlowBox()
-        try box.lay(FlowCase.text(FlowCase.three), version: Int.max)
-        try box.approve(version: Int.max)
-        let before = try box.snapshot()
-        let result = box.run(["renumber", ".", "--write"])
-        #expect(result.stderr == ["flow renumber: not written: the version \(Int.max) has no next version"])
-        #expect(result.exitCode == 2)
-        #expect(try box.snapshot() == before)
-    }
-
-    static let nothingWrittenCases = ["approved and out of order", "approved and in order", "not approved", "the mapping file is there", "the directory cannot be written to"]
+    static let nothingWrittenCases = [
+        "approved and out of order", "approved and in order", "not approved", "the mapping file is there",
+        "a later mapping file is there", "no next version", "FLOW.md is read-only", "SOURCES.md is read-only",
+        "the directory cannot be written to",
+    ]
 
     // spec-example: flow-renumber / when --write writes nothing
     @Test(arguments: nothingWrittenCases)
     func `Writing is refused, or has nothing to do, without changing a file`(name: String) throws {
         let box = try FlowBox()
         let inOrder = FlowCase.head + ["- K3.1 | question | Why did it change?", "- K3.2 | claim | The ferry was withdrawn."]
-        try box.lay(FlowCase.text(name == "approved and in order" ? inOrder : FlowCase.three), version: 3)
-        if name != "not approved" { try box.approve(version: 3) }
-        if name == "the mapping file is there" { try box.write("left by an earlier run\n", to: "RENUMBER_v4.tsv") }
-        if name == "the directory cannot be written to" {
+        let version = name == "no next version" ? 999_999_999_999_999_999 : 3
+        try box.lay(FlowCase.text(name == "approved and in order" ? inOrder : FlowCase.three), version: version)
+        if name != "not approved" { try box.approve(version: version) }
+        switch name {
+        case "the mapping file is there": try box.write("left by an earlier run\n", to: "RENUMBER_v4.tsv")
+        case "a later mapping file is there": try box.write("left by an earlier run\n", to: "RENUMBER_v9.tsv")
+        case "FLOW.md is read-only": try box.setMode(0o444, of: "FLOW.md")
+        case "SOURCES.md is read-only": try box.setMode(0o444, of: "SOURCES.md")
+        case "the directory cannot be written to":
+            // A process that the permission bits do not bind writes to the directory all the same.
+            guard geteuid() != 0 else { return }
             try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: box.url.path)
+        default: break
         }
         let before = try box.snapshot()
         let result = box.run(["renumber", ".", "--write"])
+        let refusal: String
         switch name {
         case "approved and out of order":
             #expect(result.stderr.isEmpty)
@@ -109,40 +111,39 @@ struct FlowRenumberWriteTests {
             #expect(after["FLOW.md"] != before["FLOW.md"])
             #expect(after["SOURCES.md"] != before["SOURCES.md"])
             #expect(after["APPROVALS.md"] == before["APPROVALS.md"])
+            return
         case "approved and in order":
             #expect(result.stderr.isEmpty)
             #expect(result.exitCode == 0)
             #expect(try box.snapshot() == before)
-        case "not approved":
-            #expect(result.stderr == ["flow renumber: not written: the flow does not stand as approved"])
-            #expect(result.exitCode == 2)
-            #expect(try box.snapshot() == before)
-        case "the mapping file is there":
-            #expect(result.stderr == ["flow renumber: not written: RENUMBER_v4.tsv is already there"])
-            #expect(result.exitCode == 2)
-            #expect(result.stdout.last == "approval: version 3 as approved on 2026-12-02 15:40 +08:00")
-            #expect(try box.snapshot() == before)
-        default:
-            #expect(result.stderr.count == 1)
-            #expect(result.stderr.first?.hasPrefix("flow renumber: not written: ") == true)
-            #expect(result.exitCode == 2)
-            #expect(try box.snapshot() == before)
+            return
+        case "not approved": refusal = "the flow does not stand as approved"
+        case "the mapping file is there": refusal = "RENUMBER_v4.tsv is already there"
+        case "a later mapping file is there": refusal = "RENUMBER_v9.tsv is already there"
+        case "no next version": refusal = "the version 999999999999999999 has no next version"
+        case "FLOW.md is read-only": refusal = "FLOW.md is read-only"
+        case "SOURCES.md is read-only": refusal = "SOURCES.md is read-only"
+        default: refusal = "the directory cannot be written to"
         }
+        #expect(result.stderr == ["flow renumber: not written: \(refusal)"])
+        #expect(result.exitCode == 2)
+        // The report is printed without its last line.
+        #expect(result.stdout.last?.hasPrefix("approval: ") == true)
+        #expect(try box.snapshot() == before)
+        #expect(try box.mode("FLOW.md") == (name == "FLOW.md is read-only" ? 0o444 : 0o644))
     }
 
     @Test func `What was replaced is put back when a later file cannot be written`() throws {
         // FLOW.md, the last file to be replaced, cannot be: the system refuses to replace a file
-        // that is marked immutable. The mapping file and SOURCES.md were written before it.
-        let box = try FlowBox()
-        try box.lay(FlowCase.text(FlowCase.three), version: 3)
-        try box.approve(version: 3)
+        // that is marked immutable. The mapping file and SOURCES.md were put in place before it.
+        let box = try FlowBox.approvedThree()
         let before = try box.snapshot()
-        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: box.url.appendingPathComponent("FLOW.md").path)
+        let inode = try box.inode("SOURCES.md")
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: box.path("FLOW.md"))
         let result = box.run(["renumber", ".", "--write"])
+        #expect(result.stderr == ["flow renumber: not written: FLOW.md cannot be written; SOURCES.md was put back"])
         #expect(result.exitCode == 2)
-        #expect(result.stderr.count == 1)
-        #expect(result.stderr.first?.hasPrefix("flow renumber: not written: ") == true)
-        #expect(result.stderr.first?.contains("put back") == true)
         #expect(try box.snapshot() == before)
+        #expect(try box.inode("SOURCES.md") == inode)
     }
 }

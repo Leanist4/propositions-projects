@@ -77,6 +77,49 @@ final class FlowBox {
     func run(_ arguments: [String]) -> CommandResult {
         PropositionsCLI.run(["flow"] + arguments, workingDirectory: url)
     }
+
+    /// Runs `propositions flow renumber . --write` with the operations on files a test gives, so
+    /// that the test can make one step of the write fail.
+    func write(steps: FlowWriteSteps) -> CommandResult {
+        FlowRun.renumber(directory: ".", write: true, all: false, workingDirectory: url, steps: steps)
+    }
+
+    func path(_ name: String) -> String { url.appendingPathComponent(name).path }
+
+    /// The number the file system gives the file under a name: two names of one file share it.
+    func inode(_ name: String) throws -> UInt64 {
+        var info = stat()
+        try #require(lstat(path(name), &info) == 0)
+        return UInt64(info.st_ino)
+    }
+
+    /// The permission bits of a file.
+    func mode(_ name: String) throws -> Int {
+        var info = stat()
+        try #require(lstat(path(name), &info) == 0)
+        return Int(info.st_mode & 0o7777)
+    }
+
+    func setMode(_ mode: Int, of name: String) throws {
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: path(name))
+    }
+
+    /// The names a write creates beside the files and removes when it ends.
+    func left() throws -> [String] { try names().filter { $0.contains(".renumber-") } }
+
+    /// An approved flow of three positions at version 3 in which two ids would change.
+    static func approvedThree() throws -> FlowBox {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        try box.approve(version: 3)
+        return box
+    }
+}
+
+/// What a test reads back from inside a write. The write runs on the thread of the test.
+final class FlowSeen: @unchecked Sendable {
+    var modes: [String: Int] = [:]
+    var calls = 0
 }
 
 enum FlowCase {

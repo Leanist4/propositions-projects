@@ -112,6 +112,7 @@ struct FlowRenumberTests {
         #expect(try box.snapshot() == before)
     }
 
+    // spec-example: flow-renumber / a position that steps back and keeps its id
     @Test func `A position that steps back is listed even when its number stays`() throws {
         let box = try FlowBox()
         try box.lay(FlowCase.text(FlowCase.head + [
@@ -127,6 +128,7 @@ struct FlowRenumberTests {
             "approval: none (no APPROVALS.md)",
             "dry run: nothing was written",
         ])
+        #expect(result.exitCode == 1)
     }
 
     /// Line 15 of the flow of seven positions, replaced, and the line the report then holds.
@@ -164,6 +166,7 @@ struct FlowRenumberTests {
         }
     }
 
+    // spec-example: flow-renumber / an id named twice in one line
     @Test func `Ids named in SOURCES.md and in a continuation line are reported, once for each line`() throws {
         var lines = FlowCase.three
         lines.insert("  as K3.6 says, and K3.6 again, before K3.9.", at: 6)

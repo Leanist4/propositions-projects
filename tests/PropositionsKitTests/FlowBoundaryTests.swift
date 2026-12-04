@@ -1,0 +1,47 @@
+import Foundation
+import Testing
+@testable import PropositionsKit
+
+/// What stands in the rest of the repository while no skill calls the flow renumber commands: the
+/// id rules of the capability `flow-file`, the skills of the capability `flow-skills`, and a
+/// `plugins/` tree that names neither the commands nor a mapping file.
+struct FlowBoundaryTests {
+    static func text(_ rel: String) throws -> String {
+        try String(contentsOf: repositoryRoot.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    /// Every regular file under `plugins/`, with its path from the repository root.
+    static func pluginFiles() throws -> [(rel: String, url: URL)] {
+        let root = repositoryRoot.appendingPathComponent("plugins")
+        let walker = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey]))
+        var files: [(String, URL)] = []
+        for case let url as URL in walker where (try url.resourceValues(forKeys: [.isRegularFileKey])).isRegularFile == true {
+            files.append((String(url.path.dropFirst(repositoryRoot.path.count + 1)), url))
+        }
+        return files
+    }
+
+    // spec-example: flow-renumber / what stands while no skill calls the commands
+    @Test func `The id rules, the skills and the plugins stand as they are while no skill calls the commands`() throws {
+        let flowFile = try Self.text("openspec/specs/flow-file/spec.md")
+        #expect(flowFile.contains("The prefix of a position id SHALL NOT change afterwards"))
+        #expect(flowFile.contains("An id that has left the flow SHALL NOT be given to another position."))
+
+        let flowSkills = try Self.text("openspec/specs/flow-skills/spec.md")
+        #expect(flowSkills.contains("SHALL ship exactly these four skills, each in"))
+
+        let skills = try FileManager.default.contentsOfDirectory(atPath: repositoryRoot.appendingPathComponent("plugins/flow/skills").path)
+            .filter { !$0.hasPrefix(".") }.sorted()
+        #expect(skills == ["flow-approve", "flow-draft", "flow-revise", "flow-status"])
+
+        let files = try Self.pluginFiles()
+        #expect(files.count > 20)
+        for file in files {
+            // A file that is not text names no command.
+            guard let text = try? String(contentsOf: file.url, encoding: .utf8) else { continue }
+            for words in ["flow renumber", "renumber-check", "propositions flow id", "RENUMBER_v"] {
+                #expect(!text.contains(words), "\(file.rel) names \(words)")
+            }
+        }
+    }
+}
