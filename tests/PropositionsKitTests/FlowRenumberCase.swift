@@ -103,7 +103,11 @@ enum FlowCase {
     /// for each position line. It reads the fixture by the first characters of a line only.
     static func sources(for flow: String, version: Int, ending: String = "\n") -> String {
         var lines = ["> version: \(version)"]
-        for line in flow.split(separator: "\n", omittingEmptySubsequences: false).map({ $0.hasSuffix("\r") ? String($0.dropLast()) : String($0) }) {
+        // Split at the bytes: a carriage return and a line feed are one Character to String.
+        let flowLines = flow.utf8.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false).map { bytes -> String in
+            String(decoding: bytes.last == UInt8(ascii: "\r") ? bytes.dropLast() : bytes, as: UTF8.self)
+        }
+        for line in flowLines {
             if line.hasPrefix("# Section ") || line.hasPrefix("# Appendix ") { lines.append(line) }
             if line.hasPrefix("- "), let bar = line.range(of: " | ") {
                 lines.append("- \(line[line.index(line.startIndex, offsetBy: 2)..<bar.lowerBound]) | new")

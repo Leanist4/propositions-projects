@@ -31,7 +31,13 @@ struct FlowFormatTests {
         var lines = FlowCase.head + [Self.goodLine]
         lines[row.replaces - 1] = row.line
         let box = try FlowBox()
-        try box.lay(FlowCase.text(lines), version: 1)
+        if row.message == nil {
+            try box.lay(FlowCase.text(lines), version: 1)
+        } else {
+            // A sources file that is in the format by itself, so that only FLOW.md is reported.
+            try box.write(FlowCase.text(lines), to: "FLOW.md")
+            try box.write("> version: 1\n# Section 1. Setting\n", to: "SOURCES.md")
+        }
         let before = try box.snapshot()
         let result = box.run(["renumber", "."])
         if let message = row.message {
