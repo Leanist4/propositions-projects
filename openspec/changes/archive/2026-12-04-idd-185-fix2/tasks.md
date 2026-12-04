@@ -1,0 +1,20 @@
+## 1. 測試
+
+- [x] 1.1 寫測試：requirement「The flow commands read FLOW.md as the format document writes it」的 Example「a byte order mark, a content that holds nothing and a continuation line after a section line」新增的三列（兩行接續行只報第一行、內容以組合字元開頭的行讀得進去、` || ` 後接組合字元仍被回報）。標記 `spec-example: flow-renumber / a byte order mark, a content that holds nothing and a continuation line after a section line`。驗證：2.1 之前新增的三列失敗、之後通過。
+- [x] 1.2 寫測試：同一條 requirement 的 Example「a position line with two problems」，standard error 逐行等於兩行。標記 `spec-example: flow-renumber / a position line with two problems`。驗證：2.1 之前失敗、之後通過。
+- [x] 1.3 寫測試：requirement「SOURCES.md is read against FLOW.md」的 Example「a source line whose id is not a position id」（既有測試補上標記）與 Example「an id FLOW.md lacks, written twice」的三行。標記 `spec-example: flow-renumber / a source line whose id is not a position id` 與 `spec-example: flow-renumber / an id FLOW.md lacks, written twice`。驗證：前者通過（行為原本就有）；後者在 2.1 之前失敗、之後通過。
+- [x] 1.4 寫測試：requirement「The approved state is read from the approval record」的 Example「the time of an entry is printed as it is written」。標記 `spec-example: flow-renumber / the time of an entry is printed as it is written`。驗證：2.2 之前失敗、之後通過。
+- [x] 1.5 寫測試：requirement「Writing changes the id fields and the version line and nothing else」的 Example「when --write writes nothing」剩下的八列（「目錄不能寫入」那一列移走了）。標記 `spec-example: flow-renumber / when --write writes nothing`。驗證：測試通過，而且不再有任何一列在不受權限約束的環境直接返回。
+- [x] 1.6 寫測試：requirement「A write is prepared in full, checked again, and undone when a step fails」的 Example「the step of a write that cannot be done」新增的五列（新檔建不出來、新檔的檔名被別的程式佔用、`SOURCES.md` 被換成內容相同的另一個檔、`FLOW.md` 的權限被改、建立對照檔時用的檔名移不掉），各比對 standard error、兩個檔的位元組與目錄裡的檔名；被佔用的那個檔還在而且內容沒變。標記 `spec-example: flow-renumber / the step of a write that cannot be done`。驗證：2.3 之前失敗、之後通過。
+- [x] 1.7 寫測試：requirement「The check puts the ids back and compares with the approval record」的 Example「what the check reports」新增的一列（對照檔最後一行沒有 line feed）。標記 `spec-example: flow-renumber / what the check reports`。驗證：2.4 之前那一列失敗、之後通過。
+- [x] 1.8 寫測試：requirement「The flow commands use the exit codes and the argument handling of the other commands」的 Example「exit codes of the three commands」新增的一列（`APPROVALS.md` 是連結）；Example「names that are not regular files, and a directory that cannot be listed」的「檔名列不出來」那一列另加一個由測試替換列目錄操作的測試，靠權限的那一個在不受權限約束的環境由測試框架標成略過。標記 `spec-example: flow-renumber / exit codes of the three commands` 與 `spec-example: flow-renumber / names that are not regular files, and a directory that cannot be listed`。驗證：測試通過；替換列目錄操作的那個測試在任何執行環境都會執行。
+- [x] 1.9 寫測試：requirement「A file left by a write stops every command」的 Example「a directory with a file left by a write」照舊通過（這條只改了一句說明暫存檔可能只寫了一部分）；邊界測試改成掃每個檔的位元組。驗證：`FlowWriteStepTests` 與 `FlowBoundaryTests` 通過。
+
+## 2. 實作
+
+- [x] 2.1 [after: 1.1, 1.2, 1.3] 兩個檔的行在位元組上判斷種類與切欄位；接續行跟在接續行之後不另外回報；位置行的兩個問題都報；`FLOW.md` 沒有的 id 出現兩次時也報第二個來源行；第一次讀檔時一併取得兩個檔的權限位元。放在 Sources/PropositionsKit/FlowFile.swift。驗證：1.1 到 1.3 與原有的讀檔測試通過。
+- [x] 2.2 [after: 1.4] 核准紀錄的時間照原文保留。放在 Sources/PropositionsKit/FlowApprovals.swift。驗證：1.4 與原有的核准紀錄測試通過。
+- [x] 2.3 [after: 1.5, 1.6, 2.1] 寫入照修改後的步驟：建立檔案是可替換的操作，只清這次建立的；權限在資料寫完後設定並核對；第三步另外確認權限與 `SOURCES.md` 的身分；第四步在建立對照檔時用的檔名移不掉時復原；唯讀用第一次讀檔時的權限判斷。放在 Sources/PropositionsKit/FlowWrite.swift 與 Sources/PropositionsKit/FlowRun.swift。驗證：1.5、1.6 與原有的寫入測試通過。
+- [x] 2.4 [after: 1.7] 對照檔最後一行沒有 line feed 時回報 `the line does not end with a line feed`。放在 Sources/PropositionsKit/FlowMapping.swift。驗證：1.7 與原有的檢查、id 查詢測試通過。
+- [x] 2.5 [after: 2.3] 三個指令的說明文字照程式改準：`renumber` 寫「能復原的會復原，留下的會指名」並提到換檔後舊檔的其他名字與中繼資料不帶過去；`renumber-check` 區分核准檔讀不到（2）與那一筆讀不出來（1），並把對照檔的行內問題列在 1。放在 Sources/PropositionsKit/CLI.swift。驗證：`propositions flow renumber --help`、`renumber-check --help` 的文字與規格一致，說明文字的既有測試通過。
+- [x] 2.6 [after: 2.1, 2.2, 2.3, 2.4, 2.5, 1.8, 1.9] 兩套測試全部通過，`plugins/` 與另外兩份 flow 規格沒有被改。驗證：`swift test` 與 `python3 -m pytest tests/ -q` 都通過；`git diff origin/main --stat -- plugins openspec/specs/flow-file openspec/specs/flow-skills` 沒有輸出；`spectra validate idd-185-fix2` 通過。

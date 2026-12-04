@@ -81,6 +81,15 @@ public enum PropositionsCLI {
                 return OutlineRun.locators(
                     directory: locators.directory, root: locators.root, workingDirectory: workingDirectory)
             }
+            if let renumber = command as? FlowRenumberOptions {
+                return FlowRun.renumber(directory: renumber.directory, write: renumber.write, all: renumber.all, workingDirectory: workingDirectory)
+            }
+            if let check = command as? FlowRenumberCheckOptions {
+                return FlowRun.check(directory: check.directory, workingDirectory: workingDirectory)
+            }
+            if let id = command as? FlowIDOptions {
+                return FlowRun.id(directory: id.directory, id: id.id, fromVersion: id.fromVersion, workingDirectory: workingDirectory)
+            }
             // No subcommand, or help was asked for (the parser hands back its help command for
             // `--help`, `-h` and `help`): print the help of the command that was named.
             return CommandResult(stdout: lines(help(for: arguments)), exitCode: 0)
@@ -123,6 +132,14 @@ public enum PropositionsCLI {
             default: return Root.helpMessage(for: AuditOptions.self)
             }
         }
+        if words.first == "flow" {
+            switch words.dropFirst().first {
+            case "renumber": return Root.helpMessage(for: FlowRenumberOptions.self)
+            case "renumber-check": return Root.helpMessage(for: FlowRenumberCheckOptions.self)
+            case "id": return Root.helpMessage(for: FlowIDOptions.self)
+            default: return Root.helpMessage(for: FlowOptions.self)
+            }
+        }
         guard words.first == "outline" else { return Root.helpMessage() }
         switch words.dropFirst().first {
         case "check": return Root.helpMessage(for: OutlineCheckOptions.self)
@@ -143,7 +160,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, FlowOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -614,4 +631,104 @@ struct OutlineLocatorsOptions: ParsableCommand {
 
     @Option(help: "The root of the repository, from which a locator's file is written.")
     var root: String
+}
+
+struct FlowOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "flow",
+        abstract: "Renumber the position ids of a flow, and find a position under an earlier id.",
+        subcommands: [FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self])
+}
+
+struct FlowRenumberOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "renumber",
+        abstract: "Put the position ids of a flow in reading order.",
+        discussion: """
+            Reads FLOW.md and SOURCES.md of the directory as the format document writes them, and \
+            refuses them with file and line number when a line is outside the format. A position \
+            takes the prefix of the idea it stands under and the next number of that prefix; idea \
+            ids do not change. The report lists the positions out of order (created under another \
+            idea, or a number that steps back), the places outside an id field that name an id \
+            that would change or that a position would take, which are not changed, and, when ids \
+            would change, whether the flow stands as approved.
+            A dry run unless --write is given. When every id is in order nothing is written, with \
+            or without --write, and the approval record is not read. Otherwise --write is refused \
+            unless the last entry of APPROVALS.md is of the version of SOURCES.md and records the \
+            two files, and when the version has no next version, a mapping file of a later version \
+            is there, FLOW.md or SOURCES.md is read-only, or the new files would not go back to the \
+            files that were read. It replaces the id fields, sets the version \
+            of SOURCES.md to the next one and writes RENUMBER_v<that version>.tsv, one line for \
+            each position: the id as it was, a tab and the new id. Every other byte stays.
+            The new files are first written beside the old ones under names that hold .renumber-, \
+            and the two files are read again before any is put in place. When a step cannot be \
+            done, what was done is undone where it can be, and what is left in the directory is \
+            named on standard error; every flow command refuses a directory that holds a file \
+            under a name that begins with a period and has .renumber- in it. \
+            FLOW.md and SOURCES.md are replaced by new files with the same permission bits: another \
+            name of an old file keeps the old bytes, and its owner, group, extended attributes and \
+            access control list are not carried over.
+            Exit codes: 0 every id is in order, or written; 1 a dry run in which ids would change; \
+            2 a file or the directory cannot be read or is not in the format, the directory holds \
+            a file under a name that begins with a period and has .renumber- in it, an argument is \
+            wrong, or the write is refused or left unfinished.
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
+
+    @Flag(help: "Rewrite FLOW.md and SOURCES.md and write the mapping file.")
+    var write = false
+
+    @Flag(help: "List every position whose id changes, also those that are in order already.")
+    var all = false
+}
+
+struct FlowRenumberCheckOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "renumber-check",
+        abstract: "Show that a renumbered flow is the approved flow with other position ids.",
+        discussion: """
+            Takes the mapping file RENUMBER_v<M>.tsv with the largest M, puts the old ids and the \
+            version M-1 back into FLOW.md and SOURCES.md, and compares the SHA-256 of both with the \
+            last approval of version M-1 in APPROVALS.md. An entry after it that is of no version \
+            (no line "- version: " with a version, or more than one) stops the check; no earlier \
+            entry is used in its place. It writes nothing.
+            Exit codes: 0 the two files are that approval's, the ids and the version apart; 1 they \
+            are not, that entry of APPROVALS.md cannot be read or there is none, a line of the \
+            mapping file is not in its form, or the mapping file does not fit the flow; 2 FLOW.md, \
+            SOURCES.md, APPROVALS.md, the mapping file or the directory cannot be read, FLOW.md or \
+            SOURCES.md is not in the format, the directory holds a file under a name that begins \
+            with a period and has .renumber- in it, there is no mapping file, or an argument is wrong.
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
+}
+
+struct FlowIDOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "id",
+        abstract: "Find a position under the id an earlier version gave it, or list the ids it had.",
+        discussion: """
+            With --from-version, the id is one that a record of that version names: it is taken \
+            through every mapping file RENUMBER_v<M>.tsv with M greater than that version, in the \
+            order of M, to the id the position has now. Without it, the id is that of a position \
+            of FLOW.md, and the ids it had are listed, newest first. A mapping file is read only \
+            when the lookup comes to it. It writes nothing.
+            Exit codes: 0 found; 1 the id left the flow before a renumbering, or FLOW.md does not \
+            hold it; 2 a file or the directory cannot be read, FLOW.md or SOURCES.md is not in the \
+            format, a mapping file the lookup comes to has a line that is not in its form, a \
+            mapping file is of a later version than the flow, the directory holds a file under a \
+            name that begins with a period and has .renumber- in it, or an argument is wrong.
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
+
+    @Argument(help: "A position id, such as K3.4.")
+    var id: String
+
+    @Option(help: "The version whose records name the id.")
+    var fromVersion: Int?
 }
