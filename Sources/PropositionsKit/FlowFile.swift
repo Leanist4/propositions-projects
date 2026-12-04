@@ -31,9 +31,19 @@ struct FlowBytes: Sendable, Equatable {
         return out
     }
 
-    /// A line as text, without the carriage return that ends it; nil when it is not UTF-8.
-    static func text(_ line: Data) -> String? {
-        String(data: line.last == 0x0D ? line.dropLast() : line, encoding: .utf8)
+    /// The bytes of a line without the carriage return that ends it.
+    static func content(_ line: Data) -> Data { line.last == 0x0D ? Data(line.dropLast()) : line }
+
+    /// A line as text, without the carriage return that ends it; nil when it is not UTF-8. Every
+    /// character of the line stays, a byte order mark included: the text has the bytes of the line.
+    static func text(_ line: Data) -> String? { exact(content(line)) }
+
+    /// Bytes as text, every one of them; nil when they are not UTF-8.
+    static func exact(_ bytes: some Sequence<UInt8>) -> String? {
+        let bytes = Array(bytes)
+        let text = String(decoding: bytes, as: UTF8.self)
+        // Decoding replaces what is not UTF-8; bytes that come back as other bytes were not UTF-8.
+        return Array(text.utf8) == bytes ? text : nil
     }
 }
 
@@ -77,6 +87,14 @@ enum FlowID {
         let x = a.drop { $0 == "0" }, y = b.drop { $0 == "0" }
         return x.count != y.count ? x.count < y.count : x < y
     }
+
+    /// A version: one to eighteen digits, the first not a zero. Eighteen digits always fit an
+    /// `Int`, and so does the version after the largest of them.
+    static func version(_ digits: some StringProtocol) -> Int? {
+        let scalars = Array(digits.unicodeScalars)
+        guard (1...18).contains(scalars.count), scalars[0] != "0", scalars.allSatisfy(isDigit) else { return nil }
+        return Int(String(digits))
+    }
 }
 
 /// An idea of a flow file.
@@ -103,6 +121,8 @@ struct FlowDirectory: Sendable {
     static let approvalsFile = "APPROVALS.md"
     static let roles: Set<String> = ["question", "context", "definition", "claim", "support", "example", "contrast", "scope", "transition"]
     static let notes = ["> enters with: ", "> hands on: ", "> note: ", "> displays: "]
+    /// What the name of a file that `flow renumber --write` stages holds: `.<name>.renumber-<tag>`.
+    static let stagedMark = ".renumber-"
 
     let url: URL
     let flow: FlowBytes
@@ -110,6 +130,8 @@ struct FlowDirectory: Sendable {
     let ideas: [FlowIdea]
     let positions: [FlowPosition]
     let version: Int
+    /// The names in the directory when it was read, sorted.
+    let names: [String]
 
     /// Why a directory was not read: a file that cannot be read, or lines outside the format. Each
     /// message is ready to print after the name of the command.
@@ -124,11 +146,26 @@ struct FlowDirectory: Sendable {
     }
 
     /// The bytes of a regular file. A symbolic link, a directory or a FIFO under the name is a
-    /// file that cannot be read: a link could lead out of the directory.
+    /// file that cannot be read: a link could lead out of the directory. The file is opened
+    /// without following a link and without waiting, and what was opened is then asked what it is,
+    /// so that a name replaced between the two steps is not followed.
     static func file(at url: URL) -> FileRead {
+        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else { return errno == ENOENT || errno == ENOTDIR ? .absent : .unreadable }
+        defer { close(descriptor) }
         var info = stat()
-        guard lstat(url.path, &info) == 0 else { return errno == ENOENT || errno == ENOTDIR ? .absent : .unreadable }
-        guard (info.st_mode & S_IFMT) == S_IFREG, let data = FileManager.default.contents(atPath: url.path) else { return .unreadable }
+        guard fstat(descriptor, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else { return .unreadable }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 1 << 16)
+        while true {
+            let count = Darwin.read(descriptor, &buffer, buffer.count)
+            if count < 0 {
+                if errno == EINTR { continue }
+                return .unreadable
+            }
+            if count == 0 { break }
+            data.append(buffer, count: count)
+        }
         return .data(data)
     }
 
@@ -136,7 +173,7 @@ struct FlowDirectory: Sendable {
 
     enum FlowKind {
         case title
-        case section(String)
+        case section
         case idea(id: String, name: String)
         case point
         case position(id: String, role: String)
@@ -145,42 +182,44 @@ struct FlowDirectory: Sendable {
         case unknown
     }
 
-    static func isBlank(_ text: String) -> Bool { text.unicodeScalars.allSatisfy { $0 == " " || $0 == "\t" } }
+    static func isBlank(_ text: some StringProtocol) -> Bool { text.unicodeScalars.allSatisfy { $0 == " " || $0 == "\t" } }
 
     /// `# Section <digits>. <title>` or `# Appendix <capital letter>. <title>`.
     static func isSection(_ text: String) -> Bool {
-        func titled(_ rest: Substring) -> Bool { rest.hasPrefix(". ") && rest.count > 2 }
+        func titled(_ rest: Substring) -> Bool { rest.hasPrefix(". ") && !isBlank(rest.dropFirst(2)) }
         if text.hasPrefix("# Section ") {
             let rest = text.dropFirst("# Section ".count)
-            let digits = rest.prefix { $0.unicodeScalars.count == 1 && FlowID.isDigit($0.unicodeScalars.first!) }
-            return !digits.isEmpty && titled(rest.dropFirst(digits.count))
+            let digits = rest.unicodeScalars.prefix(while: FlowID.isDigit).count
+            return digits > 0 && titled(Substring(rest.unicodeScalars.dropFirst(digits)))
         }
         if text.hasPrefix("# Appendix ") {
             let rest = text.dropFirst("# Appendix ".count)
             guard let letter = rest.unicodeScalars.first, letter.value >= 0x41, letter.value <= 0x5A else { return false }
-            return titled(rest.dropFirst())
+            return titled(Substring(rest.unicodeScalars.dropFirst()))
         }
         return false
     }
 
     static func kind(ofFlowLine text: String, number: Int) -> FlowKind {
         // The first line is the title line or nothing: a blank first line is not the title line.
-        if number > 1, isBlank(text) { return .blank }
         if number == 1 {
-            let title = text.hasPrefix("# ") && text.hasSuffix(": the flow") && text.count > "# : the flow".count
-            return title ? .title : .unknown
+            guard text.hasPrefix("# "), text.hasSuffix(": the flow"), text.count > "# : the flow".count else { return .unknown }
+            return isBlank(text.dropFirst(2).dropLast(": the flow".count)) ? .unknown : .title
         }
+        if isBlank(text) { return .blank }
         if text.hasPrefix("## ") {
             let rest = text.dropFirst(3)
-            guard let space = rest.firstIndex(of: " "), space != rest.startIndex, !isBlank(String(rest[rest.index(after: space)...])) else { return .unknown }
+            guard let space = rest.firstIndex(of: " "), space != rest.startIndex, !isBlank(rest[rest.index(after: space)...]) else { return .unknown }
             return .idea(id: String(rest[..<space]), name: String(rest[rest.index(after: space)...]))
         }
-        if text.hasPrefix("# ") { return isSection(text) ? .section(text) : .unknown }
-        if text.hasPrefix("> point: ") { return text.count > "> point: ".count ? .point : .unknown }
+        if text.hasPrefix("# ") { return isSection(text) ? .section : .unknown }
+        if text.hasPrefix("> point: ") { return isBlank(text.dropFirst("> point: ".count)) ? .unknown : .point }
         if text.hasPrefix("- ") {
             let rest = text.dropFirst(2)
+            // The id ends at the first ` | `, the role at the second, and the content after it is not blank.
             guard let first = rest.range(of: " | "), first.lowerBound != rest.startIndex,
-                  let second = rest[first.upperBound...].range(of: " | ") else { return .unknown }
+                  let second = rest[first.upperBound...].range(of: " | "),
+                  !isBlank(rest[second.upperBound...]) else { return .unknown }
             return .position(id: String(rest[..<first.lowerBound]), role: String(rest[first.upperBound..<second.lowerBound]))
         }
         if text.hasPrefix("  ") { return .continuation }
@@ -189,7 +228,7 @@ struct FlowDirectory: Sendable {
 
     enum SourcesKind {
         case version(Int)
-        case section(String)
+        case section
         case note
         case source(id: String)
         case blank
@@ -197,17 +236,16 @@ struct FlowDirectory: Sendable {
     }
 
     static func kind(ofSourcesLine text: String, number: Int) -> SourcesKind {
-        if number > 1, isBlank(text) { return .blank }
         if number == 1 {
-            let digits = text.dropFirst("> version: ".count)
-            guard text.hasPrefix("> version: "), !digits.isEmpty, digits.unicodeScalars.allSatisfy(FlowID.isDigit), let version = Int(digits) else { return .unknown }
+            guard text.hasPrefix("> version: "), let version = FlowID.version(text.dropFirst("> version: ".count)) else { return .unknown }
             return .version(version)
         }
-        if text.hasPrefix("# ") { return isSection(text) ? .section(text) : .unknown }
-        if let note = notes.first(where: text.hasPrefix) { return text.count > note.count ? .note : .unknown }
+        if isBlank(text) { return .blank }
+        if text.hasPrefix("# ") { return isSection(text) ? .section : .unknown }
+        if let note = notes.first(where: text.hasPrefix) { return isBlank(text.dropFirst(note.count)) ? .unknown : .note }
         if text.hasPrefix("- ") {
             let rest = text.dropFirst(2)
-            guard let bar = rest.range(of: " | "), bar.lowerBound != rest.startIndex else { return .unknown }
+            guard let bar = rest.range(of: " | "), bar.lowerBound != rest.startIndex, !isBlank(rest[bar.upperBound...]) else { return .unknown }
             return .source(id: String(rest[..<bar.lowerBound]))
         }
         return .unknown
@@ -215,9 +253,10 @@ struct FlowDirectory: Sendable {
 
     // MARK: reading
 
-    /// What stands in a flow file in the order `SOURCES.md` has to follow.
+    /// What stands in a flow file in the order `SOURCES.md` has to follow. A section line is
+    /// compared by its bytes: two lines that only look alike are two lines.
     private enum Item: Equatable {
-        case section(String)
+        case section([UInt8])
         case position(String)
     }
 
@@ -234,6 +273,17 @@ struct FlowDirectory: Sendable {
         guard case let .data(sourcesData) = file(at: directory.appendingPathComponent(sourcesFile)) else {
             return .failure(Failure(messages: ["cannot read \(sourcesFile)"]))
         }
+        // The names of the directory are read once, here: the mapping files are found among them,
+        // and a directory that cannot be listed is not a directory without mapping files.
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path).sorted() else {
+            return .failure(Failure(messages: ["cannot list the directory"]))
+        }
+        // A file a write created and did not remove: that write did not finish, and what the two
+        // files hold then says nothing about the flow. Such a directory is named and not read.
+        let left = names.filter { $0.hasPrefix(".") && $0.contains(stagedMark) }
+        guard left.isEmpty else {
+            return .failure(Failure(messages: left.map { "\(CiteOrder.visible($0)) is left by a flow renumber --write that did not finish" }))
+        }
         let flow = FlowBytes(flowData), sources = FlowBytes(sourcesData)
 
         // FLOW.md
@@ -243,19 +293,24 @@ struct FlowDirectory: Sendable {
         var ideaLines: [String: Int] = [:], positionLines: [String: Int] = [:]
         var found: [(id: String, line: Int, idea: Int)] = []
         var expected: [Item] = []
-        var positionSinceIdea = false
+        // Whether the nearest earlier line that is not blank is a position line or a continuation line.
+        var continues = false
         for (index, bytes) in flow.lines.enumerated() {
             let number = index + 1
             guard let text = FlowBytes.text(bytes) else {
                 kinds.append(.unknown)
-                flowProblems.append(Problem(line: number, text: "not a line of the format"))
+                flowProblems.append(Problem(line: number, text: number == 1 ? "the first line is not the title line" : "not a line of the format"))
+                continues = false
                 continue
             }
             let kind = kind(ofFlowLine: text, number: number)
             kinds.append(kind)
             switch kind {
-            case .title, .blank, .point: break
-            case let .section(line): expected.append(.section(line))
+            case .blank: break
+            case .title, .point: continues = false
+            case .section:
+                expected.append(.section(Array(FlowBytes.content(bytes))))
+                continues = false
             case let .idea(id, name):
                 if !FlowID.isIdea(id) {
                     flowProblems.append(Problem(line: number, text: "\(CiteOrder.visible(id)) is not an idea id"))
@@ -265,7 +320,7 @@ struct FlowDirectory: Sendable {
                     ideaLines[id] = number
                 }
                 ideas.append(FlowIdea(id: id, name: name))
-                positionSinceIdea = false
+                continues = false
             case let .position(id, role):
                 if text.contains(" || ") {
                     flowProblems.append(Problem(line: number, text: "a source is written after || on the position line; sources are kept in \(sourcesFile)"))
@@ -287,13 +342,14 @@ struct FlowDirectory: Sendable {
                 }
                 found.append((id, index, ideas.count - 1))
                 expected.append(.position(id))
-                positionSinceIdea = true
+                continues = true
             case .continuation:
-                if !positionSinceIdea {
+                if !continues {
                     flowProblems.append(Problem(line: number, text: "a continuation line that follows no position"))
                 }
             case .unknown:
                 flowProblems.append(Problem(line: number, text: number == 1 ? "the first line is not the title line" : "not a line of the format"))
+                continues = false
             }
         }
         if flow.lines.isEmpty { flowProblems.append(Problem(line: 1, text: "the first line is not the title line")) }
@@ -320,14 +376,14 @@ struct FlowDirectory: Sendable {
         for (index, bytes) in sources.lines.enumerated() {
             let number = index + 1
             guard let text = FlowBytes.text(bytes) else {
-                sourcesProblems.append(Problem(line: number, text: "not a line of the format"))
+                sourcesProblems.append(Problem(line: number, text: number == 1 ? "the first line is not the version line" : "not a line of the format"))
                 continue
             }
             switch kind(ofSourcesLine: text, number: number) {
             case let .version(value): version = value
             case .blank: break
-            case let .section(line):
-                actual.append((.section(line), number))
+            case .section:
+                actual.append((.section(Array(FlowBytes.content(bytes))), number))
                 sectionSeen = true
                 sourceSinceSection = false
             case .note:
@@ -363,7 +419,7 @@ struct FlowDirectory: Sendable {
         guard messages.isEmpty else { return .failure(Failure(messages: messages)) }
 
         let positions = found.map { FlowPosition(id: $0.id, line: $0.line, idea: $0.idea, sourceLine: sourceLines[$0.id]! - 1) }
-        return .success(FlowDirectory(url: directory, flow: flow, sources: sources, ideas: ideas, positions: positions, version: version))
+        return .success(FlowDirectory(url: directory, flow: flow, sources: sources, ideas: ideas, positions: positions, version: version, names: names))
     }
 
     /// The problems of the source lines and section lines of `SOURCES.md` against `FLOW.md`: first
@@ -394,7 +450,7 @@ struct FlowDirectory: Sendable {
             }
         }
         if actual.count < expected.count, case let .section(line) = expected[actual.count] {
-            return [Problem(line: nil, text: "the section line \(CiteOrder.visible(line)) of \(flowFile) is missing")]
+            return [Problem(line: nil, text: "the section line \(CiteOrder.visible(String(decoding: line, as: UTF8.self))) of \(flowFile) is missing")]
         }
         return []
     }

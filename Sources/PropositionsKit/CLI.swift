@@ -652,12 +652,17 @@ struct FlowRenumberOptions: ParsableCommand {
             idea, or a number that steps back), the ids named outside an id field, which are not \
             changed, and whether the flow stands as approved.
             A dry run unless --write is given. --write is refused unless the two files are those \
-            the last entry of APPROVALS.md records. It replaces the id fields, sets the version of \
-            SOURCES.md to the next one and writes RENUMBER_v<that version>.tsv, one line for each \
-            position: the id as it was, a tab and the new id. Every other byte stays.
+            the last entry of APPROVALS.md records, and when FLOW.md or SOURCES.md is read-only or \
+            a mapping file of a later version is there. It replaces the id fields, sets the version \
+            of SOURCES.md to the next one and writes RENUMBER_v<that version>.tsv, one line for \
+            each position: the id as it was, a tab and the new id. Every other byte stays.
+            The new files are first written beside the old ones under names that hold .renumber-, \
+            and the two files are read again before any is put in place. When a step cannot be \
+            done, what was done is undone. A file of the write that could not be removed is named \
+            on standard error, and every flow command refuses a directory that holds one.
             Exit codes: 0 every id is in order, or written; 1 a dry run in which ids would change; \
-            2 a file cannot be read or is not in the format, an argument is wrong, or the write is \
-            refused.
+            2 a file or the directory cannot be read or is not in the format, an argument is \
+            wrong, or the write is refused or left unfinished.
             """)
 
     @Argument(help: "The directory that holds the flow.")
@@ -676,11 +681,13 @@ struct FlowRenumberCheckOptions: ParsableCommand {
         abstract: "Show that a renumbered flow is the approved flow with other position ids.",
         discussion: """
             Takes the mapping file RENUMBER_v<M>.tsv with the largest M, puts the old ids and the \
-            version M-1 back into FLOW.md and SOURCES.md, and looks in APPROVALS.md for an approval \
-            of version M-1 that records the SHA-256 of both. It writes nothing.
+            version M-1 back into FLOW.md and SOURCES.md, and compares the SHA-256 of both with the \
+            last approval of version M-1 in APPROVALS.md. An entry of that file whose version \
+            cannot be read stops the check; no earlier entry is used in its place. It writes nothing.
             Exit codes: 0 the two files are that approval's, the ids and the version apart; 1 they \
-            are not, or the mapping file does not fit the flow; 2 a file cannot be read or is not \
-            in the format, there is no mapping file, or an argument is wrong.
+            are not, the approval cannot be read or is not there, or the mapping file does not fit \
+            the flow; 2 a file or the directory cannot be read or is not in the format, there is \
+            no mapping file, or an argument is wrong.
             """)
 
     @Argument(help: "The directory that holds the flow.")
@@ -695,9 +702,11 @@ struct FlowIDOptions: ParsableCommand {
             With --from-version, the id is one that a record of that version names: it is taken \
             through every mapping file RENUMBER_v<M>.tsv with M greater than that version, in the \
             order of M, to the id the position has now. Without it, the id is that of a position \
-            of FLOW.md, and the ids it had are listed, newest first. It writes nothing.
+            of FLOW.md, and the ids it had are listed, newest first. A mapping file is read only \
+            when the lookup comes to it. It writes nothing.
             Exit codes: 0 found; 1 the id left the flow before a renumbering, or FLOW.md does not \
-            hold it; 2 a file cannot be read or is not in the format, or an argument is wrong.
+            hold it; 2 a file or the directory cannot be read or is not in the format, a mapping \
+            file is of a later version than the flow, or an argument is wrong.
             """)
 
     @Argument(help: "The directory that holds the flow.")

@@ -3,8 +3,9 @@ import Foundation
 /// `propositions flow renumber`, `flow renumber-check` and `flow id`.
 ///
 /// Exit codes of all three: 0 nothing to report, or written; 1 something is reported (ids that
-/// would change in a dry run, a check that does not hold, an id that is not found); 2 a file
-/// cannot be read or is not in the format, an argument is wrong, or a write is refused.
+/// would change in a dry run, a check that does not hold, an id that is not found); 2 a file or
+/// the directory cannot be read or is not in the format, an argument is wrong, or a write is
+/// refused or left unfinished.
 public enum FlowRun {
     private static func resolve(_ path: String, _ workingDirectory: URL) -> URL {
         path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
@@ -15,6 +16,11 @@ public enum FlowRun {
     }
 
     public static func renumber(directory: String, write: Bool, all: Bool, workingDirectory: URL) -> CommandResult {
+        renumber(directory: directory, write: write, all: all, workingDirectory: workingDirectory, steps: .system)
+    }
+
+    /// `steps` are the operations on files a write is made of; a test gives its own.
+    static func renumber(directory: String, write: Bool, all: Bool, workingDirectory: URL, steps: FlowWriteSteps) -> CommandResult {
         let read: FlowDirectory
         switch FlowDirectory.read(resolve(directory, workingDirectory)) {
         case let .failure(failure): return refuse("renumber", failure.messages)
@@ -42,14 +48,18 @@ public enum FlowRun {
         report.append(approval.line)
         guard write else { return CommandResult(stdout: report + ["dry run: nothing was written"], exitCode: 1) }
 
+        // The refusals, the first that holds. Each leaves every file as it was.
         guard approval.approved else { return refuse("renumber", ["not written: the flow does not stand as approved"], stdout: report) }
-        guard read.version < Int.max else { return refuse("renumber", ["not written: the version \(read.version) has no next version"], stdout: report) }
-        let version = read.version + 1
-        let mappingName = FlowMapping.name(version: version)
-        var info = stat()
-        guard lstat(read.url.appendingPathComponent(mappingName).path, &info) != 0 else {
-            return refuse("renumber", ["not written: \(mappingName) is already there"], stdout: report)
+        // A version has at most eighteen digits, so the one after the largest is not a version.
+        guard let version = FlowID.version(String(read.version + 1)) else {
+            return refuse("renumber", ["not written: the version \(read.version) has no next version"], stdout: report)
         }
+        // A mapping file of a later version is there already: of this version, or of one this
+        // renumbering would come before. Whatever is under that name, it is not written over.
+        if let later = FlowMapping.names(in: read.names).first(where: { $0.version > read.version }) {
+            return refuse("renumber", ["not written: \(later.name) is already there"], stdout: report)
+        }
+        let mappingName = FlowMapping.name(version: version)
         let places = zip(read.positions, plan.entries).map {
             FlowRenumberWrite.Place(line: $0.line, sourceLine: $0.sourceLine, from: $1.old, to: $1.new)
         }
@@ -62,13 +72,16 @@ public enum FlowRun {
         guard back.flow.data == read.flow.data, back.sources.data == read.sources.data else {
             return refuse("renumber", ["not written: the new files do not go back to the files that were read"], stdout: report)
         }
-        if let failure = FlowRenumberWrite.write(
-            directory: read.url, flow: new.flow.data, sources: new.sources.data, mappingName: mappingName,
-            mapping: FlowRenumberWrite.mapping(plan.entries), originalSources: read.sources.data) {
-            return refuse("renumber", ["not written: \(failure)"], stdout: report)
+        let outcome = FlowRenumberWrite.write(
+            directory: read.url, read: (read.flow.data, read.sources.data), new: (new.flow.data, new.sources.data),
+            mappingName: mappingName, mapping: FlowRenumberWrite.mapping(plan.entries), steps: steps)
+        switch outcome {
+        case let .refused(why): return refuse("renumber", ["not written: \(why)"], stdout: report)
+        case let .unfinished(what): return refuse("renumber", ["left unfinished: \(what)"], stdout: report)
+        case .written:
+            return CommandResult(
+                stdout: report + ["written: \(FlowDirectory.flowFile), \(FlowDirectory.sourcesFile) (version \(version)), \(mappingName)"], exitCode: 0)
         }
-        return CommandResult(
-            stdout: report + ["written: \(FlowDirectory.flowFile), \(FlowDirectory.sourcesFile) (version \(version)), \(mappingName)"], exitCode: 0)
     }
 
     public static func check(directory: String, workingDirectory: URL) -> CommandResult {
@@ -77,7 +90,7 @@ public enum FlowRun {
         case let .failure(failure): return refuse("renumber-check", failure.messages)
         case let .success(found): read = found
         }
-        guard let newest = FlowMapping.names(in: read.url).last else {
+        guard let newest = FlowMapping.names(in: read.names).last else {
             return refuse("renumber-check", ["no RENUMBER_v<integer>.tsv in the directory"])
         }
         guard case let .data(approvals) = FlowDirectory.file(at: read.url.appendingPathComponent(FlowDirectory.approvalsFile)) else {
@@ -99,20 +112,23 @@ public enum FlowRun {
         }
         if let fromVersion, fromVersion > read.version { return refuse("id", ["the flow is at version \(read.version)"]) }
         if let fromVersion, fromVersion < 1 { return refuse("id", ["--from-version is an integer from 1 to \(read.version)"]) }
-        var mappings: [FlowMapping] = []
-        for entry in FlowMapping.names(in: read.url) {
-            guard let mapping = FlowMapping.read(read.url, version: entry.version, name: entry.name) else {
-                return refuse("id", ["cannot read \(entry.name)"])
-            }
-            guard mapping.problems.isEmpty else { return refuse("id", mapping.problems) }
-            mappings.append(mapping)
-        }
         let now = Set(read.positions.map(\.id))
-        if let fromVersion {
-            let result = FlowIDLookup.forward(id, fromVersion: fromVersion, mappings: mappings, now: now)
-            return CommandResult(stdout: [result.line], exitCode: result.found ? 0 : 1)
+        // The id of a position now is looked for in FLOW.md before a mapping file is looked at.
+        if fromVersion == nil, !now.contains(id) {
+            return CommandResult(stdout: ["\(id) is not a position of \(FlowDirectory.flowFile)"], exitCode: 1)
         }
-        guard now.contains(id) else { return CommandResult(stdout: ["\(id) is not a position of \(FlowDirectory.flowFile)"], exitCode: 1) }
-        return CommandResult(stdout: FlowIDLookup.history(id, mappings: mappings), exitCode: 0)
+        let names = FlowMapping.names(in: read.names)
+        // A mapping file of a version the flow has not reached says nothing about this flow. It
+        // is refused by its name, without being read.
+        if let later = names.first(where: { $0.version > read.version }) {
+            return refuse("id", ["\(later.name) is of version \(later.version); the flow is at version \(read.version)"])
+        }
+        let load: FlowIDLookup.Load = { FlowMapping.load(read.url, $0) }
+        let answer = fromVersion.map { FlowIDLookup.forward(id, fromVersion: $0, names: names, now: now, load: load) }
+            ?? FlowIDLookup.history(id, names: names, load: load)
+        switch answer {
+        case let .stopped(messages): return refuse("id", messages)
+        case let .lines(lines, found): return CommandResult(stdout: lines, exitCode: found ? 0 : 1)
+        }
     }
 }
