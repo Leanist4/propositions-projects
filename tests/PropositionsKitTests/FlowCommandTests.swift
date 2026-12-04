@@ -84,7 +84,14 @@ struct FlowCommandTests {
             #expect(help.stdout.joined(separator: "\n").contains("Exit codes: 0 "))
             // Among the cases of 2: a directory that holds a file left by a write.
             let words = help.stdout.joined(separator: " ").split(whereSeparator: { $0 == " " || $0 == "\n" }).joined(separator: " ")
-            #expect(words.contains("holds a file left by a write"), "\(command)")
+            #expect(words.contains("holds a file that a write left under a name with .renumber- in it"), "\(command)")
+            if command == "renumber" {
+                // Every refusal of --write is named.
+                for refusal in ["the version has no next version", "a mapping file of a later version is there", "is read-only"] {
+                    #expect(words.contains(refusal), "\(refusal)")
+                }
+                #expect(words.contains("when ids would change, whether the flow stands as approved"))
+            }
             let named = PropositionsCLI.run(["help", "flow", command], workingDirectory: box.url)
             #expect(named.stdout == help.stdout)
         }

@@ -15,7 +15,8 @@ struct FlowWriteStepTests {
     }
 
     static let rows = [
-        "none", "a new file cannot be created", "a new file is created and not written whole", "the name of a new file is taken",
+        "none", "a new file cannot be created", "a new file is created and not written whole",
+        "a new file is written whole and cannot be handed to the system", "the name of a new file is taken",
         "SOURCES.md is replaced while the new files are created", "the second name is removed by another program", "the second name", "FLOW.md is changed",
         "SOURCES.md is replaced by a file with the same bytes", "the permission bits of FLOW.md are changed",
         "the mapping file has appeared", "the mapping file for another reason", "the name the mapping file was created under",
@@ -34,9 +35,18 @@ struct FlowWriteStepTests {
         case "a new file cannot be created":
             steps.create = { path, data, mode in path.contains("/.SOURCES.md.renumber-") ? .notCreated : system.create(path, data, mode) }
         case "a new file is created and not written whole":
+            // Half of the bytes are in the file when the writing stops.
             steps.create = { path, data, mode in
-                let created = system.create(path, data, mode)
-                return path.contains("/.FLOW.md.renumber-") ? .unfinished : created
+                guard path.contains("/.FLOW.md.renumber-") else { return system.create(path, data, mode) }
+                try? data.prefix(data.count / 2).write(to: URL(fileURLWithPath: path))
+                return .unfinished
+            }
+        case "a new file is written whole and cannot be handed to the system":
+            // The bytes and the permission bits are right; the system refuses to take the file.
+            steps.create = { path, data, mode in
+                path.contains("/.FLOW.md.renumber-")
+                    ? FlowRenumberWrite.create(path, data, mode: mode, sync: { _ in false })
+                    : system.create(path, data, mode)
             }
         case "SOURCES.md is replaced while the new files are created":
             // Before the second step: the file that gets the second name is then the other program's.
@@ -133,7 +143,7 @@ struct FlowWriteStepTests {
         case "a new file cannot be created":
             #expect(result.stderr == ["flow renumber: not written: the directory cannot be written to"])
             #expect(try box.snapshot() == before)
-        case "a new file is created and not written whole":
+        case "a new file is created and not written whole", "a new file is written whole and cannot be handed to the system":
             // The file that was created is removed with the others.
             #expect(result.stderr == ["flow renumber: not written: the directory cannot be written to"])
             #expect(try box.snapshot() == before)
@@ -342,5 +352,74 @@ struct FlowWriteStepTests {
         #expect(try box.left().isEmpty)
         // The directory is read by the next command.
         #expect(box.run(["renumber-check", "."]).exitCode == 0)
+    }
+
+    // spec-example: flow-renumber / a mapping file left without the other files of its write
+    @Test func `A mapping file left alone does not stop the commands as a name of a write does`() throws {
+        let box = try FlowBox.approvedThree()
+        _ = box.write(steps: Self.steps("SOURCES.md and the removal of the mapping file", in: box.url))
+        #expect(try box.names() == ["APPROVALS.md", "FLOW.md", "RENUMBER_v4.tsv", "SOURCES.md"])
+
+        let dry = box.run(["renumber", "."])
+        #expect(dry.stdout.first == "flow renumber: version 3, 3 positions, 2 would change")
+        #expect(dry.stdout.last == "dry run: nothing was written")
+        #expect(dry.exitCode == 1)
+
+        let write = box.run(["renumber", ".", "--write"])
+        #expect(write.stderr == ["flow renumber: not written: RENUMBER_v4.tsv is already there"])
+        #expect(write.exitCode == 2)
+
+        let check = box.run(["renumber-check", "."])
+        #expect(check.stdout.first == "SOURCES.md is at version 3; RENUMBER_v4.tsv made version 4")
+        #expect(check.stderr.isEmpty)
+        #expect(check.exitCode == 1)
+
+        let id = box.run(["id", ".", "K3.1"])
+        #expect(id.stderr == ["flow id: RENUMBER_v4.tsv is of version 4; the flow is at version 3"])
+        #expect(id.exitCode == 2)
+    }
+
+    @Test func `A file another program puts under a name the write created is removed with that name`() throws {
+        // The specification says so: after the write has created a name, it removes the name, whatever is under it.
+        let box = try FlowBox.approvedThree()
+        let before = try box.snapshot()
+        let system = FlowWriteSteps.system
+        let directory = box.url
+        var steps = system
+        steps.prepared = {
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [] where name.hasPrefix(".FLOW.md.renumber-") {
+                let file = directory.appendingPathComponent(name)
+                unlink(file.path)
+                try? Data("put here by another program\n".utf8).write(to: file)
+            }
+        }
+        steps.link = { from, to in to.hasSuffix("/RENUMBER_v4.tsv") ? EACCES : system.link(from, to) }
+        let result = box.write(steps: steps)
+        #expect(result.stderr == ["flow renumber: not written: RENUMBER_v4.tsv cannot be written"])
+        #expect(try box.left().isEmpty)
+        #expect(try box.snapshot() == before)
+    }
+
+    @Test func `A name that is gone is not listed among what is left when SOURCES.md cannot be put back`() throws {
+        let box = try FlowBox.approvedThree()
+        let system = FlowWriteSteps.system
+        var steps = system
+        steps.rename = { from, to in
+            if to.hasSuffix("/FLOW.md") { return false }
+            if from.hasSuffix(".kept") {
+                unlink(from)   // the second name is gone when the command tries to give it its name back
+                return false
+            }
+            return system.rename(from, to)
+        }
+        let result = box.write(steps: steps)
+        let left = try box.left()
+        try #require(left.count == 1)
+        #expect(left[0].hasPrefix(".FLOW.md.renumber-"))
+        #expect(result.stderr == [
+            "flow renumber: left unfinished: FLOW.md cannot be written and SOURCES.md could not be put back; "
+                + "left in the directory: RENUMBER_v4.tsv, \(left[0])",
+        ])
+        #expect(result.exitCode == 2)
     }
 }

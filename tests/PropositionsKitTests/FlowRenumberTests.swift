@@ -112,6 +112,19 @@ struct FlowRenumberTests {
         #expect(try box.snapshot() == before)
     }
 
+    @Test func `A flow whose ids are in order is reported without reading the approval record`() throws {
+        // APPROVALS.md is a directory here: a command that read it would stop with exit code 2.
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.head + ["- K3.1 | question | Why did it change?", "- K3.2 | claim | The ferry was withdrawn."]), version: 3)
+        try FileManager.default.createDirectory(atPath: box.path("APPROVALS.md"), withIntermediateDirectories: false)
+        for arguments in [["renumber", "."], ["renumber", ".", "--write"]] {
+            let result = box.run(arguments)
+            #expect(result.stdout == ["flow renumber: version 3, 2 positions, every id is in order"])
+            #expect(result.stderr.isEmpty)
+            #expect(result.exitCode == 0)
+        }
+    }
+
     // spec-example: flow-renumber / a position that steps back and keeps its id
     @Test func `A position that steps back is listed even when its number stays`() throws {
         let box = try FlowBox()

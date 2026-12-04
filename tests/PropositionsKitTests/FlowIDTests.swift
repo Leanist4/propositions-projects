@@ -171,4 +171,32 @@ struct FlowIDTests {
         #expect(result.stdout.isEmpty)
         #expect(result.exitCode == 2)
     }
+
+    // spec-example: flow-renumber / a mapping file the history does not come to
+    @Test func `An id that FLOW.md lacks is said so before a mapping file of a later version is looked for`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.head + ["- K3.1 | claim | One.", "- K3.2 | claim | Two.", "- K3.3 | claim | Three."]), version: 8)
+        try box.write("K3.9 K3.1\n", to: "RENUMBER_v4.tsv")
+        try box.write("K3.1\tK3.1\nK3.5\tK3.2\n", to: "RENUMBER_v7.tsv")
+        try box.write("K3.1\tK3.1\n", to: "RENUMBER_v9.tsv")
+        let absent = box.run(["id", ".", "K7.7"])
+        #expect(absent.stdout == ["K7.7 is not a position of FLOW.md"])
+        #expect(absent.stderr.isEmpty)
+        #expect(absent.exitCode == 1)
+        // A position of FLOW.md comes to the mapping file of a later version, which is refused.
+        let present = box.run(["id", ".", "K3.1"])
+        #expect(present.stderr == ["flow id: RENUMBER_v9.tsv is of version 9; the flow is at version 8"])
+        #expect(present.exitCode == 2)
+    }
+
+    @Test func `An id that is not a position id is said so before the directory is read`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        try box.write("left\n", to: ".FLOW.md.renumber-1A2B")
+        let result = box.run(["id", ".", "k3.1"])
+        #expect(result.stderr == ["flow id: k3.1 is not a position id"])
+        #expect(result.exitCode == 2)
+        // With a position id, the same directory is refused for the file a write left.
+        #expect(box.run(["id", ".", "K3.1"]).stderr == ["flow id: .FLOW.md.renumber-1A2B is left by a flow renumber --write that did not finish"])
+    }
 }
