@@ -18,7 +18,7 @@
 
 - **版本的寫法**：1 到 18 位數字、開頭不是 0；對照檔的 `M` 從 2 起。版本行、核准紀錄的版本欄、對照檔的檔名都用同一條。18 個 9 的版本沒有下一版，`--write` 拒絕。
 - **寫入的步驟**：先把三個新檔以 `.<檔名>.renumber-<tag>` 寫好（權限從頭到尾不比原檔寬），給原本的 `SOURCES.md` 第二個名字（hard link，不複製），再讀一次兩個檔確認和開始時讀到的逐位元組相同，然後依序放對照檔（不蓋掉已存在的檔）、`SOURCES.md`、`FLOW.md`，最後移除第二個名字。任何一步做不到都把已做的復原：`SOURCES.md` 用改名放回，所以是原來那個檔。復原不了時留下對照檔、新的 `FLOW.md` 與第二個名字，訊息以 `left unfinished:` 開頭並列出留下的檔名。
-- **拒絕寫入的條件**多三項：目錄裡有版本比 flow 新的對照檔；`FLOW.md` 或 `SOURCES.md` 唯讀；版本沒有下一版。
+- **拒絕寫入的條件**：原有的「版本沒有下一版」留著並寫進規格（18 個 9 的版本）；另加兩項：目錄裡有版本比 flow 新的對照檔、`FLOW.md` 或 `SOURCES.md` 唯讀。
 - **留下的檔**：目錄裡有 `.…renumber-…` 的檔名時，三個指令都以 2 結束並指名，不回報別的問題。
 - **讀檔**：以不跟隨連結、不等待的方式開檔，再問開到的是什麼；行逐位元組判斷，BOM 不丟掉；接續行要緊跟位置行或另一個接續行（中間可以有空行）；各種行裡的標題、名稱、內容、來源不能只有空白；section 行逐位元組比較；目錄只列一次，列不出來就以 2 結束。
 - **格式問題分兩段回報**寫進規格：兩個檔各自的行內問題全部回報；兩檔之間的比對只在都沒有行內問題時做，先報對不上的 id，id 都對得上才報順序的第一處。
@@ -39,7 +39,7 @@
 
 ## Success Criteria
 
-- 規格 flow-renumber 的每個新增或修改的 Example 都有一個帶 `spec-example:` 標記的測試，`python3 .claude/…/spec-change.py links` 之類的連結檢查通過。
+- 規格 flow-renumber 的每個新增或修改的 Example 都有一個帶 `spec-example:` 標記的測試，IDD 的規格連結檢查通過。
 - `swift test` 與 `python3 -m pytest tests/ -q` 全部通過。
 - 寫入失敗的每一列（規格的表「the step of a write that cannot be done」）測試都比對 standard error、兩個檔的位元組與目錄裡的檔名；`SOURCES.md` 放回的那一列比對 inode 沒變。
 - `git diff origin/main --stat -- plugins openspec/specs/flow-file openspec/specs/flow-skills` 沒有輸出。
@@ -48,6 +48,6 @@
 
 - Affected specs: flow-renumber（修改 11 條 requirement，新增 3 條）
 - Affected code:
-  - Modified: Sources/PropositionsKit/FlowFile.swift, Sources/PropositionsKit/FlowRenumber.swift, Sources/PropositionsKit/FlowMapping.swift, Sources/PropositionsKit/FlowRun.swift, tests/PropositionsKitTests/FlowRenumberCase.swift, tests/PropositionsKitTests/FlowFormatTests.swift, tests/PropositionsKitTests/FlowRenumberTests.swift, tests/PropositionsKitTests/FlowRenumberWriteTests.swift, tests/PropositionsKitTests/FlowRenumberCheckTests.swift, tests/PropositionsKitTests/FlowIDTests.swift, tests/PropositionsKitTests/FlowCommandTests.swift
-  - New: Sources/PropositionsKit/FlowWrite.swift, Sources/PropositionsKit/FlowApprovals.swift, tests/PropositionsKitTests/FlowWriteStepTests.swift, tests/PropositionsKitTests/FlowBoundaryTests.swift
+  - Modified: Sources/PropositionsKit/FlowFile.swift, Sources/PropositionsKit/FlowRenumber.swift, Sources/PropositionsKit/FlowMapping.swift, Sources/PropositionsKit/FlowRun.swift, Sources/PropositionsKit/CLI.swift, tests/PropositionsKitTests/FlowRenumberCase.swift, tests/PropositionsKitTests/FlowRenumberTests.swift, tests/PropositionsKitTests/FlowRenumberWriteTests.swift, tests/PropositionsKitTests/FlowRenumberCheckTests.swift, tests/PropositionsKitTests/FlowIDTests.swift
+  - New: Sources/PropositionsKit/FlowWrite.swift, Sources/PropositionsKit/FlowApprovals.swift, tests/PropositionsKitTests/FlowReadTests.swift, tests/PropositionsKitTests/FlowApprovalTests.swift, tests/PropositionsKitTests/FlowWriteStepTests.swift, tests/PropositionsKitTests/FlowBoundaryTests.swift
   - Removed: （無）

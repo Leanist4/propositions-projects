@@ -2,7 +2,7 @@
 
 ### Requirement: A version is written in one way
 
-A version SHALL be written as one to eighteen digits 0 to 9 of which the first is not 0, so that the smallest version is 1 and the largest is the number written with eighteen nines. This form SHALL hold wherever a command of this capability reads a version: the version line of `SOURCES.md`, the line `- version: ` of an entry of `APPROVALS.md`, and the M of a mapping file `RENUMBER_v<M>.tsv`, where M SHALL also be 2 or more. A first line of `SOURCES.md` that holds anything else after `> version: ` SHALL be reported as a first line that is not the version line. A file whose name holds another M is not a mapping file: no command reads it, and no command takes it for the mapping of a version.
+A version SHALL be written as one to eighteen digits 0 to 9 of which the first is not 0, so that the smallest version is 1 and the largest is the number written with eighteen nines. This form SHALL hold wherever a command of this capability reads a version: the version line of `SOURCES.md`, the line `- version: ` of an entry of `APPROVALS.md`, and the M of a mapping file `RENUMBER_v<M>.tsv`, where M SHALL also be 2 or more. A first line of `SOURCES.md` that holds anything else after `> version: ` SHALL be reported as a first line that is not the version line. A file whose name holds another M is not a mapping file: no command reads it, and no command takes it for the mapping of a version. The value of `--from-version` is an argument and not a version written in a file: it is read as an integer, so that `03` there is 3.
 
 #### Scenario: A version written with a leading zero is not read
 
@@ -11,7 +11,7 @@ A version SHALL be written as one to eighteen digits 0 to 9 of which the first i
 
 ##### Example: versions as they are and are not written
 
-The first four rows are the first line of the `SOURCES.md` of a flow whose ids are in order, read by `propositions flow renumber <directory>`. The last three are the one file a renumbered directory holds under a name of that kind, read by `propositions flow renumber-check <directory>`.
+The first five rows are the first line of the `SOURCES.md` of a flow whose ids are in order, read by `propositions flow renumber <directory>`. The last three are the one file a renumbered directory holds under a name of that kind, read by `propositions flow renumber-check <directory>`.
 
 | Text | Result |
 | ---- | ------ |
@@ -44,9 +44,11 @@ The directory holds an approved flow at version 3 in which two ids would change.
 | the second name for `SOURCES.md` | `not written: SOURCES.md cannot be kept under a second name in the directory` | as read | none |
 | `FLOW.md` is changed before the second reading | `not written: FLOW.md changed while the command ran` | as the other program left them | none |
 | the mapping file, because a file of that name has appeared | `not written: RENUMBER_v4.tsv is already there` | as read | `RENUMBER_v4.tsv`, the file that appeared |
+| the mapping file, for another reason than a file of that name | `not written: RENUMBER_v4.tsv cannot be written` | as read | none |
 | `SOURCES.md` | `not written: SOURCES.md cannot be written` | as read | none |
 | `FLOW.md` | `not written: FLOW.md cannot be written; SOURCES.md was put back` | as read, and `SOURCES.md` is the same file as before, not a copy | none |
 | `SOURCES.md`, and then the removal of the mapping file | `left unfinished: SOURCES.md cannot be written; left in the directory: RENUMBER_v4.tsv` | as read | `RENUMBER_v4.tsv` |
+| `FLOW.md`, and then the removal of the mapping file | `left unfinished: FLOW.md cannot be written; SOURCES.md was put back; left in the directory: RENUMBER_v4.tsv` | as read, and `SOURCES.md` is the same file as before | `RENUMBER_v4.tsv` |
 | `FLOW.md`, and then the rename that gives `SOURCES.md` its name back | `left unfinished: FLOW.md cannot be written and SOURCES.md could not be put back; left in the directory: RENUMBER_v4.tsv, .FLOW.md.renumber-<tag>, .SOURCES.md.renumber-<tag>.kept` | `FLOW.md` as read, `SOURCES.md` the new one | `RENUMBER_v4.tsv`, `.FLOW.md.renumber-<tag>`, `.SOURCES.md.renumber-<tag>.kept` |
 | the removal of the second name, after all three files are in place | `left unfinished: the three files are written; left in the directory: .SOURCES.md.renumber-<tag>.kept` | the new ones | `RENUMBER_v4.tsv`, `.SOURCES.md.renumber-<tag>.kept` |
 
@@ -253,7 +255,7 @@ The flow is that of the example "new ids of a flow whose positions were moved an
 ---
 ### Requirement: The approved state is read from the approval record
 
-An entry of `APPROVALS.md` SHALL begin at a line whose bytes begin `## approval ` and end before the next such line; what follows on that line is the time of the entry. An entry can be read when its first line is UTF-8 and it holds exactly one line that begins `- version: `, exactly one that begins `- FLOW.md: ` and exactly one that begins `- SOURCES.md: `, the first followed by a version and each of the other two by 64 hexadecimal digits, in either case of the letters, and nothing after them but a carriage return at the end of the line. An entry that cannot be read SHALL NOT be taken for an approval, and no earlier entry SHALL be used in its place. A flow stands as approved when `APPROVALS.md` is a regular file of the directory, its last entry can be read, the version of that entry is the version of `SOURCES.md`, and its two values are the SHA-256 of the bytes of `FLOW.md` and `SOURCES.md`. A report of `propositions flow renumber` SHALL hold one line that begins `approval: ` and says which of these holds, and `--write` SHALL be refused unless the flow stands as approved.
+An entry of `APPROVALS.md` SHALL begin at a line whose bytes begin `## approval ` and end before the next such line; what follows on that line is the time of the entry. An entry can be read when its first line is UTF-8 and it holds exactly one line that begins `- version: `, exactly one that begins `- FLOW.md: ` and exactly one that begins `- SOURCES.md: `, the first followed by a version and each of the other two by 64 hexadecimal digits, in either case of the letters, and nothing after them but a carriage return at the end of the line. A flow whose last entry cannot be read does not stand as approved: the entry before it SHALL NOT be used in its place. A flow stands as approved when `APPROVALS.md` is a regular file of the directory, its last entry can be read, the version of that entry is the version of `SOURCES.md`, and its two values are the SHA-256 of the bytes of `FLOW.md` and `SOURCES.md`. A report of `propositions flow renumber` SHALL hold one line that begins `approval: ` and says which of these holds, and `--write` SHALL be refused unless the flow stands as approved.
 
 #### Scenario: A flow changed since its approval is not renumbered
 

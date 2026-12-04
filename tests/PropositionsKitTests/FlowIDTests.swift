@@ -57,6 +57,10 @@ struct FlowIDTests {
         #expect(zero.stderr == ["flow id: --from-version is an integer from 1 to 7"])
         #expect(zero.exitCode == 2)
         #expect(box.run(["id", ".", "K3.6", "--from-version", "two"]).exitCode == 2)
+        // The option is an argument read as an integer, not a version written in a file.
+        let padded = box.run(["id", ".", "K3.6", "--from-version", "03"])
+        #expect(padded.stdout == ["K3.6 of version 3 is K4.1"])
+        #expect(padded.exitCode == 0)
     }
 
     static let historyCases: [(id: String, output: [String], exit: Int32)] = [

@@ -15,8 +15,9 @@ struct FlowWriteStepTests {
     }
 
     static let rows = [
-        "none", "the second name", "FLOW.md is changed", "the mapping file has appeared", "SOURCES.md", "FLOW.md",
-        "SOURCES.md and the removal of the mapping file", "FLOW.md and the rename back", "the removal of the second name",
+        "none", "the second name", "FLOW.md is changed", "the mapping file has appeared", "the mapping file for another reason",
+        "SOURCES.md", "FLOW.md", "SOURCES.md and the removal of the mapping file", "FLOW.md and the removal of the mapping file",
+        "FLOW.md and the rename back", "the removal of the second name",
     ]
 
     /// The operations of a write with the one the row names made to fail.
@@ -37,10 +38,15 @@ struct FlowWriteStepTests {
             }
         case "the mapping file has appeared":
             steps.prepared = { try? Data("left by another program\n".utf8).write(to: directory.appendingPathComponent("RENUMBER_v4.tsv")) }
+        case "the mapping file for another reason":
+            steps.link = { from, to in to.hasSuffix("/RENUMBER_v4.tsv") ? EACCES : system.link(from, to) }
         case "SOURCES.md":
             steps.rename = failsSources
         case "FLOW.md":
             steps.rename = { from, to in to.hasSuffix("/FLOW.md") ? false : system.rename(from, to) }
+        case "FLOW.md and the removal of the mapping file":
+            steps.rename = { from, to in to.hasSuffix("/FLOW.md") ? false : system.rename(from, to) }
+            steps.remove = { path in path.hasSuffix("/RENUMBER_v4.tsv") ? false : system.remove(path) }
         case "SOURCES.md and the removal of the mapping file":
             steps.rename = failsSources
             steps.remove = { path in path.hasSuffix("/RENUMBER_v4.tsv") ? false : system.remove(path) }
@@ -94,9 +100,20 @@ struct FlowWriteStepTests {
             #expect(try box.data("SOURCES.md") == oldSources)
             #expect(others == ["RENUMBER_v4.tsv"])
             #expect(try box.text("RENUMBER_v4.tsv") == "left by another program\n")
+        case "the mapping file for another reason":
+            #expect(result.stderr == ["flow renumber: not written: RENUMBER_v4.tsv cannot be written"])
+            #expect(try box.snapshot() == before)
         case "SOURCES.md":
             #expect(result.stderr == ["flow renumber: not written: SOURCES.md cannot be written"])
             #expect(try box.snapshot() == before)
+        case "FLOW.md and the removal of the mapping file":
+            #expect(result.stderr == [
+                "flow renumber: left unfinished: FLOW.md cannot be written; SOURCES.md was put back; left in the directory: RENUMBER_v4.tsv",
+            ])
+            #expect(try box.data("FLOW.md") == oldFlow)
+            #expect(try box.data("SOURCES.md") == oldSources)
+            #expect(try box.inode("SOURCES.md") == inode)
+            #expect(others == ["RENUMBER_v4.tsv"])
         case "FLOW.md":
             #expect(result.stderr == ["flow renumber: not written: FLOW.md cannot be written; SOURCES.md was put back"])
             #expect(try box.snapshot() == before)
