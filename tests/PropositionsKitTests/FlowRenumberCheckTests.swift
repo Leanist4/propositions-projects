@@ -85,6 +85,15 @@ struct FlowRenumberCheckTests {
         #expect(result.exitCode == 0)
     }
 
+    @Test func `A file whose name is not the one the command writes is not a mapping file`() throws {
+        let box = try Self.renumbered()
+        try box.write("K3.1\tK3.1\n", to: "RENUMBER_v0099.tsv")
+        try box.write("K3.1\tK3.1\n", to: "RENUMBER_v9.tsv.bak")
+        let result = box.run(["renumber-check", "."])
+        #expect(result.stdout == [Self.ok])
+        #expect(result.exitCode == 0)
+    }
+
     @Test func `Ids the mapping and the flow do not share, and two approvals that each hold one file, are reported`() throws {
         let box = try Self.renumbered()
         try box.write("K3.1\tK3.1\nK3.9\tK3.2\nK3.6\tK3.8\n", to: "RENUMBER_v4.tsv")

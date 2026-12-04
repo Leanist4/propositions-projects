@@ -43,6 +43,7 @@ public enum FlowRun {
         guard write else { return CommandResult(stdout: report + ["dry run: nothing was written"], exitCode: 1) }
 
         guard approval.approved else { return refuse("renumber", ["not written: the flow does not stand as approved"], stdout: report) }
+        guard read.version < Int.max else { return refuse("renumber", ["not written: the version \(read.version) has no next version"], stdout: report) }
         let version = read.version + 1
         let mappingName = FlowMapping.name(version: version)
         var info = stat()

@@ -18,7 +18,9 @@ struct FlowMapping: Sendable {
         return all.compactMap { name -> (Int, String)? in
             guard name.hasPrefix("RENUMBER_v"), name.hasSuffix(".tsv") else { return nil }
             let digits = name.dropFirst("RENUMBER_v".count).dropLast(".tsv".count)
-            guard !digits.isEmpty, digits.unicodeScalars.allSatisfy(FlowID.isDigit), let version = Int(digits) else { return nil }
+            // Only the name the command writes: `RENUMBER_v04.tsv` is not the mapping of version 4.
+            guard !digits.isEmpty, digits.unicodeScalars.allSatisfy(FlowID.isDigit), let version = Int(digits),
+                  name == self.name(version: version) else { return nil }
             return (version, name)
         }.sorted { ($0.0, $0.1) < ($1.0, $1.1) }
     }

@@ -105,6 +105,28 @@ struct FlowFormatTests {
         #expect(result.exitCode == 2)
     }
 
+    @Test func `A blank first line is not the title line, and not the version line`() throws {
+        let box = try FlowBox()
+        try box.write("\n# A ferry study: the flow\n", to: "FLOW.md")
+        try box.write("\n> version: 1\n", to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == [
+            "flow renumber: FLOW.md:1: the first line is not the title line",
+            "flow renumber: FLOW.md:2: not a line of the format",
+            "flow renumber: SOURCES.md:1: the first line is not the version line",
+            "flow renumber: SOURCES.md:2: not a line of the format",
+        ])
+        #expect(result.exitCode == 2)
+        try box.write("", to: "FLOW.md")
+        try box.write("", to: "SOURCES.md")
+        let empty = box.run(["renumber", "."])
+        #expect(empty.stderr == [
+            "flow renumber: FLOW.md:1: the first line is not the title line",
+            "flow renumber: SOURCES.md:1: the first line is not the version line",
+        ])
+        #expect(empty.exitCode == 2)
+    }
+
     // spec-example: flow-renumber / carriage returns and continuation lines are read
     @Test func `Carriage returns and a continuation line after a blank line are read`() throws {
         let lines = FlowCase.head + [

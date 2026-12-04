@@ -164,7 +164,8 @@ struct FlowDirectory: Sendable {
     }
 
     static func kind(ofFlowLine text: String, number: Int) -> FlowKind {
-        if isBlank(text) { return .blank }
+        // The first line is the title line or nothing: a blank first line is not the title line.
+        if number > 1, isBlank(text) { return .blank }
         if number == 1 {
             let title = text.hasPrefix("# ") && text.hasSuffix(": the flow") && text.count > "# : the flow".count
             return title ? .title : .unknown
@@ -196,7 +197,7 @@ struct FlowDirectory: Sendable {
     }
 
     static func kind(ofSourcesLine text: String, number: Int) -> SourcesKind {
-        if isBlank(text) { return .blank }
+        if number > 1, isBlank(text) { return .blank }
         if number == 1 {
             let digits = text.dropFirst("> version: ".count)
             guard text.hasPrefix("> version: "), !digits.isEmpty, digits.unicodeScalars.allSatisfy(FlowID.isDigit), let version = Int(digits) else { return .unknown }

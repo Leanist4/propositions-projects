@@ -73,6 +73,17 @@ struct FlowRenumberWriteTests {
         #expect(mode?.intValue == 0o600)
     }
 
+    @Test func `A version that has no next version is not renumbered`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: Int.max)
+        try box.approve(version: Int.max)
+        let before = try box.snapshot()
+        let result = box.run(["renumber", ".", "--write"])
+        #expect(result.stderr == ["flow renumber: not written: the version \(Int.max) has no next version"])
+        #expect(result.exitCode == 2)
+        #expect(try box.snapshot() == before)
+    }
+
     static let nothingWrittenCases = ["approved and out of order", "approved and in order", "not approved", "the mapping file is there", "the directory cannot be written to"]
 
     // spec-example: flow-renumber / when --write writes nothing
