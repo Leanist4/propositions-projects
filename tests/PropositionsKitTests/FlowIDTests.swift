@@ -162,4 +162,13 @@ struct FlowIDTests {
         #expect(result.stdout.isEmpty)
         #expect(result.exitCode == 2)
     }
+
+    @Test func `A mapping file whose last line no line feed ends stops the lookup that comes to it`() throws {
+        let box = try Self.twiceRenumbered(version: 7, positions: ["K3.1", "K4.1"])
+        try box.write("K3.2\tK3.1\nK3.3\tK4.1", to: "RENUMBER_v7.tsv")
+        let result = box.run(["id", ".", "K3.6", "--from-version", "2"])
+        #expect(result.stderr == ["flow id: RENUMBER_v7.tsv:2: the line does not end with a line feed"])
+        #expect(result.stdout.isEmpty)
+        #expect(result.exitCode == 2)
+    }
 }

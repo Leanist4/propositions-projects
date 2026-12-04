@@ -48,12 +48,14 @@ struct FlowApprovalTests {
         #expect(try box.snapshot() == before)
     }
 
+    // spec-example: flow-renumber / an approval record whose lines end with a carriage return
     @Test func `An entry is read by its bytes: a carriage return ends a line, and letters of either case are digits`() throws {
         let box = try FlowBox()
         try box.lay(FlowCase.text(FlowCase.three), version: 3)
         let entry = FlowCase.approval(version: 3, flow: try box.sha("FLOW.md").uppercased(), sources: try box.sha("SOURCES.md"), at: "2026-12-02 15:40 +08:00")
         try box.write(entry.replacingOccurrences(of: "\n", with: "\r\n"), to: "APPROVALS.md")
-        #expect(box.run(["renumber", "."]).stdout.contains("approval: version 3 as approved on 2026-12-02 15:40 +08:00"))
+        // The carriage return that ends the heading is not part of the time.
+        #expect(box.run(["renumber", "."]).stdout.filter { $0.hasPrefix("approval: ") } == ["approval: version 3 as approved on 2026-12-02 15:40 +08:00"])
     }
 
     @Test func `A value followed by anything is not a value`() throws {

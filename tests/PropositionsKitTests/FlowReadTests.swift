@@ -64,6 +64,7 @@ struct FlowReadTests {
         ("a continuation line after a section line", head + [good, "# Section 2. Result", "  the early crossing."],
          "flow renumber: FLOW.md:7: a continuation line that follows no position"),
         ("a continuation line after a blank line", head + [good, "", "  the early crossing."], nil),
+        ("a line of three spaces after a section line", head + [good, "# Section 2. Result", "   "], nil),
         ("two continuation lines after a section line", head + [good, "# Section 2. Result", "  the early crossing.", "  the evening crossing."],
          "flow renumber: FLOW.md:7: a continuation line that follows no position"),
         ("a content that begins with a combining character", head + ["- K3.1 | claim | \u{0301}The ferry was withdrawn."], nil),

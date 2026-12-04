@@ -85,6 +85,8 @@ struct FlowRenumberWriteTests {
         let inOrder = FlowCase.head + ["- K3.1 | question | Why did it change?", "- K3.2 | claim | The ferry was withdrawn."]
         let version = name == "no next version" ? 999_999_999_999_999_999 : 3
         try box.lay(FlowCase.text(name == "approved and in order" ? inOrder : FlowCase.three), version: version)
+        // The bits the rows below start from, whatever the mask of the process.
+        try box.setMode(0o644, of: "FLOW.md")
         if name != "not approved" { try box.approve(version: version) }
         switch name {
         case "the mapping file is there": try box.write("left by an earlier run\n", to: "RENUMBER_v4.tsv")

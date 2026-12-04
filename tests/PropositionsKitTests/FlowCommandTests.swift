@@ -82,6 +82,9 @@ struct FlowCommandTests {
             let help = box.run([command, "--help"])
             #expect(help.exitCode == 0)
             #expect(help.stdout.joined(separator: "\n").contains("Exit codes: 0 "))
+            // Among the cases of 2: a directory that holds a file left by a write.
+            let words = help.stdout.joined(separator: " ").split(whereSeparator: { $0 == " " || $0 == "\n" }).joined(separator: " ")
+            #expect(words.contains("holds a file left by a write"), "\(command)")
             let named = PropositionsCLI.run(["help", "flow", command], workingDirectory: box.url)
             #expect(named.stdout == help.stdout)
         }

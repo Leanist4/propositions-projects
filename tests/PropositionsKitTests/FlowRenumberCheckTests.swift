@@ -196,4 +196,15 @@ struct FlowRenumberCheckTests {
         #expect(result.stdout == ["SOURCES.md is at version 4; RENUMBER_v9.tsv made version 9"])
         #expect(result.exitCode == 1)
     }
+
+    @Test func `An approval record that cannot be read comes before the lines of the mapping file`() throws {
+        // The mapping file has a line that is not in its form, and APPROVALS.md is not there.
+        let box = try Self.renumbered()
+        try box.write("K3.1\tK3.1\nK3.9 K3.2\nK3.6\tK3.3\n", to: "RENUMBER_v4.tsv")
+        try FileManager.default.removeItem(atPath: box.path("APPROVALS.md"))
+        let result = box.run(["renumber-check", "."])
+        #expect(result.stderr == ["flow renumber-check: cannot read APPROVALS.md"])
+        #expect(result.stdout.isEmpty)
+        #expect(result.exitCode == 2)
+    }
 }
