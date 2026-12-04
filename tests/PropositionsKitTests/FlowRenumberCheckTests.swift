@@ -20,6 +20,7 @@ struct FlowRenumberCheckTests {
         ], 1),
         ("a space in place of the tab", ["RENUMBER_v4.tsv:2: not two position ids with a tab between them"], 1),
         ("a carriage return before a line feed", ["RENUMBER_v4.tsv:2: not two position ids with a tab between them"], 1),
+        ("the last line feed removed", ["RENUMBER_v4.tsv:3: the line does not end with a line feed"], 1),
         ("two positions exchanged", ["FLOW.md: the ids are not in order"], 1),
         ("the mapping file removed", [], 2),
     ]
@@ -50,6 +51,7 @@ struct FlowRenumberCheckTests {
         case "a mapping line written twice": try box.write("K3.1\tK3.1\nK3.9\tK3.2\nK3.9\tK3.2\nK3.6\tK3.3\n", to: "RENUMBER_v4.tsv")
         case "a space in place of the tab": try box.write("K3.1\tK3.1\nK3.9 K3.2\nK3.6\tK3.3\n", to: "RENUMBER_v4.tsv")
         case "a carriage return before a line feed": try box.write("K3.1\tK3.1\nK3.9\tK3.2\r\nK3.6\tK3.3\n", to: "RENUMBER_v4.tsv")
+        case "the last line feed removed": try box.write("K3.1\tK3.1\nK3.9\tK3.2\nK3.6\tK3.3", to: "RENUMBER_v4.tsv")
         case "two positions exchanged":
             var flow = try box.text("FLOW.md").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
             flow.swapAt(5, 6)

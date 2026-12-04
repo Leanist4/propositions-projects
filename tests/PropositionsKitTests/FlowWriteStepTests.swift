@@ -15,7 +15,9 @@ struct FlowWriteStepTests {
     }
 
     static let rows = [
-        "none", "the second name", "FLOW.md is changed", "the mapping file has appeared", "the mapping file for another reason",
+        "none", "a new file cannot be created", "the name of a new file is taken", "the second name", "FLOW.md is changed",
+        "SOURCES.md is replaced by a file with the same bytes", "the permission bits of FLOW.md are changed",
+        "the mapping file has appeared", "the mapping file for another reason", "the name the mapping file was created under",
         "SOURCES.md", "FLOW.md", "SOURCES.md and the removal of the mapping file", "FLOW.md and the removal of the mapping file",
         "FLOW.md and the rename back", "the removal of the second name",
     ]
@@ -28,6 +30,26 @@ struct FlowWriteStepTests {
             to.hasSuffix("/SOURCES.md") && !from.hasSuffix(".kept") ? false : system.rename(from, to)
         }
         switch name {
+        case "a new file cannot be created":
+            steps.create = { path, data, mode in path.contains("/.SOURCES.md.renumber-") ? .notCreated : system.create(path, data, mode) }
+        case "the name of a new file is taken":
+            // Another program puts a file under the name the write is about to create.
+            steps.create = { path, data, mode in
+                if path.contains("/.FLOW.md.renumber-") { try? Data("put here by another program\n".utf8).write(to: URL(fileURLWithPath: path)) }
+                return system.create(path, data, mode)
+            }
+        case "SOURCES.md is replaced by a file with the same bytes":
+            steps.prepared = {
+                let file = directory.appendingPathComponent("SOURCES.md"), copy = directory.appendingPathComponent("sources-copy")
+                try? ((try? Data(contentsOf: file)) ?? Data()).write(to: copy)
+                _ = rename(copy.path, file.path)
+            }
+        case "the permission bits of FLOW.md are changed":
+            steps.prepared = {
+                try? FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: directory.appendingPathComponent("FLOW.md").path)
+            }
+        case "the name the mapping file was created under":
+            steps.remove = { path in path.contains("/.RENUMBER_v4.tsv.renumber-") ? false : system.remove(path) }
         case "the second name":
             steps.link = { from, to in to.hasSuffix(".kept") ? ENOTSUP : system.link(from, to) }
         case "FLOW.md is changed":
@@ -86,6 +108,35 @@ struct FlowWriteStepTests {
         #expect(result.stdout.last == report[1])
 
         switch name {
+        case "a new file cannot be created":
+            #expect(result.stderr == ["flow renumber: not written: the directory cannot be written to"])
+            #expect(try box.snapshot() == before)
+        case "the name of a new file is taken":
+            #expect(result.stderr == ["flow renumber: not written: the directory cannot be written to"])
+            #expect(try box.data("FLOW.md") == oldFlow)
+            #expect(try box.data("SOURCES.md") == oldSources)
+            // The file of the other program is not the write's to remove.
+            try #require(left.count == 1)
+            #expect(left[0].hasPrefix(".FLOW.md.renumber-"))
+            #expect(try box.text(left[0]) == "put here by another program\n")
+            #expect(others == left)
+        case "SOURCES.md is replaced by a file with the same bytes":
+            #expect(result.stderr == ["flow renumber: not written: SOURCES.md changed while the command ran"])
+            #expect(try box.data("FLOW.md") == oldFlow)
+            #expect(try box.data("SOURCES.md") == oldSources)
+            #expect(try box.inode("SOURCES.md") != inode)
+            #expect(others.isEmpty)
+        case "the permission bits of FLOW.md are changed":
+            #expect(result.stderr == ["flow renumber: not written: FLOW.md changed while the command ran"])
+            #expect(try box.snapshot() == before)
+            #expect(try box.mode("FLOW.md") == 0o444)
+        case "the name the mapping file was created under":
+            try #require(left.count == 1)
+            #expect(left[0].hasPrefix(".RENUMBER_v4.tsv.renumber-"))
+            #expect(result.stderr == ["flow renumber: left unfinished: RENUMBER_v4.tsv cannot be written; left in the directory: \(left[0])"])
+            #expect(try box.data("FLOW.md") == oldFlow)
+            #expect(try box.data("SOURCES.md") == oldSources)
+            #expect(others == left)
         case "the second name":
             #expect(result.stderr == ["flow renumber: not written: SOURCES.md cannot be kept under a second name in the directory"])
             #expect(try box.snapshot() == before)

@@ -290,6 +290,7 @@ struct FlowFormatEdgeTests {
         #expect(result.exitCode == 2)
     }
 
+    // spec-example: flow-renumber / a source line whose id is not a position id
     @Test func `A source line whose id is not a position id is reported`() throws {
         let box = try FlowBox()
         try box.write(FlowCase.text(FlowCase.head + ["- K3.1 | claim | The ferry was withdrawn."]), to: "FLOW.md")

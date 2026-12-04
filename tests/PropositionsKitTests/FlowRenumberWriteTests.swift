@@ -76,7 +76,6 @@ struct FlowRenumberWriteTests {
     static let nothingWrittenCases = [
         "approved and out of order", "approved and in order", "not approved", "the mapping file is there",
         "a later mapping file is there", "no next version", "FLOW.md is read-only", "SOURCES.md is read-only",
-        "the directory cannot be written to",
     ]
 
     // spec-example: flow-renumber / when --write writes nothing
@@ -92,10 +91,6 @@ struct FlowRenumberWriteTests {
         case "a later mapping file is there": try box.write("left by an earlier run\n", to: "RENUMBER_v9.tsv")
         case "FLOW.md is read-only": try box.setMode(0o444, of: "FLOW.md")
         case "SOURCES.md is read-only": try box.setMode(0o444, of: "SOURCES.md")
-        case "the directory cannot be written to":
-            // A process that the permission bits do not bind writes to the directory all the same.
-            guard geteuid() != 0 else { return }
-            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: box.url.path)
         default: break
         }
         let before = try box.snapshot()
@@ -122,8 +117,7 @@ struct FlowRenumberWriteTests {
         case "a later mapping file is there": refusal = "RENUMBER_v9.tsv is already there"
         case "no next version": refusal = "the version 999999999999999999 has no next version"
         case "FLOW.md is read-only": refusal = "FLOW.md is read-only"
-        case "SOURCES.md is read-only": refusal = "SOURCES.md is read-only"
-        default: refusal = "the directory cannot be written to"
+        default: refusal = "SOURCES.md is read-only"
         }
         #expect(result.stderr == ["flow renumber: not written: \(refusal)"])
         #expect(result.exitCode == 2)

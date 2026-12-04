@@ -63,4 +63,13 @@ struct FlowApprovalTests {
         try box.write(entry, to: "APPROVALS.md")
         #expect(box.run(["renumber", "."]).stdout.contains(Self.unreadable))
     }
+
+    // spec-example: flow-renumber / the time of an entry is printed as it is written
+    @Test func `The time of an entry is printed as it is written, a tab at its end included`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        try box.write(FlowCase.approval(version: 3, flow: try box.sha("FLOW.md"), sources: try box.sha("SOURCES.md"), at: "2026-12-02 15:40 +08:00\t"), to: "APPROVALS.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stdout.filter { $0.hasPrefix("approval: ") } == ["approval: version 3 as approved on 2026-12-02 15:40 +08:00\\u{9}"])
+    }
 }

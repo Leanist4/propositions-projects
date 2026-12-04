@@ -6,7 +6,7 @@ import Testing
 /// cannot be read, and help.
 struct FlowCommandTests {
     static let exitCases = [
-        "no SOURCES.md", "FLOW.md is a symbolic link", "no directory", "an unknown option",
+        "no SOURCES.md", "FLOW.md is a symbolic link", "no directory", "an unknown option", "APPROVALS.md is a symbolic link",
         "check without APPROVALS.md", "id without an id", "id with a malformed id", "help of renumber", "help of id",
     ]
 
@@ -29,6 +29,12 @@ struct FlowCommandTests {
             #expect(result.stderr == ["flow renumber: cannot read FLOW.md"])
         case "no directory": result = box.run(["renumber"])
         case "an unknown option": result = box.run(["renumber", ".", "--bogus"])
+        case "APPROVALS.md is a symbolic link":
+            // An id would change, so the command reads the approval record.
+            let real = try box.write("", to: "real-approvals.md")
+            try FileManager.default.createSymbolicLink(at: box.url.appendingPathComponent("APPROVALS.md"), withDestinationURL: real)
+            result = box.run(["renumber", "."])
+            #expect(result.stderr == ["flow renumber: cannot read APPROVALS.md"])
         case "check without APPROVALS.md":
             try box.write("K3.1\tK3.1\nK3.9\tK3.9\nK3.6\tK3.6\n", to: "RENUMBER_v3.tsv")
             result = box.run(["renumber-check", "."])

@@ -64,6 +64,11 @@ struct FlowReadTests {
         ("a continuation line after a section line", head + [good, "# Section 2. Result", "  the early crossing."],
          "flow renumber: FLOW.md:7: a continuation line that follows no position"),
         ("a continuation line after a blank line", head + [good, "", "  the early crossing."], nil),
+        ("two continuation lines after a section line", head + [good, "# Section 2. Result", "  the early crossing.", "  the evening crossing."],
+         "flow renumber: FLOW.md:7: a continuation line that follows no position"),
+        ("a content that begins with a combining character", head + ["- K3.1 | claim | \u{0301}The ferry was withdrawn."], nil),
+        ("a source after || and a combining character", head + ["- K3.1 | claim | The ferry was withdrawn. || \u{0301}ledger: 0198f3a2"],
+         "flow renumber: FLOW.md:5: a source is written after || on the position line; sources are kept in SOURCES.md"),
     ]
 
     // spec-example: flow-renumber / a byte order mark, a content that holds nothing and a continuation line after a section line
@@ -103,6 +108,35 @@ struct FlowReadTests {
         try box.write(FlowCase.text(["#  : the flow"] + Self.head.dropFirst() + [Self.good]), to: "FLOW.md")
         try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting", "- K3.1 | new"]), to: "SOURCES.md")
         #expect(box.run(["renumber", "."]).stderr == ["flow renumber: FLOW.md:1: the first line is not the title line"])
+    }
+
+    // spec-example: flow-renumber / a position line with two problems
+    @Test func `A position line with an id that is not well formed and no idea before it is reported for both`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text([
+            "# A ferry study: the flow", "# Section 1. Setting", "- K3b.1 | claim | Early.", "## K3 Why", "> point: P.", "- K3.1 | claim | One.",
+        ]), to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting", "- K3.1 | new"]), to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == [
+            "flow renumber: FLOW.md:3: K3b.1 is not a position id",
+            "flow renumber: FLOW.md:3: the position K3b.1 stands under no idea",
+        ])
+        #expect(result.exitCode == 2)
+    }
+
+    // spec-example: flow-renumber / an id FLOW.md lacks, written twice
+    @Test func `A second source line is reported also for an id FLOW.md lacks`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text(Self.head + [Self.good]), to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting", "- K3.1 | new", "- K9.9 | new", "- K9.9 | new"]), to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == [
+            "flow renumber: SOURCES.md:4: a source line for K9.9, which FLOW.md lacks",
+            "flow renumber: SOURCES.md:5: a source line for K9.9, which FLOW.md lacks",
+            "flow renumber: SOURCES.md:5: K9.9 has more than one source line",
+        ])
+        #expect(result.exitCode == 2)
     }
 
     static let sourcesBase = ["> version: 3", "# Section 1. Setting", "> note: The harbour record is cited here.", "- K3.1 | new"]
@@ -171,7 +205,7 @@ struct FlowReadTests {
         command == "id" ? ["id", directory, "K3.1"] : [command, directory]
     }
 
-    static let nameCases = ["a named pipe", "a directory", "through a symbolic link", "names that cannot be listed"]
+    static let nameCases = ["a named pipe", "a directory", "through a symbolic link"]
 
     // spec-example: flow-renumber / names that are not regular files, and a directory that cannot be listed
     @Test(arguments: nameCases)
@@ -197,7 +231,7 @@ struct FlowReadTests {
                 #expect(result.stderr == ["flow \(command): cannot read SOURCES.md"])
                 #expect(result.exitCode == 2)
             }
-        case "through a symbolic link":
+        default:
             let link = box.url.appendingPathComponent("link-to-here")
             try FileManager.default.createSymbolicLink(at: link, withDestinationURL: box.url)
             let renumber = box.run(Self.arguments("renumber", "link-to-here"))
@@ -206,16 +240,34 @@ struct FlowReadTests {
             let id = box.run(Self.arguments("id", "link-to-here"))
             #expect(id.stdout == ["K3.1 in every version"])
             #expect(id.exitCode == 0)
-        default:
-            // A process that the permission bits do not bind lists the directory all the same.
-            guard geteuid() != 0 else { return }
-            try FileManager.default.setAttributes([.posixPermissions: 0o300], ofItemAtPath: box.url.path)
-            for command in Self.commands {
-                let result = box.run(Self.arguments(command))
-                #expect(result.stderr == ["flow \(command): cannot list the directory"])
-                #expect(result.stdout.isEmpty)
-                #expect(result.exitCode == 2)
-            }
+        }
+    }
+
+    // The row of the directory whose names cannot be listed. The permission bits of a directory do
+    // not bind every process: where they do not, the test is reported as skipped, not as passed.
+    // spec-example: flow-renumber / names that are not regular files, and a directory that cannot be listed
+    @Test(.enabled(if: geteuid() != 0, "the permission bits of a directory do not bind this process"))
+    func `A directory whose names cannot be listed stops each of the three commands`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text(Self.head + [Self.good]), to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting", "- K3.1 | new"]), to: "SOURCES.md")
+        try FileManager.default.setAttributes([.posixPermissions: 0o300], ofItemAtPath: box.url.path)
+        for command in Self.commands {
+            let result = box.run(Self.arguments(command))
+            #expect(result.stderr == ["flow \(command): cannot list the directory"])
+            #expect(result.stdout.isEmpty)
+            #expect(result.exitCode == 2)
+        }
+    }
+
+    @Test func `A directory that cannot be listed is not taken for one without mapping files, whatever the process`() throws {
+        // The listing is given by the test, so this runs the same for every process.
+        let box = try FlowBox()
+        try box.write(FlowCase.text(Self.head + [Self.good]), to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting", "- K3.1 | new"]), to: "SOURCES.md")
+        switch FlowDirectory.read(box.url, list: { _ in nil }) {
+        case .success: Issue.record("a directory whose names cannot be listed was read")
+        case let .failure(failure): #expect(failure.messages == ["cannot list the directory"])
         }
     }
 }

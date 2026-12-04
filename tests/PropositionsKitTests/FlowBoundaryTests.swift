@@ -37,10 +37,10 @@ struct FlowBoundaryTests {
         let files = try Self.pluginFiles()
         #expect(files.count > 20)
         for file in files {
-            // A file that is not text names no command.
-            guard let text = try? String(contentsOf: file.url, encoding: .utf8) else { continue }
+            // The bytes of every file: one that is not text can name a command all the same.
+            let bytes = try Data(contentsOf: file.url)
             for words in ["flow renumber", "renumber-check", "propositions flow id", "RENUMBER_v"] {
-                #expect(!text.contains(words), "\(file.rel) names \(words)")
+                #expect(bytes.range(of: Data(words.utf8)) == nil, "\(file.rel) names \(words)")
             }
         }
     }
