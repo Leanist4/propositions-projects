@@ -1,6 +1,6 @@
 ## 1. 測試的基礎
 
-- [ ] 1.1 測試能在暫存目錄裡造出一個編造的 flow 目錄（`FLOW.md`、`SOURCES.md`、可選的 `APPROVALS.md` 與對照檔），並以位元組讀回每個檔；`APPROVALS.md` 的 SHA-256 由測試自己從寫下的位元組算出。放在 tests/PropositionsKitTests/FlowRenumberCase.swift。驗證：`swift build --build-tests` 編得過，1.1 之後的每個測試都只經這個產生器建立檔案，測試資料裡沒有任何真實稿件的文字。
+- [x] 1.1 測試能在暫存目錄裡造出一個編造的 flow 目錄（`FLOW.md`、`SOURCES.md`、可選的 `APPROVALS.md` 與對照檔），並以位元組讀回每個檔；`APPROVALS.md` 的 SHA-256 由測試自己從寫下的位元組算出。放在 tests/PropositionsKitTests/FlowRenumberCase.swift。驗證：`swift build --build-tests` 編得過，1.1 之後的每個測試都只經這個產生器建立檔案，測試資料裡沒有任何真實稿件的文字。
 
 ## 2. 讀 flow 檔
 

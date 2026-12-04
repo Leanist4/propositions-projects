@@ -1,0 +1,95 @@
+import Foundation
+import Testing
+@testable import PropositionsKit
+
+/// What the three `propositions flow` commands share: exit codes, wrong arguments, files that
+/// cannot be read, and help.
+struct FlowCommandTests {
+    static let exitCases = [
+        "no SOURCES.md", "FLOW.md is a symbolic link", "no directory", "an unknown option",
+        "check without APPROVALS.md", "id without an id", "id with a malformed id", "help of renumber", "help of id",
+    ]
+
+    // spec-example: flow-renumber / exit codes of the three commands
+    @Test(arguments: exitCases)
+    func `The flow commands use the exit codes of the other commands`(name: String) throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        let result: CommandResult
+        switch name {
+        case "no SOURCES.md":
+            try FileManager.default.removeItem(at: box.url.appendingPathComponent("SOURCES.md"))
+            result = box.run(["renumber", "."])
+            #expect(result.stderr == ["flow renumber: cannot read SOURCES.md"])
+        case "FLOW.md is a symbolic link":
+            let real = box.url.appendingPathComponent("real.md")
+            try FileManager.default.moveItem(at: box.url.appendingPathComponent("FLOW.md"), to: real)
+            try FileManager.default.createSymbolicLink(at: box.url.appendingPathComponent("FLOW.md"), withDestinationURL: real)
+            result = box.run(["renumber", "."])
+            #expect(result.stderr == ["flow renumber: cannot read FLOW.md"])
+        case "no directory": result = box.run(["renumber"])
+        case "an unknown option": result = box.run(["renumber", ".", "--bogus"])
+        case "check without APPROVALS.md":
+            try box.write("K3.1\tK3.1\nK3.9\tK3.9\nK3.6\tK3.6\n", to: "RENUMBER_v3.tsv")
+            result = box.run(["renumber-check", "."])
+            #expect(result.stderr == ["flow renumber-check: cannot read APPROVALS.md"])
+        case "id without an id": result = box.run(["id", "."])
+        case "id with a malformed id":
+            result = box.run(["id", ".", "k3.1"])
+            #expect(result.stderr == ["flow id: k3.1 is not a position id"])
+        case "help of renumber": result = box.run(["renumber", "--help"])
+        default: result = box.run(["id", "--help"])
+        }
+        #expect(result.exitCode == (name.hasPrefix("help") ? 0 : 2))
+        if !name.hasPrefix("help") { #expect(result.stdout.isEmpty) }
+    }
+
+    @Test func `A directory without FLOW.md is a file that cannot be read`() throws {
+        let box = try FlowBox()
+        for command in ["renumber", "renumber-check", "id"] {
+            let result = box.run(command == "id" ? ["id", ".", "K3.1"] : [command, "."])
+            #expect(result.stderr == ["flow \(command): cannot read FLOW.md"])
+            #expect(result.exitCode == 2)
+        }
+        let absent = box.run(["renumber", "no-such-directory"])
+        #expect(absent.stderr == ["flow renumber: cannot read FLOW.md"])
+        #expect(absent.exitCode == 2)
+    }
+
+    @Test func `APPROVALS.md under a symbolic link is a file that cannot be read`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        let real = try box.write("", to: "real-approvals.md")
+        try FileManager.default.createSymbolicLink(at: box.url.appendingPathComponent("APPROVALS.md"), withDestinationURL: real)
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == ["flow renumber: cannot read APPROVALS.md"])
+        #expect(result.exitCode == 2)
+    }
+
+    @Test func `Help names the three commands and each states its exit codes`() throws {
+        let box = try FlowBox()
+        let group = box.run(["--help"])
+        #expect(group.exitCode == 0)
+        let listed = group.stdout.joined(separator: "\n")
+        for command in ["renumber", "renumber-check", "id"] { #expect(listed.contains(command)) }
+        for command in ["renumber", "renumber-check", "id"] {
+            let help = box.run([command, "--help"])
+            #expect(help.exitCode == 0)
+            #expect(help.stdout.joined(separator: "\n").contains("Exit codes: 0 "))
+            let named = PropositionsCLI.run(["help", "flow", command], workingDirectory: box.url)
+            #expect(named.stdout == help.stdout)
+        }
+        #expect(PropositionsCLI.run(["--help"], workingDirectory: box.url).stdout.joined(separator: "\n").contains("flow"))
+    }
+
+    @Test func `Text taken from a file is printed with its control characters escaped`() throws {
+        let box = try FlowBox()
+        var lines = FlowCase.three
+        lines[2] = "## K3 Why the \u{1B}[31mtimetable changed"
+        try box.lay(FlowCase.text(lines), version: 3)
+        let result = box.run(["renumber", "."])
+        #expect(result.exitCode == 1)
+        #expect(!result.stdout.joined().contains("\u{1B}"))
+        #expect(result.stdout[1].hasPrefix("K3 Why the "))
+    }
+}

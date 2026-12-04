@@ -201,7 +201,7 @@ The directory was renumbered from version 3, approved on 2026-12-02 15:40 +08:00
 | one word of a position's content changed | `FLOW.md, with its ids put back, is not the FLOW.md of an approval of version 3` | 1 |
 | one source line's text changed | `SOURCES.md, with its ids put back, is not the SOURCES.md of an approval of version 3` | 1 |
 | the version line set to 5 | `SOURCES.md is at version 5; RENUMBER_v4.tsv made version 4` | 1 |
-| a line `K3.9<TAB>K3.2` of the mapping written twice | `RENUMBER_v4.tsv:3: the old id K3.9 is already on line 2` | 1 |
+| a line `K3.9<TAB>K3.2` of the mapping written twice | `RENUMBER_v4.tsv:3: the old id K3.9 is already on line 2` and `RENUMBER_v4.tsv:3: the new id K3.2 is already on line 2` | 1 |
 | a line of the mapping with a space in place of the tab | `RENUMBER_v4.tsv:2: not two position ids with a tab between them` | 1 |
 | two position lines of `FLOW.md` exchanged, with their source lines | `FLOW.md: the ids are not in order` | 1 |
 | `RENUMBER_v4.tsv` removed | none; standard error holds `flow renumber-check: no RENUMBER_v<integer>.tsv in the directory` | 2 |

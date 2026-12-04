@@ -1,0 +1,215 @@
+import Foundation
+import Testing
+@testable import PropositionsKit
+
+/// How the `propositions flow` commands read `FLOW.md` and `SOURCES.md`: what they take as a line
+/// of the format, and what they refuse with its file and line number.
+struct FlowFormatTests {
+    static let goodLine = "- K3.1 | claim | The ferry was withdrawn."
+
+    /// Line 5 of a flow whose lines 1 to 4 are `FlowCase.head`, or a replacement of line 3 or 4,
+    /// with the one message the command prints. No message: the file is read.
+    static let lineCases: [(name: String, replaces: Int, line: String, message: String?)] = [
+        ("a position line", 5, goodLine, nil),
+        ("a third level heading", 5, "### K3.1", "flow renumber: FLOW.md:5: not a line of the format"),
+        ("a source after two bars", 5, "- K3.1 | claim | The ferry was withdrawn. || ledger: 0198f3a2",
+         "flow renumber: FLOW.md:5: a source is written after || on the position line; sources are kept in SOURCES.md"),
+        ("a position id with a lower-case letter", 5, "- K3b.1 | claim | The ferry was withdrawn.",
+         "flow renumber: FLOW.md:5: K3b.1 is not a position id"),
+        ("a tenth role", 5, "- K3.1 | remark | The ferry was withdrawn.",
+         "flow renumber: FLOW.md:5: remark is not one of the nine roles"),
+        ("a position line without content", 5, "- K3.1 | claim", "flow renumber: FLOW.md:5: not a line of the format"),
+        ("an idea id that begins lower-case", 3, "## k3 Why the timetable changed",
+         "flow renumber: FLOW.md:3: k3 is not an idea id"),
+        ("a blank line after the idea line", 4, "", "flow renumber: FLOW.md:3: the idea K3 has no point"),
+    ]
+
+    // spec-example: flow-renumber / lines of FLOW.md and the problem each is reported with
+    @Test(arguments: lineCases.map(\.name))
+    func `A line of FLOW.md is read or refused with its line number`(name: String) throws {
+        let row = try #require(Self.lineCases.first { $0.name == name })
+        var lines = FlowCase.head + [Self.goodLine]
+        lines[row.replaces - 1] = row.line
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(lines), version: 1)
+        let before = try box.snapshot()
+        let result = box.run(["renumber", "."])
+        if let message = row.message {
+            #expect(result.stderr == [message])
+            #expect(result.stdout.isEmpty)
+            #expect(result.exitCode == 2)
+        } else {
+            #expect(result.stderr.isEmpty)
+            #expect(result.stdout == ["flow renumber: version 1, 1 positions, every id is in order"])
+            #expect(result.exitCode == 0)
+        }
+        #expect(try box.snapshot() == before)
+    }
+
+    // spec-example: flow-renumber / an id carried twice and a position under no idea
+    @Test func `An id carried twice and a position under no idea are both reported`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text([
+            "# A ferry study: the flow",
+            "# Section 1. Setting",
+            "- K3.1 | claim | Early.",
+            "## K3 Why",
+            "> point: P.",
+            "- K3.2 | claim | One.",
+            "- K3.2 | support | Two.",
+        ]), to: "FLOW.md")
+        try box.write("> version: 1\n# Section 1. Setting\n", to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == [
+            "flow renumber: FLOW.md:3: the position K3.1 stands under no idea",
+            "flow renumber: FLOW.md:7: the position id K3.2 is already on line 6",
+        ])
+        #expect(result.stdout.isEmpty)
+        #expect(result.exitCode == 2)
+    }
+
+    @Test func `An idea id carried twice, a stray point line and a stray continuation line are reported`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text([
+            "# A ferry study: the flow",
+            "## K3 Why",
+            "> point: P.",
+            "  a line that continues nothing",
+            "- K3.1 | claim | One.",
+            "> point: Q.",
+            "## K3 Again",
+            "> point: R.",
+        ]), to: "FLOW.md")
+        try box.write("> version: 1\n- K3.1 | new\n", to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == [
+            "flow renumber: FLOW.md:4: a continuation line that follows no position",
+            "flow renumber: FLOW.md:6: a point line that follows no idea line",
+            "flow renumber: FLOW.md:7: the idea id K3 is already on line 2",
+        ])
+        #expect(result.exitCode == 2)
+    }
+
+    @Test func `A first line that is not the title line is reported`() throws {
+        let box = try FlowBox()
+        try box.write("# Section 1. Setting\n", to: "FLOW.md")
+        try box.write("> version: 1\n# Section 1. Setting\n", to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == ["flow renumber: FLOW.md:1: the first line is not the title line"])
+        #expect(result.exitCode == 2)
+    }
+
+    // spec-example: flow-renumber / carriage returns and continuation lines are read
+    @Test func `Carriage returns and a continuation line after a blank line are read`() throws {
+        let lines = FlowCase.head + [
+            "- K3.1 | support | The withdrawal left two crossings a day:",
+            "",
+            "  the early crossing and the evening crossing.",
+            " \t",
+            "- K3.2 | claim | The ferry was withdrawn.",
+        ]
+        let flow = lines.map { $0 + "\r\n" }.joined()
+        let box = try FlowBox()
+        try box.write(flow, to: "FLOW.md")
+        try box.write(FlowCase.sources(for: flow, version: 2, ending: "\r\n"), to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr.isEmpty)
+        #expect(result.stdout == ["flow renumber: version 2, 2 positions, every id is in order"])
+        #expect(result.exitCode == 0)
+    }
+
+    /// The lines of `SOURCES.md` after its first line, against a flow whose positions are K3.1 and
+    /// K3.2 under Section 1 and K4.1 under Section 2.
+    static let sourceCases: [(name: String, first: String, rest: [String], message: String?)] = [
+        ("every source line in its place", "> version: 3",
+         ["# Section 1. Setting", "- K3.1 | new", "- K3.2 | new", "# Section 2. Result", "- K4.1 | new"], nil),
+        ("a position without a source line", "> version: 3",
+         ["# Section 1. Setting", "- K3.1 | new", "# Section 2. Result", "- K4.1 | new"],
+         "flow renumber: SOURCES.md: no source line for K3.2"),
+        ("two source lines exchanged", "> version: 3",
+         ["# Section 1. Setting", "- K3.2 | new", "- K3.1 | new", "# Section 2. Result", "- K4.1 | new"],
+         "flow renumber: SOURCES.md:3: the source line of K3.2 is not where FLOW.md has the position"),
+        ("a source line under the wrong section", "> version: 3",
+         ["# Section 1. Setting", "- K3.1 | new", "- K3.2 | new", "- K4.1 | new", "# Section 2. Result"],
+         "flow renumber: SOURCES.md:5: the source line of K4.1 is not where FLOW.md has the position"),
+        ("a source line for an id the flow lacks", "> version: 3",
+         ["# Section 1. Setting", "- K3.1 | new", "- K3.2 | new", "- K9.9 | new", "# Section 2. Result", "- K4.1 | new"],
+         "flow renumber: SOURCES.md:5: a source line for K9.9, which FLOW.md lacks"),
+        ("a section line written otherwise", "> version: 3",
+         ["# Section 1. The setting", "- K3.1 | new", "- K3.2 | new", "# Section 2. Result", "- K4.1 | new"],
+         "flow renumber: SOURCES.md:2: not the section line FLOW.md has here"),
+        ("a version that is not digits", "> version: three",
+         ["# Section 1. Setting", "- K3.1 | new", "- K3.2 | new", "# Section 2. Result", "- K4.1 | new"],
+         "flow renumber: SOURCES.md:1: the first line is not the version line"),
+    ]
+
+    static let twoSections = FlowCase.text([
+        "# A ferry study: the flow",
+        "# Section 1. Setting",
+        "## K3 Why the timetable changed",
+        "> point: The second ferry was withdrawn.",
+        "- K3.1 | question | Why did it change?",
+        "- K3.2 | claim | The ferry was withdrawn.",
+        "# Section 2. Result",
+        "## K4 What replaced it",
+        "> point: A bus replaced it.",
+        "- K4.1 | claim | A bus replaced it.",
+    ])
+
+    // spec-example: flow-renumber / source lines against the positions K3.1, K3.2 under Section 1 and K4.1 under Section 2
+    @Test(arguments: sourceCases.map(\.name))
+    func `SOURCES.md is read against the positions and section lines of FLOW.md`(name: String) throws {
+        let row = try #require(Self.sourceCases.first { $0.name == name })
+        let box = try FlowBox()
+        try box.write(Self.twoSections, to: "FLOW.md")
+        try box.write(FlowCase.text([row.first] + row.rest), to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        if let message = row.message {
+            #expect(result.stderr == [message])
+            #expect(result.stdout.isEmpty)
+            #expect(result.exitCode == 2)
+        } else {
+            #expect(result.stderr.isEmpty)
+            #expect(result.exitCode == 0)
+        }
+    }
+
+    @Test func `A second source line, a stray note and a line outside the format are reported`() throws {
+        let box = try FlowBox()
+        try box.write(Self.twoSections, to: "FLOW.md")
+        try box.write(FlowCase.text([
+            "> version: 3", "> note: before any section", "# Section 1. Setting", "> enters with: nothing",
+            "- K3.1 | new", "> hands on: too late", "- K3.2 | new", "sources of K4", "# Section 2. Result", "- K4.1 | new",
+        ]), to: "SOURCES.md")
+        let own = box.run(["renumber", "."])
+        #expect(own.stderr == [
+            "flow renumber: SOURCES.md:2: the section note is not directly under a section line",
+            "flow renumber: SOURCES.md:6: the section note is not directly under a section line",
+            "flow renumber: SOURCES.md:8: not a line of the format",
+        ])
+        #expect(own.exitCode == 2)
+
+        try box.write(FlowCase.text([
+            "> version: 3", "# Section 1. Setting", "- K3.1 | new", "- K3.2 | new", "- K3.1 | manuscript: Section 1",
+            "# Section 2. Result", "- K4.1 | new",
+        ]), to: "SOURCES.md")
+        let twice = box.run(["renumber", "."])
+        #expect(twice.stderr == ["flow renumber: SOURCES.md:5: K3.1 has more than one source line"])
+        #expect(twice.exitCode == 2)
+    }
+
+    @Test func `The other two commands refuse the same file under their own names`() throws {
+        var lines = FlowCase.head + [Self.goodLine]
+        lines[4] = "### K3.1"
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(lines), version: 1)
+        try box.write("K3.1\tK3.1\n", to: "RENUMBER_v1.tsv")
+        try box.write("", to: "APPROVALS.md")
+        let check = box.run(["renumber-check", "."])
+        #expect(check.stderr == ["flow renumber-check: FLOW.md:5: not a line of the format"])
+        #expect(check.exitCode == 2)
+        let id = box.run(["id", ".", "K3.1"])
+        #expect(id.stderr == ["flow id: FLOW.md:5: not a line of the format"])
+        #expect(id.exitCode == 2)
+    }
+}
