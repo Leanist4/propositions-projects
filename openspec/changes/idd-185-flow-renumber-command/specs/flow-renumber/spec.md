@@ -113,7 +113,7 @@ and the exit code is 1; with `--all` the three lines `  K3.9 -> K3.2`, `  K3.12 
 
 ### Requirement: Ids named outside an id field are reported and left as written
 
-`propositions flow renumber` SHALL look, in `FLOW.md` and `SOURCES.md`, at every place outside the id field of a position line or source line for a position id: a capital letter, digits, a period and digits, not preceded by a letter, a digit or a period and not followed by a letter, a digit, or a period and a digit. For each such id that is the id as written of a position whose id would change, it SHALL print `  <file>:<line> names <id>, which becomes <new id>`; for each that is the id of no position as written and is the new id of one, it SHALL print `  <file>:<line> names <id>, which no position has now and <id as written> would take`. These lines SHALL follow a line `named outside an id field: <M>` and SHALL be left out, with that line, when M is 0. The text of those places SHALL NOT be changed by `--write`.
+`propositions flow renumber` SHALL look, in `FLOW.md` and `SOURCES.md`, at every place outside the id field of a position line or source line for a position id: a capital letter, digits, a period and digits, not preceded by a letter A to Z or a to z, a digit 0 to 9 or a period, and not followed by such a letter, such a digit, or a period and a digit. A character outside those, a Chinese character for one, on either side does not hide the id. For each such id that is the id as written of a position whose id would change, it SHALL print `  <file>:<line> names <id>, which becomes <new id>`; for each that is the id of no position as written and is the new id of one, it SHALL print `  <file>:<line> names <id>, which no position has now and <id as written> would take`. These lines SHALL follow a line `named outside an id field: <M>` and SHALL be left out, with that line, when M is 0. The text of those places SHALL NOT be changed by `--write`.
 
 #### Scenario: A position whose content names another position
 
@@ -122,14 +122,15 @@ and the exit code is 1; with `--all` the three lines `  K3.9 -> K3.2`, `  K3.12 
 
 ##### Example: where an id is and is not found outside an id field
 
-`K3.6` would become `K3.3`; `K3.5` is the id of no position as written and `K3.12` would become `K3.5`; `K3.1` stays `K3.1`.
+The flow is that of the example "new ids of a flow whose positions were moved and removed", written as the title line, one section line, and each idea line followed by its point line and its positions, so that the position `K4.03` is line 15; each row replaces that line. `K3.6` would become `K3.3`; `K3.5` is the id of no position as written and `K3.12` would become `K3.5`; `K3.1` stays `K3.1`.
 
-| Line 9 of `FLOW.md` | Line printed |
-| ------------------- | ------------ |
-| `- K4.03 \| support \| As K3.6 says, the ferry was withdrawn.` | `  FLOW.md:9 names K3.6, which becomes K3.3` |
+| Line 15 of `FLOW.md` | Line printed |
+| -------------------- | ------------ |
+| `- K4.03 \| support \| As K3.6 says, the ferry was withdrawn.` | `  FLOW.md:15 names K3.6, which becomes K3.3` |
 | `- K4.03 \| support \| The fare was 3.6 crowns in K3.` | none |
 | `- K4.03 \| support \| See K3.61 and XK3.6.` | none |
-| `- K4.03 \| support \| See K3.5.` | `  FLOW.md:9 names K3.5, which no position has now and K3.12 would take` |
+| `- K4.03 \| support \| See K3.5.` | `  FLOW.md:15 names K3.5, which no position has now and K3.12 would take` |
+| `- K4.03 \| support \| 如K3.6所述，渡輪停駛。` | `  FLOW.md:15 names K3.6, which becomes K3.3` |
 | `- K4.03 \| support \| See K3.1.` | none |
 
 ### Requirement: The approved state is read from the approval record
@@ -157,7 +158,7 @@ The flow is at version 3 and the last entry is headed `## approval 2026-12-02 15
 
 ### Requirement: Writing changes the id fields and the version line and nothing else
 
-`propositions flow renumber <directory> --write`, for a flow at version N that stands as approved and in which at least one id would change, SHALL replace, in `FLOW.md`, the id of every position line and, in `SOURCES.md`, the id of every source line by the new id, SHALL replace the digits of the version line of `SOURCES.md` by N+1, and SHALL leave every other byte of the two files as it was, the line endings and the presence or absence of a final line ending included. It SHALL write `RENUMBER_v<N+1>.tsv` in the directory: one line for each position of `FLOW.md`, in the order of the file, holding the id as it was written, one tab character, the new id and a line feed, the positions whose id did not change included, and no other line. It SHALL write nothing else and SHALL NOT read or change `DECISIONS.md`, `REMOVED.md` or `readers/`. Before it writes, it SHALL put the ids and the version back in the new contents by the mapping and SHALL refuse to write unless the result is, byte for byte, the two files it read. It SHALL print the report with, in place of the last line, `written: FLOW.md, SOURCES.md (version <N+1>), RENUMBER_v<N+1>.tsv`, and exit with 0. It SHALL refuse, with the exit code 2, a line on standard error and no file changed, when `RENUMBER_v<N+1>.tsv` is already in the directory. When a file cannot be written it SHALL put back the files it had already replaced, remove the mapping file it wrote, say so on standard error and exit with 2.
+`propositions flow renumber <directory> --write`, for a flow at version N that stands as approved and in which at least one id would change, SHALL replace, in `FLOW.md`, the id of every position line and, in `SOURCES.md`, the id of every source line by the new id, SHALL replace the digits of the version line of `SOURCES.md` by N+1, and SHALL leave every other byte of the two files as it was, the line endings and the presence or absence of a final line ending included. It SHALL write `RENUMBER_v<N+1>.tsv` in the directory: one line for each position of `FLOW.md`, in the order of the file, holding the id as it was written, one tab character, the new id and a line feed, the positions whose id did not change included, and no other line. It SHALL write nothing else and SHALL NOT read or change `DECISIONS.md`, `REMOVED.md` or `readers/`. Before it writes, it SHALL put the ids and the version back in the new contents by the mapping and SHALL refuse to write unless the result is, byte for byte, the two files it read. It SHALL print the report with, in place of the last line, `written: FLOW.md, SOURCES.md (version <N+1>), RENUMBER_v<N+1>.tsv`, and exit with 0. It SHALL refuse, with the exit code 2, a line on standard error and no file changed, when `RENUMBER_v<N+1>.tsv` is already in the directory. A write that is refused, for this reason or because the flow does not stand as approved, SHALL print the report without its last line. When a file cannot be written it SHALL put back the files it had already replaced, remove the mapping file it wrote, say so on standard error and exit with 2.
 
 #### Scenario: Only id fields and the version line differ after writing
 
