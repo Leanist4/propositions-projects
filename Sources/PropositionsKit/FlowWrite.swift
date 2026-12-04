@@ -92,8 +92,9 @@ enum FlowRenumberWrite {
     /// Creates `path`, which must not be taken, with `data`. With `mode` the file is created with
     /// no permission bit outside it and is given exactly those bits once its bytes are written;
     /// the bits it then has are read back. The bytes are handed to the system to be written
-    /// before the function returns; that does not say that they have reached the disk.
-    static func create(_ path: String, _ data: Data, mode: mode_t?) -> FlowCreated {
+    /// before the function returns; that does not say that they have reached the disk. `sync`
+    /// hands an open file to the system and says whether the system took it; a test gives its own.
+    static func create(_ path: String, _ data: Data, mode: mode_t?, sync: (Int32) -> Bool = { fsync($0) == 0 }) -> FlowCreated {
         // The system takes the bits of the process mask away from the ones asked for here.
         let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode.map { $0 & 0o777 } ?? 0o666)
         guard descriptor >= 0 else { return .notCreated }
@@ -114,7 +115,8 @@ enum FlowRenumberWrite {
             var info = stat()
             done = fchmod(descriptor, mode) == 0 && fstat(descriptor, &info) == 0 && (info.st_mode & 0o7777) == mode
         }
-        if done { done = fsync(descriptor) == 0 }
+        // A file the system does not take, or that cannot be closed, is not a file to put in place.
+        if done { done = sync(descriptor) }
         return close(descriptor) == 0 && done ? .done : .unfinished
     }
 
@@ -159,16 +161,18 @@ enum FlowRenumberWrite {
         /// Ends a write that did not put all three files in place: removes the names it made, the
         /// ones in `keep` apart, and the mapping file when `removeMapping` says so.
         func end(_ message: String, keep: Set<String> = [], removeMapping: Bool = true) -> Outcome {
+            /// Whether a name is in the directory: what is listed as left is what is there.
+            func there(_ name: String) -> Bool { identity(name) != nil }
             var left: [String] = []
-            if mappingPlaced, !(removeMapping && steps.remove(mappingPath)) { left.append(mappingName) }
-            for name in made.sorted() where keep.contains(name) || !steps.remove(name) {
+            if mappingPlaced, removeMapping ? !steps.remove(mappingPath) : there(mappingPath) { left.append(mappingName) }
+            for name in made.sorted() where keep.contains(name) ? there(name) : !steps.remove(name) {
                 left.append(URL(fileURLWithPath: name).lastPathComponent)
             }
             return left.isEmpty ? .refused(message) : .unfinished(message + "; left in the directory: " + left.joined(separator: ", "))
         }
 
         // 1. The three new files, each under a name of its own. The mapping file takes the
-        //    permission bits of SOURCES.md: it is not readable by more than the sources are.
+        //    permission bits of SOURCES.md.
         for (name, data, mode) in [(newMapping, mapping, modes.sources), (newSources, new.sources, modes.sources), (newFlow, new.flow, modes.flow)] as [(String, Data, mode_t?)] {
             switch steps.create(name, data, mode) {
             case .done: made.append(name)

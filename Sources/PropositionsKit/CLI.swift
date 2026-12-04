@@ -650,10 +650,10 @@ struct FlowRenumberOptions: ParsableCommand {
             takes the prefix of the idea it stands under and the next number of that prefix; idea \
             ids do not change. The report lists the positions out of order (created under another \
             idea, or a number that steps back), the ids named outside an id field, which are not \
-            changed, and whether the flow stands as approved.
+            changed, and, when ids would change, whether the flow stands as approved.
             A dry run unless --write is given. --write is refused unless the two files are those \
-            the last entry of APPROVALS.md records, and when FLOW.md or SOURCES.md is read-only or \
-            a mapping file of a later version is there. It replaces the id fields, sets the version \
+            the last entry of APPROVALS.md records, and when the version has no next version, a \
+            mapping file of a later version is there, or FLOW.md or SOURCES.md is read-only. It replaces the id fields, sets the version \
             of SOURCES.md to the next one and writes RENUMBER_v<that version>.tsv, one line for \
             each position: the id as it was, a tab and the new id. Every other byte stays.
             The new files are first written beside the old ones under names that hold .renumber-, \
@@ -665,7 +665,8 @@ struct FlowRenumberOptions: ParsableCommand {
             access control list are not carried over.
             Exit codes: 0 every id is in order, or written; 1 a dry run in which ids would change; \
             2 a file or the directory cannot be read or is not in the format, the directory holds \
-            a file left by a write, an argument is wrong, or the write is refused or left unfinished.
+            a file that a write left under a name with .renumber- in it, an argument is wrong, or \
+            the write is refused or left unfinished.
             """)
 
     @Argument(help: "The directory that holds the flow.")
@@ -692,8 +693,8 @@ struct FlowRenumberCheckOptions: ParsableCommand {
             are not, that entry of APPROVALS.md cannot be read or there is none, a line of the \
             mapping file is not in its form, or the mapping file does not fit the flow; 2 FLOW.md, \
             SOURCES.md, APPROVALS.md, the mapping file or the directory cannot be read, FLOW.md or \
-            SOURCES.md is not in the format, the directory holds a file left by a write, there is \
-            no mapping file, or an argument is wrong.
+            SOURCES.md is not in the format, the directory holds a file that a write left under a \
+            name with .renumber- in it, there is no mapping file, or an argument is wrong.
             """)
 
     @Argument(help: "The directory that holds the flow.")
@@ -713,8 +714,8 @@ struct FlowIDOptions: ParsableCommand {
             Exit codes: 0 found; 1 the id left the flow before a renumbering, or FLOW.md does not \
             hold it; 2 a file or the directory cannot be read, FLOW.md or SOURCES.md is not in the \
             format, a mapping file the lookup comes to has a line that is not in its form, a \
-            mapping file is of a later version than the flow, the directory holds a file left by \
-            a write, or an argument is wrong.
+            mapping file is of a later version than the flow, the directory holds a file that a \
+            write left under a name with .renumber- in it, or an argument is wrong.
             """)
 
     @Argument(help: "The directory that holds the flow.")
