@@ -155,3 +155,4 @@ Next: no skill: the author decides what to do with the directory; this skill sta
 | apply comments, or make the next version | `flow:flow-revise` |
 | lay out a new flow | `flow:flow-draft` |
 | record that the author approves the flow | `flow:flow-approve` |
+| bring the flow into line with its manuscript after the text was edited | `flow:flow-sync` |

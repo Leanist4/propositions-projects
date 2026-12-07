@@ -11,6 +11,8 @@ A flow lives in a directory of its own. The directory holds:
 - `readers/`, one report per reading;
 - `APPROVALS.md`, the author's approvals, one entry per approval.
 
+A manuscript written from the flow is not in the directory of the flow; the section on the manuscript says how its text is linked to the positions.
+
 Every example in this document is invented.
 
 A note on the tables below: inside a Markdown table a bar that belongs to the text is written `\|`, so that it is not read as the edge of a cell. The bar stands for the single character `|`. In the files of a flow the bar is written plainly, as in this line:
@@ -295,6 +297,8 @@ The integer of the next report:
 
 The reports are written by `propositions:prop-proofread`, which judges a flow and writes no other file of it.
 
+`readers/` also holds the agreement reports of a manuscript with its flow, named as the section on the manuscript written from a flow says. They are not readings.
+
 ## The approval record, APPROVALS.md
 
 One entry is appended to `APPROVALS.md` for each approval, and no earlier entry is changed or removed. An approval is of the whole flow. An entry holds the time with its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as they were shown to the author, and the author's statement verbatim:
@@ -310,6 +314,64 @@ One entry is appended to `APPROVALS.md` for each approval, and no earlier entry 
 ```
 
 The two values are what `shasum -a 256 FLOW.md SOURCES.md` prints in the directory of the flow. A flow stands as approved while the SHA-256 of `FLOW.md` and of `SOURCES.md` equal those of the last entry of `APPROVALS.md`; after any change to either file it does not.
+
+## The manuscript written from a flow
+
+When the sentences of an article are written from a flow, the manuscript carries a marker before the text of each position. The marker is the one link between a position and its text: a skill that compares a manuscript with its flow finds the text of a position by its marker and by nothing else, and it does not guess which text carries which position in a manuscript that has no marker.
+
+In a LaTeX manuscript a marker is a comment line of one of two forms, alone on its line, with spaces allowed before the `%`:
+
+- `% flow: <position id>`, or `% flow: <position id>, <position id>` with as many ids as needed, for positions set together in one sentence or one list. The text that follows carries the positions the marker names.
+- `% flow: end`, which carries no position and ends the text of the marker before it.
+
+A line that begins `% flow:` and is of neither form is a marker problem.
+
+The text of a marker is the lines after it up to the line before the first of these: the next marker line of either form, the next line that begins, after spaces, with one of the sectioning commands `\part`, `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph` or `\appendix`, or the end of its file. Blank lines and comment lines are not text. A heading therefore always ends the text of a marker.
+
+Each position of `FLOW.md` whose text has been written is named by exactly one marker, and the markers stand in the order of the positions of `FLOW.md`, across the files of the manuscript in the order they are read. A marker names only positions that `FLOW.md` holds. A line of the manuscript that is text and lies in the text of no marker is outside the flow, as an abstract, a heading or a caption written for no position is. A skill that compares a manuscript with its flow lists every such run of lines, by file and lines, and does not pass over it.
+
+```tex
+\section{Setting}
+% flow: K3.4
+The second ferry was withdrawn in March.
+% flow: K4.1, K4.2
+Two crossings remained: the early crossing and the evening crossing.
+% flow: end
+```
+
+Lines of a manuscript and what they are:
+
+| Line | What it is |
+| ---- | ---------- |
+| `% flow: K3.4` | a marker of `K3.4` |
+| `% flow: K4.1, K4.2` | a marker of `K4.1` and `K4.2`, set together |
+| `% flow: end` | the end of the text of the marker before it |
+| `%flow:K3.4` | a marker problem: neither form |
+| `\section{Results}` | ends the text of the marker before it; outside the flow |
+| `\begin{abstract}` before any marker | outside the flow |
+| `The second ferry was withdrawn in April.` after `% flow: K3.4` | text of `K3.4` |
+
+This document defines only the LaTeX form. A manuscript in another format needs a comment form of its own, which the typesetting does not print and which stands alone on a line, and a rule for where the text of a marker ends, both written here before a skill accepts it; until then a skill refuses a manuscript in another format and says why.
+
+The text of a position differs from its content only in wording and in two deliberate ways, and these are the only deliberate differences:
+
+1. A locator kept for checking: a page, section, equation or line of a cited work that the flow gives for the position and the text does not print. It is recorded in the flow itself, in the content or the source line of its position.
+2. A typesetting choice: positions set as a list, a table, a display or a footnote instead of as running sentences, with only the words that setting needs. It is recorded in a section note of `SOURCES.md` of the form `> note: typeset: <position ids>: <how they are set>`.
+
+A check of agreement does not report a deliberate difference as a difference. Any other difference between the text and the content is one.
+
+Differences and whether they are deliberate:
+
+| Difference between the text and the position | Deliberate |
+| -------------------------------------------- | ---------- |
+| the page of a cited work is not printed | yes, a locator |
+| `K4.1`, `K4.2` and `K4.3` are set as a list after `Three crossings ran:` | yes, a typesetting choice |
+| the text says `April` where the position says `March` | no |
+| the text adds `because the harbour was closed` | no |
+
+Whether a manuscript says what its flow says is judged by `propositions:prop-proofread`, in its agreement check. Its report is saved under `readers/` as `v<version>-agreement-<first idea>-<last idea>-<integer>.md`, its integer one more than the largest integer of the agreement reports with that range and that version already in `readers/`, and 1 when there is none. An agreement report is not a reading: it counts for none of the four conditions of the last section.
+
+A change that `flow:flow-sync` makes to bring the flow into line with its manuscript belongs to the current version: the version line does not change. It is recorded as a comment the author says to apply at once. `Author's words:` quotes the author's agreement to the changes shown and, for each position changed, the text of its marker as the author left it, each quotation after its file and line, so that a sentence check can judge the changed sentence against the author's words. `Read as:` names the agreement report. A change made after the version's sequential reading gives the entry its lines `Read again in:` like any other change.
 
 ## What the records say about a version
 

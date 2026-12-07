@@ -9,6 +9,57 @@ history and the issues they name.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-08
+
+The `flow` plugin (`plugins/flow/`) is 0.2.0 with this release; the two plugins change together,
+as the entries below say. The command-line binary is the one 0.24.0 pins.
+
+Pinned entry-point contract unchanged: no file under the root `scripts/`,
+`plugins/propositions/scripts/`, `plugins/propositions/hooks/` or `Sources/` differs from 0.24.3.
+
+### Added
+
+Issue 190: after the article was written from its flow and the author edited the manuscript, the
+flow is brought back into line with the text. The maintainer's words were 「記得改完文章也要回去改flow，
+flow和文章需要同步，這要開程issue, 和在plugin加入skill」. Every rule below is the coordinator's reading of
+the issue under the existing division of the skills; none is a choice the maintainer made among
+options, and each can be changed.
+
+- `flow:flow-sync`, the fifth skill of the `flow` plugin. From an agreement report it sorts each
+  difference between the manuscript and the flow into a closed list of kinds (content changed;
+  wording changed, content the same; a deliberate difference; sentence removed; sentence added
+  with no position; positions merged; position moved; cannot be told; a marker problem; text
+  outside the flow), proposes the change of the flow for each, and writes only the changes the
+  author agrees to, recorded in `DECISIONS.md` as a change of the current version. It refuses a
+  manuscript without markers, lists the parts of the manuscript the flow does not cover, and says
+  after any change that the flow does not stand as approved, naming
+  `propositions:prop-proofread` for each reading owed or else `flow:flow-approve`. It does not
+  write the manuscript.
+- `propositions:prop-proofread` hosts a sixth procedure, the agreement check of a manuscript with
+  its flow, judged by the new agent `propositions:flow-agreement-checker`, which has Read as its
+  only tool. Its report, `v<version>-agreement-<first idea>-<last idea>-<integer>.md` under
+  `readers/`, gives every position one of seven results (`same`, `deliberate`, `content`,
+  `added`, `removed`, `merged`, `cannot-tell`) and lists markers out of order, marker problems and
+  text outside the flow. Judging stays in `propositions:prop-proofread`; changing the flow is
+  `flow:flow-sync`.
+- The format document (`plugins/flow/docs/FLOW.md`) has a section on the manuscript written from a
+  flow: the LaTeX marker `% flow: <position id>` (several ids for positions set together) and
+  `% flow: end`, where the text of a marker ends, what lies outside the flow, and the two
+  deliberate differences, a locator kept for checking and a typesetting choice, the second
+  recorded in a section note `> note: typeset: …` of `SOURCES.md`. Issue 189, the step that writes
+  the article from the flow, writes its markers in this form.
+
+### Changed
+
+- Every list of the skills of the `flow` plugin names five: `flow:flow-draft`, `flow:flow-revise`,
+  `flow:flow-approve`, `flow:flow-status` and `flow:flow-sync` (the skill tables of both plugins,
+  the READMEs, `CLAUDE.md`, the manifests and the marketplace).
+- The specifications: `flow-file` and `flow-skills` gain the requirements above; `skill-division`
+  counts six procedures of `propositions:prop-proofread`; `flow-renumber` no longer pins the list
+  of flow skills at four, only that no flow skill calls its commands.
+- The description of `propositions:prop-proofread` names the agreement check within the part a
+  skill listing shows; to keep it there, its clause on empirical studies is shorter.
+
 ## [0.24.3] - 2026-12-03
 
 The `flow` plugin (`plugins/flow/`) is 0.1.3 with this release; the two plugins change together,

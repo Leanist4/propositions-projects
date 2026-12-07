@@ -1,7 +1,7 @@
 {
   "name": "flow",
-  "version": "0.1.3",
-  "description": "Plan an article as a flow before its sentences are written: the sequence of steps a reader takes, ideas in reading order, each with one point and the positions that carry it. Four skills lay out a flow, make its next version from the author's comments, record the author's approval, and report which version it is at and what is missing. Judging a flow is done by propositions:prop-proofread. Skills, documents and templates only; no executable code.",
+  "version": "0.2.0",
+  "description": "Plan an article as a flow before its sentences are written: the sequence of steps a reader takes, ideas in reading order, each with one point and the positions that carry it. Five skills lay out a flow, make its next version from the author's comments, record the author's approval, report which version it is at and what is missing, and bring it into line with its manuscript after the text was edited. Judging a flow, and whether a manuscript still says what its flow says, is done by propositions:prop-proofread. Skills, documents and templates only; no executable code.",
   "license": "MIT",
   "keywords": ["flow", "article", "writing", "manuscript"],
   "dependencies": ["propositions"]

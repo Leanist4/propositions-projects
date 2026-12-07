@@ -173,5 +173,6 @@ When step 8 waits for the date, it has not stopped: nothing is written yet, and 
 | get someone who has not seen it to read the flow, or check every sentence of it | `propositions:prop-proofread` |
 | record that the author approves the flow | `flow:flow-approve` |
 | say which version a flow is at and what is missing | `flow:flow-status` |
+| bring the flow into line with its manuscript after the text was edited | `flow:flow-sync` |
 | make a ledger for a manuscript that has none | `propositions:prop-onboard`, then `propositions:prop-extract` |
 | check a ledger | `propositions:prop-validate` |

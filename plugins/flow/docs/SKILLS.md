@@ -1,8 +1,8 @@
 # Which skill answers a request about a flow
 
-Each request about a flow goes to one skill. Four are skills of this plugin; the two requests to
-have a flow judged go to `propositions:prop-proofread`, a skill of the `propositions` plugin, which
-this plugin depends on.
+Each request about a flow goes to one skill. Five are skills of this plugin; the requests to have a
+flow judged, and to judge whether a manuscript written from it still says what it says, go to
+`propositions:prop-proofread`, a skill of the `propositions` plugin, which this plugin depends on.
 
 When you do not know where a flow stands, ask `flow:flow-status` first: it says which version the
 flow is at and what the version still lacks, and it changes nothing.
@@ -15,7 +15,11 @@ flow is at and what the version still lacks, and it changes nothing.
 | apply my comments and give me the next version | `flow:flow-revise` |
 | I approve this flow | `flow:flow-approve` |
 | which version is this, and what is still missing | `flow:flow-status` |
+| does the manuscript still say what the flow says | `propositions:prop-proofread` |
+| I edited the manuscript; bring the flow into line with it | `flow:flow-sync` |
 
 A correction within the current version is also `flow:flow-revise`; the corrections are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version.
 
-The format of the files these skills read and write is in `docs/FLOW.md`.
+After the manuscript was edited, the agreement check of `propositions:prop-proofread` comes first: it saves the report that `flow:flow-sync` works from, and `flow:flow-sync` changes nothing without one.
+
+The format of the files these skills read and write is in `docs/FLOW.md`, which also defines the markers that link the text of a manuscript to the positions of its flow.

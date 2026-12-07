@@ -234,4 +234,5 @@ The report gives no verdict on the flow as a whole: it says which checks were ma
 | get someone who has not seen it to read the flow, or check every sentence of it | `propositions:prop-proofread` |
 | record that the author approves the flow | `flow:flow-approve` |
 | say which version a flow is at and what is missing | `flow:flow-status` |
+| bring the flow into line with its manuscript after the text was edited | `flow:flow-sync` |
 | change the manuscript or the ledger to follow the flow | not this plugin |

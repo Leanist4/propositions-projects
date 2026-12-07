@@ -202,3 +202,4 @@ The flow stands as approved while the SHA-256 of `FLOW.md` and of `SOURCES.md` e
 | apply comments, or make the next version | `flow:flow-revise` |
 | lay out a new flow | `flow:flow-draft` |
 | whether the flow stands as approved, and what is missing | `flow:flow-status` |
+| bring the flow into line with its manuscript after the text was edited | `flow:flow-sync` |
