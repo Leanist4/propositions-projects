@@ -610,7 +610,7 @@ The manuscript carries a marker before the text of each position, a comment line
 
 1. Read the first line of `SOURCES.md` for the version. When `SOURCES.md` is missing or its first
    line is not a version line, stop and say so.
-2. When a file of the manuscript is not a LaTeX file, stop this procedure: say that only the LaTeX
+2. When a file of the manuscript is not a LaTeX file, one whose name ends in `.tex`, stop this procedure: say that only the LaTeX
    form of a marker is defined. Search the files with the Grep tool for a line that begins, after
    spaces, with `% flow:`; when none holds one, stop this procedure, dispatch nothing and save
    nothing: say that the manuscript holds no marker linking its text to the positions of the flow,

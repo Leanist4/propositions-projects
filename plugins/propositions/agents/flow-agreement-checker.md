@@ -25,7 +25,7 @@ The flow file holds lines of these five kinds, and continuation lines of a posit
 
 In a position line the id ends at the first ` | `, the role at the second, and everything after the second is the content. A continuation line begins with two spaces and goes on with the content of the position above it. Blank lines carry no meaning.
 
-The manuscript is LaTeX. Before the text of each position it carries a marker, a comment line alone on its line, with spaces allowed before the `%`, of one of two forms: `% flow: <position id>`, or several ids separated by a comma and a space, for positions set together; and `% flow: end`, which carries no position. The text of a marker is the lines after it up to the line before the first of these: the next marker line of either form, the next line that begins, after spaces, with one of `\part`, `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph` or `\appendix`, or the end of its file. Blank lines and comment lines are not text. A line that begins `% flow:` and is of neither form is a marker problem.
+The manuscript is LaTeX: each of its files has a name that ends in `.tex`. Before the text of each position it carries a marker, a comment line alone on its line, with spaces allowed before the `%`, of one of two forms: `% flow: <position id>`, or several ids separated by a comma and a space, for positions set together; and `% flow: end`, which carries no position. The text of a marker is the lines after it up to the line before the first of these: the next marker line of either form, the next line that begins, after spaces, with one of `\part`, `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph` or `\appendix`, or the end of its file. Blank lines and comment lines are not text. A line that begins `% flow:` and is of neither form is a marker problem.
 
 The text of a position may differ from its content in wording, and in two deliberate ways, and these are the only deliberate differences:
 
@@ -38,7 +38,7 @@ Give every position of the range one line, in the order of the flow file, with o
 - `deliberate`: the text says what the position says and differs from its content only by one or both of the two deliberate differences; the note names which;
 - `content`: the text does not say what the position says: it says something else, says it more or less strongly or under other conditions, or leaves part of it out; the note says what. When the text also holds a sentence of the kind `added` describes, the result is `content` and the note names that sentence too;
 - `added`: the text says what its positions say and also, in one or more sentences, a proposition that none of its positions says; the note gives the first words of each such sentence. A sentence split into two whose second sentence carries a proposition of its own is of this kind;
-- `removed`: no marker names the position, or its marker has no text, and no text of the manuscript says what the position says;
+- `removed`: no marker names the position, or its marker has no text, and no text of the manuscript says what the position says; the note says which of the two, `no marker` or `marker has no text`;
 - `merged`: no marker names the position, or its marker has no text, and the text of the marker of another position says what it says; the note names that position;
 - `cannot-tell`: you cannot decide between `same` and another result; the note names the results you cannot decide between. Do not guess.
 

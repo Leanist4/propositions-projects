@@ -319,7 +319,7 @@ The two values are what `shasum -a 256 FLOW.md SOURCES.md` prints in the directo
 
 When the sentences of an article are written from a flow, the manuscript carries a marker before the text of each position. The marker is the one link between a position and its text: a skill that compares a manuscript with its flow finds the text of a position by its marker and by nothing else, and it does not guess which text carries which position in a manuscript that has no marker.
 
-In a LaTeX manuscript a marker is a comment line of one of two forms, alone on its line, with spaces allowed before the `%`:
+A LaTeX manuscript is one whose files have names that end in `.tex`. In it a marker is a comment line of one of two forms, alone on its line, with spaces allowed before the `%`:
 
 - `% flow: <position id>`, or `% flow: <position id>, <position id>` with as many ids as needed, for positions set together in one sentence or one list. The text that follows carries the positions the marker names.
 - `% flow: end`, which carries no position and ends the text of the marker before it.

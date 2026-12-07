@@ -88,13 +88,13 @@ A format problem is listed with its line number and is not corrected by this ski
 
 ### 3. Find the markers of the manuscript
 
-When the author has not named the files of the manuscript, in the order they are read, and the conversation does not give them, ask for them. When a file is not a LaTeX file, stop: change no file, and say that only the LaTeX form of a marker is defined, so a manuscript in another format cannot be compared with its flow.
+When the author has not named the files of the manuscript, in the order they are read, and the conversation does not give them, ask for them. A LaTeX file is one whose name ends in `.tex`. When a file is not a LaTeX file, stop: change no file, and say that only the LaTeX form of a marker is defined, so a manuscript in another format cannot be compared with its flow.
 
 Search the files with the Grep tool for lines that begin, after spaces, with `% flow:`. When no file holds one, stop: change no file, and say that the manuscript holds no marker linking its text to the positions of the flow, that it does not guess which text carries which position, and that the markers are written before the text of each position when the article is written from the flow, as the format document says. Ask for no agreement.
 
 ### 4. Find the agreement report
 
-An agreement report of the current version is a file of `readers/` named `v<version>-agreement-<first idea>-<last idea>-<integer>.md` with the current version. Take the one whose range covers the positions the author says were edited, the latest by its integer when there are several of one range; when the author names a report, take that one.
+An agreement report of the current version is a file of `readers/` named `v<version>-agreement-<first idea>-<last idea>-<integer>.md` with the current version. When the author names a report, take that one. Otherwise take the one whose range covers the positions the author says were edited, the latest by its integer when there are several of one range; when the author has named neither a report nor the edited positions, ask once which.
 
 When `readers/` holds no agreement report of the current version that covers them, or the author says the manuscript was edited after the report, stop: change no file, and name `propositions:prop-proofread`, its agreement check, over the range of the edited positions. A report that does not end with its line `Checked:` is not a finished report; treat it as missing.
 
@@ -107,15 +107,15 @@ Sort every line of the report into one of these kinds and no other, and propose 
 | `content` | content changed | reword the position so that it says what the text says, and nothing the text does not say |
 | `same` | wording changed, content the same | none |
 | `deliberate` | a deliberate difference | none; for a typesetting choice that no section note records, a note `> note: typeset: <position ids>: <how they are set>` in its section of `SOURCES.md` |
-| `removed` | sentence removed | move the position to `REMOVED.md` |
-| `added` | sentence added with no position | a new position after the position whose marker holds the sentence, saying what the sentence says, and the marker line the author is to write before that sentence |
+| `removed` | sentence removed | move the position to `REMOVED.md`; when no marker names the position, none unless the author says its sentence was removed, since its text may never have been written |
+| `added` | sentence added with no position | a new position after the last position the marker holding the sentence names, saying what the sentence says, with the role that fits it, and the marker line the author is to write before that sentence |
 | `merged` | positions merged | none, and the author writes one marker naming the positions; or, when the author chooses it, move the merged positions to `REMOVED.md` and reword the position that carries them |
 | `order` | position moved | move the position after the position it follows in the manuscript |
 | `cannot-tell` | cannot be told | none unless the author says the content changed; then as `content` |
 | `marker` | a marker problem | none; listed for the author, who corrects the marker |
 | `outside` | text outside the flow | none; listed among the parts of the manuscript the flow does not cover |
 
-A line that is none of these is listed for the author as it stands, and nothing is proposed for it. For `merged`, the first choice is the default: the positions stay, since each is a step the reader takes. A position whose content is the body of a theorem-like environment is not reworded unless the author's word names that environment; list it for the author instead. Do not state a result, a number or a citation that neither the text nor the author supplied.
+A line that is none of these, and a line that names a position `FLOW.md` no longer holds, is listed for the author as it stands, and nothing is proposed for it. When a position already says what the text says, nothing is proposed for it. For `merged`, the first choice is the default: the positions stay, since each is a step the reader takes. A position whose content is the body of a theorem-like environment is not reworded unless the author's word names that environment; list it for the author instead. Do not state a result, a number or a citation that neither the text nor the author supplied.
 
 ### 6. Read the text of each position to change
 
@@ -180,11 +180,11 @@ Checked by reading; no command checked any of these:
 - every position has one source line: <no problem found, or the ids> (no command checked the source lines)
 - every id of the previous text is in the flow file or the removed file: <no problem found, or the ids> (no command checked it)
 - untouched positions unchanged byte for byte: <no difference found, or the ids> (no command compared them)
-FLOW.md and SOURCES.md changed, so the flow does not stand as approved.
+<FLOW.md and SOURCES.md | SOURCES.md> changed, so the flow does not stand as approved.
 Next: <propositions:prop-proofread for each reading the version owes, by its report name | flow:flow-approve>; flow:flow-status says what the version still lacks.
 ```
 
-Positions the report gives `same` or `deliberate` were not read again; an edit made to them after the report shows only in the next agreement report. When only `REMOVED.md` or `DECISIONS.md` changed, the line on the approval says that `FLOW.md` and `SOURCES.md` did not change and the approval stands as it stood; any change to `FLOW.md` or `SOURCES.md` gives the line above.
+Positions the report gives `same` or `deliberate` were not read again; an edit made to them after the report shows only in the next agreement report. Every change this skill writes changes `SOURCES.md`, since each changed position gains a tag and a typesetting note is a line of it, so the line on the approval is always given after a change.
 
 When it stopped before writing, in step 2, 3, 4 or 7, the report says why, that no file of the flow was changed and that the approval stands as it stood, names the skill that does what is missing (`propositions:prop-proofread` for an agreement report), and still lists the checks made by reading in step 2, each with its clause that no command checked it, when step 2 made them. When step 3 refused a manuscript without markers, it says that the manuscript holds no marker linking its text to the positions of the flow and that it does not guess which text carries which position.
 

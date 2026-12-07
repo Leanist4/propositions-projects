@@ -4,7 +4,7 @@
 
 The format document SHALL state how the text of a manuscript written from a flow is linked to the positions of the flow, and these rules SHALL hold:
 
-- In a LaTeX manuscript a marker is a comment line of one of two forms, alone on its line, with spaces allowed before the `%`: `% flow: <position id>`, or `% flow: <position id>, <position id>` with as many ids as needed, for positions set together; and `% flow: end`, which carries no position. A line that begins `% flow:` and is of neither form is a marker problem.
+- A LaTeX manuscript is one whose files have names that end in `.tex`. In it a marker is a comment line of one of two forms, alone on its line, with spaces allowed before the `%`: `% flow: <position id>`, or `% flow: <position id>, <position id>` with as many ids as needed, for positions set together; and `% flow: end`, which carries no position. A line that begins `% flow:` and is of neither form is a marker problem.
 - The text of a marker is the lines after it up to the line before the first of these: the next marker line of either form, the next line that begins, after spaces, with one of the sectioning commands `\part`, `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph` or `\appendix`, or the end of its file. Blank lines and comment lines are not text.
 - Each position of `FLOW.md` whose text has been written is named by exactly one marker, and the markers stand in the order of the positions of `FLOW.md` across the files of the manuscript in the order they are read. A marker names only positions that `FLOW.md` holds.
 - A line of the manuscript that is text and lies in the text of no marker is outside the flow. A skill that compares a manuscript with its flow SHALL list every such run of lines, by file and lines, and SHALL NOT pass over it.
@@ -48,3 +48,12 @@ The format document SHALL state how the text of a manuscript written from a flow
 
 - **WHEN** the manuscript named for a comparison is a Markdown file
 - **THEN** the skill compares nothing and says that only the LaTeX form of a marker is defined
+
+##### Example: files of a manuscript and whether they are compared
+
+| File named for the comparison | Compared |
+| ----------------------------- | -------- |
+| `main.tex` | yes |
+| `sections/setting.tex` | yes |
+| `paper.md` | no: only the LaTeX form of a marker is defined |
+| `paper.docx` | no: only the LaTeX form of a marker is defined |

@@ -44,7 +44,7 @@ Besides its two procedures for a flow, `propositions:prop-proofread` SHALL offer
 | `deliberate` | the text says what the position says and differs from its content only by one or both of the two deliberate differences of the format document; the note names which |
 | `content` | the text does not say what the position says: it says something else, says it more or less strongly or under other conditions, or leaves part of it out; the note says what. When the text also holds a sentence of the kind `added` describes, the result is `content` and the note names that sentence too |
 | `added` | the text says what its positions say and also, in one or more sentences, a proposition that none of its positions says; the note gives the first words of each such sentence. A sentence split into two whose second sentence carries a proposition of its own is of this kind |
-| `removed` | no marker names the position, or its marker has no text, and no text of the manuscript says what the position says |
+| `removed` | no marker names the position, or its marker has no text, and no text of the manuscript says what the position says; the note says which of the two |
 | `merged` | no marker names the position, or its marker has no text, and the text of the marker of another position says what it says; the note names that position |
 | `cannot-tell` | the agent cannot decide between `same` and another result; the note names the results it cannot decide between |
 
@@ -82,8 +82,8 @@ The report SHALL also give one line `order | <position id> | <file>:<line> | fol
 | `content` | content changed | reword the position so that it says what the text says |
 | `same` | wording changed, content the same | none |
 | `deliberate` | a deliberate difference | none; for a typesetting choice that no section note records, a note `> note: typeset: …` in its section of `SOURCES.md` |
-| `removed` | sentence removed | move the position to `REMOVED.md` |
-| `added` | sentence added with no position | a new position after the position whose marker holds the sentence, and the marker line the author is to write before that sentence |
+| `removed` | sentence removed | move the position to `REMOVED.md`; when no marker names the position, none unless the author says its sentence was removed, since its text may never have been written |
+| `added` | sentence added with no position | a new position after the last position the marker holding the sentence names, and the marker line the author is to write before that sentence |
 | `merged` | positions merged | none, and the author writes one marker naming the positions; or, when the author chooses it, move the merged positions to `REMOVED.md` and reword the position that carries them |
 | `order` | position moved | move the position after the position it follows in the manuscript |
 | `cannot-tell` | cannot be told | none unless the author says the content changed; then as `content` |
