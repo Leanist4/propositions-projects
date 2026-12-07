@@ -137,13 +137,13 @@ Then ask once whether to apply the changes. Write only after the author agrees i
 
 Before changing `FLOW.md`, `SOURCES.md` or `REMOVED.md`, append to `DECISIONS.md` a new entry in the form of the format document, headed with the date, the time of day with its UTC offset when the conversation gives it, and the current version; the version line of `SOURCES.md` does not change. Take the date from the conversation; ask for it when the conversation does not give it, and do not run a command for it. When `DECISIONS.md` already holds an entry with the same heading, end the new heading with its count in brackets, as the format document says.
 
-The change is recorded as a comment the author says to apply at once. Under `Author's words:` quote the author's agreement verbatim, and, for each position the change touches, the text of its marker as the author left it, verbatim, each quotation after its file and line. Under `Read as:` name the agreement report, and give for each position its kind and what is changed.
+The change is recorded as a comment the author says to apply at once. Under `Author's words:` quote the author's agreement verbatim, and, for each position the change touches, the text of its marker as the author left it, verbatim, each quotation after its file and line; for a removed position, write instead that its marker has no text or that the author said its sentence was removed, with the author's words. Under `Read as:` name the agreement report, and give for each position its kind and what is changed.
 
 Apply each agreed change to the position it names and to nothing else, with the Edit tool, one position or one line at a time:
 
 - every tag this skill writes is `v<version>: <what changed> (<the heading of the entry>)`, as the format document gives tags; a source line keeps one tag for each version;
 - a reworded position keeps its id; a moved position keeps its id, and its source line moves with it;
-- a new position takes the next integer not used for that letter and integer in `FLOW.md` or in `REMOVED.md`; its source line gives the file and line of the sentence, `new`, and its tag;
+- a new position takes the letter and integer of the idea it is created in, without its lower-case letter, and the next integer not used for them in `FLOW.md` or in `REMOVED.md`; its source line gives the file and line of the sentence, `new`, and its tag;
 - a dropped position moves, with its continuation lines and its source line, to `REMOVED.md` under the heading line the format document gives, with the current version and its reason in one sentence;
 - when a change alters what the positions of an idea support, rewrite the point so that it adds nothing its positions lack, and record the change as an item of its own, `<idea id> point`;
 - a typesetting note goes after its section line in `SOURCES.md`, with the other notes of that section.
