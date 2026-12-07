@@ -463,7 +463,7 @@ struct ProofreadPremiseCheckTests {
 
     @Test func `No procedure of the skill changes the outline files`() throws {
         #expect(LedgerSkill.flat(try LedgerSkill.text("prop-proofread"))
-            .contains("None of the five procedures changes the manuscript, the ledger, the structure sidecars or the outline files, nor `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` or `APPROVALS.md` of a flow."))
+            .contains("None of the six procedures changes the manuscript, the ledger, the structure sidecars or the outline files, nor `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` or `APPROVALS.md` of a flow."))
     }
 
     @Test func `It pre-approves the agent and names the request in its description`() throws {

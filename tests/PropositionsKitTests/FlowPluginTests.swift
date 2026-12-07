@@ -1023,7 +1023,7 @@ struct FlowPluginTreeTests {
 
     /// Requirement "What no command checks is said in the output", scenario "The judging skill says
     /// it did not check": each procedure says so in its reply (J4).
-    @Test(arguments: ["### The sequential reading", "### The sentence check"])
+    @Test(arguments: ["### The sequential reading", "### The sentence check", "### The agreement check"])
     func `Each judging procedure says that nothing checked the format`(heading: String) throws {
         let part = try LedgerSkill.section(try Self.judging(), from: heading, to: "\n### ")
         let absent = FlowPlugin.missing([

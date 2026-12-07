@@ -27,8 +27,8 @@ enum FlowPlugin {
     static let proofread = repositoryRoot.appendingPathComponent("plugins/propositions/skills/prop-proofread/SKILL.md")
     static let propositionsSkillTable = repositoryRoot.appendingPathComponent("plugins/propositions/docs/SKILLS.md")
 
-    /// The four skills, as `plugins/flow/skills/` lists them.
-    static let skills = ["flow-approve", "flow-draft", "flow-revise", "flow-status"]
+    /// The five skills, as `plugins/flow/skills/` lists them (flow-sync since #190).
+    static let skills = ["flow-approve", "flow-draft", "flow-revise", "flow-status", "flow-sync"]
     /// The request each skill answers, as the table of the requirement "The flow plugin ships one
     /// skill for each request" gives it.
     static let requests: [String: String] = [
@@ -36,9 +36,10 @@ enum FlowPlugin {
         "flow-revise": "make the next version of a flow from the author's comments",
         "flow-approve": "record that the author approves a flow",
         "flow-status": "say which version a flow is at and what is missing",
+        "flow-sync": "bring the flow into line with its manuscript after the text of the manuscript was edited",
     ]
     static let judge = "propositions:prop-proofread"
-    static let agents = ["flow-reader", "flow-sentence-checker"]
+    static let agents = ["flow-reader", "flow-sentence-checker", "flow-agreement-checker"]
     /// The one command line the plugin's text may give.
     static let shasum = "shasum -a 256 FLOW.md SOURCES.md"
     /// The one Bash permission a skill may hold: the command above and nothing else.
@@ -156,12 +157,14 @@ enum FlowPlugin {
         "flow-revise": ["Read", "Glob", "Grep", "Write", "Edit"],
         "flow-approve": ["Read", "Glob", "Grep", "Write", "Edit", shasumPermission],
         "flow-status": ["Read", "Glob", "Grep", shasumPermission],
+        "flow-sync": ["Read", "Glob", "Grep", "Write", "Edit"],
     ]
     /// The sentence of each judging procedure of prop-proofread that says what the task message
     /// holds, as the section heading and the sentence without its final full stop.
     static let taskMessages: [[String]] = [
         ["### The sequential reading", "The task message holds the path of `FLOW.md` and the part to examine, and nothing else"],
         ["### The sentence check", "The task message holds the path of `FLOW.md`, the path of `DECISIONS.md`, and the range of ideas to examine by its first and last idea id, and nothing else"],
+        ["### The agreement check", "The task message holds the path of `FLOW.md`, the paths of the files of the manuscript in the order they are read, and the range of ideas to examine by its first and last idea id, and nothing else"],
     ]
     /// The fields of an entry of DECISIONS.md, as the format document names them.
     static let decisionFields = ["Author's words:", "Read as:", "Applied:", "Not applied, and why:", "To do in version", "Left for the author:"]

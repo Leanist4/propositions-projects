@@ -23,14 +23,15 @@ struct ReleaseDocumentsTests {
     @Test func `The propositions README names every agent of the plugin as its file names it`() throws {
         let readme = try Self.text("plugins/propositions/README.md")
         let names = try Self.agentNames()
-        #expect(names.count == 4, "\(names)")
+        #expect(names.count == 5, "\(names)")
         for name in names {
             #expect(readme.contains("`\(name)`"), "README.md does not name the agent `\(name)`")
         }
         for needle in [
-            "- **Agents** (`agents/`): four, each with Read as its only tool and dispatched only from the skill steps its file names; the skills call each one `propositions:<name>`.",
+            "- **Agents** (`agents/`): five, each with Read as its only tool and dispatched only from the skill steps its file names; the skills call each one `propositions:<name>`.",
             "`flow-reader` reads a flow from the top for the sequential reading of `prop-proofread` (findings of eight kinds)",
             "`flow-sentence-checker` checks every point and position of a range of ideas against five items for the sentence check of `prop-proofread`",
+            "`flow-agreement-checker` compares the text of a manuscript with the positions of a range of ideas for the agreement check of `prop-proofread`",
         ] {
             #expect(readme.contains(needle), "README.md lacks \(needle)")
         }

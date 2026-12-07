@@ -28,11 +28,11 @@ struct FlowBoundaryTests {
         #expect(flowFile.contains("An id that has left the flow SHALL NOT be given to another position."))
 
         let flowSkills = try Self.text("openspec/specs/flow-skills/spec.md")
-        #expect(flowSkills.contains("SHALL ship exactly these four skills, each in"))
+        #expect(flowSkills.contains("SHALL ship exactly these five skills, each in"))
 
         let skills = try FileManager.default.contentsOfDirectory(atPath: repositoryRoot.appendingPathComponent("plugins/flow/skills").path)
             .filter { !$0.hasPrefix(".") }.sorted()
-        #expect(skills == ["flow-approve", "flow-draft", "flow-revise", "flow-status"])
+        #expect(skills == ["flow-approve", "flow-draft", "flow-revise", "flow-status", "flow-sync"])
 
         let files = try Self.pluginFiles()
         #expect(files.count > 20)
