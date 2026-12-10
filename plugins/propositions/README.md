@@ -1,6 +1,6 @@
 # propositions (core plugin)
 
-Version: 0.24.3
+Version: 0.24.4
 
 Author-claim infrastructure for academic LaTeX manuscripts — the **general** layer of the propositions-projects marketplace:
 
