@@ -97,7 +97,7 @@ elif command -v propositions >/dev/null 2>&1; then
 else
   echo "error: the propositions command-line tool was not found; R1 and R2 need it." >&2
   echo "  Set PROPOSITIONS_CLI to its path, or put it on PATH. It is at" >&2
-  echo "  https://github.com/PsychQuantHsu/propositions-projects/releases (macOS)" >&2
+  echo "  https://github.com/Leanist4/propositions-projects/releases (macOS)" >&2
   exit 2
 fi
 "${CLI[@]}" audit symbols \

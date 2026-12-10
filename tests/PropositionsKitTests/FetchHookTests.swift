@@ -186,7 +186,7 @@ struct FetchHookTests {
         // three limits, the output in the data directory's bin, the release's address. Nothing else.
         let downloads = outcome.calls.filter { $0.hasPrefix("curl") }
         try #require(downloads.count == 1)
-        let expected = /curl \[-q\] \[-fsL\] \[--proto\] \[=https\] \[--connect-timeout\] \[5\] \[--max-time\] \[30\] \[--max-filesize\] \[52428800\] \[-o\] \[[^\[\]]*\/propositions-test\/bin\/\.fetch\.[A-Za-z0-9]+\] \[https:\/\/github\.com\/PsychQuantHsu\/propositions-projects\/releases\/download\/propositions-cli-v9\.9\.9\/propositions\]/
+        let expected = /curl \[-q\] \[-fsL\] \[--proto\] \[=https\] \[--connect-timeout\] \[5\] \[--max-time\] \[30\] \[--max-filesize\] \[52428800\] \[-o\] \[[^\[\]]*\/propositions-test\/bin\/\.fetch\.[A-Za-z0-9]+\] \[https:\/\/github\.com\/Leanist4\/propositions-projects\/releases\/download\/propositions-cli-v9\.9\.9\/propositions\]/
         #expect(downloads[0].wholeMatch(of: expected) != nil, "\(downloads[0])")
         #expect(!outcome.ran)
         #expect(outcome.calls.contains("codesign 4 --verify --strict"))

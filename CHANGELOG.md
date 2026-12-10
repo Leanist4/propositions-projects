@@ -9,6 +9,22 @@ history and the issues they name.
 
 ## [Unreleased]
 
+## [0.24.4] - 2026-12-10
+
+The repository moved from PsychQuantHsu to Leanist4 (#193). No skill is added or removed, and the
+command-line binary is the one 0.24.0 pins; GitHub moved the releases with the repository.
+The `flow` plugin (`plugins/flow/`) stays at 0.1.3: its skills `flow:flow-draft`, `flow:flow-revise`,
+`flow:flow-approve` and `flow:flow-status`, and the flow procedures of `prop-proofread`, are unchanged.
+
+### Changed
+
+- `hooks/fetch-cli.sh` downloads the CLI from `Leanist4/propositions-projects`. The old URL still
+  redirects, but only until a repository of the same name exists under PsychQuantHsu.
+- The README's install commands, the retirement notices of `audit-citations.py`, `audit-symbols.py`,
+  `derive-paragraphs.py` and `reorder-ledger.py`, and `run-audit.sh` name the new owner. Installs
+  registered as `PsychQuantHsu/propositions-projects` keep working through the redirect; adding
+  the marketplace again as `Leanist4/propositions-projects` points it at the new owner.
+
 ## [0.24.3] - 2026-12-03
 
 The `flow` plugin (`plugins/flow/`) is 0.1.3 with this release; the two plugins change together,

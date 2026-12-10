@@ -20,7 +20,7 @@ The `flow` plugin (`plugins/flow/`) works on the flow of an article: its plan wr
 
 ```bash
 # Add the marketplace from GitHub
-claude plugin marketplace add PsychQuantHsu/propositions-projects
+claude plugin marketplace add Leanist4/propositions-projects
 
 # Install the core plugin
 claude plugin install propositions@propositions-projects
@@ -41,7 +41,7 @@ The repository and marketplace were renamed from `propositions` to `propositions
 
   ```bash
   claude plugin marketplace remove propositions-projects
-  claude plugin marketplace add PsychQuantHsu/propositions-projects
+  claude plugin marketplace add Leanist4/propositions-projects
   ```
 
 - **Coming from the deprecated psychquant-claude-plugins `math-tools` plugin?** The four manuscript-QA skills (clarity-audit / proofread / manuscript-audit / propositions) now live in the core `propositions` plugin here, divided among the skills that `plugins/propositions/docs/SKILLS.md` lists. **Remove the old plugin before or right after installing the core plugin** — running both leaves two copies of the same-named skills installed:
@@ -58,7 +58,7 @@ The repository and marketplace were renamed from `propositions` to `propositions
 | Where | What | When |
 |---|---|---|
 | psychquant-claude-plugins | math-tools entry → deprecation pointer to this marketplace | after core-plugin parity is announced (it is, as of this rename) |
-| downstream manuscript-repo CI | workflow `repository:` ref → `PsychQuantHsu/propositions-projects` + tag pin bump | after the vNext tag that includes retired-field support (#1) |
+| downstream manuscript-repo CI | workflow `repository:` ref → `Leanist4/propositions-projects` + tag pin bump | after the vNext tag that includes retired-field support (#1) |
 
 ## Quick start
 
