@@ -25,9 +25,9 @@ Two questions decide the order: whether the content of the article is settled, a
 
 - The content is settled and its order has been read, as in an approved flow: write the sentences.
 - The content is settled but nobody has read its order, as in a draft written in one pass or a manuscript that already exists: take the draft as the base text. Lay out the flow from it with `flow:flow-draft`, have it read in order with `propositions:prop-proofread`, and make the next version with `flow:flow-revise`. Then revise the draft from the flow.
-- The content is not settled: lay out the flow first, from the author's plan, and approve the whole flow before its sentences are written.
+- The content is not settled and there is no draft yet: lay out the flow first, from the author's plan, and approve the whole flow before its sentences are written.
 
-To tell whether the content is settled, lay out the flow from the draft with `flow:flow-draft`. The positions it marks `author to decide`, and the claims it lists for the author as a claim with no support given, are the content that is not yet settled; when it gives neither, the content is settled.
+To tell whether the content is settled, lay out the flow from the draft with `flow:flow-draft`. The positions it marks `author to decide`, and the claims it lists for the author as a claim with no support given, are the content that is not yet settled; when it gives neither, the content is settled. When a flow laid out from a draft holds content that is not yet settled, the author settles those positions first, in the next version made with `flow:flow-revise`; the flow is then read in order and revised as in the second case, and is not laid out again from the author's plan.
 
 This rule is a candidate and is not yet tested; the comparison that would test it is planned in issue #152.
 
