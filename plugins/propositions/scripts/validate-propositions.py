@@ -121,6 +121,16 @@ def load_props_jsonl(jsonl_path: Path, meta_path: Path | None = None):
     if meta_path is not None and meta_path.exists():
         with meta_path.open() as fp:
             data = json.load(fp)
+        # Non-object guard (#72, #150): the rest of the validator reads `data`
+        # as a mapping. A _meta.json that is valid JSON but not an object
+        # (e.g. `[]`) is a parse error; the explicit ValueError gets caught by
+        # main()'s handler → clean exit 2 instead of TypeError → exit 1 with
+        # traceback.
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"{meta_path} is not a JSON object "
+                f"(top level is {type(data).__name__})"
+            )
     else:
         data = {}
 
