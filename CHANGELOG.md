@@ -9,6 +9,15 @@ history and the issues they name.
 
 ## [Unreleased]
 
+## [flow 0.1.4] - 2026-12-18
+
+The `flow` plugin goes to 0.1.4; `propositions` stays at 0.24.4 and `tschema-check` at 0.1.0.
+
+Pinned entry-point contract unchanged: no file under the root `scripts/` differs from flow 0.1.3, and
+the files under `plugins/propositions/scripts/` and `plugins/propositions/hooks/` differ from it only
+in the repository owner named in their messages and download URL (0.24.4); no report format or exit
+code changed.
+
 ### Changed
 
 - The README of the `flow` plugin has a section "When to lay out the flow first": a flow can be laid out
