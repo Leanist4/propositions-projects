@@ -32,6 +32,13 @@ history and the issues they name.
   `flow:flow-approve`), "The flow README settles a draft's unsettled content before the first
   reading" and "The openings of the flow README and of flow-approve give no single order".
 
+### Fixed
+
+- R1.5 of `validate-propositions.py` no longer counts a proposition that R1 reports as
+  expected-absent (retired as `line_comment` or `removed`) towards the coverage of a section, so a
+  section whose only propositions are retired is reported as having no coverage. This is the set of
+  propositions R13 already skips. R1.5 still only warns (#19).
+
 ## [0.24.4] - 2026-12-10
 
 The repository moved from PsychQuantHsu to Leanist4 (#193). No skill is added or removed, and the
