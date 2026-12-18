@@ -81,7 +81,7 @@ struct FlowWritingOrderDocsTests {
         return problems
     }
 
-    static let settleWords = ["within version 1", "at once"]
+    static let settleWords = ["before the flow is read", "within version 1", "at once"]
     static let laterVersion = "in the next version"
 
     /// What keeps a README from saying that a draft's unsettled content is settled within version 1, before
@@ -203,8 +203,11 @@ struct FlowWritingOrderDocsTests {
         }
     }
 
-    /// Cases outside the examples, each of which only one check catches: without that check every row of the
-    /// examples would still pass (#198, verify round 1, rows 7 and 8).
+    /// Cases outside the examples. Each case of a helper's check is caught by that check only: without it every
+    /// row of the examples would still pass (#198, verify round 1, rows 7 and 8, and round 2, rows 1, 4 and 5).
+    /// The CRLF cases are about how lines are read: the README case fails without the carriage return being
+    /// stripped from each line, and the flow-approve cases fail only when that and the newline-aware test for a
+    /// blank line are both gone.
     @Test func `each check of the helpers catches the case that only it catches`() {
         let full = "`flow:flow-draft`, `propositions:prop-proofread` and `flow:flow-revise`. This rule is not yet tested."
         // The section ends at the next heading of the same level: the skills under `## Files` do not count.
@@ -221,18 +224,26 @@ struct FlowWritingOrderDocsTests {
         // The opening holds the word draft but still begins with the single order.
         #expect(!Self.approveProblems(skill("The whole flow is approved by the author before its sentences are written. A flow from a draft is approved the same way.")).isEmpty,
                 "an opening that begins with the single order was accepted because it holds the word draft")
+        // The opening does not begin with the old sentence but never speaks of a draft.
+        #expect(!Self.approveProblems(skill("The author approves the whole flow before its sentences are written, and this skill records it.")).isEmpty,
+                "an opening without the word draft was accepted")
         // Line endings written as CRLF: the blank line after the title is a carriage return, and the opening
         // that begins with the single order is still found and still refused.
         let crlf = "---\r\nname: flow-approve\r\n---\r\n\r\n# Approve\r\n\r\nThe whole flow is approved by the author before its sentences are written.\r\n\r\n| `flow:flow-draft` | lays out |\r\n"
         #expect(!Self.approveProblems(crlf).isEmpty, "an opening with CRLF line endings that begins with the single order was accepted")
-        #expect(!Self.approveOpeningProblems(crlf).isEmpty, "an opening with CRLF line endings that lacks the words from a draft was accepted")
+        // With CRLF line endings the paragraph after the opening is a paragraph of its own: its words from a
+        // draft do not count for the opening.
+        let crlfNext = "---\r\nname: flow-approve\r\n---\r\n\r\n# Approve\r\n\r\nThe whole flow is approved by the author before its sentences are written.\r\n\r\nA flow from a draft is approved the same way.\r\n"
+        #expect(!Self.approveOpeningProblems(crlfNext).isEmpty, "with CRLF line endings the paragraph after the opening was read as part of it")
         // A README with CRLF line endings whose section is complete: the heading is still found.
         #expect(Self.readmeProblems("# flow\r\n\r\n\(Self.heading)\r\n\r\nA draft comes first with \(full)\r\n\r\n## Files\r\n").isEmpty,
                 "a complete section was not found in a README with CRLF line endings")
-        // Settling unsettled content: each of the three words is caught on its own.
+        // Settling unsettled content: each of the four words is caught on its own.
         func readme(_ text: String) -> String { "# flow\n\n\(Self.heading)\n\n\(text)\n\n## Files\n" }
-        #expect(!Self.settleProblems(readme("Settle it as a change within version 1 that the author says to apply at once, or else in the next version.")).isEmpty,
+        #expect(!Self.settleProblems(readme("Settle it before the flow is read, as a change within version 1 that the author says to apply at once, or else in the next version.")).isEmpty,
                 "a section that also says in the next version was accepted")
+        #expect(!Self.settleProblems(readme("Settle it after the flow is read, as a change within version 1 that the author says to apply at once.")).isEmpty,
+                "a section that settles the content after the flow is read was accepted")
         #expect(!Self.settleProblems(readme("Settle it as a change within version 1, before the flow is read.")).isEmpty,
                 "a section without the words at once was accepted")
         #expect(!Self.settleProblems(readme("Settle it as a change the author says to apply at once, before the flow is read.")).isEmpty,
