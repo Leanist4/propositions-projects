@@ -1,6 +1,6 @@
 # flow
 
-A flow is the plan of an article written as the sequence of steps a reader takes: the ideas in reading order, each with one point and the positions that carry it. The author has the flow read by readers who have not seen it, revises it one version at a time, and approves the whole flow before its sentences are written.
+A flow is the plan of an article written as the sequence of steps a reader takes: the ideas in reading order, each with one point and the positions that carry it. The author has the flow read by readers who have not seen it, revises it one version at a time, and approves it. A flow can be laid out before the sentences are written or from a draft that already exists; the section "When to lay out the flow first" says which order fits.
 
 This plugin lays out, revises, approves and reports on a flow. It depends on the `propositions` plugin and changes none of its files.
 
@@ -19,6 +19,20 @@ Judging a flow is not a skill of this plugin. A sequential reading by a reader w
 
 The skills use the `propositions` plugin only by naming its skills: `propositions:prop-onboard` and `propositions:prop-extract` for a manuscript that has no ledger yet, `propositions:prop-validate` for checking a ledger, and `propositions:prop-proofread` for judging a flow. They do not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
 
+## When to lay out the flow first
+
+Two questions decide the order: whether the content of the article is settled, and whether a reader who had not seen it has read its order from start to finish.
+
+- The content is settled and its order has been read, as in an approved flow: write the sentences.
+- The content is settled but nobody has read its order, as in a draft written in one pass or a manuscript that already exists: take the draft as the base text. Lay out the flow from it with `flow:flow-draft`, have it read in order with `propositions:prop-proofread`, and make the next version with `flow:flow-revise`. Then revise the draft from the flow.
+- The content is not settled: lay out the flow first, from the author's plan, and approve the whole flow before its sentences are written.
+
+To tell whether the content is settled, lay out the flow from the draft with `flow:flow-draft`. The positions it marks `author to decide`, and the claims it lists for the author as a claim with no support given, are the content that is not yet settled; when it gives neither, the content is settled.
+
+This rule is a candidate and is not yet tested; the comparison that would test it is planned in issue #152.
+
+In every order, the sentences are checked against the ledger and the sources: they state no result, number or citation that those do not give.
+
 ## Files
 
 The format of a flow is written in one place, `docs/FLOW.md`: the flow file a reader is given, the sources file beside it, the file of positions that left the flow, the record of the author's decisions, the readers' reports and the approval record. `templates/flow/` holds a small fictional flow in that format.
@@ -28,3 +42,4 @@ The format of a flow is written in one place, `docs/FLOW.md`: the flow file a re
 - No command checks the files of a flow. The skills check the format, the ids and the source lines by reading the files, and each says in its output, check by check, that no command checked it. Commands for these checks are left to a later change.
 - The plugin declares its dependency on `propositions` in its manifest. What Claude Code does with that declaration when the plugin is installed from this marketplace has not been tried.
 - The plugin holds no executable code. The one command its text gives computes the SHA-256 of the two files of a flow, to record an approval and to compare a flow with its last approval.
+- No skill writes the sentences of an article from a flow (issue #189), and no skill brings a flow back in line after the sentences of the article change (issue #190).

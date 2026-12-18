@@ -4,7 +4,7 @@
 
 ## 2. 說明文件
 
-- [ ] 2.1 [after: 1.1] `plugins/flow/README.md` 有一節 `## When to lay out the flow first`（英文），列三種情況與走法，先有稿件那條路點名 `flow:flow-draft`、`propositions:prop-proofread`、`flow:flow-revise`，寫出判準（`author to decide` 的位置與 `flow:flow-draft` 列出的 "a claim with no support given"）並標明 `not yet tested`，寫明稿件要對照 ledger 與來源；開頭段落不再說整份 flow 一律在句子之前核可；Known limits 多一句：展開成稿件（#189）與稿件同步回 flow（#190）沒有 skill；驗證：`swift test --filter FlowWritingOrderDocsTests` 的 README 測試通過，加上協調者內容審查（判準與 `flow-draft` 第 5 步的寫法一致、沒有提到 theorem cards）。
+- [x] 2.1 [after: 1.1] `plugins/flow/README.md` 有一節 `## When to lay out the flow first`（英文），列三種情況與走法，先有稿件那條路點名 `flow:flow-draft`、`propositions:prop-proofread`、`flow:flow-revise`，寫出判準（`author to decide` 的位置與 `flow:flow-draft` 列出的 "a claim with no support given"）並標明 `not yet tested`，寫明稿件要對照 ledger 與來源；開頭段落不再說整份 flow 一律在句子之前核可；Known limits 多一句：展開成稿件（#189）與稿件同步回 flow（#190）沒有 skill；驗證：`swift test --filter FlowWritingOrderDocsTests` 的 README 測試通過，加上協調者內容審查（判準與 `flow-draft` 第 5 步的寫法一致、沒有提到 theorem cards）。
 - [ ] 2.2 [after: 2.1] `plugins/flow/docs/SKILLS.md` 多一句，告訴讀者要決定先排 flow 還是先有稿件時讀 README 的 `When to lay out the flow first`；驗證：協調者內容審查（指向的節名與 README 的標題逐字相同）。
 - [ ] 2.3 [after: 1.1] `plugins/flow/.claude-plugin/plugin.json` 與 `.claude-plugin/marketplace.json` 的 `flow` 描述，第一個冒號之前是同一句，且都不含 `before its sentences are written`；冒號之後各自原本的內容不變；驗證：描述的測試通過，且 `jq . plugins/flow/.claude-plugin/plugin.json` 與 `jq . .claude-plugin/marketplace.json` 都讀得出有效 JSON。
 - [ ] 2.4 [after: 1.1] `plugins/flow/skills/flow-approve/SKILL.md` 標題後第一段改成涵蓋從稿件排出的 flow（含 `draft` 一字），其餘步驟、檢查與輸出的文字不變；驗證：flow-approve 的測試通過，且既有讀這個檔的測試（例如 `Round5ReaderTests`）仍通過。
