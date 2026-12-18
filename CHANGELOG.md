@@ -18,8 +18,8 @@ history and the issues they name.
   from the flow. It gives a way of telling whether the content is settled, and says that content a
   flow laid out from a draft leaves unsettled is settled within version 1, before the flow is read. It
   marks the two questions that decide the order, and that way of telling, as a candidate not yet
-  tested (#152), and it says that in every order the sentences are checked against the ledger and the
-  sources. Known limits adds that no skill yet writes the sentences of an article from a flow (#189)
+  tested; the comparison planned in #152 tests the two questions but not that way of telling. It says
+  that in every order the sentences are checked against the ledger and the sources. Known limits adds that no skill yet writes the sentences of an article from a flow (#189)
   or brings a flow back in line after its sentences change (#190). `docs/SKILLS.md` points to the
   section, the descriptions in `plugins/flow/.claude-plugin/plugin.json` and
   `.claude-plugin/marketplace.json` give both orders, and the opening sentence of `flow:flow-approve`
