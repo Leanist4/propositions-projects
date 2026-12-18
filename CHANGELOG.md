@@ -48,6 +48,11 @@ command-line binary is the one 0.24.0 pins; GitHub moved the releases with the r
 The `flow` plugin (`plugins/flow/`) stays at 0.1.3: its skills `flow:flow-draft`, `flow:flow-revise`,
 `flow:flow-approve` and `flow:flow-status`, and the flow procedures of `prop-proofread`, are unchanged.
 
+Pinned entry-point contract unchanged: no file under the root `scripts/` differs from 0.24.3, and the
+files under `plugins/propositions/scripts/` and `plugins/propositions/hooks/` differ from it only in
+the repository owner named in their messages and download URL; no report format or exit code changed.
+This statement was added on 2026-12-19, after the release (#208).
+
 ### Changed
 
 - `hooks/fetch-cli.sh` downloads the CLI from `Leanist4/propositions-projects`. The old URL still
