@@ -21,7 +21,7 @@ allowed-tools:
 
 # Approve — record that the author approves a flow
 
-The whole flow is approved by the author before its sentences are written. This skill records that approval, once the author has stated it, in `APPROVALS.md` beside the flow. It records nothing the author did not state.
+The author approves the whole flow: before its sentences are written, or, when the flow was laid out from a draft, before the draft is revised from it. This skill records that approval, once the author has stated it, in `APPROVALS.md` beside the flow. It records nothing the author did not state.
 
 ## Step 0. Read the format
 
