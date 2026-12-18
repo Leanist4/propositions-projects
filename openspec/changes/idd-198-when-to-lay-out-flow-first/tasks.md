@@ -8,8 +8,8 @@
 - [x] 2.2 [after: 2.1] `plugins/flow/docs/SKILLS.md` 多一句，告訴讀者要決定先排 flow 還是先有稿件時讀 README 的 `When to lay out the flow first`；驗證：協調者內容審查（指向的節名與 README 的標題逐字相同）。
 - [x] 2.3 [after: 1.1] `plugins/flow/.claude-plugin/plugin.json` 與 `.claude-plugin/marketplace.json` 的 `flow` 描述，第一個冒號之前是同一句，且都不含 `before its sentences are written`；冒號之後各自原本的內容不變；驗證：描述的測試通過，且 `jq . plugins/flow/.claude-plugin/plugin.json` 與 `jq . .claude-plugin/marketplace.json` 都讀得出有效 JSON。
 - [x] 2.4 [after: 1.1] `plugins/flow/skills/flow-approve/SKILL.md` 標題後第一段改成涵蓋從稿件排出的 flow（含 `draft` 一字），其餘步驟、檢查與輸出的文字不變；驗證：flow-approve 的測試通過，且既有讀這個檔的測試（例如 `Round5ReaderTests`）仍通過。
-- [ ] 2.5 [after: 2.1, 2.3, 2.4] `CHANGELOG.md` 的 `## [Unreleased]` 記一筆這次的說明修改（#198）；驗證：協調者內容審查，且 `FlowPluginTests` 的 root documents 測試仍通過。
+- [x] 2.5 [after: 2.1, 2.3, 2.4] `CHANGELOG.md` 的 `## [Unreleased]` 記一筆這次的說明修改（#198）；驗證：協調者內容審查，且 `FlowPluginTests` 的 root documents 測試仍通過。
 
 ## 3. 全套驗證
 
-- [ ] 3.1 [after: 2.2, 2.5] 本機 CI 全綠：`python3 -m pytest tests/ -q` 與 `swift test` 都通過；驗證：兩個指令的結束碼都是 0。
+- [x] 3.1 [after: 2.2, 2.5] 本機 CI 全綠：`python3 -m pytest tests/ -q` 與 `swift test` 都通過；驗證：兩個指令的結束碼都是 0。

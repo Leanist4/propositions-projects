@@ -9,6 +9,17 @@ history and the issues they name.
 
 ## [Unreleased]
 
+### Changed
+
+- The README of the `flow` plugin has a section "When to lay out the flow first": a flow can be laid out
+  before the sentences are written or from a draft that already exists, and the section gives a rule,
+  a candidate not yet tested, for telling whether the content is settled (#198, from the decision of
+  #197). `docs/SKILLS.md` points to the section, the descriptions in
+  `plugins/flow/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` give both orders, and
+  the opening sentence of `flow:flow-approve` speaks of a flow laid out from a draft. No step, check or
+  output of any skill changes. The requirement "The flow documentation describes both orders of
+  writing" of `flow-skills` holds these.
+
 ## [0.24.4] - 2026-12-10
 
 The repository moved from PsychQuantHsu to Leanist4 (#193). No skill is added or removed, and the
