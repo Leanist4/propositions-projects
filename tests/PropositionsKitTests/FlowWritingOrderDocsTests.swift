@@ -47,6 +47,7 @@ struct FlowWritingOrderDocsTests {
     }
 
     // spec-example: flow-skills / READMEs and whether they describe both orders
+    // spectra-scenario: flow-skills / The README names both orders of writing
     // spectra-scenario: flow-skills / The README names both orders of writing / READMEs and whether they describe both orders
     @Test func `the README says when to lay out the flow first and names the skills of the draft-first order`() throws {
         let readme = try FlowPlugin.read(FlowPlugin.readme)
@@ -67,6 +68,7 @@ struct FlowWritingOrderDocsTests {
     }
 
     // spec-example: flow-skills / descriptions of the flow plugin
+    // spectra-scenario: flow-skills / The two descriptions of the plugin agree and give no single order
     // spectra-scenario: flow-skills / The two descriptions of the plugin agree and give no single order / descriptions of the flow plugin
     @Test func `the two descriptions of the flow plugin agree before the first colon and give no single order`() throws {
         let manifest = try JSONSerialization.jsonObject(with: Data(contentsOf: FlowPlugin.manifest)) as? [String: Any]
@@ -82,6 +84,7 @@ struct FlowWritingOrderDocsTests {
     }
 
     // spec-example: flow-skills / opening paragraphs of flow-approve
+    // spectra-scenario: flow-skills / flow-approve speaks of a flow laid out from a draft
     // spectra-scenario: flow-skills / flow-approve speaks of a flow laid out from a draft / opening paragraphs of flow-approve
     @Test func `flow-approve opens with a flow laid out from a draft as well`() throws {
         let skill = try FlowPlugin.read(FlowPlugin.skillsDirectory.appendingPathComponent("flow-approve/SKILL.md"))
