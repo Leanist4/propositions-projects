@@ -82,9 +82,9 @@ JSONL 結構是 **manuscript 的 structural representation** — 每個 prop 對
 | Action | Required |
 |--------|----------|
 | Read affected prop range; reassess granularity（new structure 可能需要 prop split or merge） | ✓ |
-| Update prop.text + location + sentence_index/clause_index | ✓ |
+| Update prop.text + location；順序變了就把 JSONL 的行照新的閱讀順序排（schema v1.3 起順序就是行序） | ✓ |
 | Cite chain may need re-anchoring（restructured dependencies） | ✓ |
-| Re-validate R1+R3+R6 | ✓ |
+| Re-validate R1+R3 | ✓ |
 
 ### 6. Cite chain modification (jsonl only, no main.tex change)
 
@@ -129,7 +129,6 @@ JSONL 結構是 **manuscript 的 structural representation** — 每個 prop 對
 
 - R1 catches text drift
 - R3 catches dangling cite from deleted props
-- R6 catches sentence/clause-index invariant violation
 - R8 catches duplicate UUID after add/delete
 
 但**不**catch：
