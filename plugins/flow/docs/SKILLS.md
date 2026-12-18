@@ -18,4 +18,6 @@ flow is at and what the version still lacks, and it changes nothing.
 
 A correction within the current version is also `flow:flow-revise`; the corrections are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version.
 
+Whether to lay out the flow before the sentences are written or from a draft that already exists is said in the section "When to lay out the flow first" of the plugin's `README.md`.
+
 The format of the files these skills read and write is in `docs/FLOW.md`.
