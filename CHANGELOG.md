@@ -12,13 +12,21 @@ history and the issues they name.
 ### Changed
 
 - The README of the `flow` plugin has a section "When to lay out the flow first": a flow can be laid out
-  before the sentences are written or from a draft that already exists, and the section gives a rule,
-  a candidate not yet tested, for telling whether the content is settled (#198, from the decision of
-  #197). `docs/SKILLS.md` points to the section, the descriptions in
-  `plugins/flow/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` give both orders, and
-  the opening sentence of `flow:flow-approve` speaks of a flow laid out from a draft. No step, check or
-  output of any skill changes. The requirement "The flow documentation describes both orders of
-  writing" of `flow-skills` holds these.
+  before the sentences are written or from a draft that already exists (#198, from the decision of
+  #197). For each order the section names the skills, including the reading with
+  `propositions:prop-proofread` and the approval with `flow:flow-approve` before the draft is revised
+  from the flow. It gives a way of telling whether the content is settled, and says that content a
+  flow laid out from a draft leaves unsettled is settled within version 1, before the flow is read. It
+  marks the two questions that decide the order, and that way of telling, as a candidate not yet
+  tested (#152), and it says that in every order the sentences are checked against the ledger and the
+  sources. Known limits adds that no skill yet writes the sentences of an article from a flow (#189)
+  or brings a flow back in line after its sentences change (#190). `docs/SKILLS.md` points to the
+  section, the descriptions in `plugins/flow/.claude-plugin/plugin.json` and
+  `.claude-plugin/marketplace.json` give both orders, and the opening sentence of `flow:flow-approve`
+  speaks of a flow laid out from a draft. No step, check or output of any skill changes. The
+  requirements "The flow documentation describes both orders of writing", "The flow README settles a
+  draft's unsettled content before the first reading" and "The openings of the flow README and of
+  flow-approve give no single order" of `flow-skills` hold these.
 
 ## [0.24.4] - 2026-12-10
 
