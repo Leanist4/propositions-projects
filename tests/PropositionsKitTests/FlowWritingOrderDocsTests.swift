@@ -46,25 +46,64 @@ struct FlowWritingOrderDocsTests {
         description.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? description
     }
 
+    static let draftFirstSkills = ["flow:flow-draft", FlowPlugin.judge, "flow:flow-revise"]
+    static let oldOpening = "The whole flow is approved by the author before its sentences are written."
+
+    /// What keeps a README from describing both orders of writing; empty when it does.
+    static func readmeProblems(_ readme: String) -> [String] {
+        guard let body = section(readme, heading: heading) else { return ["no section headed \(heading)"] }
+        var problems = draftFirstSkills.filter { !body.contains("`\($0)`") }.map { "the section does not name `\($0)`" }
+        if !body.contains("not yet tested") { problems.append("the section lacks the words `not yet tested`") }
+        return problems
+    }
+
+    /// What keeps two descriptions of the plugin from agreeing and giving no single order; empty when they do.
+    static func descriptionProblems(own: String, listed: String) -> [String] {
+        var problems: [String] = []
+        if !own.contains(":") || !listed.contains(":") { problems.append("a description has no colon") }
+        if beforeFirstColon(own) != beforeFirstColon(listed) { problems.append("the descriptions differ before the first colon") }
+        if own.contains(oldOrder) || listed.contains(oldOrder) { problems.append("a description says \(oldOrder)") }
+        return problems
+    }
+
+    /// What keeps the opening of flow-approve from speaking of a flow laid out from a draft; empty when it does.
+    static func approveProblems(_ skill: String) -> [String] {
+        guard let paragraph = firstParagraphAfterTitle(skill) else { return ["no paragraph after the title"] }
+        var problems: [String] = []
+        if !paragraph.contains("draft") { problems.append("the opening does not speak of a flow laid out from a draft") }
+        if paragraph.hasPrefix(oldOpening) { problems.append("the opening begins with the single order") }
+        return problems
+    }
+
     // spec-example: flow-skills / READMEs and whether they describe both orders
     // spectra-scenario: flow-skills / The README names both orders of writing
     // spectra-scenario: flow-skills / The README names both orders of writing / READMEs and whether they describe both orders
     @Test func `the README says when to lay out the flow first and names the skills of the draft-first order`() throws {
         let readme = try FlowPlugin.read(FlowPlugin.readme)
-        let body = try #require(Self.section(readme, heading: Self.heading),
-                                "plugins/flow/README.md has no section headed \(Self.heading)")
-        let named = ["flow:flow-draft", FlowPlugin.judge, "flow:flow-revise"]
-        for skill in named {
-            #expect(body.contains("`\(skill)`"), "the section \(Self.heading) does not name `\(skill)`")
-        }
+        let problems = Self.readmeProblems(readme)
+        #expect(problems.isEmpty, "plugins/flow/README.md: \(problems)")
         // The skills the section names are skills that exist.
         #expect(FlowPlugin.skills.contains("flow-draft") && FlowPlugin.skills.contains("flow-revise"),
                 "the flow plugin no longer ships flow-draft and flow-revise")
         #expect(FlowPlugin.judge == "propositions:prop-proofread", "the skill that judges a flow is no longer prop-proofread")
-        #expect(body.contains("not yet tested"), "the section does not say, with the words `not yet tested`, that its rule is a candidate")
         // docs/SKILLS.md points readers to the section by its heading.
         let table = try FlowPlugin.read(FlowPlugin.skillTable)
         #expect(table.contains(Self.headingText), "docs/SKILLS.md does not point to the README section \(Self.headingText)")
+    }
+
+    // spec-example: flow-skills / READMEs and whether they describe both orders
+    // spectra-scenario: flow-skills / The README names both orders of writing / READMEs and whether they describe both orders
+    @Test func `each row of the README example meets the requirement as the example says`() {
+        let full = "`flow:flow-draft`, `propositions:prop-proofread` and `flow:flow-revise`. This rule is not yet tested."
+        let rows: [(readme: String, meets: Bool)] = [
+            ("# flow\n\n\(Self.heading)\n\nA draft comes first with \(full)\n\n## Files\n", true),
+            ("# flow\n\n\(Self.heading)\n\nA draft comes first with `flow:flow-draft` and `flow:flow-revise`. This rule is not yet tested.\n\n## Files\n", false),
+            ("# flow\n\n\(Self.heading)\n\nA draft comes first with `flow:flow-draft`, `propositions:prop-proofread` and `flow:flow-revise`.\n\n## Files\n", false),
+            ("# flow\n\n## Files\n\nA draft comes first with \(full)\n", false),
+        ]
+        for (index, row) in rows.enumerated() {
+            #expect(Self.readmeProblems(row.readme).isEmpty == row.meets, "row \(index + 1) of the README example")
+        }
     }
 
     // spec-example: flow-skills / descriptions of the flow plugin
@@ -76,11 +115,20 @@ struct FlowWritingOrderDocsTests {
         let entry = (marketplace?["plugins"] as? [[String: Any]])?.first { $0["name"] as? String == "flow" }
         let own = try #require(manifest?["description"] as? String, "plugins/flow/.claude-plugin/plugin.json has no description")
         let listed = try #require(entry?["description"] as? String, ".claude-plugin/marketplace.json has no description for flow")
-        #expect(own.contains(":") && listed.contains(":"), "a description of the flow plugin has no colon")
-        #expect(Self.beforeFirstColon(own) == Self.beforeFirstColon(listed),
-                "the two descriptions differ before the first colon: \(Self.beforeFirstColon(own)) | \(Self.beforeFirstColon(listed))")
-        #expect(!own.contains(Self.oldOrder), "plugin.json still says the flow comes \(Self.oldOrder)")
-        #expect(!listed.contains(Self.oldOrder), "marketplace.json still says the flow comes \(Self.oldOrder)")
+        let problems = Self.descriptionProblems(own: own, listed: listed)
+        #expect(problems.isEmpty, "the descriptions of the flow plugin: \(problems)")
+    }
+
+    // spec-example: flow-skills / descriptions of the flow plugin
+    // spectra-scenario: flow-skills / The two descriptions of the plugin agree and give no single order / descriptions of the flow plugin
+    @Test func `each row of the descriptions example meets the requirement as the example says`() {
+        let both = "Plan an article as a flow, before its sentences or from a draft: "
+        let old = "Plan an article as a flow before its sentences are written: "
+        let rows: [(own: String, listed: String, meets: Bool)] = [(both, both, true), (old, old, false), (both, old, false)]
+        for (index, row) in rows.enumerated() {
+            #expect(Self.descriptionProblems(own: row.own, listed: row.listed).isEmpty == row.meets,
+                    "row \(index + 1) of the descriptions example")
+        }
     }
 
     // spec-example: flow-skills / opening paragraphs of flow-approve
@@ -88,9 +136,22 @@ struct FlowWritingOrderDocsTests {
     // spectra-scenario: flow-skills / flow-approve speaks of a flow laid out from a draft / opening paragraphs of flow-approve
     @Test func `flow-approve opens with a flow laid out from a draft as well`() throws {
         let skill = try FlowPlugin.read(FlowPlugin.skillsDirectory.appendingPathComponent("flow-approve/SKILL.md"))
-        let paragraph = try #require(Self.firstParagraphAfterTitle(skill), "flow-approve has no paragraph after its title")
-        #expect(paragraph.contains("draft"), "the opening of flow-approve does not speak of a flow laid out from a draft")
-        #expect(!paragraph.hasPrefix("The whole flow is approved by the author before its sentences are written."),
-                "the opening of flow-approve still gives the single order")
+        let problems = Self.approveProblems(skill)
+        #expect(problems.isEmpty, "plugins/flow/skills/flow-approve/SKILL.md: \(problems)")
+    }
+
+    // spec-example: flow-skills / opening paragraphs of flow-approve
+    // spectra-scenario: flow-skills / flow-approve speaks of a flow laid out from a draft / opening paragraphs of flow-approve
+    @Test func `each row of the flow-approve example meets the requirement as the example says`() {
+        func skill(_ paragraph: String) -> String {
+            "---\nname: flow-approve\n---\n\n# Approve — record that the author approves a flow\n\n\(paragraph)\n\n## Step 0. Read the format\n"
+        }
+        let rows: [(paragraph: String, meets: Bool)] = [
+            ("The author approves the whole flow: before its sentences are written, or, when the flow was laid out from a draft, before the draft is revised from it. This skill records …", true),
+            ("The whole flow is approved by the author before its sentences are written. This skill records …", false),
+        ]
+        for (index, row) in rows.enumerated() {
+            #expect(Self.approveProblems(skill(row.paragraph)).isEmpty == row.meets, "row \(index + 1) of the flow-approve example")
+        }
     }
 }
