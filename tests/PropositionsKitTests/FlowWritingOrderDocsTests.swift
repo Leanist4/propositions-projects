@@ -75,6 +75,33 @@ struct FlowWritingOrderDocsTests {
         return problems
     }
 
+    static let settleWords = ["within version 1", "at once"]
+    static let laterVersion = "in the next version"
+
+    /// What keeps a README from saying that a draft's unsettled content is settled within version 1, before
+    /// the flow is read; empty when it says so. `flow:flow-revise` starts a new version only after the whole
+    /// flow has been read, so content put off to the next version is settled after the reading.
+    static func settleProblems(_ readme: String) -> [String] {
+        guard let body = section(readme, heading: heading) else { return ["no section headed \(heading)"] }
+        var problems = settleWords.filter { !body.contains($0) }.map { "the section lacks the words `\($0)`" }
+        if body.contains(laterVersion) { problems.append("the section says `\(laterVersion)`") }
+        return problems
+    }
+
+    static let fromDraft = "from a draft"
+
+    /// What keeps the opening of a README from giving no single order; empty when it gives none.
+    static func readmeOpeningProblems(_ readme: String) -> [String] {
+        guard let paragraph = firstParagraphAfterTitle(readme) else { return ["no paragraph after the title"] }
+        return paragraph.contains(oldOrder) ? ["the opening says `\(oldOrder)`"] : []
+    }
+
+    /// What keeps the opening of flow-approve from naming a flow laid out from a draft; empty when it names one.
+    static func approveOpeningProblems(_ skill: String) -> [String] {
+        guard let paragraph = firstParagraphAfterTitle(skill) else { return ["no paragraph after the title"] }
+        return paragraph.contains(fromDraft) ? [] : ["the opening lacks the words `\(fromDraft)`"]
+    }
+
     // spec-example: flow-skills / READMEs and whether they describe both orders
     // spectra-scenario: flow-skills / The README names both orders of writing
     // spectra-scenario: flow-skills / The README names both orders of writing / READMEs and whether they describe both orders
@@ -152,6 +179,60 @@ struct FlowWritingOrderDocsTests {
         ]
         for (index, row) in rows.enumerated() {
             #expect(Self.approveProblems(skill(row.paragraph)).isEmpty == row.meets, "row \(index + 1) of the flow-approve example")
+        }
+    }
+
+    // spectra-scenario: flow-skills / The README settles a draft's unsettled content within version 1
+    @Test func `the README settles a draft's unsettled content within version 1, before the flow is read`() throws {
+        let readme = try FlowPlugin.read(FlowPlugin.readme)
+        let problems = Self.settleProblems(readme)
+        #expect(problems.isEmpty, "plugins/flow/README.md: \(problems)")
+    }
+
+    // spec-example: flow-skills / READMEs and when they settle unsettled content
+    // spectra-scenario: flow-skills / The README settles a draft's unsettled content within version 1 / READMEs and when they settle unsettled content
+    @Test func `each row of the example on settling unsettled content meets the requirement as the example says`() {
+        func readme(_ text: String) -> String { "# flow\n\n\(Self.heading)\n\n\(text)\n\n## Files\n" }
+        let rows: [(text: String, meets: Bool)] = [
+            ("the author settles that content before the flow is read: with flow:flow-revise, as a change within version 1 that the author says to apply at once", true),
+            ("the author settles those positions first, in the next version made with flow:flow-revise; the flow is then read in order", false),
+            ("the flow is read in order with propositions:prop-proofread and revised with flow:flow-revise", false),
+        ]
+        for (index, row) in rows.enumerated() {
+            #expect(Self.settleProblems(readme(row.text)).isEmpty == row.meets, "row \(index + 1) of the example on settling unsettled content")
+        }
+    }
+
+    enum Opening { case readme, flowApprove }
+
+    // spectra-scenario: flow-skills / The opening paragraphs give both orders
+    @Test func `the openings of the README and of flow-approve give no single order`() throws {
+        let readme = try FlowPlugin.read(FlowPlugin.readme)
+        let skill = try FlowPlugin.read(FlowPlugin.skillsDirectory.appendingPathComponent("flow-approve/SKILL.md"))
+        let readmeProblems = Self.readmeOpeningProblems(readme)
+        let approveProblems = Self.approveOpeningProblems(skill)
+        #expect(readmeProblems.isEmpty, "plugins/flow/README.md: \(readmeProblems)")
+        #expect(approveProblems.isEmpty, "plugins/flow/skills/flow-approve/SKILL.md: \(approveProblems)")
+    }
+
+    // spec-example: flow-skills / opening paragraphs of the README and of flow-approve
+    // spectra-scenario: flow-skills / The opening paragraphs give both orders / opening paragraphs of the README and of flow-approve
+    @Test func `each row of the opening paragraphs example meets the requirement as the example says`() {
+        func readme(_ paragraph: String) -> String { "# flow\n\n\(paragraph)\n\n## Skills\n" }
+        func skill(_ paragraph: String) -> String {
+            "---\nname: flow-approve\n---\n\n# Approve — record that the author approves a flow\n\n\(paragraph)\n\n## Step 0. Read the format\n"
+        }
+        let rows: [(file: Opening, paragraph: String, meets: Bool)] = [
+            (.readme, "A flow is the plan of an article … revises it one version at a time, and approves it. A flow can be laid out before the sentences are written or from a draft that already exists; …", true),
+            (.readme, "A flow is the plan of an article … revises it one version at a time, and approves the whole flow before its sentences are written.", false),
+            (.flowApprove, "The author approves the whole flow: before its sentences are written, or, when the flow was laid out from a draft, before the draft is revised from it. This skill records …", true),
+            (.flowApprove, "The whole flow is approved by the author before its sentences are written; a flow laid out by flow:flow-draft is no exception. This skill records …", false),
+        ]
+        for (index, row) in rows.enumerated() {
+            let problems = row.file == .readme
+                ? Self.readmeOpeningProblems(readme(row.paragraph))
+                : Self.approveOpeningProblems(skill(row.paragraph))
+            #expect(problems.isEmpty == row.meets, "row \(index + 1) of the opening paragraphs example")
         }
     }
 }
