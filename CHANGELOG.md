@@ -13,20 +13,24 @@ history and the issues they name.
 
 - The README of the `flow` plugin has a section "When to lay out the flow first": a flow can be laid out
   before the sentences are written or from a draft that already exists (#198, from the decision of
-  #197). For each order the section names the skills, including the reading with
-  `propositions:prop-proofread` and the approval with `flow:flow-approve` before the draft is revised
-  from the flow. It gives a way of telling whether the content is settled, and says that content a
-  flow laid out from a draft leaves unsettled is settled within version 1, before the flow is read. It
-  marks the two questions that decide the order, and that way of telling, as a candidate not yet
-  tested; the comparison planned in #152 tests the two questions but not that way of telling. It says
-  that in every order the sentences are checked against the ledger and the sources. Known limits adds that no skill yet writes the sentences of an article from a flow (#189)
-  or brings a flow back in line after its sentences change (#190). `docs/SKILLS.md` points to the
-  section, the descriptions in `plugins/flow/.claude-plugin/plugin.json` and
-  `.claude-plugin/marketplace.json` give both orders, and the opening sentence of `flow:flow-approve`
-  speaks of a flow laid out from a draft. No step, check or output of any skill changes. The
-  requirements "The flow documentation describes both orders of writing", "The flow README settles a
-  draft's unsettled content before the first reading" and "The openings of the flow README and of
-  flow-approve give no single order" of `flow-skills` hold these.
+  #197). The README's opening paragraph no longer says that the whole flow is approved before its
+  sentences are written, and points to the section. For each order the section names the skills,
+  including the reading with `propositions:prop-proofread` and the approval with `flow:flow-approve`
+  before the draft is revised from the flow. It gives a way of telling whether the content is
+  settled, and says that content a flow laid out from a draft leaves unsettled is settled within
+  version 1, before the flow is read. It marks the two questions that decide the order, and that way
+  of telling, as a candidate not yet tested; the comparison planned in #152 tests the two questions
+  but not that way of telling. It says that in every order the sentences are checked against the
+  ledger and the sources. Known limits adds that no skill yet writes the sentences of an article from
+  a flow (#189) or brings a flow back in line after its sentences change (#190). `docs/SKILLS.md`
+  points to the section and lists every change `flow:flow-revise` makes within a version, the
+  descriptions in `plugins/flow/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
+  give both orders, and the opening sentence of `flow:flow-approve` speaks of a flow laid out from a
+  draft. No step, check or output of any skill changes. Three requirements of `flow-skills` check part
+  of this: "The flow documentation describes both orders of writing" (the section, the skills it names
+  for the draft-first order, the words `not yet tested`, the two descriptions and the opening of
+  `flow:flow-approve`), "The flow README settles a draft's unsettled content before the first
+  reading" and "The openings of the flow README and of flow-approve give no single order".
 
 ## [0.24.4] - 2026-12-10
 
