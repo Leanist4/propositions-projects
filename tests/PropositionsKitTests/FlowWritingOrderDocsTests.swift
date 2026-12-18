@@ -13,9 +13,15 @@ struct FlowWritingOrderDocsTests {
     static let heading = "## \(headingText)"
     static let oldOrder = "before its sentences are written"
 
+    /// The lines of a text, a line ending of CRLF read like LF: a carriage return left at the end of a line would
+    /// make a blank line count as text and a heading fail to match.
+    static func lines(of text: String) -> [String] {
+        text.components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
+    }
+
     /// The lines after `heading` up to the next heading of the same or a higher level.
     static func section(_ text: String, heading: String) -> String? {
-        let lines = text.components(separatedBy: "\n")
+        let lines = lines(of: text)
         guard let start = lines.firstIndex(of: heading) else { return nil }
         var body: [String] = []
         for line in lines[(start + 1)...] {
@@ -27,14 +33,14 @@ struct FlowWritingOrderDocsTests {
 
     /// The first paragraph after the title (`# …`) of a skill, its front matter skipped.
     static func firstParagraphAfterTitle(_ text: String) -> String? {
-        let lines = text.components(separatedBy: "\n")
+        let lines = lines(of: text)
         var from = 0
         if lines.first == "---", let close = lines.dropFirst().firstIndex(of: "---") { from = close + 1 }
         guard let title = lines[from...].firstIndex(where: { $0.hasPrefix("# ") }) else { return nil }
         var index = title + 1
-        while index < lines.count, lines[index].trimmingCharacters(in: .whitespaces).isEmpty { index += 1 }
+        while index < lines.count, lines[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { index += 1 }
         var paragraph: [String] = []
-        while index < lines.count, !lines[index].trimmingCharacters(in: .whitespaces).isEmpty {
+        while index < lines.count, !lines[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             paragraph.append(lines[index])
             index += 1
         }
@@ -102,9 +108,7 @@ struct FlowWritingOrderDocsTests {
         return paragraph.contains(fromDraft) ? [] : ["the opening lacks the words `\(fromDraft)`"]
     }
 
-    // spec-example: flow-skills / READMEs and whether they describe both orders
     // spectra-scenario: flow-skills / The README names both orders of writing
-    // spectra-scenario: flow-skills / The README names both orders of writing / READMEs and whether they describe both orders
     @Test func `the README says when to lay out the flow first and names the skills of the draft-first order`() throws {
         let readme = try FlowPlugin.read(FlowPlugin.readme)
         let problems = Self.readmeProblems(readme)
@@ -133,9 +137,7 @@ struct FlowWritingOrderDocsTests {
         }
     }
 
-    // spec-example: flow-skills / descriptions of the flow plugin
     // spectra-scenario: flow-skills / The two descriptions of the plugin agree and give no single order
-    // spectra-scenario: flow-skills / The two descriptions of the plugin agree and give no single order / descriptions of the flow plugin
     @Test func `the two descriptions of the flow plugin agree before the first colon and give no single order`() throws {
         let manifest = try JSONSerialization.jsonObject(with: Data(contentsOf: FlowPlugin.manifest)) as? [String: Any]
         let marketplace = try JSONSerialization.jsonObject(with: Data(contentsOf: FlowPlugin.marketplace)) as? [String: Any]
@@ -158,9 +160,7 @@ struct FlowWritingOrderDocsTests {
         }
     }
 
-    // spec-example: flow-skills / opening paragraphs of flow-approve
     // spectra-scenario: flow-skills / flow-approve speaks of a flow laid out from a draft
-    // spectra-scenario: flow-skills / flow-approve speaks of a flow laid out from a draft / opening paragraphs of flow-approve
     @Test func `flow-approve opens with a flow laid out from a draft as well`() throws {
         let skill = try FlowPlugin.read(FlowPlugin.skillsDirectory.appendingPathComponent("flow-approve/SKILL.md"))
         let problems = Self.approveProblems(skill)
@@ -201,6 +201,42 @@ struct FlowWritingOrderDocsTests {
         for (index, row) in rows.enumerated() {
             #expect(Self.settleProblems(readme(row.text)).isEmpty == row.meets, "row \(index + 1) of the example on settling unsettled content")
         }
+    }
+
+    /// Cases outside the examples, each of which only one check catches: without that check every row of the
+    /// examples would still pass (#198, verify round 1, rows 7 and 8).
+    @Test func `each check of the helpers catches the case that only it catches`() {
+        let full = "`flow:flow-draft`, `propositions:prop-proofread` and `flow:flow-revise`. This rule is not yet tested."
+        // The section ends at the next heading of the same level: the skills under `## Files` do not count.
+        #expect(!Self.readmeProblems("# flow\n\n\(Self.heading)\n\n## Files\n\nA draft comes first with \(full)\n").isEmpty,
+                "the skills named under the next heading were counted as part of the section")
+        let both = "Plan an article as a flow, before its sentences or from a draft: "
+        // The two descriptions differ before the colon, and neither says the single order.
+        #expect(!Self.descriptionProblems(own: both, listed: "Plan an article as a flow, in either order: ").isEmpty,
+                "descriptions that differ before the colon were accepted")
+        // A description without a colon.
+        #expect(!Self.descriptionProblems(own: "Plan an article as a flow", listed: "Plan an article as a flow").isEmpty,
+                "descriptions without a colon were accepted")
+        func skill(_ body: String) -> String { "---\nname: flow-approve\n---\n\n# Approve\n\n\(body)\n\n## Step 0. Read the format\n" }
+        // The opening holds the word draft but still begins with the single order.
+        #expect(!Self.approveProblems(skill("The whole flow is approved by the author before its sentences are written. A flow from a draft is approved the same way.")).isEmpty,
+                "an opening that begins with the single order was accepted because it holds the word draft")
+        // Line endings written as CRLF: the blank line after the title is a carriage return, and the opening
+        // that begins with the single order is still found and still refused.
+        let crlf = "---\r\nname: flow-approve\r\n---\r\n\r\n# Approve\r\n\r\nThe whole flow is approved by the author before its sentences are written.\r\n\r\n| `flow:flow-draft` | lays out |\r\n"
+        #expect(!Self.approveProblems(crlf).isEmpty, "an opening with CRLF line endings that begins with the single order was accepted")
+        #expect(!Self.approveOpeningProblems(crlf).isEmpty, "an opening with CRLF line endings that lacks the words from a draft was accepted")
+        // A README with CRLF line endings whose section is complete: the heading is still found.
+        #expect(Self.readmeProblems("# flow\r\n\r\n\(Self.heading)\r\n\r\nA draft comes first with \(full)\r\n\r\n## Files\r\n").isEmpty,
+                "a complete section was not found in a README with CRLF line endings")
+        // Settling unsettled content: each of the three words is caught on its own.
+        func readme(_ text: String) -> String { "# flow\n\n\(Self.heading)\n\n\(text)\n\n## Files\n" }
+        #expect(!Self.settleProblems(readme("Settle it as a change within version 1 that the author says to apply at once, or else in the next version.")).isEmpty,
+                "a section that also says in the next version was accepted")
+        #expect(!Self.settleProblems(readme("Settle it as a change within version 1, before the flow is read.")).isEmpty,
+                "a section without the words at once was accepted")
+        #expect(!Self.settleProblems(readme("Settle it as a change the author says to apply at once, before the flow is read.")).isEmpty,
+                "a section without the words within version 1 was accepted")
     }
 
     enum Opening { case readme, flowApprove }
