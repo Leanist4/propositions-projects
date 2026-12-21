@@ -35,7 +35,7 @@ struct PropositionWalkTests {
         #expect(flat.contains("no line is marked before the second is done"))
         #expect(flat.contains("in Mode B, CLEAN on E1 to E10 and location"))
         #expect(flat.contains("needs L1, L2, L3 and L5 as well"))
-        #expect(flat.contains("`.proofread/<file>-ledger.md`") && flat.contains("without L4"))
+        #expect(flat.contains("`.proofread/ledger/<file>.md`") && flat.contains("without L4"))
     }
 
     // spec-example: proposition-walk / tables of two exposures and whether they are separable
@@ -43,20 +43,23 @@ struct PropositionWalkTests {
         let flat = LedgerSkill.flat(try Self.step3())
         #expect(flat.contains("on the sample the model used. The two are not separable when nobody has the first without the second, or the second without the first"))
         #expect(flat.contains("or when everybody has exactly one of the two (each is what the other is not)"))
+        #expect(flat.contains("Two groups that exclude each other, with others in neither, are separable."))
+        #expect(flat.contains("compare the rank of the model matrix with its number of columns"))
     }
 
     // spec-example: proposition-walk / a line that says whether E6 compared
     @Test func `A line says whether E6 compared, and a command is read before it is run`() throws {
         let flat = LedgerSkill.flat(try Self.step3())
-        #expect(flat.contains("`[E6: compared]`, or `[E6: not restated]`"))
-        #expect(flat.contains("Read it before running it"))
-        #expect(flat.contains("do not run it without asking the user"))
+        #expect(flat.contains("`[E6: compared]`, or `[E6: not restated]` when the walk found no other place that makes the claim"))
+        #expect(flat.contains("Read the command, and the project files it loads, before running it."))
+        #expect(flat.contains("or when you cannot tell, ask the user first"))
+        #expect(flat.contains("leave the line `[ ]` and write the reason"))
     }
 
     // spec-example: proposition-walk / the classes with a test
     @Test func `L5 has one test for each evidence class of the schema`() throws {
         let schema = try String(contentsOf: repositoryRoot.appending(path: "docs/SCHEMA.md"), encoding: .utf8)
-        let taxonomy = try LedgerSkill.section(schema, from: "\n### `evidence_class` taxonomy", to: "\nThe five `empirical` values")
+        let taxonomy = try LedgerSkill.section(schema, from: "\n### `evidence_class` taxonomy", to: "|\n\n")
         let classes = Self.items(taxonomy, #/\n\| `([a-z_]+)`/#)
         #expect(!classes.isEmpty)
         let modeA = try LedgerSkill.section(try Self.step3(), from: "- L5 — ", to: "\n- location")

@@ -527,7 +527,7 @@ entries:
     applies:
       profile: [empirical]
       evidence_class: [measured, tested, descriptive, not_computable]
-    criterion: "Each variable the proposition uses plays one role across the manuscript."
+    criterion: "The roles that each variable of the proposition plays across the manuscript fit together."
     check: proofread:E8
     verified_by: [proofread, cross_model]
 
