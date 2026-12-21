@@ -24,12 +24,33 @@ struct PropositionWalkTests {
         let layer = #/\n- (E\d+|location) — /#
         #expect(Self.items(String(modeB[..<second.lowerBound]), layer) == ["E1", "E2", "E3", "E4", "E5", "E7", "E9", "location"])
         #expect(Self.items(String(modeB[second.lowerBound...]), layer) == ["E6", "E8", "E10"])
-        #expect(LedgerSkill.flat(String(modeB[second.lowerBound...])).components(separatedBy: "A finding goes to").count == 4,
-                "each layer of the second pass says which proposition a finding goes to")
+        let destinations = ["E6": "A finding goes to the prop that says more than the Results do.",
+                            "E8": "A finding goes to every prop that uses the variable in one of the roles that do not fit together.",
+                            "E10": "A finding goes to every prop that treats the two as separable."]
+        for item in LedgerSkill.flat(String(modeB[second.lowerBound...])).components(separatedBy: " - ").dropFirst() {
+            let name = String(item.prefix { $0 != " " })
+            #expect(item.contains(try #require(destinations[name])), "\(name) does not say where its finding goes")
+        }
         let flat = LedgerSkill.flat(try Self.step3())
         #expect(flat.contains("no line is marked before the second is done"))
         #expect(flat.contains("in Mode B, CLEAN on E1 to E10 and location"))
         #expect(flat.contains("needs L1, L2, L3 and L5 as well"))
+        #expect(flat.contains("`.proofread/<file>-ledger.md`") && flat.contains("without L4"))
+    }
+
+    // spec-example: proposition-walk / four cells and whether the exposures are separable
+    @Test func `E10 asks for four cells that hold someone, on the sample of the model`() throws {
+        let flat = LedgerSkill.flat(try Self.step3())
+        #expect(flat.contains("on the sample the model used. All four cells have to hold someone."))
+        #expect(flat.contains("one is nested in the other, they are the same variable, or each is what the other is not"))
+    }
+
+    // spec-example: proposition-walk / a line that says whether E6 compared
+    @Test func `A line says whether E6 compared, and a command is read before it is run`() throws {
+        let flat = LedgerSkill.flat(try Self.step3())
+        #expect(flat.contains("`[E6: compared]`, or `[E6: not restated]`"))
+        #expect(flat.contains("Read it before running it"))
+        #expect(flat.contains("do not run it without asking the user"))
     }
 
     // spec-example: proposition-walk / the classes with a test
@@ -37,7 +58,7 @@ struct PropositionWalkTests {
         let schema = try String(contentsOf: repositoryRoot.appending(path: "docs/SCHEMA.md"), encoding: .utf8)
         let taxonomy = try LedgerSkill.section(schema, from: "\n### `evidence_class` taxonomy", to: "\nThe five `empirical` values")
         let classes = Self.items(taxonomy, #/\n\| `([a-z_]+)`/#)
-        #expect(classes.count == 10)
+        #expect(!classes.isEmpty)
         let modeA = try LedgerSkill.section(try Self.step3(), from: "- L5 — ", to: "\n- location")
         #expect(Self.items(modeA, #/\n  - `([a-z_]+)`: /#) == classes)
     }

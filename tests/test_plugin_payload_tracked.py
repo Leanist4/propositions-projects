@@ -1172,6 +1172,11 @@ def test_obligations_reviewed_entries_are_required():
         assert _names(problems, [entry_id, "external_source"]), problems
 
 
+def test_obligations_inventory_has_the_size_the_spec_gives():
+    spec = (PROPOSITIONS_PLUGIN.parents[1] / "openspec/specs/article-obligations/spec.md").read_text(encoding="utf-8")
+    assert f"The inventory is closed, has {len(OBL_INVENTORY)} ids" in spec
+
+
 # spec-example: article-obligations / the entry for E9 pointed at E10
 def test_obligations_layer_entry_cannot_point_at_another_layer():
     table = _load_obligations_text(OBLIGATIONS.read_text(encoding="utf-8"))
