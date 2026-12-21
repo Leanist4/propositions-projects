@@ -21,14 +21,18 @@ struct VerificationRecipeTests {
     }
 
     /// Runs the documented command on `verdicts`; returns its exit status and the sidecar afterwards.
-    func run(method: String, verdicts: String, existing: String? = nil, mode: Int = 0o644) throws -> (status: Int32, records: String?) {
+    func run(method: String, verdicts: String = "", bytes: Data? = nil, link: Bool = false, existing: String? = nil, mode: Int = 0o644) throws -> (status: Int32, records: String?) {
         let folder = FileManager.default.temporaryDirectory.appending(path: "recipe-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let ledger = [Recipe.first, Recipe.second].map { #"{"id": "\#($0)", "text": "t", "location": "L1"}"# }.joined(separator: "\n") + "\n"
         try ledger.write(to: folder.appending(path: "main.jsonl"), atomically: true, encoding: .utf8)
-        try verdicts.write(to: folder.appending(path: "verdicts.tsv"), atomically: true, encoding: .utf8)
+        try (bytes ?? Data(verdicts.utf8)).write(to: folder.appending(path: "verdicts.tsv"))
         let records = folder.appending(path: "verification.jsonl")
+        if link {
+            try Data().write(to: folder.appending(path: "other.jsonl"))
+            try FileManager.default.createSymbolicLink(at: records, withDestinationURL: folder.appending(path: "other.jsonl"))
+        }
         if let existing { try existing.write(to: records, atomically: true, encoding: .utf8) }
         if existing != nil { try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: records.path) }
 
@@ -63,7 +67,7 @@ struct VerificationRecipeTests {
 
     @Test(.enabled(if: Recipe.canRun), arguments: Recipe.methods)
     func `The recipe writes records the validator accepts`(method: String) throws {
-        let verdicts = "\(Recipe.first)\tsupported\tfile:1\tby \"hand\"\n\n\(Recipe.second)\tnot_attempted\t\n"
+        let verdicts = "\(Recipe.first)\tsupported\tfile:1\tby \"hand\"\n\n\(Recipe.second)\tnot_attempted\t\tleft out\n"
         let result = try run(method: method, verdicts: verdicts)
         #expect(result.status == 0)
         let rows = try (result.records ?? "").split(separator: "\n").map {
@@ -82,7 +86,7 @@ struct VerificationRecipeTests {
     /// Each file has a good line first, so a command that wrote line by line would leave a record behind.
     @Test(.enabled(if: Recipe.canRun), arguments: ["019e2fbe\tsupported\tfile:1", "019e2fbe-c7f3-77a7-be41-000000000000\tsupported\tfile:1",
                       "\(Recipe.second)\tproved\tfile:1", "\(Recipe.second)\tsupported\t", "\(Recipe.second)\tsupported",
-                      "\(Recipe.second)\tsupported\tfile:1\tnote\tmore", "\t\t", "  "])
+                      "\(Recipe.second)\tsupported\tfile:1\tnote\tmore", "\t\t", "  ", "\(Recipe.second)\tnot_attempted\t"])
     func `One bad line writes nothing`(line: String) throws {
         let before = #"{"prop_id": "\#(Recipe.first)", "method": "cas", "status": "supported", "checked_at": "2026-12-01", "evidence_ref": "old:1"}"# + "\n"
         let result = try run(method: "lean", verdicts: "\(Recipe.first)\tsupported\tfile:1\n\(line)\n", existing: before)
@@ -106,6 +110,20 @@ struct VerificationRecipeTests {
         let result = try run(method: "lean", verdicts: "\(Recipe.second)\tsupported\tfile:1\n", existing: "not json\n", mode: 0o200)
         #expect(result.status != 0)
         #expect(result.records == "not json\n")
+    }
+
+    @Test(.enabled(if: Recipe.canRun))
+    func `A verdict file that is not UTF-8 is refused`() throws {
+        let result = try run(method: "lean", bytes: Data("\(Recipe.second)\tsupported\tcaf".utf8) + [0xE9] + Data(".txt\n".utf8))
+        #expect(result.status != 0)
+        #expect(result.records == nil)
+    }
+
+    @Test(.enabled(if: Recipe.canRun))
+    func `A sidecar that is a symbolic link is refused`() throws {
+        let result = try run(method: "lean", bytes: Data("\(Recipe.second)\tsupported\tfile:1\n".utf8), link: true)
+        #expect(result.status != 0)
+        #expect(result.records == "")
     }
 
     @Test(.enabled(if: Recipe.canRun)) func `An empty file of verdicts is refused`() throws {
