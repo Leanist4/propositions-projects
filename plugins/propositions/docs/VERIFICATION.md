@@ -180,10 +180,10 @@ VERDICTS=verdicts.tsv
 RECORDS=manuscript/propositions/verification.jsonl
 LEDGER=manuscript/propositions/main.jsonl
 VALIDATOR=plugins/propositions/scripts/validate-verification.py
-STAGE=$(mktemp -d)
-jq -Rnc --arg method "$METHOD" --arg tool "$TOOL" --arg version "$VERSION" \
+STAGE=$(mktemp -d) &&
+jq -Rnac --arg method "$METHOD" --arg tool "$TOOL" --arg version "$VERSION" \
   --arg checker "$CHECKER" --arg date "$CHECKED_AT" '
-  [ inputs | rtrimstr("\r") | select(test("[^ \t]")) | . as $line | split("\t")
+  [ inputs | rtrimstr("\r") | select(. != "") | . as $line | split("\t")
     | if (length < 3 or length > 4) then error("not 3 or 4 columns: \($line)")
       elif (.[0] | test("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$") | not) then error("not a full proposition id: \($line)")
       elif (.[2] == "" and .[1] != "not_attempted") then error("a verdict with no evidence: \($line)")
@@ -193,17 +193,23 @@ jq -Rnc --arg method "$METHOD" --arg tool "$TOOL" --arg version "$VERSION" \
         + (if (.[3] // "") == "" then {} else {notes: .[3]} end)
       end ] | if length == 0 then error("no verdicts") else .[] end
 ' "$VERDICTS" > "$STAGE/new.jsonl" &&
-{ [ ! -f "$RECORDS" ] || cat "$RECORDS"; cat "$STAGE/new.jsonl"; } > "$STAGE/all.jsonl" &&
+if [ -e "$RECORDS" ] || [ -L "$RECORDS" ]; then cat "$RECORDS"; fi > "$STAGE/old.jsonl" &&
+{ [ -z "$(tail -c 1 "$STAGE/old.jsonl")" ] || echo; cat "$STAGE/new.jsonl"; } > "$STAGE/add.jsonl" &&
+cat "$STAGE/old.jsonl" "$STAGE/add.jsonl" > "$STAGE/all.jsonl" &&
 python3 "$VALIDATOR" --records "$STAGE/all.jsonl" --ledger "$LEDGER" &&
-cat "$STAGE/new.jsonl" >> "$RECORDS"
+if [ -e "$RECORDS" ]; then cmp "$STAGE/old.jsonl" "$RECORDS"; fi &&
+cat "$STAGE/add.jsonl" >> "$RECORDS" &&
+rm -r "$STAGE"
 ```
 
 One bad line stops the whole file and nothing is written: a verdict on the
 wrong proposition is worse than a missing one. The records are validated in a
 copy, so an unknown id or status is also refused before `verification.jsonl`
-changes. For `human`, `TOOL` can be `none` and `VERSION` empty.
+changes, and nothing is appended when the sidecar changed in the meantime.
+After a refusal the copy stays in the staging directory, for reading. For
+`human`, `TOOL` can be `none` and `VERSION` empty.
 
-Three rules hold for every method:
+Four rules hold for every method:
 
 - **Identity comes from the full id.** Whoever ran the check says which
   proposition it was about. Never match a verdict to a proposition by its text,
@@ -213,6 +219,12 @@ Three rules hold for every method:
   of two assertions), the status is `partial`, and the notes say what is missing.
 - **A failed check is not a refutation.** `refuted` needs something that shows
   the proposition false. A run that ended without an answer is `unresolved`.
+- **`not_attempted` is a decision, not a gap.** Use it when whoever ran the
+  check says that this proposition was left out on purpose, and put the reason
+  in the notes. A proposition nobody considered gets no line.
+
+In the tables below, read the rows from the top: the first one that fits gives
+the status.
 
 #### lean
 
@@ -222,14 +234,14 @@ the project and read `#print axioms <constant>`.
 
 | Status | When |
 |---|---|
-| `supported` | the statement says what the proposition says, and the axioms are none or only `propext`, `Classical.choice` and `Quot.sound` |
-| `partial` | the statement is weaker or has an extra hypothesis, or any other axiom is listed; the notes name it |
-| `refuted` | the constant proves the negation of the proposition, on the same axioms as `supported` |
 | `unresolved` | `sorryAx` is listed, or the constant does not build |
+| `refuted` | the constant proves the negation of the proposition; the notes name any axiom other than the three of the next row |
+| `partial` | the statement is weaker or has an extra hypothesis, or an axiom other than `propext`, `Classical.choice` and `Quot.sound` is listed; the notes name it |
+| `supported` | the statement says what the proposition says |
 
 The axiom that `native_decide` adds is one of the others. Its name depends on the
 Lean version (`Lean.ofReduceBool`, or `<constant>._native.native_decide.ax_…`),
-so go by the list of three above, not by a name to look for.
+so go by the three names in the table, not by a name to look for.
 
 `evidence_ref` is the file and the constant with its namespace, such as
 `proofs/lean4/Proofs/FixedPoint.lean:FixedPoint.unique_fixed_point`. Lean checks
@@ -243,10 +255,10 @@ input to the comparison. A floating-point run is another method (`x-…`).
 
 | Status | When |
 |---|---|
-| `supported` | every number or inequality of the proposition is decided on the claimed side |
-| `partial` | only some of them are, or only on part of the claimed range |
-| `refuted` | one of them is decided on the other side |
-| `unresolved` | an enclosure contains the bound, or the run did not finish |
+| `refuted` | a number or inequality of the proposition is decided against it |
+| `supported` | every one of them is decided as claimed, over the whole claimed range; an enclosure `[1, 2]` decides `x ≥ 1`, although it touches the bound |
+| `partial` | some of them are decided as claimed, or they are decided on part of the claimed range |
+| `unresolved` | none of them is decided, or the run did not finish |
 
 `evidence_ref` is the certificate or the saved output, not only the script.
 
@@ -254,10 +266,10 @@ input to the comparison. A floating-point run is another method (`x-…`).
 
 | Status | When |
 |---|---|
-| `supported` | the difference of the two sides reduces to zero symbolically, under assumptions no stronger than the proposition's |
-| `partial` | it does so only under stronger assumptions, or for some of the identities; the notes give the assumptions |
-| `refuted` | an exact evaluation at a point the proposition covers gives two different values |
-| `unresolved` | the difference does not simplify to zero and no such point was found, or the sides only agree numerically |
+| `refuted` | an exact evaluation at a point the proposition covers contradicts it |
+| `supported` | the computation settles the proposition symbolically, under assumptions no stronger than its own: the difference of the two sides reduces to zero, or an exact decision procedure proves the inequality |
+| `partial` | it does so only under stronger assumptions, or for some of the assertions; the notes give the assumptions |
+| `unresolved` | neither happened, or the two sides only agree numerically |
 
 `evidence_ref` is the script or notebook and the line of the check.
 
@@ -269,24 +281,25 @@ argument instead of deriving one.
 
 | Status | When |
 |---|---|
-| `supported` | it derived the proposition from what it was given, and the derivation was read |
-| `partial` | the derivation needs a premise the proposition does not cite, or covers part of it |
 | `refuted` | it gave a counterexample, and the counterexample was checked |
-| `unresolved` | it did not finish, or the derivation has a gap |
+| `unresolved` | it did not finish, or its derivation has a gap |
+| `partial` | the derivation needs a premise the proposition does not cite, or covers part of it |
+| `supported` | it derived the proposition from what it was given, and the derivation was read |
 
 `evidence_ref` is the saved reply. `TOOL` and `VERSION` are the model.
 
 #### human
 
-Record only the propositions the reviewer gave a verdict on. Silence about a
-proposition is not a verdict, and it is not `not_attempted` either.
+Record only the propositions the reviewer spoke about. Silence about a
+proposition gets no line; a reviewer who says "I did not check this one" gives
+`not_attempted`.
 
 | Status | When |
 |---|---|
 | `supported` | the reviewer says it is right |
 | `partial` | the reviewer accepts it with a correction or a condition |
 | `refuted` | the reviewer says it is wrong, and says why |
-| `unresolved` | the reviewer read it and could not decide |
+| `unresolved` | the reviewer read it and could not decide, or calls it wrong without saying why |
 
 `evidence_ref` is where the reviewer wrote it: a file, a dated note, a review
 report. `CHECKER` is the reviewer.

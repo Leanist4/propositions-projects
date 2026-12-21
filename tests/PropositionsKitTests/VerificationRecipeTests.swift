@@ -2,8 +2,9 @@ import Foundation
 import Testing
 
 private enum Recipe {
-    static let jq = ["/opt/homebrew/bin/jq", "/usr/local/bin/jq", "/usr/bin/jq"]
+    static let jq = ((ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map { "\($0)/jq" } + ["/opt/homebrew/bin/jq", "/usr/local/bin/jq", "/usr/bin/jq"])
         .first { FileManager.default.isExecutableFile(atPath: $0) }
+    static let canRun = ParityTests.interpreter != nil && jq != nil
     static let methods = ["lean", "exact_certificate", "cas", "cross_model", "human"]
     static let first = "019e2fbe-c7f3-77a7-be41-bfde9e052faf"
     static let second = "019e2fbe-c7f3-77a7-be41-bfde9e052fb0"
@@ -12,7 +13,6 @@ private enum Recipe {
 /// The recipe of `docs/VERIFICATION.md` for the methods that have no checklist to convert (issue 21).
 /// The command is taken from the document and run as it is written there; only the lines that set
 /// paths and names are replaced.
-@Suite(.enabled(if: ParityTests.interpreter != nil && Recipe.jq != nil))
 struct VerificationRecipeTests {
     static func section() throws -> String {
         let text = try String(contentsOf: repositoryRoot.appending(path: "plugins/propositions/docs/VERIFICATION.md"), encoding: .utf8)
@@ -21,7 +21,7 @@ struct VerificationRecipeTests {
     }
 
     /// Runs the documented command on `verdicts`; returns its exit status and the sidecar afterwards.
-    func run(method: String, verdicts: String, existing: String? = nil) throws -> (status: Int32, records: String?) {
+    func run(method: String, verdicts: String, existing: String? = nil, mode: Int = 0o644) throws -> (status: Int32, records: String?) {
         let folder = FileManager.default.temporaryDirectory.appending(path: "recipe-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -30,13 +30,14 @@ struct VerificationRecipeTests {
         try verdicts.write(to: folder.appending(path: "verdicts.tsv"), atomically: true, encoding: .utf8)
         let records = folder.appending(path: "verification.jsonl")
         if let existing { try existing.write(to: records, atomically: true, encoding: .utf8) }
+        if existing != nil { try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: records.path) }
 
         let section = try Self.section()
         let open = try #require(section.range(of: "```bash\n"))
         let close = try #require(section.range(of: "\n```", range: open.upperBound..<section.endIndex))
         let settings = ["METHOD=": "METHOD=\(method) TOOL=t VERSION=1 CHECKER='a b' CHECKED_AT=2026-12-21",
                         "VERDICTS=": "VERDICTS=verdicts.tsv", "RECORDS=": "RECORDS=verification.jsonl", "LEDGER=": "LEDGER=main.jsonl",
-                        "VALIDATOR=": "VALIDATOR='\(repositoryRoot.path)/plugins/propositions/scripts/validate-verification.py'"]
+                        "VALIDATOR=": "VALIDATOR=$RECIPE_VALIDATOR"]
         var replaced = 0
         let command = section[open.upperBound..<close.lowerBound].split(separator: "\n", omittingEmptySubsequences: false).map { line in
             guard let setting = settings.first(where: { line.hasPrefix($0.key) }) else { return String(line) }
@@ -50,15 +51,17 @@ struct VerificationRecipeTests {
         process.arguments = ["-c", command]
         process.currentDirectoryURL = folder
         let tools = [try #require(ParityTests.interpreter), try #require(Recipe.jq)].map { URL(fileURLWithPath: $0).deletingLastPathComponent().path }
-        process.environment = ["PATH": (tools + ["/usr/bin", "/bin"]).joined(separator: ":"), "TMPDIR": folder.path]
+        process.environment = ["PATH": (tools + ["/usr/bin", "/bin"]).joined(separator: ":"), "TMPDIR": folder.path,
+                               "RECIPE_VALIDATOR": repositoryRoot.appending(path: "plugins/propositions/scripts/validate-verification.py").path]
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()
         process.waitUntilExit()
+        if existing != nil { try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: records.path) }
         return (process.terminationStatus, try? String(contentsOf: records, encoding: .utf8))
     }
 
-    @Test(arguments: Recipe.methods)
+    @Test(.enabled(if: Recipe.canRun), arguments: Recipe.methods)
     func `The recipe writes records the validator accepts`(method: String) throws {
         let verdicts = "\(Recipe.first)\tsupported\tfile:1\tby \"hand\"\n\n\(Recipe.second)\tnot_attempted\t\n"
         let result = try run(method: method, verdicts: verdicts)
@@ -77,9 +80,9 @@ struct VerificationRecipeTests {
     }
 
     /// Each file has a good line first, so a command that wrote line by line would leave a record behind.
-    @Test(arguments: ["019e2fbe\tsupported\tfile:1", "019e2fbe-c7f3-77a7-be41-000000000000\tsupported\tfile:1",
+    @Test(.enabled(if: Recipe.canRun), arguments: ["019e2fbe\tsupported\tfile:1", "019e2fbe-c7f3-77a7-be41-000000000000\tsupported\tfile:1",
                       "\(Recipe.second)\tproved\tfile:1", "\(Recipe.second)\tsupported\t", "\(Recipe.second)\tsupported",
-                      "\(Recipe.second)\tsupported\tfile:1\tnote\tmore"])
+                      "\(Recipe.second)\tsupported\tfile:1\tnote\tmore", "\t\t", "  "])
     func `One bad line writes nothing`(line: String) throws {
         let before = #"{"prop_id": "\#(Recipe.first)", "method": "cas", "status": "supported", "checked_at": "2026-12-01", "evidence_ref": "old:1"}"# + "\n"
         let result = try run(method: "lean", verdicts: "\(Recipe.first)\tsupported\tfile:1\n\(line)\n", existing: before)
@@ -87,7 +90,25 @@ struct VerificationRecipeTests {
         #expect(result.records == before)
     }
 
-    @Test func `An empty file of verdicts is refused`() throws {
+    static let old = #"{"prop_id": "\#(Recipe.first)", "method": "cas", "status": "supported", "checked_at": "2026-12-01", "evidence_ref": "old:1"}"#
+
+    @Test(.enabled(if: Recipe.canRun), arguments: ["", "\n"])
+    func `The records of an earlier run stay as they are, with or without a final line break`(end: String) throws {
+        let result = try run(method: "lean", verdicts: "\(Recipe.second)\tpartial\tfile:1\tone\u{2028}two\n", existing: Self.old + end)
+        #expect(result.status == 0)
+        let records = try #require(result.records)
+        #expect(records.hasPrefix(Self.old + "\n{"))
+        #expect(records.split(separator: "\n").count == 2)
+    }
+
+    @Test(.enabled(if: Recipe.canRun && getuid() != 0))
+    func `A sidecar that cannot be read is left alone`() throws {
+        let result = try run(method: "lean", verdicts: "\(Recipe.second)\tsupported\tfile:1\n", existing: "not json\n", mode: 0o200)
+        #expect(result.status != 0)
+        #expect(result.records == "not json\n")
+    }
+
+    @Test(.enabled(if: Recipe.canRun)) func `An empty file of verdicts is refused`() throws {
         let result = try run(method: "lean", verdicts: "\n")
         #expect(result.status != 0)
         #expect(result.records == nil)
@@ -102,5 +123,6 @@ struct VerificationRecipeTests {
             #expect(section[start.upperBound..<end].contains("\n| `\(status)` | "), "\(method) has no rule for \(status)")
         }
         #expect(section[start.upperBound..<end].contains("`evidence_ref` is"))
+        #expect(section[..<start.lowerBound].contains("**`not_attempted` is a decision, not a gap.**"))
     }
 }
