@@ -118,7 +118,8 @@ entry of the obligations table passes is not decided by this rule; see
 ## Connecting a method
 
 Any method connects the same way: write records in this format and run the
-validator. The first converter ships with this plugin.
+validator. `proofread` has a converter that ships with this plugin; the other
+methods share one recipe, below.
 
 ### proofread
 
@@ -158,8 +159,134 @@ reviewer walked. Regenerate old checklists with full ids.
 
 ### Other methods
 
-Lean, exact certificates, CAS and cross-model re-derivation have no converter
-yet; each will get its own. Until then, append records by hand or from your own
-script. `evidence_ref` is only checked for presence, and each method's
-converter can check that its own evidence exists (for example, that a Lean
-constant is defined).
+`lean`, `exact_certificate`, `cas`, `cross_model` and `human` have no checklist
+to convert: what each one produces is a verdict on propositions you name. Write
+the verdicts of one run in a tab-separated file, one proposition per line:
+
+| Column | Content |
+|---|---|
+| 1 | the **full** proposition id, copied from the ledger |
+| 2 | the status, by the rules of the method below |
+| 3 | `evidence_ref` (may be empty only for `not_attempted`) |
+| 4 | notes (optional) |
+
+Then turn the file into records. `METHOD`, `TOOL`, `VERSION` and `CHECKER` are
+the same for the whole file, and `VALIDATOR` is the path of
+`validate-verification.py` in this plugin. The command needs `jq`.
+
+```bash
+METHOD=lean TOOL=lean VERSION=4.23.0 CHECKER='your name' CHECKED_AT=2026-12-21
+VERDICTS=verdicts.tsv
+RECORDS=manuscript/propositions/verification.jsonl
+LEDGER=manuscript/propositions/main.jsonl
+VALIDATOR=plugins/propositions/scripts/validate-verification.py
+STAGE=$(mktemp -d)
+jq -Rnc --arg method "$METHOD" --arg tool "$TOOL" --arg version "$VERSION" \
+  --arg checker "$CHECKER" --arg date "$CHECKED_AT" '
+  [ inputs | rtrimstr("\r") | select(test("[^ \t]")) | . as $line | split("\t")
+    | if (length < 3 or length > 4) then error("not 3 or 4 columns: \($line)")
+      elif (.[0] | test("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$") | not) then error("not a full proposition id: \($line)")
+      elif (.[2] == "" and .[1] != "not_attempted") then error("a verdict with no evidence: \($line)")
+      else {prop_id: .[0], method: $method, status: .[1], checked_at: $date}
+        + (if .[2] == "" then {} else {evidence_ref: .[2]} end)
+        + {tool: {name: $tool, version: $version}, checker: $checker}
+        + (if (.[3] // "") == "" then {} else {notes: .[3]} end)
+      end ] | if length == 0 then error("no verdicts") else .[] end
+' "$VERDICTS" > "$STAGE/new.jsonl" &&
+{ [ ! -f "$RECORDS" ] || cat "$RECORDS"; cat "$STAGE/new.jsonl"; } > "$STAGE/all.jsonl" &&
+python3 "$VALIDATOR" --records "$STAGE/all.jsonl" --ledger "$LEDGER" &&
+cat "$STAGE/new.jsonl" >> "$RECORDS"
+```
+
+One bad line stops the whole file and nothing is written: a verdict on the
+wrong proposition is worse than a missing one. The records are validated in a
+copy, so an unknown id or status is also refused before `verification.jsonl`
+changes. For `human`, `TOOL` can be `none` and `VERSION` empty.
+
+Three rules hold for every method:
+
+- **Identity comes from the full id.** Whoever ran the check says which
+  proposition it was about. Never match a verdict to a proposition by its text,
+  its position or a short id prefix, for the reasons given under `proofread`.
+- **The verdict is on the proposition as the manuscript states it.** When the
+  thing that was checked is narrower (an extra assumption, a special case, one
+  of two assertions), the status is `partial`, and the notes say what is missing.
+- **A failed check is not a refutation.** `refuted` needs something that shows
+  the proposition false. A run that ended without an answer is `unresolved`.
+
+#### lean
+
+Keep the pairs of proposition id and Lean constant yourself; a similar name is
+not evidence that the constant states the proposition. For each constant, build
+the project and read `#print axioms <constant>`.
+
+| Status | When |
+|---|---|
+| `supported` | the statement says what the proposition says, and the axioms are none or only `propext`, `Classical.choice` and `Quot.sound` |
+| `partial` | the statement is weaker or has an extra hypothesis, or any other axiom is listed; the notes name it |
+| `refuted` | the constant proves the negation of the proposition, on the same axioms as `supported` |
+| `unresolved` | `sorryAx` is listed, or the constant does not build |
+
+The axiom that `native_decide` adds is one of the others. Its name depends on the
+Lean version (`Lean.ofReduceBool`, or `<constant>._native.native_decide.ax_…`),
+so go by the list of three above, not by a name to look for.
+
+`evidence_ref` is the file and the constant with its namespace, such as
+`proofs/lean4/Proofs/FixedPoint.lean:FixedPoint.unique_fixed_point`. Lean checks
+the proof. That the statement says what the proposition says is a reading, so
+put who compared them in `CHECKER`.
+
+#### exact_certificate
+
+The computation uses rationals, or intervals with outward rounding, from the
+input to the comparison. A floating-point run is another method (`x-…`).
+
+| Status | When |
+|---|---|
+| `supported` | every number or inequality of the proposition is decided on the claimed side |
+| `partial` | only some of them are, or only on part of the claimed range |
+| `refuted` | one of them is decided on the other side |
+| `unresolved` | an enclosure contains the bound, or the run did not finish |
+
+`evidence_ref` is the certificate or the saved output, not only the script.
+
+#### cas
+
+| Status | When |
+|---|---|
+| `supported` | the difference of the two sides reduces to zero symbolically, under assumptions no stronger than the proposition's |
+| `partial` | it does so only under stronger assumptions, or for some of the identities; the notes give the assumptions |
+| `refuted` | an exact evaluation at a point the proposition covers gives two different values |
+| `unresolved` | the difference does not simplify to zero and no such point was found, or the sides only agree numerically |
+
+`evidence_ref` is the script or notebook and the line of the check.
+
+#### cross_model
+
+Give another model the proposition and the propositions it cites, and not the
+manuscript's own proof or any earlier verdict: a model that sees them reviews an
+argument instead of deriving one.
+
+| Status | When |
+|---|---|
+| `supported` | it derived the proposition from what it was given, and the derivation was read |
+| `partial` | the derivation needs a premise the proposition does not cite, or covers part of it |
+| `refuted` | it gave a counterexample, and the counterexample was checked |
+| `unresolved` | it did not finish, or the derivation has a gap |
+
+`evidence_ref` is the saved reply. `TOOL` and `VERSION` are the model.
+
+#### human
+
+Record only the propositions the reviewer gave a verdict on. Silence about a
+proposition is not a verdict, and it is not `not_attempted` either.
+
+| Status | When |
+|---|---|
+| `supported` | the reviewer says it is right |
+| `partial` | the reviewer accepts it with a correction or a condition |
+| `refuted` | the reviewer says it is wrong, and says why |
+| `unresolved` | the reviewer read it and could not decide |
+
+`evidence_ref` is where the reviewer wrote it: a file, a dated note, a review
+report. `CHECKER` is the reviewer.
