@@ -38,11 +38,11 @@ struct PropositionWalkTests {
         #expect(flat.contains("`.proofread/<file>-ledger.md`") && flat.contains("without L4"))
     }
 
-    // spec-example: proposition-walk / four cells and whether the exposures are separable
-    @Test func `E10 asks for four cells that hold someone, on the sample of the model`() throws {
+    // spec-example: proposition-walk / tables of two exposures and whether they are separable
+    @Test func `E10 names the tables in which two exposures are not separable, on the sample of the model`() throws {
         let flat = LedgerSkill.flat(try Self.step3())
-        #expect(flat.contains("on the sample the model used. All four cells have to hold someone."))
-        #expect(flat.contains("one is nested in the other, they are the same variable, or each is what the other is not"))
+        #expect(flat.contains("on the sample the model used. The two are not separable when nobody has the first without the second, or the second without the first"))
+        #expect(flat.contains("or when everybody has exactly one of the two (each is what the other is not)"))
     }
 
     // spec-example: proposition-walk / a line that says whether E6 compared

@@ -256,9 +256,10 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: A check is named only when it is implemented
 
-`check` SHALL be either `gap` or one id from the inventory below. The inventory is closed, has 47 ids, and is the normative list; what its members have in common is that each reports findings, or leaves records, about units under an id of its own.
+`check` SHALL be either `gap` or one id from the inventory below. The inventory is closed, has 50 ids, and is the normative list; what its members have in common is that each reports findings, or leaves records, about units under an id of its own.
 
 - `ledger:R1`, `ledger:R1.5`, `ledger:R2`, `ledger:R3`, `ledger:R4`, `ledger:R7`, `ledger:R8`, `ledger:R9`, `ledger:R10`, `ledger:R11`, `ledger:R12`, `ledger:R13`, reported by the ledger validator;
 - `ledger:profile`, the ledger validator's check that a profile declared in the ledger's `_meta.json` is one it accepts under the ledger's schema version; it reports nothing for a ledger that declares none;
@@ -715,6 +716,7 @@ tests:
   - tests/test_plugin_payload_tracked.py
 -->
 
+---
 ### Requirement: A guard checks the table
 
 The repository SHALL have automated tests that fail when the data file or the document breaks one of the following: the closed keys, the two classes and their prefixes, the groups, applicability, the inventory and owners, the accounting of checks and vocabulary values, `verified_by` and `on_warning`, the entries that need an outside source, the entries the maintainer reviewed, the limit on entry ids in the document, the four outcomes, the issue numbers, the key `external_source` and the statement that the document has to carry (what the `owner` of a gap is), and what `docs/VERIFICATION.md` has to say. What else the requirements above ask of the document is not checked by the guard. A key that is present SHALL hold what the key requires: the guard SHALL refuse `applies` or `axiom` written with no value. When the file is not a mapping, or a value has a type its key does not allow, the guard SHALL report a problem that says so and SHALL NOT end in an unhandled error. The guard SHALL refuse a data file in which one mapping holds the same key twice, because a YAML loader keeps the last value and drops the first without a message. Each failure message SHALL name the entry, value or check concerned. The tests are cases in `tests/test_plugin_payload_tracked.py` whose names start with `test_obligations_`; a change to this capability SHALL add no test file and no script module. A change is accepted only when these cases pass; a skipped case does not count.

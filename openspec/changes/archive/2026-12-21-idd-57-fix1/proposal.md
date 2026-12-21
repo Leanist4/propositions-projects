@@ -4,7 +4,7 @@ Verify round 1 of issue 57 found that the E10 step misses exposures that are eac
 
 ## What Changes
 
-- Step 3 of `prop-proofread`: E10 asks for four cells that hold someone, on the sample of the model; each line says whether E6 compared; the second walk of an empirical section leaves L4 out and has its own checklist path; commands and scripts are read before they are run; `tested` asks that the result supports the claim.
+- Step 3 of `prop-proofread`: E10 names the tables in which two exposures are not separable, on the sample of the model; each line says whether E6 compared; the second walk of an empirical section leaves L4 out and has its own checklist path; commands and scripts are read before they are run; `tested` asks that the result supports the claim.
 - The inventory has 50 ids, and the guard compares that number.
 
 ## Capabilities

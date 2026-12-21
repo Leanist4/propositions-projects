@@ -386,9 +386,10 @@ of the manuscript, or between two variables, so read all the props of the walk t
   Results, tables and model formulas. A finding goes to every prop that uses the variable in one of the
   roles that do not fit together.
 - E10 — cross-tabulate every pair of binary exposures the props treat as separable, on the sample
-  the model used. All four cells have to hold someone. When one is empty, the model cannot tell the
-  two apart: one is nested in the other, they are the same variable, or each is what the other is
-  not. A finding goes to every prop that treats the two as separable.
+  the model used. The two are not separable when nobody has the first without the second, or the
+  second without the first (one is nested in the other; when both hold, they are one variable), or
+  when everybody has exactly one of the two (each is what the other is not). A finding goes to
+  every prop that treats the two as separable.
 
 When the walk covers only part of the manuscript, the second pass still looks up the other places
 in the whole manuscript. A layer that has nothing to look at in a prop (no composite, no second
