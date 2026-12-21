@@ -75,7 +75,7 @@ manuscripts (a theory section plus an experiment) run both, section by section.
 | L2 | Does `claim_type` match the text's semantics? (axiom non-derivable / definition has equality / commentary not derived / restatement truly re-states / case_split truly partitions) | semi-mechanical heuristic |
 | L3 | Is everything cited in `prop.text` declared in the `cites` field? | **LLM-required** — load-bearing reference detection is semantic |
 | L4 | Does each cited prop's asserts *logically imply* this prop's asserts? | **LLM-required** — derivation-chain verification |
-| L5 | Is `evidence_class` consistent with `claim_type`? (derived needs cites; axiomatic truly an axiom; verified has an external proof) | schema-aware heuristic + judgment |
+| L5 | Is `evidence_class` consistent with `claim_type`? (the test for each class is under Step 3) | schema-aware heuristic + judgment |
 | location | Does `location.line` match the actual main.tex line range? | mechanical — the R13 check in the validator |
 
 L1, L2, and location are backed by the bundled `/propositions:prop-validate` validator (R1-R13);
@@ -269,7 +269,7 @@ New `evidence_class` values — note that all five existing values (`verified`, 
 | `tested` | Supported by a named test, with the statistic reported |
 | `descriptive` | Reported without inferential support (no test was performed) |
 | `not_computable` | The quantity cannot be produced from the dataset as collected (an E2 failure, recorded rather than silently dropped) |
-| `external` | Support lies outside this paper: the works cited in the sentence, or, when nothing is cited, the field's common knowledge. Whether a citation is present is read from the text (`\cite` commands), not recorded separately. These props have no artifact to re-run, so E1–E8 do not apply; check them as references instead |
+| `external` | Support lies outside this paper: the works cited in the sentence, or, when nothing is cited, the field's common knowledge. Whether a citation is present is read from the text (`\cite` commands), not recorded separately. These props have no artifact to re-run, so E1–E10 do not apply; check them as references instead |
 
 `not_computable` is deliberately a first-class value: an E2 finding is the most consequential
 thing this mode detects, and it should survive in the ledger rather than becoming a deletion
@@ -336,10 +336,23 @@ Default toward the hybrid ROI strategy above rather than a flat full walk.
 - L2 — does claim_type fit?
 - L3 — is anything cited *in the text* but missing from the `cites` field?
 - L4 — does each cited prop's asserts logically imply this prop's asserts?
-- L5 — is evidence_class consistent?
+- L5 — is evidence_class consistent? One test for each class:
+  - `verified`: the paper itself proves it, and the proof can be pointed to.
+  - `derived`: it follows from earlier propositions, and `cites` names them.
+  - `hypothesized`: the text assumes it, as the hypothesis of a theorem or a lemma.
+  - `conventional`: it is a choice of definition or notation, so nothing could refute it.
+  - `open`: the text leaves it unproved or for later work, and does not use it as established.
+  - `measured`: the text reports a value read from the data or the output of a model.
+  - `tested`: the text names the test and reports its statistic.
+  - `descriptive`: the text reports its own data and claims no inference from it.
+  - `not_computable`: the quantity cannot be produced from the data as collected.
+  - `external`: the support lies in the works the text cites or, with none cited, in the field's
+    common knowledge.
 - location — spot-check main.tex line N: does prop.text start there?
 
-**Mode B.** For each prop, present `prop.text`, its `artifacts`, and `claim_type` /
+**Mode B.** The walk has two passes, and no line is marked before the second is done.
+
+**First pass, prop by prop.** Present `prop.text`, its `artifacts`, and `claim_type` /
 `evidence_class`. Then **actually re-run the artifact** — reading the analysis log is not
 enough, because a stale log is exactly what E1 is looking for:
 
@@ -350,15 +363,35 @@ enough, because a stale log is exactly what E1 is looking for:
 - E4 — read the plotting script: model object, or literals?
 - E5 — read the model's formula and reference level; is the text's contrast among the
   estimated terms?
-- E6 — compare the assertion's strength across title / abstract / Results / Conclusions.
-  Strength must not increase as you move away from the Results section.
 - E7 — `nobs()` / `ngrps()` (or the framework equivalent) vs the N the text claims.
+- E9 — when the sentence claims something of a composite ("patients with A or B …"), compute the
+  estimate for each component it names. Does the claim hold for each?
 - location — same as Mode A.
 
-Do E6 **last and across props**, not per-prop: it is the only layer whose finding lives in the
-*difference* between two places in the manuscript.
+**Second pass, across props.** The finding of these three lives in the difference between places
+of the manuscript, or between two variables, so read all the props of the walk together:
 
-Mark `[x]` (CLEAN on all six layers in Mode A, or on every layer of the Mode B walk), `[~]`
+- E6 — compare the assertion's strength across title / abstract / Results / Conclusions.
+  Strength must not increase as you move away from the Results section. A finding goes to the
+  prop that says more than the Results do.
+- E8 — list the variables the props use, and for each one the roles it plays in Methods, Results,
+  tables and model formulas. A finding goes to every prop that uses the variable in one of the
+  roles that do not fit together.
+- E10 — cross-tabulate every pair of binary exposures the props treat as separable. When nobody
+  has the first without the second, the first is nested in the second; when that holds both ways,
+  they are one variable. A finding goes to every prop that treats the two as separable.
+
+When the walk covers only part of the manuscript, the second pass still looks up the other places
+in the whole manuscript. A layer that has nothing to look at in a prop (no composite, no second
+exposure) is clean for it.
+
+A Mode B walk reads none of the layers L1 to L5. A prop that rests on data needs L1, L2, L3 and L5
+as well, because they ask whether the ledger states the sentence rightly. Read them in a Mode A
+walk of the same section, with a checklist of its own; L4 has nothing to read in a prop that
+cites no other. That walk alone is the false negative
+described above, so it does not replace the Mode B walk.
+
+Mark `[x]` (CLEAN on all six layers in Mode A; in Mode B, CLEAN on E1 to E10 and location), `[~]`
 (finding — detail in the § Findings ledger), or `[-]` (out of scope).
 
 ### Step 4: Findings ledger

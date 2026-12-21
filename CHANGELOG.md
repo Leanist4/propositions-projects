@@ -9,6 +9,12 @@ history and the issues they name.
 
 ## [Unreleased]
 
+### Changed
+- `prop-proofread`: the walk of an empirical manuscript reads all ten layers. It has two passes: E6, E8 and E10
+  are read across propositions, and no line is marked before that. `[x]` in Mode B now stands for E1 to E10 and
+  the location. The layer L5 has a test for each evidence class. The obligations table counts E8, E9 and E10 as
+  checks (#57).
+
 ## [flow 0.1.4] - 2026-12-18
 
 The `flow` plugin goes to 0.1.4; `propositions` stays at 0.24.4 and `tschema-check` at 0.1.0.

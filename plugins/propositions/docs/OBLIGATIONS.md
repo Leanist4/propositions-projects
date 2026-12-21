@@ -268,9 +268,9 @@ the precondition on the sidecars described under [Two classes](#two-classes).
 The empirical layers of the proofread skill apply with two keys:
 `profile: [empirical]` and
 `evidence_class: [measured, tested, descriptive, not_computable]`. Those four
-classes mark a claim made about data. The skill says that its layers E1 to E8
-do not apply to an `external` proposition, which has no artifact to re-run;
-the table gives the entries for E9 and E10 the same limit. `not_computable`
+classes mark a claim made about data. The skill says that its layers E1 to E10
+do not apply to an `external` proposition, which has no artifact to re-run.
+`not_computable`
 is one of the four because it marks a quantity the data cannot produce, and
 the entry for E2 is the one that fails it. Without the `profile` key, a
 proposition of a ledger with the default profile that leaves `evidence_class`
@@ -287,8 +287,8 @@ sentence that reports no number and no result from the manuscript's own data:
 one that only reports another work's result, which is `external`, or one that
 only interprets a result. A sentence that reports both a result of its own and
 another work's is asked, because of its own result. It is a gap (issue #70):
-the layer L5 states a test for `derived` and for `verified` and none for the
-four (issue #57).
+the layer L5 asks whether the class a proposition carries fits its text, and
+no check goes through the text for results whose class is none of the four.
 
 Three points say what counts as reporting a result from the manuscript's own
 data.
@@ -374,9 +374,6 @@ findings, or leaves records, about units under an id of its own.
   It has no rule id of its own. It reports part of what the entry on verdicts
   against a proposition states; where it counts is left to the outcome rules
   (issue #71).
-- The proofread layers E8, E9 and E10. The layer table of the proofread skill
-  defines them, but its per-proposition walk does not list them, so a verdict
-  does not show that they were read. Each has an entry that is a gap.
 
 ### Gaps
 

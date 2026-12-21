@@ -488,7 +488,6 @@ entries:
     check: proofread:E6
     verified_by: [proofread, cross_model]
 
-  # proofread layer E10 (exposure structure), defined but not in the walk
   - id: support.exposures-separable
     class: obligation
     group: support
@@ -497,8 +496,7 @@ entries:
       profile: [empirical]
       evidence_class: [measured, tested, descriptive, not_computable]
     criterion: "Two exposures the proposition treats as separable are neither nested nor collinear."
-    check: gap
-    owner: 57
+    check: proofread:E10
     verified_by: [proofread, cross_model]
 
   # ---- Consistency ----
@@ -522,7 +520,6 @@ entries:
     verified_by: [mechanical]
     on_warning: judge
 
-  # proofread layer E8 (variable role consistency), defined but not in the walk
   - id: consistency.variable-roles
     class: obligation
     group: consistency
@@ -531,8 +528,7 @@ entries:
       profile: [empirical]
       evidence_class: [measured, tested, descriptive, not_computable]
     criterion: "Each variable the proposition uses plays one role across the manuscript."
-    check: gap
-    owner: 57
+    check: proofread:E8
     verified_by: [proofread, cross_model]
 
   - id: consistency.code-references-defined
@@ -610,7 +606,6 @@ entries:
     check: proofread:E7
     verified_by: [proofread, cross_model]
 
-  # proofread layer E9 (composite vs component), defined but not in the walk
   - id: truth.composite-holds-per-component
     class: obligation
     group: truth
@@ -619,8 +614,7 @@ entries:
       profile: [empirical]
       evidence_class: [measured, tested, descriptive, not_computable]
     criterion: "A claim about a composite group holds for each component the proposition names."
-    check: gap
-    owner: 57
+    check: proofread:E9
     verified_by: [proofread, cross_model]
 
   - id: truth.cited-keys-have-entries
