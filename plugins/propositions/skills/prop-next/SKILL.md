@@ -36,7 +36,7 @@ Resolve the plugin root, then run the lines of "The scripts" in `scripts-and-pat
 same call, with this skill's own line after them:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 for f in "$VALIDATOR" "$VSTRUCT" "$STATE" "$LINKS"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 ```

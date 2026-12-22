@@ -43,7 +43,7 @@ every piece of source text is in some prop. That gap is why the coverage check e
 ## Resolve scripts and paths
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 SCRIPTS="$PLUGIN_ROOT/scripts"
 VALIDATOR="$SCRIPTS/validate-propositions.py"
 ASSIGN="$SCRIPTS/assign-prop-ids.py"

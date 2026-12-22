@@ -19,7 +19,7 @@ Full SOP (triggers, known patterns, report contract):
 ## Resolve the bundled orchestrator
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 RUNNER="$PLUGIN_ROOT/scripts/run-audit.sh"
 [ -f "$RUNNER" ] || { echo "run-audit.sh not found under $PLUGIN_ROOT/scripts/"; exit 2; }
 

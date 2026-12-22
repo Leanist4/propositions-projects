@@ -35,7 +35,7 @@ text from memory or from another skill. In that file "the skill" is this skill.
 ## Resolve scripts and paths
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 SCRIPTS="$PLUGIN_ROOT/scripts"
 STAGE=$(mktemp -d "${TMPDIR:-/tmp}/analyze-XXXXXX")
 ```

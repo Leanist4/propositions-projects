@@ -81,7 +81,7 @@ Resolve the plugin root, then run the lines of "The scripts" in `scripts-and-pat
 same call, with this skill's own line after them:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 for f in "$VALIDATOR" "$COVERAGE" "$VSTRUCT" "$METRICS" "$MIGRATE"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 ```
@@ -282,7 +282,7 @@ Steps 1–7 annotate a manuscript from the start. Sidecars whose tree already ex
 [Moves only](#moves-only-sidecars-whose-tree-already-exists).
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 SCRIPTS="$PLUGIN_ROOT/scripts"
 : "${LEDGER:?set LEDGER to the ledger directory, as in Resolve scripts and paths}"
 : "${MAIN:?set MAIN to the manuscript's main .tex file, as in Resolve scripts and paths}"
