@@ -29,9 +29,10 @@ neither, and a file that a skill reads later, such as the files here, is not cha
 command in a file here writes either name:
 
 - The skill sets the plugin root in its own text, with the line the skills of this plugin use,
-  `PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"`,
-  and the files here use `$PLUGIN_ROOT`. Run from a file here, that line would fall back to the
-  newest cached copy of the plugin, which need not be the copy that is running.
+  `PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"`, and the files here use `$PLUGIN_ROOT`. Run from a file here,
+  that line would give an empty root. The line is written without a default value: Claude Code
+  replaces only the exact text `${CLAUDE_PLUGIN_ROOT}`, so a line with a default would always run
+  the default (#216).
 - The call of the launcher is in the skill's own text, because it names the data directory:
   `bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" <subcommand> …`, or the array
   `CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")` used as

@@ -1,4 +1,4 @@
-# Release flow — propositions-projects marketplace
+# Release flow — manuscript-tools marketplace
 
 Ordered checklist for releasing any plugin in this marketplace. Every release follows all steps in order; the flow implements the `plugin-release-flow` spec (see `openspec/specs/plugin-release-flow/spec.md` after archive).
 
@@ -53,8 +53,8 @@ A plugin version has an annotated tag only, `<plugin>-v<X.Y.Z>` (for example `pr
 ## 6. Marketplace propagation check
 
 ```bash
-claude plugin marketplace update propositions-projects
-claude plugin update <plugin>@propositions-projects
+claude plugin marketplace update manuscript-tools
+claude plugin update <plugin>@manuscript-tools
 ```
 
 Run on a machine with the marketplace registered; confirm the new version is listed and installs.

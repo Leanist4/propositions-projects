@@ -48,7 +48,7 @@ plugin root, then run the lines of "The scripts" in `scripts-and-paths.md` in th
 with this skill's own lines after them:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 VERIFY="$SCRIPTS/validate-verification.py"
 for f in "$VALIDATOR" "$VSTRUCT" "$VERIFY"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done

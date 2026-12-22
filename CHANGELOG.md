@@ -9,6 +9,43 @@ history and the issues they name.
 
 ## [Unreleased]
 
+## [0.24.5] - 2026-12-22
+
+The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace
+are now called `manuscript-tools` (#216). No plugin or skill changes its name, none is added or
+removed, and the command-line binary is the one 0.24.0 pins; GitHub moved the releases with the
+repository. The `flow` plugin (`plugins/flow/`) stays at 0.1.4 with the same four skills,
+`flow:flow-draft`, `flow:flow-revise`, `flow:flow-approve` and `flow:flow-status`, and
+`propositions:prop-proofread` still judges a flow. `tschema-check` stays at 0.1.0.
+
+An install made under the marketplace name `propositions-projects` keeps working and keeps updating
+under that name. The README's "Migration notes" give the commands that move it to the new name.
+
+Pinned entry-point contract unchanged: no file under the root `scripts/` differs from 0.24.4, and the
+files under `plugins/propositions/scripts/` and `plugins/propositions/hooks/` differ from it only in
+the repository address in their messages and download URL; no report format or exit code changed.
+A workflow that checks this repository out by an earlier address keeps working through GitHub's
+redirect.
+
+### Changed
+
+- The marketplace is `manuscript-tools`: a new install is written `propositions@manuscript-tools`,
+  `flow@manuscript-tools` or `tschema-check@manuscript-tools`.
+- `hooks/fetch-cli.sh` downloads the CLI from `ManuscriptTools/manuscript-tools`. The addresses under
+  the earlier owners and the earlier name still redirect, but only until a repository of the same
+  name exists there.
+- The README, the release checklist, the retirement notices of `audit-citations.py`,
+  `audit-symbols.py`, `derive-paragraphs.py` and `reorder-ledger.py`, and `run-audit.sh` give the new
+  address. The specification `umbrella-marketplace-layout` names the new marketplace.
+
+### Fixed
+
+- Eleven skills find the plugin they belong to by `${CLAUDE_PLUGIN_ROOT}` alone. They used to write
+  the variable with a default value, a form that Claude Code does not replace, so the default always
+  ran: the newest copy in the cache of the marketplace `propositions-projects`, whichever copy was
+  running. Under another marketplace name, or when the plugin was loaded from a directory, that path
+  held nothing or another version (#216).
+
 ## [flow 0.1.4] - 2026-12-18
 
 The `flow` plugin goes to 0.1.4; `propositions` stays at 0.24.4 and `tschema-check` at 0.1.0.

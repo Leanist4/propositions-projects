@@ -35,7 +35,7 @@ same call, with this skill's own lines after them. The last line names the launc
 step below calls as `"${CLI[@]}"`:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 for f in "$VALIDATOR" "$COVERAGE" "$VSTRUCT" "$MIGRATE"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
