@@ -28,15 +28,22 @@ separate so an extraction failure never pollutes a clean scaffold).
 1. **Locate the main file.** Ask the user for the main `.tex` path if not given.
    Multi-file manuscripts (`\input`/`\include`) are fine — name the MAIN file; the
    input tree resolves automatically (SCHEMA.md §Multi-file, v1.6).
-2. **Pick the ledger placement layer.** Default: a `propositions/` directory in a
-   *stable* location one level above version-churning directories — e.g. for
-   `manuscript/<paper>/05xx-2026/main_new.tex`, propose `manuscript/<paper>/propositions/`. When
-   the main file is in no directory whose name marks a version or a date, that is `propositions/`
-   beside it. The outline skills propose the same directory. Before proposing, look in the
-   repository for the files of an outline (`outline-sections.jsonl`, `outline-paragraphs.jsonl`):
-   when the `from` of their records names files of this manuscript, name their directory to the user
-   and offer it as the placement, because the outline belongs in the ledger's directory. When the user
-   chooses another, say that the outline files have to move there; this skill does not move them.
+2. **Pick the ledger placement layer.** Default: a *stable* place, by the rule the outline skills
+   follow too: `propositions/` beside the main file, or, when the main file is in a directory
+   that holds one version of the manuscript and is replaced by the next (`05xx-2026`, `v2`),
+   beside the outermost such directory below the root of the repository. A date in the name of
+   the paper's own directory (`20260502_A`) makes it no version directory. For
+   `manuscript/<paper>/05xx-2026/main_new.tex` that is `manuscript/<paper>/propositions/`.
+   When the ledger or the outline of another manuscript is there already, say so and do not
+   propose it: the user names a directory.
+   Before proposing, look for the files of an outline (`outline-sections.jsonl`,
+   `outline-paragraphs.jsonl`) in the repository of the main file and, when that is a submodule, in
+   the outermost repository. A `file` in their records is a path from the root of the repository that
+   holds them. When a record names a file of this manuscript, name that directory to the user and
+   offer it as the placement: the outline belongs in the ledger's directory. An outline drafted from
+   a topic names no file: name its directory too, and ask whether it is the outline of this
+   manuscript. When the user chooses another directory than the outline's, say that the outline
+   files have to move there; this skill does not move them.
    Version-dir rotation later is a re-anchor with `/propositions:prop-sync` (or a re-extraction with
    `/propositions:prop-extract`), not a ledger move.
 3. **Pick the ledger profile.** Ask the user (AskUserQuestion) which profile the manuscript
@@ -46,8 +53,10 @@ separate so an extraction failure never pollutes a clean scaffold).
    §Profiles (v1.7+)); a mathematical manuscript keeps `default`.
 4. **Refuse to overwrite.** If the chosen layer already contains `main.jsonl` or
    `_meta.json`, abort and point at `/propositions:prop-validate`, `/propositions:prop-sync` or `/propositions:prop-extract` instead.
+   Any other file of the listing that is there already is kept: the scaffold does not write it.
 5. **Dry-run listing.** Print every file that would be created with its target path:
    `README.md`, `SCHEMA.md`, `EXTRACTION-PROMPT.md`, `_meta.json`, `main.jsonl`, `_smoke_tests/README.md`.
+   Mark each one that is there already as kept.
    Include the chosen profile in the listing. Then **AskUserQuestion**: apply / abort. On
    abort, write nothing.
 6. **Scaffold on confirm.**

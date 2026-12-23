@@ -392,11 +392,16 @@ The command prints one of three `ok` lines, or none.
    - Otherwise ask the author which directory to use (AskUserQuestion). Offer the directory
      of each ledger that names `MAIN`, the directory the request names, and the directories
      that hold the outline files of the list: those can belong to another manuscript of the
-     same repository, so such a directory is offered, not taken. When there is nothing to
-     offer, propose the directory that `/propositions:prop-onboard` proposes for the ledger:
-     `propositions/` beside `MAIN`, or, when `MAIN` is in a directory whose name marks a version
-     or a date, beside the outermost such directory (for
-     `manuscript/<paper>/05xx-2026/main_new.tex`, `manuscript/<paper>/propositions/`).
+     same repository, so such a directory is offered, not taken. When no ledger names `MAIN` and
+     the request names no directory, offer also the directory that `/propositions:prop-onboard`
+     proposes for the ledger, by the same rule: `propositions/` beside the main file, or, when
+     the main file is in a directory that holds one version of the manuscript and is replaced by
+     the next (`05xx-2026`, `v2`), beside the outermost such directory below the root of the
+     repository. A date in the name of
+     the paper's own directory (`20260502_A`) makes it no version directory. For
+     `manuscript/<paper>/05xx-2026/main_new.tex` that is `manuscript/<paper>/propositions/`.
+     When the ledger or the outline of another manuscript is there already, say so and do not
+     propose it: the author names a directory.
      Say that the outline belongs in the ledger's directory, so that if a ledger is created
      somewhere else later the three files move there. A ledger's directory in a repository
      that does not hold the manuscript (a submodule that holds only ledgers) cannot hold the
