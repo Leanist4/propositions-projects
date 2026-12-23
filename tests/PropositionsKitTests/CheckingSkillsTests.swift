@@ -397,6 +397,55 @@ struct AuditSkillTests {
         #expect(flat.contains("`2` tool error"))
     }
 
+    /// The code pass needs a directory. A manuscript without analysis code gets an empty one; code in
+    /// another language than Python is not "no code" (#64).
+    // spectra-scenario: manuscript-audit / A manuscript without analysis code is audited
+    @Test func `The directory of the code pass is decided before the run`() throws {
+        let step2 = try LedgerSkill.section(try LedgerSkill.text("prop-audit"), from: "### Step 2:", to: "\n### ")
+        let cases = ["| in `analysis/` |", "| in another directory |", "| none, in any language |", "| not in Python, or only partly |"]
+        #expect(cases.filter { !step2.contains($0) } == [])
+        let run = try #require(step2.range(of: #"env -u PROPOSITIONS_CLI"#))
+        #expect(try #require(step2.range(of: cases[0])).lowerBound < run.lowerBound, "the directory is decided after the run")
+        for line in [#"EMPTY_CODE="$(mktemp -d)" || exit 2"#, #"bash "$RUNNER" "$MANUSCRIPT_ROOT" --code-root "$EMPTY_CODE"; RC=$?"#,
+                     #"rmdir "$EMPTY_CODE""#, "(exit $RC)"] {
+            #expect(step2.contains(line), "Step 2 does not have \(line)")
+        }
+        let flat = LedgerSkill.flat(step2)
+        #expect(flat.contains("ask the author"))
+        #expect(flat.contains("the code pass ran on an empty directory because the manuscript has no analysis code"))
+        #expect(flat.contains("reads only `.py` files") && flat.contains("not checked, not as clean"))
+        #expect(!step2.contains("at an existing dir"), "any existing directory would be compared with the documents")
+    }
+
+    // spectra-scenario: manuscript-audit / A manuscript without analysis code is audited / the code pass on an empty directory
+    @Test(.enabled(if: ParityTests.interpreter != nil), arguments: [(nil, 0, []), ("alpha", 0, []), ("fit_model", 1, ["fit_model"])] as [(String?, Int32, [String])])
+    func `The code pass on an empty directory`(symbol: String?, exitCode: Int32, definite: [String]) throws {
+        let box = FileManager.default.temporaryDirectory.appendingPathComponent("code-pass-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: box) }
+        let manuscript = box.appendingPathComponent("manuscript"), code = box.appendingPathComponent("code")
+        for directory in [manuscript.appendingPathComponent("docs"), code] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        try #"\begin{lemma}\label{alpha}\end{lemma}"#.write(to: manuscript.appendingPathComponent("main.tex"), atomically: true, encoding: .utf8)
+        if let symbol {
+            try "See `\(symbol)`.\n".write(to: manuscript.appendingPathComponent("docs/note.md"), atomically: true, encoding: .utf8)
+        }
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: try #require(ParityTests.interpreter))
+        process.arguments = ["plugins/propositions/scripts/audit-code-manuscript.py", "--manuscript-root", manuscript.path,
+                             "--code-root", code.path, "--report-format", "json"]
+        process.currentDirectoryURL = repositoryRoot
+        process.standardOutput = output
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == exitCode)
+        let report = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let findings = try #require(report["findings"] as? [[String: Any]])
+        #expect(findings.compactMap { $0["match"] as? String } == definite)
+        #expect(findings.allSatisfy { $0["severity"] as? String == "definite" })
+    }
+
     @Test func `Definite and Likely findings get an issue, and items to be fixed go to the fix skill`() throws {
         let step4 = try LedgerSkill.section(try LedgerSkill.text("prop-audit"), from: "### Step 4:", to: "\n## ")
         #expect(step4.contains("| Definite + Likely | file an `audit-finding` issue (`scope:manuscript` label) in the manuscript repo |"))

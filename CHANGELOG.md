@@ -27,6 +27,10 @@ history and the issues they name.
 
 ### Changed
 
+- `prop-audit` decides which directory the code pass reads before it runs. A manuscript with no
+  analysis code is audited against an empty directory that the skill makes, and the report says so;
+  before, the skill told it to point `--code-root` at any existing directory. Analysis code that is
+  not in Python is reported as not checked (#64).
 - A sentence that `prop-fix` or `prop-clarify` adds goes into a paragraph that is already there, and
   a paragraph of its own needs a reason shown with the change. `prop-write` does not write a paragraph
   of one sentence by default (#219).

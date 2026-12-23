@@ -617,8 +617,12 @@ Four things keep every article from being sound today, and each has an owner.
 The rules that turn what the checks report into outcomes, the pass condition
 among them, are not written either. Issue #71.
 
-One limit will remain for some manuscripts once checks report what they
-examine: the audit's code pass needs a directory of analysis code. Issue #64.
+On a manuscript that has no analysis code the audit's code pass runs on an
+empty directory. A code symbol that the documents name is then reported,
+because nothing defines it; when they name none, both entries that the pass
+verifies hold. The pass reads only Python: for a manuscript whose analysis code
+is in another language, those entries are unverified.
+
 The commands of the `propositions` command-line tool are released for macOS
 only; where the pinned binary is not there, the checks that need it do not run,
 and the entries they verify are unverified.
