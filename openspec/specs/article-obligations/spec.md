@@ -307,6 +307,36 @@ For a gap, `unit`, `verified_by` and `on_warning` say how the entry is expected 
 - **THEN** each has `class: obligation`, `group: placement` and `unit: proposition`; the first has `applies` with `section_role: [discussion]` and no other key, `check: placement:hypothesis`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the second has `applies` with `profile: [empirical]` and `section_role: [method]` and no other key, `check: placement:interpretation`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the third has `applies` with `profile: [default]` and `section_role: [method]` and no other key, `check: gap`, `owner: 222` and `verified_by: [proofread, cross_model]`
 
 ---
+
+<!-- @trace
+source: idd-49-write
+updated: 2026-11-21
+code:
+  - plugins/propositions/catalog/obligations.yaml
+  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Version.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+  - CLAUDE.md
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/CLI.swift
+tests:
+  - tests/test_plugin_payload_tracked.py
+-->
+
+<!-- @trace
+source: idd-139-fix2
+updated: 2026-11-23
+code:
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/skills/prop-outline/SKILL.md
+  - propositions-projects.code-workspace
+  - plugins/propositions/skills/prop-construct/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
+-->
+
+---
 ### Requirement: Every implemented check and every vocabulary value is accounted for
 
 Every id in the inventory SHALL be the `check` of at least one entry. For each of the fields `claim_type`, `evidence_class`, `opens` and `section_role`, every value of its vocabulary SHALL be named by at least one entry's `applies` under that key, or be listed in `unconstrained`, and never both. Each item of `unconstrained` SHALL have `field`, `value` and `why` (one line saying why no entry singles the value out).
@@ -412,6 +442,15 @@ The criterion of each of the four states the condition that its warning reports,
 | `consistency.code-symbols-mentioned`, `check: audit:R3` | obligation | info |
 | `completeness.bibliography-entries-cited`, `check: audit:R2` | obligation | info |
 | the entry whose `check` is `ledger:R1.5` | precondition | judge |
+
+---
+
+<!-- @trace
+source: idd-47-fix6
+updated: 2026-11-13
+code:
+  - propositions-projects.code-workspace
+-->
 
 ---
 ### Requirement: Each entry has one of four outcomes for a unit
