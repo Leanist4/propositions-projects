@@ -15,6 +15,9 @@ public enum PropositionsCLI {
                     jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse, json: citeOrder.json,
                     workingDirectory: workingDirectory)
             }
+            if let overlap = command as? OverlapOptions {
+                return OverlapRun.run(jsonl: overlap.jsonl, tex: overlap.tex, workingDirectory: workingDirectory)
+            }
             if let ledgerOrder = command as? LedgerOrderOptions {
                 return LedgerOrderRun.run(
                     jsonl: ledgerOrder.jsonl, tex: ledgerOrder.tex, write: ledgerOrder.write,
@@ -133,6 +136,7 @@ public enum PropositionsCLI {
         // like one: a directory can be called `status`.
         let words = Array((arguments.first == "help" ? Array(arguments.dropFirst()) : arguments).prefix { !$0.hasPrefix("-") })
         if words.first == "cite-order" { return Root.helpMessage(for: CiteOrderOptions.self) }
+        if words.first == "overlap" { return Root.helpMessage(for: OverlapOptions.self) }
         if words.first == "ledger-order" { return Root.helpMessage(for: LedgerOrderOptions.self) }
         if words.first == "paragraphs" { return Root.helpMessage(for: ParagraphsOptions.self) }
         if words.first == "single-sentence-paragraphs" { return Root.helpMessage(for: SingleSentenceParagraphsOptions.self) }
@@ -194,7 +198,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -249,6 +253,26 @@ struct PlacementOptions: ParsableCommand {
 
     @Option(help: "The discourse file (default: discourse.jsonl in the ledger's directory).")
     var discourse: String?
+}
+
+struct OverlapOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "overlap",
+        abstract: "Report two live propositions whose text takes the same words of the manuscript.",
+        discussion: """
+            Each text is looked for as written, or with runs of white space read as one space, in every \
+            file of the main file's input tree. A text that stands in several places is placed by its \
+            location; one that this does not settle, and one that is not there as written, is named in \
+            a warning and not compared. The text of a footnote may stand beside a text that holds the \
+            footnote whole.
+            Exit codes: 0 no overlap; 1 an overlap; 2 a file cannot be read, or a line of the ledger is wrong.
+            """)
+
+    @Option(help: "The ledger.")
+    var jsonl: String
+
+    @Option(help: "The manuscript's main file.")
+    var tex: String
 }
 
 struct LedgerOrderOptions: ParsableCommand {
