@@ -270,8 +270,7 @@ _INPUT_MACRO_RE = re.compile(r"\\(?:input|include)\s*\{([^}]+)\}")
 _NONSTD_INPUT_RE = re.compile(r"\\(?:subimport|subfile|import)\s*\{")
 # Verbatim-like environments whose body must not be scanned for input macros.
 _VERBATIM_ENVS = ("verbatim", "Verbatim", "lstlisting", "comment", "filecontents")
-_VERB_BEGIN_RE = re.compile(r"\\begin\{(" + "|".join(_VERBATIM_ENVS) + r")\*?\}")
-_VERB_END_RE = re.compile(r"\\end\{(" + "|".join(_VERBATIM_ENVS) + r")\*?\}")
+_VERB_BEGIN_RE = re.compile(r"\\begin\{((?:" + "|".join(_VERBATIM_ENVS) + r")\*?)\}")
 
 MAX_INPUT_DEPTH = 3
 
@@ -293,6 +292,34 @@ def _strip_line_comment(line: str) -> str:
             return line[:i]
         run = run + 1 if ch == "\\" else 0
     return line
+
+
+def _visible_text(raw: str, env: str | None) -> tuple[str, str | None]:
+    """The text of one line outside comments and verbatim-like environments, and
+    the environment the line ends inside (``None`` when it ends in none).
+
+    ``env`` is the environment the line starts inside. An environment ends only at
+    its own ``\\end``, a ``%`` starts a comment only outside one, and the text
+    before and after an environment on the same line is read (issue 94). The Swift
+    reader, ``LatexLine.scan``, follows the same rules.
+    """
+    visible: list[str] = []
+    rest = raw
+    while True:
+        if env is not None:
+            end = "\\end{" + env + "}"
+            at = rest.find(end)
+            if at < 0:
+                return " ".join(visible), env
+            rest = rest[at + len(end):]
+            env = None
+        line = _strip_line_comment(rest)
+        begin = _VERB_BEGIN_RE.search(line)
+        if begin is None:
+            return " ".join([*visible, line]), None
+        visible.append(line[:begin.start()])
+        env = begin.group(1)
+        rest = rest[begin.end():]
 
 
 def resolve_input_tree(main_path, max_depth: int = MAX_INPUT_DEPTH) -> list:
@@ -331,16 +358,9 @@ def resolve_input_tree(main_path, max_depth: int = MAX_INPUT_DEPTH) -> list:
         except OSError as exc:
             raise InputTreeError(f"cannot read {path}: {exc}") from exc
 
-        in_verbatim = False
+        env: str | None = None
         for lineno, raw in enumerate(text.splitlines(), start=1):
-            if in_verbatim:
-                if _VERB_END_RE.search(raw):
-                    in_verbatim = False
-                continue
-            if _VERB_BEGIN_RE.search(raw):
-                in_verbatim = True
-                continue
-            line = _strip_line_comment(raw)
+            line, env = _visible_text(raw, env)
             if _NONSTD_INPUT_RE.search(line):
                 print(
                     f"[warn] non-standard import macro skipped at "

@@ -34,6 +34,14 @@ history and the issues they name.
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
 
+### Fixed
+
+- The reader of the `\input` tree that the ledger validator, `refresh-prop-locations.py` and
+  `structure-*.py` share follows the inputs after a commented-out `%\begin{comment}`, and those beside
+  an environment that begins and ends on one line (#94). It passed over them, so the propositions of
+  those files counted as outside the manuscript. The Swift commands already read them. A manuscript with
+  such a line can now get findings for a file that was not read before.
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace
