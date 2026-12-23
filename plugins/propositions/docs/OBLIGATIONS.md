@@ -618,10 +618,11 @@ The rules that turn what the checks report into outcomes, the pass condition
 among them, are not written either. Issue #71.
 
 On a manuscript that has no analysis code the audit's code pass runs on an
-empty directory. A code symbol that the documents name is then reported,
-because nothing defines it; when they name none, both entries that the pass
-verifies hold. The pass reads only Python: for a manuscript whose analysis code
-is in another language, those entries are unverified.
+empty directory, so that it has a result there too. The pass knows a code
+symbol by its form: a name alone in backticks, with an underscore or a capital
+letter after the first character. A clean result does not say that the
+documents refer to no code. The pass reads only `.py` files: for a manuscript
+with analysis code in other files those entries are unverified.
 
 The commands of the `propositions` command-line tool are released for macOS
 only; where the pinned binary is not there, the checks that need it do not run,

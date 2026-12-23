@@ -66,10 +66,14 @@ they do not settle it. The cases are these four:
 
 | The analysis code is | R3 reads |
 |---|---|
-| in `analysis/` | that directory; no option is needed |
-| in another directory | that directory: add `--code-root path/to/code` |
+| all in `analysis/` | that directory; no option is needed |
+| all in another directory | that directory: add `--code-root path/to/code` |
+| in more than one directory | the closest directory that holds all of it, with `--code-root` |
 | none, in any language | an empty directory made for the run (the second command below) |
-| not in Python, or only partly | the directory it is in, `analysis/` or the one given with `--code-root` |
+
+R3 reads only `.py` files. Scripts in another language and notebooks are analysis code too: a
+manuscript that has them is not one without code. Name those files in the report as not checked, not
+as clean.
 
 ```bash
 # R1 and R2 run on the plugin's pinned propositions binary (fetched at session start, macOS),
@@ -81,16 +85,17 @@ env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$
 A manuscript with no analysis code in any language, instead of the command above:
 
 ```bash
-EMPTY_CODE="$(mktemp -d)" || exit 2
-env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$RUNNER" "$MANUSCRIPT_ROOT" --code-root "$EMPTY_CODE"; RC=$?
-rmdir "$EMPTY_CODE"
+EMPTY="$(mktemp -d)" && mkdir "$EMPTY/no-analysis-code" || exit 2
+env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$RUNNER" "$MANUSCRIPT_ROOT" --code-root "$EMPTY/no-analysis-code"; RC=$?
+rmdir "$EMPTY/no-analysis-code" "$EMPTY"
 (exit $RC)
 ```
 
-On an empty directory R3 still reports a code symbol that `docs/*.md` names: nothing defines it. Say
-in the report that the code pass ran on an empty directory because the manuscript has no analysis
-code. For code that is not in Python, say that R3 reads only `.py` files, and report the rest of the
-code as not checked, not as clean.
+Say in the report that the code pass ran on an empty directory because the manuscript has no
+analysis code. R3 still reports the names that `docs/**/*.md` writes alone in backticks and that have
+an underscore or a capital letter after the first character (`fit_model`, not `simulate` or
+`fit_model()`), as FYI when the TeX or the bibliography has the name as a label or a key. A clean
+result says that the documents hold no such name; it does not say that they refer to no code.
 
 When the pinned binary is not installed (another system than macOS, a session that could not
 fetch it), the run stops with exit 2 and names R1 and R2 as not run: report the audit as not run,
@@ -109,6 +114,10 @@ Read `$MANUSCRIPT_ROOT/docs/audit/audit-YYYY-MM-DD.md`:
 - **Suspicious / FYI** → review; most are ignorable
 
 ### Step 4: Per-finding triage (AskUserQuestion when the batch ≥ 10)
+
+First look for the name of each Definite R3 finding in the analysis code that R3 did not read (the
+files named as not checked in Step 2). A name defined there is not a finding: list it with those
+files and file no issue for it.
 
 | Severity | Action |
 |----------|--------|
