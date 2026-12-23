@@ -268,7 +268,7 @@ code:
 - `coverage:text`, the extraction coverage check;
 - `order:ledger`, the dry run of `propositions ledger-order`, which reports whether the ledger's line order is the reading order;
 - `ledger:replaced-by`, the `revise check` command of the `propositions` command-line tool, which reports each `retired.replaced_by` that does not name a live proposition;
-- `order:cites`, the `cite-order` command of the `propositions` command-line tool, which warns about every citation of a proposition that comes later in reading order;
+- `order:cites`, the `cite-order` command of the `propositions` command-line tool, which warns about every citation of a proposition that comes later in reading order, except, when it is given the discourse sidecar, one made by a sentence that opens a `plan` or an `announcement`;
 - `audit:R1`, `audit:R2`, `audit:R3`, the three passes of the cross-artifact audit (`propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`);
 - `proofread:L1` to `proofread:L5` and `proofread:E1` to `proofread:E7`, the layers listed in the per-proposition walk of the proofread skill.
 
@@ -299,36 +299,21 @@ For a gap, `unit`, `verified_by` and `on_warning` say how the entry is expected 
 - **WHEN** the entry `dependence.cites-backward` is read
 - **THEN** it has `class: obligation`, `group: dependence`, `unit: proposition`, `applies` with `cites: [present]` and no other key, `check: order:cites`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`
 
----
 
 <!-- @trace
-source: idd-49-write
-updated: 2026-11-21
+source: idd-93-fix1
+updated: 2026-12-24
 code:
-  - plugins/propositions/catalog/obligations.yaml
-  - propositions-projects.code-workspace
-  - Sources/PropositionsKit/Version.swift
-  - tests/PropositionsKitTests/WriteParagraphTests.swift
-  - CLAUDE.md
-  - Sources/PropositionsKit/WriteParagraph.swift
+  - CHANGELOG.md
+  - Sources/PropositionsKit/Announcers.swift
   - Sources/PropositionsKit/CLI.swift
-tests:
-  - tests/test_plugin_payload_tracked.py
--->
-
-<!-- @trace
-source: idd-139-fix2
-updated: 2026-11-23
-code:
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/CommandRun.swift
   - plugins/propositions/docs/OBLIGATIONS.md
-  - plugins/propositions/catalog/obligations.yaml
-  - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
-  - plugins/propositions/skills/prop-construct/SKILL.md
-tests:
-  - tests/test_plugin_payload_tracked.py
+  - tests/PropositionsKitTests/CiteOrderTests.swift
 -->
 
+---
 ### Requirement: Every implemented check and every vocabulary value is accounted for
 
 Every id in the inventory SHALL be the `check` of at least one entry. For each of the fields `claim_type`, `evidence_class`, `opens` and `section_role`, every value of its vocabulary SHALL be named by at least one entry's `applies` under that key, or be listed in `unconstrained`, and never both. Each item of `unconstrained` SHALL have `field`, `value` and `why` (one line saying why no entry singles the value out).
