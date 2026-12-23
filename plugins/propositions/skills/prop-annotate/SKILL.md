@@ -1,8 +1,7 @@
 ---
 name: prop-annotate
 description: >-
-  Annotate how the sentences of a manuscript relate, for a manuscript that has a propositions
-  ledger: record beside the ledger the article's commitments to the reader, its section roles,
+  Annotate how the sentences of a manuscript with a propositions ledger relate: record beside the ledger the article's commitments to the reader, its section roles,
   what each sentence and paragraph does, and which proposition hangs on which (S1–S9), written
   only after confirmation. A ledger of 100
   propositions or more, or one not in reading order, is annotated in batches by subagents (the
