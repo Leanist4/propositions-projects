@@ -510,7 +510,7 @@ OBL_INFO_REVIEWED_ENTRIES = {
     "consistency.code-symbols-mentioned": "audit:R3",
     "completeness.bibliography-entries-cited": "audit:R2",
 }
-OBL_MECHANICAL_SOURCES = ("ledger", "structure", "records", "coverage", "order", "audit")
+OBL_MECHANICAL_SOURCES = ("ledger", "structure", "records", "coverage", "order", "placement", "audit")
 # The closed inventory of implemented checks (spec: "A check is named only when
 # it is implemented"). A change that implements a check adds its id here.
 OBL_INVENTORY = (
@@ -522,6 +522,8 @@ OBL_INVENTORY = (
     "order:ledger",
     "order:cites",
     "ledger:replaced-by",
+    "placement:hypothesis",
+    "placement:interpretation",
     *(f"audit:R{n}" for n in range(1, 4)),
     *(f"proofread:L{n}" for n in range(1, 6)),
     *(f"proofread:E{n}" for n in range(1, 8)),
@@ -1415,6 +1417,19 @@ def test_obligations_forward_citation_entry(obligations):
     entry = _obl_entry(obligations, "dependence.cites-backward")
     stated = {key: entry.get(key) for key in OBL_REVIEWED_BACKWARD}
     assert stated == OBL_REVIEWED_BACKWARD
+
+
+# spectra-scenario: article-obligations / An id outside the inventory is refused / the two placement obligations
+@pytest.mark.parametrize("entry_id, role, check", [
+    ("placement.discussion-opens-no-hypothesis", "discussion", "placement:hypothesis"),
+    ("placement.method-does-not-interpret", "method", "placement:interpretation"),
+])
+def test_obligations_placement_entries(obligations, entry_id, role, check):
+    entry = {key: value for key, value in _obl_entry(obligations, entry_id).items() if key != "criterion"}
+    assert entry == {
+        "id": entry_id, "class": "obligation", "group": "placement", "unit": "proposition",
+        "applies": {"section_role": [role]}, "check": check, "verified_by": ["mechanical"], "on_warning": "judge",
+    }
 
 
 OBL_REVIEWED_ROWS = [

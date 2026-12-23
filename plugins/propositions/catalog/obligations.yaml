@@ -705,8 +705,7 @@ entries:
     applies:
       section_role: [discussion]
     criterion: "A proposition in a discussion section opens no new hypothesis."
-    check: gap
-    owner: 60
+    check: placement:hypothesis
     verified_by: [mechanical]
     on_warning: judge
 
@@ -717,8 +716,7 @@ entries:
     applies:
       section_role: [method]
     criterion: "A proposition in a method section does not interpret results."
-    check: gap
-    owner: 60
+    check: placement:interpretation
     verified_by: [mechanical]
     on_warning: judge
 
