@@ -29,10 +29,9 @@ history and the issues they name.
 
 - The command blocks of ten skills, and of the file `prop-status` and `prop-all` share, no longer rely
   on shell variables of an earlier Bash call, which is a new shell each time: `scripts-and-paths.md`
-  says which lines begin every call, and a stage directory is printed when it is made. The checks that
-  `prop-next`, `prop-structure`, `prop-annotate`, `prop-status` and `prop-all` changed no file they
-  should not compare with a fingerprint kept in a file; before, two empty variables could compare as
-  equal. `prop-audit` no longer reads its manuscript directory from `$1`, which is always empty (#79).
+  says which lines begin every call, and a stage directory is printed when it is made. The checks at
+  the end of `prop-next`, `prop-structure` and `prop-annotate` that no file changed compare with a
+  fingerprint kept in a file; before, two empty variables could compare as equal. `prop-audit` no longer reads its manuscript directory from `$1`, which is always empty (#79).
 
 ### Changed
 

@@ -27,7 +27,8 @@ MANUSCRIPT_ROOT='manuscript/'      # or the directory the request names: it hold
 [ -d "$MANUSCRIPT_ROOT" ] || { echo "manuscript root not found at $MANUSCRIPT_ROOT — name the directory"; exit 2; }
 ```
 
-Each Bash call is a new shell: begin every call below with this block.
+Each Bash call is a new shell: begin every call below with this block. A `'` in
+the name of the directory is written `'\''`.
 
 ## R1-R4 coverage (frozen contract)
 

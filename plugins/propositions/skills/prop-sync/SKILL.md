@@ -55,8 +55,8 @@ there, ask as `scripts-and-paths.md` says. This skill's own text says
 what it does without `_meta.json`, in place of the stop of `scripts-and-paths.md`: a refresh of
 drifted locations needs `main.jsonl` and the manuscript, not `_meta.json`, and runs on a ledger
 directory without it; a revision stops there and points to `/propositions:prop-onboard`, as
-`scripts-and-paths.md` says. Each Bash call is a new shell: begin every call below with these
-lines, with `LEDGER` and `MAIN` written out.
+`scripts-and-paths.md` says. Each Bash call is a new shell: begin every call below with
+`LEDGER` and `MAIN`, written out, and then these lines, which use them.
 
 ## Refresh location drift
 

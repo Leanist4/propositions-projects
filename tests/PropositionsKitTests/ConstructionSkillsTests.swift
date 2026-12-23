@@ -226,7 +226,7 @@ struct AnnotateSkillTests {
     @Test func `The fingerprint of the ledger is taken first and compared on writing`() throws {
         let text = try LedgerSkill.text("prop-annotate")
         let taken = try #require(text.range(of: #"shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1 > "$RUN/ledger.sha256""#))
-        let compared = try #require(text.range(of: #"= "$(cat "$RUN/ledger.sha256")" ] || echo "main.jsonl CHANGED, or the first fingerprint is gone — stop and report""#))
+        let compared = try #require(text.range(of: #"|| echo "main.jsonl CHANGED, or the first fingerprint is gone — stop and report""#))
         #expect(taken.lowerBound < compared.lowerBound)
     }
 }
@@ -236,13 +236,13 @@ struct AnnotateSkillTests {
 /// approved outline record, read back by a reader" and "Write mode and reorganize mode follow the
 /// article file, the plan of commitments and the destinations").
 struct WriteSkillTests {
-    static let commit = #""${CLI[@]}" write commit --stage "$STAGE""#
+    static let commit = #""${CLI[@]}" write commit --stage "$WRITE_STAGE""#
 
     @Test func `The gates run on the copies before the one question, and the commit comes after it`() throws {
         let text = try LedgerSkill.text("prop-write")
         let w7 = try LedgerSkill.section(text, from: "### W7 ", to: "### W8 ")
-        for gate in [#""${CLI[@]}" write check --stage "$STAGE""#,
-                     #"python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$STAGE/ledger/_meta.json" --tex "<staged main file>""#,
+        for gate in [#""${CLI[@]}" write check --stage "$WRITE_STAGE""#,
+                     #"python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$WRITE_STAGE/ledger/_meta.json" --tex "<staged main file>""#,
                      "--discourse \"<staged discourse.jsonl>\" --partial",
                      #""${CLI[@]}" cite-order --jsonl "<staged ledger>" --tex "<staged main file>""#] {
             #expect(w7.contains(gate), "W7 does not run \(gate)")
@@ -300,7 +300,7 @@ struct ReorganizeSkillTests {
 
     @Test func `Five gates run on the copies`() throws {
         let g7 = try LedgerSkill.section(try LedgerSkill.text("prop-reorganize"), from: "**G7 ", to: "**G8 ")
-        for gate in [#""${CLI[@]}" write check --stage "$STAGE""#, #"python3 "$VALIDATOR" --jsonl "<staged ledger>""#,
+        for gate in [#""${CLI[@]}" write check --stage "$WRITE_STAGE""#, #"python3 "$VALIDATOR" --jsonl "<staged ledger>""#,
                      #"python3 "$VSTRUCT" --jsonl "<staged ledger>""#, #""${CLI[@]}" revise check --jsonl "<staged ledger>""#,
                      #""${CLI[@]}" cite-order --jsonl "<staged ledger>""#] {
             #expect(g7.contains(gate), "G7 does not run \(gate)")

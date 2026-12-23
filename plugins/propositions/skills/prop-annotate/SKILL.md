@@ -271,7 +271,8 @@ path, and the staged files stay in `$STAGE`. If the user confirms:
 ```bash
 cp "$STAGE/structure.json" "$STAGE/discourse.jsonl" "$LEDGER/"
 python3 "$VSTRUCT" --jsonl "$LEDGER/main.jsonl"        # add --partial for a draft
-[ "$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)" = "$(cat "$RUN/ledger.sha256")" ] || echo "main.jsonl CHANGED, or the first fingerprint is gone — stop and report"
+shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1 | diff "$RUN/ledger.sha256" - \
+  || echo "main.jsonl CHANGED, or the first fingerprint is gone — stop and report"
 ```
 
 After a reorder confirmed in step 1 of the batched path, the comparison prints `main.jsonl

@@ -14,7 +14,7 @@ sets `PLUGIN_ROOT` is not here).
 
 A variable that one Bash call sets is gone in the next. After the skill's block has run once, begin
 every call with its first two lines (`PLUGIN_ROOT` and `SCRIPTS`), the `STAGE=` line that the block
-printed, and the paths, written out (a `'` inside a value as `'\''`):
+printed, its value between single quotes, and the paths, written out (a `'` inside a value as `'\''`):
 
 ```bash
 LEDGER='<ledger directory>'
@@ -57,6 +57,11 @@ before it are settled.
 ```bash
 python3 "$SCRIPTS/validate-propositions.py" --jsonl "$LEDGER/main.jsonl" --meta "$LEDGER/_meta.json" --tex "$MAIN"
 grep -n 'begin{document}\|end{document}' "$MAIN"
+```
+
+Then, with the two line numbers it printed:
+
+```bash
 A='<line of \begin{document}>'; B='<line of \end{document}>'
 python3 "$SCRIPTS/check-extraction-coverage.py" --tex "$MAIN" --lines "$A-$B" --jsonl "$LEDGER/main.jsonl" --main "$MAIN" --format json
 grep -c '"id"' "$LEDGER/main.jsonl"
@@ -111,6 +116,11 @@ In state `ready`:
 python3 "$SCRIPTS/validate-structure.py" --jsonl "$LEDGER/main.jsonl"
 python3 "$SCRIPTS/structure-explain.py" --jsonl "$LEDGER/main.jsonl" --all > "$STAGE/readout.txt"
 grep '^== ' "$STAGE/readout.txt"
+```
+
+Then, with the id of the section to show:
+
+```bash
 SECTION='<section id>'
 python3 "$SCRIPTS/structure-explain.py" --jsonl "$LEDGER/main.jsonl" --section "$SECTION"
 ```

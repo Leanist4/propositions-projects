@@ -40,22 +40,27 @@ anything else the skill asks for):
 
 ## The lines that begin every call
 
-A variable that one Bash call sets is gone in the next. So every call of the skill begins with:
+A variable that one Bash call sets is gone in the next. So every call of the skill begins, in this
+order, with:
 
-1. the skill's own block that sets `PLUGIN_ROOT`, with the lines of "The scripts" in it;
-2. the paths, written out:
+1. the paths, written out:
 
    ```bash
    LEDGER='<ledger directory>'
    MAIN='<main .tex file>'
    ```
 
-3. each line `NAME=<value>` that an earlier call printed (`STAGE=/tmp/…`), as it was printed, and
-   each placeholder line of an earlier block (`ID='<paragraph id>'`), with its value.
+2. the skill's own block that sets `PLUGIN_ROOT`, with the lines of "The scripts" in it;
+3. each value that an earlier call of the skill printed as `NAME=<value>`, written
+   `NAME='<value>'`, and each placeholder line of an earlier block (`ID='<paragraph id>'`), with its
+   value.
 
-Write a value between single quotes, and a `'` inside it as `'\''`. Do not run a line again to get
-its value back: `mktemp` would make a new, empty directory, and a fingerprint taken again would be
-compared with itself.
+Every value stands between single quotes, also one that was printed without them, and a `'` inside
+it is written `'\''`. Do not run a line again to get its value back: `mktemp` would make a new, empty
+directory, and a fingerprint taken again would be compared with itself.
+
+When a skill runs steps of another skill, the calls of those steps begin with the lines of that
+other skill, and what they print belongs to it.
 
 ## When there is no ledger
 

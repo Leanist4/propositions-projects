@@ -38,6 +38,13 @@ struct SkillShellTests {
         return names(lines.joined(separator: "\n"), /\$\{?([A-Z][A-Z0-9_]*)/)
     }
 
+    /// Whether the block reads the variable at a place before the one that sets it.
+    static func usedBeforeSet(_ name: String, in code: String) -> Bool {
+        guard let use = code.range(of: #"\$\{?\#(name)\b"#, options: .regularExpression),
+              let set = code.range(of: #"(^|[\s;&|(])\#(name)="#, options: .regularExpression) else { return false }
+        return use.lowerBound < set.lowerBound
+    }
+
     /// Set by Claude Code in the text of a skill, or by the system.
     static let given: Set<String> = ["CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA", "TMPDIR", "HOME"]
 
@@ -49,6 +56,7 @@ struct SkillShellTests {
             var here = known.union(own).union(given)
             if block.code.contains(#"# here the lines of "The scripts""#) { here.formUnion(scripts) }
             missing += used(block.code).subtracting(here).sorted().map { "\(index + 1) \($0)" }
+            missing += own.subtracting(known).filter { usedBeforeSet($0, in: block.code) }.sorted().map { "\(index + 1) \($0) before it is set" }
             if !block.before.contains("begin every") {  // the opening lines, which begin every later call
                 known = here
             }
@@ -89,8 +97,27 @@ struct SkillShellTests {
 
     /// The checks above find a missing source and a directory that is not printed.
     @Test func `A block without a source is found`() {
+        #expect(Self.withoutSource("```bash\necho \"$RUN\"; RUN=$(mktemp -d)\n```\n", known: [], scripts: []) == ["1 RUN before it is set"])
         let text = "```bash\nROOT=1\n```\nbegin every call with it\n```bash\nSTAGE=$(mktemp -d)\n```\n```bash\ncat \"$ROOT\" \"$STAGE\" \"$ID\"\n```\n"
         #expect(Self.withoutSource(text, known: [], scripts: []) == ["3 ID", "3 STAGE"])
+    }
+
+    // spectra-scenario: skill-division / A skill runs steps of another skill
+    @Test(arguments: ["prop-write", "prop-reorganize"]) func `Its printed names are its own`(skill: String) throws {
+        func printed(_ skill: String) throws -> Set<String> {
+            Self.blocks(try LedgerSkill.text(skill)).reduce(into: []) { $0.formUnion(Self.names($1.code, /echo "([A-Z][A-Z0-9_]*)=\$/)) }
+        }
+        let own = try printed(skill)
+        #expect(own == ["WRITE_STAGE"])
+        for other in ["prop-extract", "prop-annotate"] { #expect(try own.isDisjoint(with: printed(other))) }
+    }
+
+    // spectra-scenario: skill-division / The opening lines use the paths / what the opening lines set
+    @Test(arguments: ["prop-sync", "prop-validate"]) func `The opening lines after the paths name the files`(skill: String) throws {
+        let blocks = Self.blocks(try LedgerSkill.text(skill)).map(\.code)
+        let lines = try #require(blocks.first { $0.contains("JSONL=") }).split(separator: "\n").filter { $0.contains("$LEDGER") || $0.contains("$MAIN") }
+        let result = try Self.run("LEDGER='/a b/it'\\''s'\nMAIN='/a b/main.tex'\n" + lines.joined(separator: "\n") + "\nprintf '%s\\n' \"$JSONL\" \"$TEX\" \"$META\"", in: repositoryRoot)
+        #expect(result.output == "/a b/it's/main.jsonl\n/a b/main.tex\n/a b/it's/_meta.json\n")
     }
 
     /// Runs one command block in a shell of its own, after the lines that begin the call.
@@ -108,7 +135,7 @@ struct SkillShellTests {
     }
 
     // spectra-scenario: skill-division / The comparison is run in a later call / what the comparison prints
-    @Test(arguments: ["prop-next", "prop-structure", "prop-annotate"], ["nothing", "ledger", "scratch"])
+    @Test(arguments: ["prop-next", "prop-structure", "prop-annotate"], ["nothing", "ledger", "scratch", "both"])
     func `The comparison in a later call`(skill: String, changed: String) throws {
         let box = FileManager.default.temporaryDirectory.appendingPathComponent("skill-shell-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: box, withIntermediateDirectories: true)
@@ -126,7 +153,8 @@ struct SkillShellTests {
         let taken = try Self.run(paths + "TMPDIR='\(box.path)'\n" + first, in: box)
         let printed = try #require(taken.output.split(separator: "\n").first { $0.wholeMatch(of: /[A-Z]+=\/.*/) != nil }, "\(skill) prints no directory: \(taken.output)")
         if changed == "ledger" { try "{}\n{}\n".write(to: box.appendingPathComponent("main.jsonl"), atomically: true, encoding: .utf8) }
-        if changed == "scratch" { try FileManager.default.removeItem(atPath: String(printed.split(separator: "=", maxSplits: 1)[1])) }
+        if changed == "both" { try FileManager.default.removeItem(at: box.appendingPathComponent("main.jsonl")) }
+        if changed == "scratch" || changed == "both" { try FileManager.default.removeItem(atPath: String(printed.split(separator: "=", maxSplits: 1)[1])) }
         let later = try Self.run(paths + printed + "\n" + line, in: box)
         if changed == "nothing" {
             #expect(later.output == "", "\(skill): \(later.output)")

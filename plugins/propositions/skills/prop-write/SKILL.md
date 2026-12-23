@@ -112,9 +112,9 @@ citation is a placeholder.
 ### W3 — Prepare the copies
 
 ```bash
-STAGE=$(mktemp -d)/write; echo "STAGE=$STAGE"
+WRITE_STAGE=$(mktemp -d)/write; echo "WRITE_STAGE=$WRITE_STAGE"
 "${CLI[@]}" write prepare --jsonl "$LEDGER/main.jsonl" --tex "$MAIN" \
-  --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$STAGE"
+  --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$WRITE_STAGE"
 ```
 
 It prints the line after which the paragraph goes and the path of each copy: the manuscript
@@ -127,7 +127,7 @@ the reader.
 `prepare` copies `article.json` too (`docs/OUTLINE.md` of this plugin, "article.json"), as a file
 that may not change, when there is one: the one beside the ledger, or, in a run with an outline
 (O3, or G2 of `/propositions:prop-reorganize`), the one in the outline directory. After every `prepare` that succeeds, look whether
-`$STAGE/article/article.json` is there, and read it before any manuscript text is written or
+`$WRITE_STAGE/article/article.json` is there, and read it before any manuscript text is written or
 changed: its `banned` list names phrasings that are not to appear in the article, each with a
 reason. Do not write them. Exit 2 that names `article.json`
 means the file is not in its format; say what was printed and stop, the author corrects it.
@@ -164,8 +164,8 @@ loses or changes anything it had.
 ### W7 — Run the gates on the copies
 
 ```bash
-"${CLI[@]}" write check --stage "$STAGE"
-python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$STAGE/ledger/_meta.json" --tex "<staged main file>"
+"${CLI[@]}" write check --stage "$WRITE_STAGE"
+python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$WRITE_STAGE/ledger/_meta.json" --tex "<staged main file>"
 python3 "$VSTRUCT" --jsonl "<staged ledger>" --structure "<staged structure.json>" \
   --discourse "<staged discourse.jsonl>" --partial
 "${CLI[@]}" cite-order --jsonl "<staged ledger>" --tex "<staged main file>"
@@ -206,10 +206,10 @@ was shown. If anything in the copies changes afterwards, run W7 again and ask ag
 ### W9 — Write on confirmation
 
 ```bash
-"${CLI[@]}" write commit --stage "$STAGE"
+"${CLI[@]}" write commit --stage "$WRITE_STAGE"
 ```
 
-Exit 0 lists the files written and where the originals are kept (`$STAGE/backup/`). Exit 2
+Exit 0 lists the files written and where the originals are kept (`$WRITE_STAGE/backup/`). Exit 2
 writes nothing when the files changed after W3 or the check fails: say why, and start again from
 W3 if the author wants to. When the message names files already written, a write failed part
 way: report which files were written and where the originals are, and stop. Putting the
@@ -271,9 +271,9 @@ with `/propositions:prop-outline-revise` and the section approved again with `/p
 **O3 — Instead of the W3 command.** Add the outline, and `--heading` when O2 writes a heading:
 
 ```bash
-STAGE=$(mktemp -d)/write; echo "STAGE=$STAGE"
+WRITE_STAGE=$(mktemp -d)/write; echo "WRITE_STAGE=$WRITE_STAGE"
 "${CLI[@]}" write prepare --jsonl "$LEDGER/main.jsonl" --tex "$MAIN" \
-  --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$STAGE" \
+  --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$WRITE_STAGE" \
   --outline "$OUTDIR" --outline-paragraph "<record id>" [--heading]
 ```
 
@@ -296,8 +296,8 @@ author at once, before writing: the outline does not say what those files hold, 
 plan may leave out what they say. Go on when the author says to, and repeat the lines in W8.
 
 **O4 — Between W7 and W8, the reader.** Write the paragraph record, as one JSON object, to
-`$STAGE/outline-record.json`, and the new paragraph, exactly as it stands in the staged
-manuscript file, to `$STAGE/paragraph.tex`. Then dispatch the agent `propositions:outline-point-reader`
+`$WRITE_STAGE/outline-record.json`, and the new paragraph, exactly as it stands in the staged
+manuscript file, to `$WRITE_STAGE/paragraph.tex`. Then dispatch the agent `propositions:outline-point-reader`
 with a task message that holds those two paths and nothing else. It reports points the paragraph
 does not say and results, numbers or citations the points do not state. Show its findings in W8
 with the rest; they are a reader's judgment, not a check, and the author decides what to change.
