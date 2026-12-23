@@ -75,17 +75,32 @@ enum PythonText {
         }
     }
 
-    /// `Path(path).suffix.lower()`.
-    static func suffix(_ path: String) -> String {
-        let name = path.split(separator: "/").last { $0 != "." } ?? ""
-        guard let dot = name.lastIndex(of: "."), dot != name.startIndex, name.index(after: dot) != name.endIndex else { return "" }
-        return name[dot...].lowercased()
+    // Paths are cut at the slash itself: in a `String`, a slash and a combining mark after it are one character.
+
+    static func isAbsolute(_ path: String) -> Bool { path.utf8.first == UInt8(ascii: "/") }
+
+    /// The names of a path, without the empty ones and `.`.
+    static func parts(_ path: String) -> [String] {
+        path.unicodeScalars.split(separator: "/").map { string($0) }.filter { $0 != "." }
     }
 
-    /// `str(Path(path))`: no `.` parts and no doubled slash.
+    /// `Path(path).suffix.lower()`.
+    static func suffix(_ path: String) -> String {
+        let name = Array((parts(path).last ?? "").unicodeScalars)
+        guard let dot = name.lastIndex(of: "."), dot != 0, dot != name.count - 1 else { return "" }
+        return string(name[dot...]).lowercased()
+    }
+
+    /// The directory an absolute path of a file names, up to its last slash.
+    static func parent(_ path: String) -> String {
+        string(path.unicodeScalars.reversed().drop { $0 != "/" }.reversed())
+    }
+
+    /// `str(Path(path))`: no `.` parts and no doubled slash, except that two slashes at the start stay two.
     static func path(_ path: String) -> String {
-        let parts = path.split(separator: "/").filter { $0 != "." }.joined(separator: "/")
-        return path.hasPrefix("/") ? "/" + parts : (parts.isEmpty ? "." : parts)
+        let slashes = path.utf8.prefix { $0 == UInt8(ascii: "/") }.count
+        let names = parts(path).joined(separator: "/")
+        return String(repeating: "/", count: slashes == 2 ? 2 : min(slashes, 1)) + (slashes == 0 && names.isEmpty ? "." : names)
     }
 
     /// `repr()` of a value read from JSON; a key that is not there reads as `None`.
@@ -96,7 +111,10 @@ enum PythonText {
         case let .number(number):
             let whole = number.literal.utf8.allSatisfy { (0x30...0x39).contains($0) || $0 == UInt8(ascii: "-") }
             if whole { return number.digits.isEmpty ? "0" : number.literal }
-            return Double(number.literal).map { "\($0)" } ?? number.literal
+            guard let value = Double(number.literal) else { return number.literal }
+            // From 2 to the 53, where Swift turns to an exponent, up to 1e16, where Python does.
+            if abs(value) >= 9_007_199_254_740_992, abs(value) < 1e16 { return "\(Int64(value)).0" }
+            return "\(value)"
         case let .string(text): return repr(text)
         case let .array(items): return "[" + items.map { repr($0) }.joined(separator: ", ") + "]"
         case let .object(members):

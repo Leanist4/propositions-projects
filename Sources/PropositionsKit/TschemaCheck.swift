@@ -59,7 +59,7 @@ enum TschemaCheck {
     }
 
     static func check(records: [(line: Int, record: Result<JSONValue, JSONError>)], document: String,
-                      directory: URL, latex: Bool) -> Report {
+                      directory: String, latex: Bool) -> Report {
         var report = Report()
         let documentLines = PythonText.lines(document)
         let whole = PythonText.normalized(document)
@@ -239,7 +239,7 @@ enum TschemaCheck {
         guard let path = locator["path"] else { return problems }
         if !filled(path) {
             problems.append("source_locator.path must be a non-empty string")
-        } else if path.string!.hasPrefix("/") || path.string!.split(separator: "/").contains("..") {
+        } else if PythonText.isAbsolute(path.string!) || PythonText.parts(path.string!).contains("..") {
             problems.append("source_locator.path \(PythonText.repr(path)) must be relative to tschema.jsonl and stay inside its directory")
         }
         return problems
@@ -258,18 +258,21 @@ enum TschemaCheck {
         }
     }
 
-    /// The lines `L<a>` or `L<a>-L<b>` names, or nil when it names none. A number too large to hold
-    /// is past the end of every document, so it is held as the largest one.
+    /// The lines `L<a>` or `L<a>-L<b>` names, or nil when it names none. The two numbers are compared by
+    /// their digits, of any count; one too large to hold is past the end of every document, so it is
+    /// held as the largest one.
     static func range(_ location: String) -> (start: Int, end: Int)? {
         let parts = location.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
-        let numbers = parts.map { part -> Int? in
+        let numbers = parts.map { part -> [UInt8]? in
             let digits = part.utf8.dropFirst()
             guard part.utf8.first == UInt8(ascii: "L"), !digits.isEmpty,
                   digits.allSatisfy({ (0x30...0x39).contains($0) }) else { return nil }
-            return Int(part.dropFirst()) ?? Int.max
+            return Array(digits.drop { $0 == 0x30 })
         }
-        guard let start = numbers[0], let end = numbers[numbers.count - 1], start >= 1, end >= start else { return nil }
-        return (start, end)
+        guard let start = numbers[0], let end = numbers[numbers.count - 1], !start.isEmpty,
+              start.count < end.count || (start.count == end.count && !end.lexicographicallyPrecedes(start)) else { return nil }
+        func held(_ digits: [UInt8]) -> Int { Int(String(decoding: digits, as: UTF8.self)) ?? Int.max }
+        return (held(start), held(end))
     }
 
     // MARK: - Text
@@ -319,10 +322,10 @@ enum TschemaCheck {
 
     /// The source files under the directory of the records, each read once.
     private struct Sources {
-        let directory: URL
+        let directory: String
         private var read: [JSONKey: String?] = [:]
 
-        init(directory: URL) { self.directory = directory }
+        init(directory: String) { self.directory = directory }
 
         mutating func text(_ path: String) -> String? {
             let key = JSONKey(path)
@@ -333,16 +336,17 @@ enum TschemaCheck {
         }
 
         private func load(_ path: String) -> String? {
-            guard let base = Self.real(directory.path), let file = Self.real(directory.path + "/" + path),
-                  file == base || file.hasPrefix(base == "/" ? base : base + "/") else { return nil }
+            guard let base = Self.real(directory), let file = Self.real(directory + "/" + path),
+                  file == base || file.utf8.starts(with: (base == "/" ? base : base + "/").utf8) else { return nil }
             var info = stat()
             guard stat(file, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size <= maximumSourceBytes,
                   let text = PythonText.decoded(FileManager.default.contents(atPath: file)) else { return nil }
             return PythonText.normalized(PythonText.suffix(path) == ".srt" ? withoutCues(text) : text)
         }
 
+        /// Nil too for a path that holds a NUL, where the C library would stop and name another file.
         private static func real(_ path: String) -> String? {
-            guard let resolved = realpath(path, nil) else { return nil }
+            guard !path.utf8.contains(0), let resolved = realpath(path, nil) else { return nil }
             defer { free(resolved) }
             return String(cString: resolved)
         }

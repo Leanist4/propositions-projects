@@ -322,3 +322,39 @@ struct CommandTests {
         #expect(result.stderr.isEmpty)
     }
 }
+
+/// Facts about the repository itself that three specifications state.
+struct RepositoryTests {
+    // spec-example: citation-order / no plugin ships an executable directory
+    @Test func `No plugin ships an executable directory`() throws {
+        let plugins = repositoryRoot.appendingPathComponent("plugins")
+        let names = try FileManager.default.contentsOfDirectory(atPath: plugins.path)
+        #expect(!names.isEmpty)
+        for name in names {
+            let bin = plugins.appendingPathComponent(name).appendingPathComponent("bin")
+            #expect(!FileManager.default.fileExists(atPath: bin.path), "plugins/\(name)/bin exists")
+        }
+    }
+
+    // spec-example: umbrella-marketplace-layout / the Swift package is at the root and nowhere else
+    @Test func `The Swift package is at the root and nowhere else`() throws {
+        #expect(FileManager.default.fileExists(atPath: repositoryRoot.appendingPathComponent("Package.swift").path))
+        let plugins = repositoryRoot.appendingPathComponent("plugins")
+        let walker = try #require(FileManager.default.enumerator(atPath: plugins.path))
+        var inside: [String] = []
+        for case let path as String in walker where path.hasSuffix("Package.swift") || path.hasSuffix(".swift") {
+            inside.append(path)
+        }
+        #expect(inside.isEmpty)
+    }
+
+    // spec-example: plugin-release-flow / the release document names the binary's script, version file and tag
+    @Test func `The release document names the binary's script, version file and tag`() throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent("docs/RELEASE-FLOW.md"), encoding: .utf8)
+        for needle in ["## Releasing the command-line binary", "scripts/release-signed.sh",
+                       "Sources/PropositionsKit/Version.swift", "propositions-cli-v<X.Y.Z>",
+                       "Pinned entry-point contract unchanged"] {
+            #expect(text.contains(needle), "docs/RELEASE-FLOW.md lacks \(needle)")
+        }
+    }
+}

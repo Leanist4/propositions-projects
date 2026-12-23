@@ -10,25 +10,29 @@ public enum TschemaCheckCLI {
             return check(records: options.records, document: options.document, workingDirectory: workingDirectory)
         } catch {
             let message = TschemaCheckOptions.fullMessage(for: error).components(separatedBy: "\n")
-            if TschemaCheckOptions.exitCode(for: error) == .success { return CommandResult(stdout: message, exitCode: 0) }
-            return CommandResult(stderr: message, exitCode: 2)
+            guard TschemaCheckOptions.exitCode(for: error) == .success else { return CommandResult(stderr: message, exitCode: 2) }
+            // The parser answers these two whatever stands beside them, and has options of its own.
+            guard [["--version"], ["--help"], ["-h"]].contains(arguments) else {
+                return CommandResult(stderr: ["Error: unknown argument, or --version or --help beside another one. Try --help alone."], exitCode: 2)
+            }
+            return CommandResult(stdout: message, exitCode: 0)
         }
     }
 
     private static func check(records recordsPath: String, document documentPath: String, workingDirectory: URL) -> CommandResult {
-        func resolve(_ path: String) -> URL {
-            path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
+        func resolve(_ path: String) -> String {
+            PythonText.isAbsolute(path) ? PythonText.path(path) : workingDirectory.path + "/" + PythonText.path(path)
         }
         var texts: [String] = []
         for path in [recordsPath, documentPath] {
-            guard let text = PythonText.decoded(FileManager.default.contents(atPath: resolve(path).path)) else {
+            guard let text = PythonText.decoded(read(resolve(path))) else {
                 return CommandResult(stderr: ["✗ cannot read input: \(PythonText.path(path))"], exitCode: 2)
             }
             texts.append(text)
         }
         let records = TschemaCheck.records(texts[0])
         let report = TschemaCheck.check(records: records, document: texts[1],
-                                        directory: resolve(recordsPath).deletingLastPathComponent(),
+                                        directory: PythonText.parent(resolve(recordsPath)),
                                         latex: PythonText.suffix(documentPath) == ".tex")
         var lines = ["Records:  \(PythonText.path(recordsPath)) (\(records.count) line(s))",
                      "Document: \(PythonText.path(documentPath))"]
@@ -46,6 +50,13 @@ public enum TschemaCheckCLI {
         let total = report.coverage.values.reduce(0) { $0 + $1.checked + $1.noPath + $1.noEvidence }
         return CommandResult(stdout: lines + ["✓ NO ERRORS — \(checked) of \(total) claim(s) checked against their source"], exitCode: 0)
     }
+}
+
+/// The bytes of a file up to its end, a pipe and a device included, which `FileManager` does not read.
+private func read(_ path: String) -> Data? {
+    guard let file = FileHandle(forReadingAtPath: path) else { return nil }
+    defer { try? file.close() }
+    return try? file.readToEnd() ?? Data()
 }
 
 struct TschemaCheckOptions: ParsableCommand {

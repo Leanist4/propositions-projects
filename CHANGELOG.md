@@ -37,6 +37,11 @@ history and the issues they name.
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
 
+### Fixed
+
+- `validate-tschema.py` no longer stops with a traceback when a source path holds a NUL character. It
+  reports the source as one that cannot be read (T4) (#96).
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace

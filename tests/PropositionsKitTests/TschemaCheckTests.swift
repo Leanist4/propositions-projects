@@ -55,6 +55,7 @@ struct TschemaCheckTests {
             "location": "null", "evidence": "1.50", "text": #""  ""#,
             "source_locator": #"{"type": {"a": [true, null, "\t\u200b\"'"], "b": 1e-7}, "ref": " ", "path": ""}"#,
         ]), codes: ["T1"], exit: 1),
+        Case(name: "three values outside", records: claim(["id": #""x'y""#, "source_support": #""derived""#, "semantic_distance": "3"]), codes: ["T1"], exit: 1),
         Case(name: "numbers as Python writes them", records: claim(["semantic_distance": "[1, -0, 1.0, 1E5, 1e16, 0.1, -2.50e-9, 12345678901234567890]"]),
              codes: ["T1"], exit: 1),
         Case(name: "a locator that is no object", records: claim(["source_locator": #""x""#]), codes: ["T1"], exit: 1),
@@ -65,6 +66,19 @@ struct TschemaCheckTests {
         Case(name: "bad locations", records: ["L0", "L4-L3", "3", "L3-", "L", "L3-4", "L3-L4-L5"].enumerated().map {
             claim(["id": "\"01920000-0000-7000-8000-00000000002\($0.offset)\"", "location": "\"\($0.element)\""])
         }.joined(separator: "\n"), codes: ["T1"], exit: 1),
+        Case(name: "numbers too large for an integer", records: [("L100000000000000000000-L99999999999999999999", 0), ("L9223372036854775808-L9223372036854775807", 1)]
+            .map { claim(["id": "\"01920000-0000-7000-8000-00000000003\($0.1)\"", "location": "\"\($0.0)\""]) }.joined(separator: "\n"),
+             codes: ["T1"], exit: 1),
+        Case(name: "numbers between 2 to the 53 and 1e16", records: claim(["semantic_distance": "[9.5e15, 9007199254740992.0, 9007199254740994.0, -9999999999999998.0, 1e16, 123456789012345680.0]"]),
+             codes: ["T1"], exit: 1),
+        Case(name: "a path with a character that ends a C string", records: claim(["source_locator": #"{"type": "email", "ref": "x", "path": "sources/meeting.srt\u0000.none"}"#]),
+             codes: ["T4"], exit: 1),
+        Case(name: "a combining mark after a slash", records: ["sources/../\\u0301f.srt", "/\\u0301f.srt"].enumerated().map {
+            claim(["id": "\"01920000-0000-7000-8000-00000000004\($0.offset)\"", "source_locator": #"{"type": "other", "ref": "x", "path": "\#($0.element)"}"#])
+        }.joined(separator: "\n"), codes: ["T1"], exit: 1),
+        Case(name: "a source whose name begins with a combining mark", records: claim(["source_locator": #"{"type": "other", "ref": "x", "path": "\u0301f.SRT"}"#])),
+        Case(name: "a source in a directory whose name only begins alike", records: claim(["source_locator": #"{"type": "other", "ref": "x", "path": "beside.srt"}"#]),
+             codes: ["T4"], exit: 1),
         Case(name: "an id used twice", records: claim() + "\n" + claim(), codes: ["T1"], exit: 1),
         Case(name: "a statement that is not there", records: claim(["text": #""與會者反對擴大收案。""#]), codes: ["T2"], exit: 1),
         Case(name: "a statement elsewhere", records: claim(["location": #""L5""#]), codes: ["T3"]),
@@ -116,6 +130,12 @@ struct TschemaCheckTests {
         let sources = box.root.appendingPathComponent("sources")
         try Data([0x61, 0xFF, 0x62]).write(to: sources.appendingPathComponent("bytes.txt"))
         try FileManager.default.createSymbolicLink(atPath: sources.appendingPathComponent("link.srt").path, withDestinationPath: "/etc/hosts")
+        try Self.subtitles.write(to: box.root.appendingPathComponent("\u{301}f.SRT"), atomically: true, encoding: .utf8)
+        // `<root>-2` begins with the path of the records' directory and is not inside it.
+        let beside = URL(fileURLWithPath: box.root.path + "-2")
+        try FileManager.default.createDirectory(at: beside, withIntermediateDirectories: true)
+        try Self.subtitles.write(to: beside.appendingPathComponent("s.srt"), atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(at: box.root.appendingPathComponent("beside.srt"), withDestinationURL: beside.appendingPathComponent("s.srt"))
         return box
     }
 
@@ -131,6 +151,32 @@ struct TschemaCheckTests {
     }
 
     // spec-example: tschema-check / the two validators print the same
+    /// The lines themselves; `The two validators print the same` runs this record through both.
+    @Test func `The messages for values outside the vocabularies`() throws {
+        let test = try #require(Self.cases.first { $0.name == "three values outside" })
+        let result = swift(test, in: try project(test))
+        #expect(result.stdout.filter { $0.hasPrefix("[") } == [
+            "[T1] L1: id \"x'y\" is not a UUID v7",
+            "[T1] L1: source_support 'derived' not in attested/doc/inferred/unsupported",
+            "[T1] L1: semantic_distance 3 not in verbatim/near/far",
+        ])
+        #expect(result.exitCode == 1)
+    }
+
+    // spec-example: tschema-check / a document read from a pipe
+    @Test func `A pipe and an empty device are files too`() throws {
+        let box = try project(Self.cases[2])
+        try Self.claim().write(to: box.root.appendingPathComponent("tschema.jsonl"), atomically: true, encoding: .utf8)
+        let pipe = box.root.appendingPathComponent("pipe.md")
+        #expect(mkfifo(pipe.path, 0o600) == 0)
+        let writer = Thread { try? FileHandle(forWritingTo: pipe).write(contentsOf: Data(Self.minutes.utf8)) }
+        writer.start()
+        let piped = TschemaCheckCLI.run(["--records", "tschema.jsonl", "--document", "pipe.md"], workingDirectory: box.root)
+        #expect(piped.exitCode == 0 && piped.stdout.last == "✓ NO ERRORS — 1 of 1 claim(s) checked against their source", "\(piped)")
+        #expect(TschemaCheckCLI.run(["--records", "/dev/null", "--document", "minutes.md/."], workingDirectory: box.root).stdout.first
+                == "Records:  /dev/null (0 line(s))")
+    }
+
     @Test(.enabled(if: ParityTests.interpreter != nil), arguments: cases)
     func `The two validators print the same`(test: Case) throws {
         let box = try project(test)
@@ -175,7 +221,8 @@ struct TschemaCheckTests {
         #expect(TschemaCheckCLI.run(["--version"], workingDirectory: here) == CommandResult(stdout: [PropositionsVersion.current], exitCode: 0))
         let help = TschemaCheckCLI.run(["--help"], workingDirectory: here)
         #expect(help.exitCode == 0 && help.stderr.isEmpty && help.stdout.joined().contains("--records"))
-        for arguments in [[], ["notes.md"], ["--records", "tschema.jsonl"], ["--bogus"]] {
+        for arguments in [[], ["notes.md"], ["--records", "tschema.jsonl"], ["--bogus"], ["--version", "--bogus"], ["--help", "--bogus"],
+                          ["--records", "a", "--document", "b", "--version"], ["--generate-completion-script", "zsh"], ["--experimental-dump-help"]] {
             let result = TschemaCheckCLI.run(arguments, workingDirectory: here)
             #expect(result.exitCode == 2 && result.stdout.isEmpty && !result.stderr.isEmpty, "\(arguments)")
         }
