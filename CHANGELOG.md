@@ -27,6 +27,9 @@ history and the issues they name.
 
 ### Changed
 
+- The descriptions of `prop-annotate`, `prop-next`, `prop-status` and `prop-all` send a request to outline
+  or reorder the paper to `prop-outline-draft`, and those of `prop-outline-draft` and
+  `prop-outline-revise` send the order of the ledger's lines to `prop-annotate` (#82).
 - A sentence that `prop-fix` or `prop-clarify` adds goes into a paragraph that is already there, and
   a paragraph of its own needs a reason shown with the change. `prop-write` does not write a paragraph
   of one sentence by default (#219).

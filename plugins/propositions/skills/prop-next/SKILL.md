@@ -11,8 +11,9 @@ description: >-
   next", "next sentence", "what should the next sentence do") — even if they never name this
   skill. When it is unclear whether a suggestion or a written paragraph is wanted, it is this
   skill. Not for writing the next paragraph into the draft (/propositions:prop-write), splitting
-  text into propositions (/propositions:prop-extract), or how the sentences of one paragraph
-  relate (/propositions:prop-structure).
+  text into propositions (/propositions:prop-extract), how the sentences of one paragraph
+  relate (/propositions:prop-structure), or planning the sections and paragraphs of the paper
+  (/propositions:prop-outline-draft).
 allowed-tools:
   - Read
   - Bash

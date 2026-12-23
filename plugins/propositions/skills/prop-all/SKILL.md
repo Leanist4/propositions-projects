@@ -10,8 +10,9 @@ description: >-
   even if they never name this skill. Not for only saying how far it has got
   (/propositions:prop-status), one passage (/propositions:prop-extract), the next sentence
   (/propositions:prop-next), how the sentences of one paragraph relate
-  (/propositions:prop-structure), one unclear passage (/propositions:prop-clarify), or validating a
-  ledger (/propositions:prop-validate): those go straight to their own skills.
+  (/propositions:prop-structure), one unclear passage (/propositions:prop-clarify), validating a
+  ledger (/propositions:prop-validate), or outlining the paper or reordering it
+  (/propositions:prop-outline-draft): those go straight to their own skills.
 allowed-tools:
   - Read
   - Bash

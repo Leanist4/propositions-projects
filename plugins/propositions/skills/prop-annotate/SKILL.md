@@ -3,8 +3,8 @@ name: prop-annotate
 description: >-
   Annotate how the sentences of a manuscript relate, for a manuscript that has a propositions
   ledger: record beside the ledger the article's commitments to the reader, its section roles,
-  what each sentence and paragraph does, and the dependency tree of which proposition hangs on
-  which (S1–S9), drafted in staging and written only after confirmation. A ledger of 100
+  what each sentence and paragraph does, and which proposition hangs on which (S1–S9), written
+  only after confirmation. A ledger of 100
   propositions or more, or one not in reading order, is annotated in batches by subagents (the
   100 being 100 propositions or more that are not retired), and sidecars whose tree already
   exists, with no head still `pending`, get only their moves and paragraph types. Use whenever a
@@ -16,8 +16,9 @@ description: >-
   what it promises ("organized as follows" followed, "we now examine" carried out: "研究問題有沒有回答到",
   "論證的走向有沒有斷掉", "承諾有沒有兌現") — even if they never name this skill. Not for splitting
   text into propositions (/propositions:prop-extract), how the sentences of one paragraph relate
-  (/propositions:prop-structure), what the next sentence should do (/propositions:prop-next), or
-  writing the next paragraph into the draft (/propositions:prop-write).
+  (/propositions:prop-structure), the next sentence (/propositions:prop-next),
+  writing the next paragraph (/propositions:prop-write), or outlining the paper or reordering its
+  sections and paragraphs (/propositions:prop-outline-draft).
 allowed-tools:
   - Read
   - Write

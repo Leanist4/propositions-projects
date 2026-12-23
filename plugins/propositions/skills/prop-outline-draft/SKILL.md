@@ -13,7 +13,7 @@ description: >-
   (/propositions:prop-proofread), approving it (/propositions:prop-approve), writing manuscript
   text from it (/propositions:prop-write, /propositions:prop-reorganize), splitting text into
   propositions (/propositions:prop-extract), or annotating the structure of text that exists
-  (/propositions:prop-annotate).
+  or putting the lines of its ledger in reading order (/propositions:prop-annotate).
 allowed-tools:
   - Read
   - Write
