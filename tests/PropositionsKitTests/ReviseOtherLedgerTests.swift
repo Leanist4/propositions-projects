@@ -63,8 +63,8 @@ struct ReviseOtherLedgerTests {
         for (ledger, why) in [("supp/none.jsonl", "is in a ledger that is not there, is no regular file or cannot be opened"),
                               ("supp", "is in a ledger that is not there, is no regular file or cannot be opened"),
                               ("supp/locked.jsonl", "is in a ledger that is not there, is no regular file or cannot be opened"),
-                              ("supp/broken.jsonl", "is in a ledger that cannot be parsed (invalid JSON on line 2 of the ledger)"),
-                              ("supp/bytes.jsonl", "is in a ledger that cannot be parsed (line 1 of the ledger is not UTF-8)")] {
+                              ("supp/broken.jsonl", "is in a ledger that cannot be parsed (invalid JSON on line 2 of that ledger)"),
+                              ("supp/bytes.jsonl", "is in a ledger that cannot be parsed (line 1 of that ledger is not UTF-8)")] {
             let result = run(Self.retire("old=\(ledger)#s1"), in: box)
             #expect(result.exitCode == 2)
             #expect(result.stderr.first?.hasSuffix(why) == true, "\(result.stderr)")

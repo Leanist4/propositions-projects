@@ -39,6 +39,9 @@ history and the issues they name.
 - A replacement in another ledger that cannot be used is reported with its cause: the ledger is not
   there or cannot be opened, or a line of it cannot be parsed, with the line number (#135). In the
   source at 0.9.0, which is not released.
+- The checks of a rewrite judge a staged file by the bytes they read, which `write commit` writes,
+  also when the file was replaced by a symbolic link in between (#135). In the source at 0.9.0,
+  which is not released.
 
 ## [0.24.5] - 2026-12-22
 

@@ -18,17 +18,18 @@ enum ReviseLedger {
         var location: Location? { (members?.last { $0.key == "location" }?.value.string).flatMap(Location.parse) }
     }
 
-    static func lines(_ data: Data) throws -> [Line] {
+    /// `ledger` is what a message calls it: "the ledger", or "that ledger" for another one.
+    static func lines(_ data: Data, ledger: String = "the ledger") throws -> [Line] {
         try Revise.lines(data).enumerated().map { index, raw in
             guard let text = String(data: raw, encoding: .utf8) else {
-                throw Revise.Failure(message: "line \(index + 1) of the ledger is not UTF-8")
+                throw Revise.Failure(message: "line \(index + 1) of \(ledger) is not UTF-8")
             }
             let body = LedgerOrder.stripped(text)
             if body.isEmpty || body.unicodeScalars.starts(with: "//".unicodeScalars) {
                 return Line(number: index + 1, raw: raw, members: nil)
             }
             guard let value = try? JSONValue.parse(body) else {
-                throw Revise.Failure(message: "invalid JSON on line \(index + 1) of the ledger")
+                throw Revise.Failure(message: "invalid JSON on line \(index + 1) of \(ledger)")
             }
             return Line(number: index + 1, raw: raw, members: value.members)
         }
@@ -153,9 +154,9 @@ enum ReviseLedger {
                 guard !retiring.contains(key(new)) else {
                     throw Revise.Failure(message: "\(shown), named to replace \(name), is retired by this run")
                 }
-                if let why = unresolved(new, counts) {
-                    throw Revise.Failure(message: why == "is no proposition of the ledger"
-                        ? "no proposition \(shown), named to replace \(name)" : "\(shown), named to replace \(name), \(why)")
+                if let why = state(new, counts) {
+                    throw Revise.Failure(message: why == .absent
+                        ? "no proposition \(shown), named to replace \(name)" : "\(shown), named to replace \(name), \(why.message("the ledger"))")
                 }
             }
         }

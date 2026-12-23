@@ -75,7 +75,7 @@ extension ReviseLedger {
                     return
                 }
                 do {
-                    let counts = ReviseLedger.census(try ReviseLedger.lines(data))
+                    let counts = ReviseLedger.census(try ReviseLedger.lines(data, ledger: "that ledger"))
                     self = .census(live: counts.live, retired: counts.retired)
                 } catch {
                     let why = (error as? Revise.Failure)?.message ?? "\(error)"
