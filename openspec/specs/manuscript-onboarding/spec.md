@@ -72,7 +72,9 @@ tests:
 
 The plugin SHALL provide an onboarding skill, `propositions:prop-onboard`, that, given a manuscript repository containing a target `.tex` main file but no propositions ledger, creates the ledger directory with: a `README.md`, a pinned copy of the canonical `SCHEMA.md`, a pinned copy of `EXTRACTION-PROMPT.md`, a populated `_meta.json`, an empty `main.jsonl`, and a `_smoke_tests/` skeleton. The pinned copies SHALL be taken from the plugin's canonical sources at scaffold time, not from a separately maintained template copy. The onboarding skill SHALL ask the user which ledger profile the manuscript uses, offering exactly `default` and `empirical`, and the populated `_meta.json` SHALL record `schema_version` `1.9` together with the selected `profile`.
 
-The directory the skill proposes SHALL be `propositions` beside the main file, or, when the main file is in a directory whose name marks a version or a date, beside the outermost such directory. The outline skills propose the same directory (specification `article-outline`). Before it proposes, the skill SHALL look in the repository for the files of an outline whose records name files of this manuscript, and offer the directory that holds them as the placement; the user decides. It SHALL NOT move the outline files, and says so when the user chooses another directory.
+The directory the skill proposes SHALL be `propositions` beside the main file, or, when the main file is in a directory that holds one version of the manuscript and is replaced by the next, beside the outermost such directory below the root of the repository. A date in the name of the paper's own directory makes it no version directory. When that place already holds the ledger or the outline of another manuscript, the skill SHALL say so and SHALL NOT propose it. The outline skills propose by the same rule, written in the same words (specification `article-outline`).
+
+Before it proposes, the skill SHALL look for the files of an outline in the repository of the main file and, when that is a submodule, in the outermost repository; a `file` in their records is a path from the root of the repository that holds them. It SHALL offer the directory of an outline whose records name a file of this manuscript as the placement. An outline whose records name no file SHALL be named too, with the question whether it is the outline of this manuscript. The user decides. It SHALL NOT move the outline files, and says so when the user chooses another directory.
 
 #### Scenario: scaffold on a bare manuscript repo
 
@@ -90,6 +92,9 @@ The directory the skill proposes SHALL be `propositions` beside the main file, o
 |---|---|
 | `manuscript/main.tex` | `manuscript/propositions` |
 | `manuscript/<paper>/05xx-2026/main_new.tex` | `manuscript/<paper>/propositions` |
+| `manuscript/<paper>/v2/05xx-2026/main.tex` | `manuscript/<paper>/propositions` |
+| `papers/20260502_A/main.tex` | `papers/20260502_A/propositions` |
+| `main.tex` at the root of a repository named `paper-2026` | `propositions` at that root |
 
 #### Scenario: an outline is found elsewhere
 
@@ -106,32 +111,23 @@ The directory the skill proposes SHALL be `propositions` beside the main file, o
 - **WHEN** the onboarding skill runs against a placement layer that already contains a `main.jsonl` or `_meta.json`
 - **THEN** the operation aborts with a message identifying the existing ledger and suggesting `propositions:prop-validate`, `propositions:prop-sync` or `propositions:prop-extract` instead, and no file is written
 
+#### Scenario: a file of the listing is there already
+
+- **WHEN** the chosen directory holds no `main.jsonl` and no `_meta.json`, and holds a `README.md`
+- **THEN** the listing marks `README.md` as kept, and the scaffold does not write it
+
 #### Scenario: an empty ledger is ready for extraction
 
 - **WHEN** the onboarding skill has scaffolded a ledger and no proposition has been extracted
 - **THEN** `validate-propositions.py` exits 0 on the empty `main.jsonl`, and `check-extraction-coverage.py` reports the manuscript's body as uncovered
 
 <!-- @trace
-source: idd-83-one-placement
+source: idd-83-fix1
 updated: 2026-12-24
 code:
   - CHANGELOG.md
   - plugins/propositions/docs/OUTLINE.md
   - plugins/propositions/docs/skill-setup/outline-actions.md
   - plugins/propositions/skills/prop-onboard/SKILL.md
-  - tests/PropositionsKitTests/LedgerSkillsTests.swift
--->
-
----
-
-<!-- @trace
-source: idd-165-prop-skills-by-action
-updated: 2026-12-02
-code:
-  - docs/SCHEMA.md
-  - plugins/propositions/docs/EXTRACTION-PROMPT.md
-  - plugins/propositions/skills/prop-onboard/SKILL.md
-  - plugins/propositions/templates/ledger/README.md
-tests:
   - tests/PropositionsKitTests/LedgerSkillsTests.swift
 -->
