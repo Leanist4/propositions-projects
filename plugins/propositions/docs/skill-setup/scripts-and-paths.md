@@ -38,6 +38,25 @@ anything else the skill asks for):
 - `LEDGER` — the ledger directory (holds `main.jsonl` and `_meta.json`).
 - `MAIN` — the manuscript's main `.tex` file.
 
+## The lines that begin every call
+
+A variable that one Bash call sets is gone in the next. So every call of the skill begins with:
+
+1. the skill's own block that sets `PLUGIN_ROOT`, with the lines of "The scripts" in it;
+2. the paths, written out:
+
+   ```bash
+   LEDGER='<ledger directory>'
+   MAIN='<main .tex file>'
+   ```
+
+3. each line `NAME=<value>` that an earlier call printed (`STAGE=/tmp/…`), as it was printed, and
+   each placeholder line of an earlier block (`ID='<paragraph id>'`), with its value.
+
+Write a value between single quotes, and a `'` inside it as `'\''`. Do not run a line again to get
+its value back: `mktemp` would make a new, empty directory, and a fingerprint taken again would be
+compared with itself.
+
 ## When there is no ledger
 
 If `LEDGER` has no `_meta.json`, the manuscript has no ledger: stop and point to

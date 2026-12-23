@@ -94,12 +94,12 @@ struct ConstructionRoutingTests {
 
 /// `propositions:prop-structure` and `propositions:prop-next` write nothing (task 4.1).
 struct ReadOnlyConstructionSkillTests {
-    static let before = #"BEFORE=$(shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl")"#
-    static let after = #"AFTER=$(shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl")"#
-    /// The comparison and its message, as they were.
+    static let before = #"shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" > "$RUN/before.sha256""#
+    static let after = #"shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" | diff "$RUN/before.sha256" -"#
+    /// What the comparison prints when it fails.
     static let comparisons = [
-        "prop-structure": #"[ "$BEFORE" = "$AFTER" ] || echo "a file changed in explain mode — stop and report""#,
-        "prop-next": #"[ "$BEFORE" = "$AFTER" ] || echo "a file changed in next mode — stop and report""#,
+        "prop-structure": #"|| echo "a file changed in explain mode, or the first fingerprint is gone — stop and report""#,
+        "prop-next": #"|| echo "a file changed in next mode, or the first fingerprint is gone — stop and report""#,
     ]
 
     @Test(arguments: ["prop-structure", "prop-next"])
@@ -225,8 +225,8 @@ struct AnnotateSkillTests {
     /// The fingerprint of the ledger is taken in the setup and compared in A6.
     @Test func `The fingerprint of the ledger is taken first and compared on writing`() throws {
         let text = try LedgerSkill.text("prop-annotate")
-        let taken = try #require(text.range(of: #"LEDGER_SHA=$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)"#))
-        let compared = try #require(text.range(of: #"= "$LEDGER_SHA" ] || echo "main.jsonl CHANGED — stop and report""#))
+        let taken = try #require(text.range(of: #"shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1 > "$RUN/ledger.sha256""#))
+        let compared = try #require(text.range(of: #"= "$(cat "$RUN/ledger.sha256")" ] || echo "main.jsonl CHANGED, or the first fingerprint is gone — stop and report""#))
         #expect(taken.lowerBound < compared.lowerBound)
     }
 }

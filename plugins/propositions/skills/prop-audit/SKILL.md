@@ -23,9 +23,11 @@ PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 RUNNER="$PLUGIN_ROOT/scripts/run-audit.sh"
 [ -f "$RUNNER" ] || { echo "run-audit.sh not found under $PLUGIN_ROOT/scripts/"; exit 2; }
 
-MANUSCRIPT_ROOT="${1:-manuscript/}"      # dir holding main.tex + propositions/, not a single file
-[ -d "$MANUSCRIPT_ROOT" ] || { echo "manuscript root not found at $MANUSCRIPT_ROOT — pass as arg 1"; exit 2; }
+MANUSCRIPT_ROOT='manuscript/'      # or the directory the request names: it holds main.tex + propositions/, not a single file
+[ -d "$MANUSCRIPT_ROOT" ] || { echo "manuscript root not found at $MANUSCRIPT_ROOT — name the directory"; exit 2; }
 ```
+
+Each Bash call is a new shell: begin every call below with this block.
 
 ## R1-R4 coverage (frozen contract)
 

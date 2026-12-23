@@ -38,15 +38,20 @@ status says). When either cannot be read, stop and name the file that is missing
 its text.
 
 Resolve the plugin root, then run the lines of "The scripts" in `scripts-and-paths.md` in the
-same call, with this skill's own line after them:
+same call, with this skill's own lines after them. The last line names the launcher, which the
+steps below call as `"${CLI[@]}"`:
 
 ```bash
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 for f in "$VALIDATOR" "$ASSIGN" "$COVERAGE" "$VSTRUCT" "$STATE" "$LINKS"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
+CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
 ```
 
 Establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says.
+
+Each Bash call is a new shell: begin every call below with the lines that "The lines that begin
+every call" of `scripts-and-paths.md` names.
 
 If `LEDGER/_meta.json` is missing, the manuscript has no ledger: point to
 `/propositions:prop-onboard`, then `/propositions:prop-extract`.
@@ -67,7 +72,6 @@ The same as N1 of `/propositions:prop-next`: the ledger passes the validator and
 that the tool is there:
 
 ```bash
-CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
 "${CLI[@]}" write prepare --help > /dev/null
 ```
 
@@ -108,7 +112,7 @@ citation is a placeholder.
 ### W3 — Prepare the copies
 
 ```bash
-STAGE=$(mktemp -d)/write
+STAGE=$(mktemp -d)/write; echo "STAGE=$STAGE"
 "${CLI[@]}" write prepare --jsonl "$LEDGER/main.jsonl" --tex "$MAIN" \
   --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$STAGE"
 ```
@@ -142,6 +146,7 @@ the lines will have after the commit. Then add the lines with the new ids at the
 ledger:
 
 ```bash
+EXTRACT_STAGE='<the STAGE that step 5 of /propositions:prop-extract printed>'
 cat "$EXTRACT_STAGE/new.ids.jsonl" >> "<staged ledger>"
 ```
 
@@ -228,6 +233,7 @@ record written into any of them counts as written. `outline status` takes the di
 Then:
 
 ```bash
+OUTDIR='<outline directory>'
 "${CLI[@]}" outline status "$OUTDIR"
 "${CLI[@]}" outline trace "$OUTDIR" --jsonl "$LEDGER/main.jsonl"
 ```
@@ -265,6 +271,7 @@ with `/propositions:prop-outline-revise` and the section approved again with `/p
 **O3 — Instead of the W3 command.** Add the outline, and `--heading` when O2 writes a heading:
 
 ```bash
+STAGE=$(mktemp -d)/write; echo "STAGE=$STAGE"
 "${CLI[@]}" write prepare --jsonl "$LEDGER/main.jsonl" --tex "$MAIN" \
   --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$STAGE" \
   --outline "$OUTDIR" --outline-paragraph "<record id>" [--heading]

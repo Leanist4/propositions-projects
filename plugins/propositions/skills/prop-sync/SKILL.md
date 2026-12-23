@@ -42,6 +42,7 @@ same call, with this skill's own lines after them:
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 for f in "$VALIDATOR" "$COVERAGE" "$REFRESH"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
+CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")   # the launcher, for a revision
 JSONL="$LEDGER/main.jsonl"
 TEX="$MAIN"
 META="$LEDGER/_meta.json"   # optional, schema v1.2+
@@ -100,10 +101,6 @@ Use this when the manuscript was revised after its ledger was extracted ("改版
 deleted or rewritten, and new text was added. The steps run the `revise` commands of the
 plugin's `propositions` tool through the launcher, which runs only the pinned binary; when it
 prints `propositions: NOT RUN` (exit 3), stop and say that a revision needs the tool (macOS).
-
-```bash
-CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
-```
 
 Each step that writes the ledger is shown as a dry run first, and written only after the user
 confirms it (AskUserQuestion), as everywhere in this plugin.

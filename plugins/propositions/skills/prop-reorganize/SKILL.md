@@ -43,6 +43,9 @@ CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
 
 Establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says.
 
+Each Bash call is a new shell: begin every call below with the lines that "The lines that begin
+every call" of `scripts-and-paths.md` names.
+
 If `LEDGER/_meta.json` is missing, the manuscript has no ledger: point to
 `/propositions:prop-onboard`, then `/propositions:prop-extract`.
 
@@ -59,6 +62,7 @@ outline from the manuscript, revise it as the author says, and record the author
 whole outline. Then establish `OUTDIR` (O1 of `/propositions:prop-write`) and check:
 
 ```bash
+OUTDIR='<outline directory>'
 "${CLI[@]}" outline status "$OUTDIR"
 ```
 
@@ -68,7 +72,7 @@ that the outline has to be approved as a whole first. The preconditions of W1 of
 **G2 — Prepare.**
 
 ```bash
-STAGE=$(mktemp -d)/write
+STAGE=$(mktemp -d)/write; echo "STAGE=$STAGE"
 "${CLI[@]}" write prepare --jsonl "$LEDGER/main.jsonl" --tex "$MAIN" \
   --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$STAGE" \
   --outline "$OUTDIR" --rewrite

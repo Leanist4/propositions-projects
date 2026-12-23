@@ -10,6 +10,19 @@ The skill that reads this file runs, in its own text, the lines that set `PLUGIN
 and `STAGE` before the commands of this file (`README.md` of this directory says why the line that
 sets `PLUGIN_ROOT` is not here).
 
+## The lines that begin every call
+
+A variable that one Bash call sets is gone in the next. After the skill's block has run once, begin
+every call with its first two lines (`PLUGIN_ROOT` and `SCRIPTS`), the `STAGE=` line that the block
+printed, and the paths, written out (a `'` inside a value as `'\''`):
+
+```bash
+LEDGER='<ledger directory>'
+MAIN='<main .tex file>'
+```
+
+Do not run the `mktemp` line again: the first fingerprints are in the directory it made.
+
 ## The ledger and the manuscript
 
 After those lines, establish, from the request or by asking once (AskUserQuestion, all at once):
@@ -44,6 +57,7 @@ before it are settled.
 ```bash
 python3 "$SCRIPTS/validate-propositions.py" --jsonl "$LEDGER/main.jsonl" --meta "$LEDGER/_meta.json" --tex "$MAIN"
 grep -n 'begin{document}\|end{document}' "$MAIN"
+A='<line of \begin{document}>'; B='<line of \end{document}>'
 python3 "$SCRIPTS/check-extraction-coverage.py" --tex "$MAIN" --lines "$A-$B" --jsonl "$LEDGER/main.jsonl" --main "$MAIN" --format json
 grep -c '"id"' "$LEDGER/main.jsonl"
 python3 "$SCRIPTS/validate-structure.py" --jsonl "$LEDGER/main.jsonl" --partial
@@ -97,6 +111,7 @@ In state `ready`:
 python3 "$SCRIPTS/validate-structure.py" --jsonl "$LEDGER/main.jsonl"
 python3 "$SCRIPTS/structure-explain.py" --jsonl "$LEDGER/main.jsonl" --all > "$STAGE/readout.txt"
 grep '^== ' "$STAGE/readout.txt"
+SECTION='<section id>'
 python3 "$SCRIPTS/structure-explain.py" --jsonl "$LEDGER/main.jsonl" --section "$SECTION"
 ```
 

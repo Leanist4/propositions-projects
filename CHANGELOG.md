@@ -25,6 +25,15 @@ history and the issues they name.
   which is not released, every command that reads `article.json` (`phrasing`, `write`, `outline length`
   and this one) refuses a value for it that is not `true` or `false`; 0.8.1 ignores the key.
 
+### Fixed
+
+- The command blocks of ten skills, and of the file `prop-status` and `prop-all` share, no longer rely
+  on shell variables of an earlier Bash call, which is a new shell each time: `scripts-and-paths.md`
+  says which lines begin every call, and a stage directory is printed when it is made. The checks that
+  `prop-next`, `prop-structure`, `prop-annotate`, `prop-status` and `prop-all` changed no file they
+  should not compare with a fingerprint kept in a file; before, two empty variables could compare as
+  equal. `prop-audit` no longer reads its manuscript directory from `$1`, which is always empty (#79).
+
 ### Changed
 
 - A sentence that `prop-fix` or `prop-clarify` adds goes into a paragraph that is already there, and
