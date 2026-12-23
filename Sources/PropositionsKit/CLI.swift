@@ -96,6 +96,14 @@ public enum PropositionsCLI {
             if let check = command as? FlowCheckOptions {
                 return FlowRun.format(directory: check.directory, workingDirectory: workingDirectory)
             }
+            if let show = command as? OutlineShowOptions {
+                return OutlineRun.show(directory: show.directory, copies: show.copies, sections: show.sections, out: show.out,
+                                       workingDirectory: workingDirectory)
+            }
+            if let reorder = command as? OutlineReorderOptions {
+                return OutlineRun.reorder(directory: reorder.directory, order: reorder.order, write: reorder.write,
+                                          workingDirectory: workingDirectory)
+            }
             if let locators = command as? OutlineLocatorsOptions {
                 return OutlineRun.locators(
                     directory: locators.directory, root: locators.root, workingDirectory: workingDirectory)
@@ -168,6 +176,8 @@ public enum PropositionsCLI {
         switch words.dropFirst().first {
         case "check": return Root.helpMessage(for: OutlineCheckOptions.self)
         case "status": return Root.helpMessage(for: OutlineStatusOptions.self)
+        case "show": return Root.helpMessage(for: OutlineShowOptions.self)
+        case "reorder": return Root.helpMessage(for: OutlineReorderOptions.self)
         case "locators": return Root.helpMessage(for: OutlineLocatorsOptions.self)
         case "trace": return Root.helpMessage(for: OutlineTraceOptions.self)
         default: return Root.helpMessage(for: OutlineOptions.self)
@@ -681,7 +691,7 @@ struct OutlineOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "outline",
         abstract: "Mechanical checks for the three files of an article outline.",
-        subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self])
+        subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self, OutlineShowOptions.self, OutlineReorderOptions.self])
 }
 
 struct OutlineCheckOptions: ParsableCommand {
@@ -728,6 +738,56 @@ struct OutlineLengthOptions: ParsableCommand {
 
     @Flag(help: "Count what was written from the documents article.json names as destinations.")
     var written = false
+}
+
+struct OutlineShowOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "show",
+        abstract: "Write the outline as a page to read before it is approved.",
+        discussion: """
+            Prints Markdown, or with --out writes it to a .md file and prints the counts. A section \
+            that was never approved is shown in full, one that changed since its approval by its \
+            differences, and one that stands as approved in one line. When every section is shown, \
+            the order of the sections and the sections removed since their approval come first. The \
+            words of a record stand in fenced blocks, control characters as code points; a note \
+            that several records share is printed once.
+            Exit codes: 0 printed or written; 2 a file cannot be read or written, a line of the \
+            outline is not a JSON object, or an argument is wrong.
+            """)
+
+    @Argument(help: "The directory that holds the outline files.")
+    var directory: String
+
+    @Option(help: "The directory with shown-sections.jsonl and shown-paragraphs.jsonl, the copies kept for an approval. Without it the files of the outline are read.")
+    var copies: String?
+
+    @Option(help: "A file with a JSON list of the section ids to show (default: every section).")
+    var sections: String?
+
+    @Option(help: "The .md file to write, not in the directory of the outline. A page this command made before is written anew.")
+    var out: String?
+}
+
+struct OutlineReorderOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "reorder",
+        abstract: "Put the sections, and the paragraph records of each, in a given order.",
+        discussion: """
+            A dry run unless --write is given. Moves whole lines and changes none: the section file in \
+            the order of the list, the paragraph file grouped by section in that order, each group as \
+            it was. Refused when the list does not name every section once, when a paragraph record \
+            names none of them, or when the result would not pass outline check.
+            Exit codes: 0 written, or nothing to change; 1 a dry run; 2 refused, or a file cannot be read.
+            """)
+
+    @Argument(help: "The directory that holds the outline files.")
+    var directory: String
+
+    @Option(help: "A file with a JSON list of every section id, in the new order.")
+    var order: String
+
+    @Flag(help: "Write the two files.")
+    var write = false
 }
 
 struct OutlineStatusOptions: ParsableCommand {

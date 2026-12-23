@@ -48,6 +48,9 @@ history and the issues they name.
   obligations table names it, `placeholder:left`, for `completeness.no-placeholder`, which was a gap. The
   command is in the source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so
   no skill runs it.
+- `propositions outline show` makes the page an author reads before approving an outline, from the copies the
+  approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
+  their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
 
 ### Fixed
 
