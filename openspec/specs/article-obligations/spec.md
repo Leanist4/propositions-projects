@@ -535,11 +535,11 @@ code:
 
 The document SHALL state that no article is sound yet and SHALL list the four reasons with the issue that owns each: entries whose `check` is `gap`, each owned by the issue in its `owner`; checks that do not report which units they examined (issue 68, which takes in issue 63); verification records that cannot say what they cover (issue 62), which also leaves a warning under `on_warning: judge` with no place where a judgment is recorded; and `cross_model` records, which no tool produces yet (issue 21). It SHALL state that the rules that compute an outcome from what the checks report are not written yet (issue 71).
 
-It SHALL also state how the audit's code pass runs on a manuscript that has no analysis code: on an empty directory, as the capability `manuscript-audit` requires. It SHALL state that the pass reads only Python, so that for a manuscript whose analysis code is in another language the entries that the pass verifies are unverified. The commands of the `propositions` command-line tool are released for macOS only; where the pinned binary is not there, the checks that need it do not run, and the entries they verify are unverified.
+It SHALL also state how the audit's code pass runs on a manuscript that has no analysis code: on an empty directory, as the capability `manuscript-audit` requires. It SHALL state that the pass reads only `.py` files, so that for a manuscript with analysis code in other files the entries that the pass verifies are unverified. The commands of the `propositions` command-line tool are released for macOS only; where the pinned binary is not there, the checks that need it do not run, and the entries they verify are unverified.
 
 It SHALL state one limit of what the table reaches. Numbers are compared with artifacts only in a ledger with the empirical profile. No entry compares the numbers of a manuscript whose ledger has the default profile with an artifact; that is the scope the maintainer accepted on 2026-11-13. Whether a ledger's profile fits its manuscript is a precondition that has no check yet (issue 70).
 
-No executable check: soundness is a definition that the document states for readers and for later tools, and nothing in this change computes it. The guard checks that the document names the four outcomes and the issues that own the reasons no article is sound yet.
+No executable check: soundness is a definition that the document states for readers and for later tools, and nothing in this change computes it. The guard checks that the document names the four outcomes and the issues that own the reasons no article is sound yet, and that it makes the two statements about the code pass.
 
 #### Scenario: A gap keeps an article from being sound
 
@@ -560,106 +560,6 @@ No executable check: soundness is a definition that the document states for read
 
 - **WHEN** two propositions that are not retired share an id and an entry is `unverified` for each of them
 - **THEN** a report names each of the two by its line in the ledger
-
----
-
-<!-- @trace
-source: retire-python-ports
-updated: 2026-11-21
-code:
-  - plugins/propositions/scripts/audit-citations.py
-  - plugins/propositions/skills/prop-construct/references/vocabulary.md
-  - plugins/propositions/.claude-plugin/plugin.json
-  - tests/fixtures/retired-python/reorder-ledger/text-outside-ascii-dry-run.json
-  - tests/fixtures/retired-python/derive-paragraphs/a-location-past-the-end.json
-  - tests/fixtures/retired-python/derive-paragraphs/no-proposition.json
-  - tests/fixtures/retired-python/derive-paragraphs/ids-that-need-escaping.json
-  - tests/fixtures/retired-python/reorder-ledger/another-file-write.json
-  - tests/fixtures/retired-python/reorder-ledger/lines-that-follow-their-predecessor-write.json
-  - tests/fixtures/retired-python/reorder-ledger/indented-lines-write.json
-  - plugins/propositions/scripts/derive-paragraphs.py
-  - tests/fixtures/retired-python/derive-paragraphs/a-row-with-white-space-outside-json-s-before-the-object.json
-  - tests/fixtures/retired-python/derive-paragraphs/a-structure-sidecar-that-starts-with-a-byte-order-mark.json
-  - tests/PropositionsKitTests/RetiredPython.swift
-  - propositions-projects.code-workspace
-  - tests/fixtures/retired-python/derive-paragraphs/no-location.json
-  - docs/SCHEMA.md
-  - tests/fixtures/retired-python/derive-paragraphs/a-section-start-splits-a-paragraph.json
-  - tests/fixtures/retired-python/derive-paragraphs/a-location-from-the-root-of-the-file-system.json
-  - tests/fixtures/retired-python/derive-paragraphs/retired-propositions-and-empty-lines-are-passed-over.json
-  - tests/fixtures/retired-python/reorder-ledger/a-line-that-is-not-json-write.json
-  - tests/fixtures/structure/README.md
-  - tests/fixtures/retired-python/reorder-ledger/only-comments-dry-run.json
-  - plugins/propositions/skills/prop-construct-batch/SKILL.md
-  - tests/fixtures/retired-python/derive-paragraphs/an-input-of-the-main-file-that-leads-nowhere.json
-  - tests/fixtures/retired-python/derive-paragraphs/a-structure-that-is-not-json.json
-  - tests/fixtures/retired-python/reorder-ledger/a-line-that-is-not-json-dry-run.json
-  - plugins/propositions/skills/prop-manuscript-audit/SKILL.md
-  - tests/fixtures/retired-python/reorder-ledger/no-location-write.json
-  - tests/fixtures/retired-python/derive-paragraphs/a-location-that-cannot-be-parsed.json
-  - tests/fixtures/retired-python/reorder-ledger/a-key-written-twice-dry-run.json
-  - plugins/propositions/scripts/reorder-ledger.py
-  - .claude-plugin/marketplace.json
-  - tests/fixtures/retired-python/derive-paragraphs/the-main-file-written-with-a-dot-before-it.json
-  - plugins/propositions/rules/manuscript-consistency-audit.md
-  - tests/fixtures/retired-python/reorder-ledger/indented-lines-dry-run.json
-  - tests/fixtures/retired-python/reorder-ledger/a-comment-whose-slashes-carry-a-combining-mark-write.json
-  - tests/fixtures/retired-python/reorder-ledger/lines-that-follow-their-predecessor-dry-run.json
-  - tests/PropositionsKitTests/LedgerOrderTests.swift
-  - plugins/propositions/docs/PLAYBOOK.md
-  - tests/fixtures/retired-python/reorder-ledger/a-range-and-no-final-newline-write.json
-  - tests/fixtures/retired-python/derive-paragraphs/a-location-in-another-file.json
-  - tests/PropositionsKitTests/ParagraphsTests.swift
-  - plugins/propositions/scripts/run-audit.sh
-  - tests/fixtures/retired-python/derive-paragraphs/a-section-start-in-another-spelling-of-the-same-letters.json
-  - tests/conftest.py
-  - tests/fixtures/retired-python/reorder-ledger/two-lines-out-of-order-dry-run.json
-  - tests/fixtures/retired-python/reorder-ledger/ties-and-moves-write.json
-  - plugins/propositions/docs/OBLIGATIONS.md
-  - tests/fixtures/retired-python/derive-paragraphs/a-location-on-a-blank-line.json
-  - tests/fixtures/retired-python/reorder-ledger/white-space-that-python-strips-and-does-not-split-at-dry-run.json
-  - tests/fixtures/retired-python/reorder-ledger/two-lines-out-of-order-write.json
-  - plugins/propositions/skills/prop-construct/SKILL.md
-  - plugins/propositions/scripts/migrate-structure-v2.py
-  - plugins/propositions/scripts/audit-symbols.py
-  - tests/fixtures/retired-python/reorder-ledger/a-key-written-twice-write.json
-  - tests/fixtures/retired-python/reorder-ledger/a-range-and-no-final-newline-dry-run.json
-  - tests/fixtures/retired-python/reorder-ledger/an-empty-ledger-dry-run.json
-  - plugins/propositions/README.md
-  - tests/fixtures/retired-python/reorder-ledger/a-comment-whose-slashes-carry-a-combining-mark-dry-run.json
-  - tests/fixtures/retired-python/reorder-ledger/a-location-that-cannot-be-parsed-write.json
-  - tests/fixtures/retired-python/reorder-ledger/another-file-dry-run.json
-  - tests/fixtures/retired-python/reorder-ledger/in-order--two-on-one-line-write.json
-  - tests/fixtures/retired-python/reorder-ledger/an-empty-ledger-write.json
-  - tests/fixtures/retired-python/reorder-ledger/white-space-that-python-strips-and-does-not-split-at-write.json
-  - tests/fixtures/retired-python/derive-paragraphs/the-ledger-s-order-is-kept--not-the-reading-order.json
-  - tests/fixtures/retired-python/derive-paragraphs/sections-that-is-an-object.json
-  - tests/fixtures/retired-python/derive-paragraphs/a-structure-without-sections.json
-  - plugins/propositions/docs/STRUCTURE.md
-  - tests/fixtures/retired-python/derive-paragraphs/carriage-returns-in-the-manuscript.json
-  - tests/fixtures/retired-python/reorder-ledger/a-location-that-cannot-be-parsed-dry-run.json
-  - README.md
-  - tests/fixtures/retired-python/derive-paragraphs/a-ledger-that-starts-with-a-byte-order-mark.json
-  - tests/fixtures/retired-python/reorder-ledger/no-location-dry-run.json
-  - tests/fixtures/retired-python/reorder-ledger/only-comments-write.json
-  - tests/fixtures/retired-python/reorder-ledger/text-outside-ascii-write.json
-  - tests/fixtures/retired-python/reorder-ledger/in-order--two-on-one-line-dry-run.json
-  - CLAUDE.md
-  - plugins/propositions/hooks/cli.lock
-  - tests/fixtures/retired-python/derive-paragraphs/a-line-that-is-not-json.json
-  - tests/fixtures/retired-python/reorder-ledger/ties-and-moves-dry-run.json
-  - tests/fixtures/retired-python/derive-paragraphs/blank-lines-separate-paragraphs.json
-  - tests/fixtures/retired-python/derive-paragraphs/a-row-that-is-white-space-outside-json-s-only.json
-  - tests/fixtures/retired-python/derive-paragraphs/paragraphs-without-a-proposition-are-skipped.json
-tests:
-  - tests/test_plugin_payload_tracked.py
-  - tests/test_structure_tools.py
-  - tests/test_run_audit.sh
-  - tests/test_audit_citations.py
-  - tests/test_audit_symbols.py
-  - tests/test_root_shims.py
-  - tests/test_derive_paragraphs.py
--->
 
 ---
 ### Requirement: The explanatory document describes the table without restating it
@@ -719,7 +619,7 @@ tests:
 ---
 ### Requirement: A guard checks the table
 
-The repository SHALL have automated tests that fail when the data file or the document breaks one of the following: the closed keys, the two classes and their prefixes, the groups, applicability, the inventory and owners, the accounting of checks and vocabulary values, `verified_by` and `on_warning`, the entries that need an outside source, the entries the maintainer reviewed, the limit on entry ids in the document, the four outcomes, the issue numbers, the key `external_source` and the two statements that the document has to carry (why the layers E8 to E10 are gaps, and what the `owner` of a gap is), and what `docs/VERIFICATION.md` has to say. What else the requirements above ask of the document is not checked by the guard. A key that is present SHALL hold what the key requires: the guard SHALL refuse `applies` or `axiom` written with no value. When the file is not a mapping, or a value has a type its key does not allow, the guard SHALL report a problem that says so and SHALL NOT end in an unhandled error. The guard SHALL refuse a data file in which one mapping holds the same key twice, because a YAML loader keeps the last value and drops the first without a message. Each failure message SHALL name the entry, value or check concerned. The tests are cases in `tests/test_plugin_payload_tracked.py` whose names start with `test_obligations_`; a change to this capability SHALL add no test file and no script module. A change is accepted only when these cases pass; a skipped case does not count.
+The repository SHALL have automated tests that fail when the data file or the document breaks one of the following: the closed keys, the two classes and their prefixes, the groups, applicability, the inventory and owners, the accounting of checks and vocabulary values, `verified_by` and `on_warning`, the entries that need an outside source, the entries the maintainer reviewed, the limit on entry ids in the document, the four outcomes, the issue numbers, the key `external_source` and the four statements that the document has to carry (why the layers E8 to E10 are gaps, what the `owner` of a gap is, how the audit's code pass runs on a manuscript without analysis code, and what that pass does not read), and what `docs/VERIFICATION.md` has to say. What else the requirements above ask of the document is not checked by the guard. A key that is present SHALL hold what the key requires: the guard SHALL refuse `applies` or `axiom` written with no value. When the file is not a mapping, or a value has a type its key does not allow, the guard SHALL report a problem that says so and SHALL NOT end in an unhandled error. The guard SHALL refuse a data file in which one mapping holds the same key twice, because a YAML loader keeps the last value and drops the first without a message. Each failure message SHALL name the entry, value or check concerned. The tests are cases in `tests/test_plugin_payload_tracked.py` whose names start with `test_obligations_`; a change to this capability SHALL add no test file and no script module. A change is accepted only when these cases pass; a skipped case does not count.
 
 In the document the guard SHALL look for an entry id, an outcome, an issue number and the statement on the layers E8 to E10 as whole terms, not as parts of longer ones: `#210` does not name issue 21, `E1-E8` does not say why the layer E8 is a gap, `E100` is not the layer E10, and the word `owner` alone does not say what the `owner` of a gap is. One test SHALL sweep the cases of the guard's two lists of refusals, the format refusals and the values of the wrong type: for each case the unchanged table gives no message that holds all of the case's needles, and the changed table gives exactly one. The sweep covers these two lists only. Of the guard's other refusals some have a case of their own and some have none; that gap is recorded on issue 46.
 
@@ -764,10 +664,3 @@ The guard is written in Python while the vocabularies it reads are defined in th
 - **GIVEN** the vocabulary of `section_role` with one more value, `afterword`, that no entry names and `unconstrained` does not list
 - **WHEN** the accounting check runs
 - **THEN** it reports a problem that names `section_role` and `afterword`
-
-<!-- @trace
-source: idd-47-fix8
-updated: 2026-11-13
-code:
-  - propositions-projects.code-workspace
--->
