@@ -434,6 +434,7 @@ struct OutlineSkillTests {
         ("prop-next", "planning the sections and paragraphs of the paper", "/propositions:prop-outline-draft"),
         ("prop-status", "outlining the paper or reordering it", "/propositions:prop-outline-draft"),
         ("prop-all", "outlining the paper or reordering it", "/propositions:prop-outline-draft"),
+        ("prop-reorganize", "reordering a paper that has no approved outline yet", "/propositions:prop-outline-draft"),
         ("prop-outline-draft", "putting the lines of its ledger in reading order", "/propositions:prop-annotate"),
         ("prop-outline-revise", "putting the lines of the ledger in reading order", "/propositions:prop-annotate"),
     ])
