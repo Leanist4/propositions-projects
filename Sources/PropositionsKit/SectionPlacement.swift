@@ -141,20 +141,25 @@ public enum SectionPlacement {
             return .unreadable("_meta.json declares a profile that is not one of the schema")
         }
         guard allowsProfile(meta["schema_version"]) else {
-            return .unreadable("_meta.json declares a profile under a schema version before 1.7")
+            return .unreadable("_meta.json declares a profile without a schema version of 1.7 or later")
         }
         return name == "empirical" ? .empirical : .byDefault
     }
 
-    /// Whether a schema version is 1.7 or later, compared number by number.
+    /// Whether a schema version is 1.7 or later, compared number by number, as `resolve_profile`
+    /// of the ledger validator has it. A version written as a JSON number is the number it stands
+    /// for: 1.10 is 1.1.
     private static func allowsProfile(_ version: JSONValue?) -> Bool {
         let text: String
         switch version {
         case let .string(written): text = written
-        case let .number(number): text = number.literal
+        case let .number(number):
+            let isWhole = number.literal.utf8.allSatisfy { (0x30...0x39).contains($0) }
+            text = isWhole ? number.literal : Double(number.literal).map { "\($0)" } ?? ""
         default: return false
         }
-        let numbers = text.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }
+        let numbers = text.split(separator: ".", omittingEmptySubsequences: false)
+            .map { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
         guard !numbers.contains(nil) else { return false }
         return !numbers.compactMap { $0 }.lexicographicallyPrecedes([1, 7])
     }
@@ -222,29 +227,33 @@ public enum SectionPlacement {
         let declared = needed.contains("method") ? profile() : .byDefault
         let sidecar = needed.contains("discussion") ? discourse() : .records([:])
         var report = Report()
-        var unreadDiscussion = 0
-        var unreadMethod = 0
+        var unreadDiscussion: [Proposition] = []
+        var unreadMethod: [Proposition] = []
         for (index, section) in sections.enumerated() {
             let end = index + 1 < sections.count ? sections[index + 1].start : live.count
             for proposition in live[section.start..<end] {
                 switch (section.role, sidecar, declared) {
-                case ("discussion", .unreadable, _): unreadDiscussion += 1
+                case ("discussion", .unreadable, _): unreadDiscussion.append(proposition)
                 case let ("discussion", .records(records), _):
                     checkOpens(proposition, records: records[JSONKey(proposition.id)] ?? [], section: section, report: &report)
                 case ("method", _, .empirical): checkClaimType(proposition, section: section, report: &report)
-                case ("method", _, _): unreadMethod += 1
+                case ("method", _, .unreadable) where proposition.value["claim_type"]?.string == "interpretation":
+                    checkClaimType(proposition, section: section, report: &report)
+                case ("method", _, _): unreadMethod.append(proposition)
                 default: break
                 }
             }
         }
-        if unreadDiscussion > 0, case let .unreadable(reason) = sidecar {
-            report.skip("placement:hypothesis: \(unreadDiscussion) proposition(s) of discussion sections: \(reason)",
-                        count: unreadDiscussion)
+        func names(_ list: [Proposition]) -> String { list.map(\.name).joined(separator: ", ") }
+        if !unreadDiscussion.isEmpty, case let .unreadable(reason) = sidecar {
+            report.skip("placement:hypothesis: \(unreadDiscussion.count) proposition(s) of discussion sections: \(reason): "
+                + names(unreadDiscussion), count: unreadDiscussion.count)
         }
-        if unreadMethod > 0 {
-            var reason = "the ledger's profile is default, which has no claim type for an interpretation; read them"
+        if !unreadMethod.isEmpty {
+            var reason = "the ledger's profile is default, which has no claim type for an interpretation"
             if case let .unreadable(why) = declared { reason = "the ledger's profile cannot be read (\(why))" }
-            report.skip("placement:interpretation: \(unreadMethod) proposition(s) of method sections: \(reason)", count: unreadMethod)
+            report.skip("placement:interpretation: \(unreadMethod.count) proposition(s) of method sections: \(reason); "
+                + "read them: \(names(unreadMethod))", count: unreadMethod.count)
         }
         for proposition in propositions where !proposition.isLive && !proposition.retiredIsWellFormed {
             report.skip("placement: \(proposition.name): its retired block is not well formed, so its section cannot be read")
@@ -289,15 +298,22 @@ public enum SectionPlacementRun {
         func beside(_ given: String?, _ name: String) -> URL {
             given.map(resolve) ?? ledger.deletingLastPathComponent().appendingPathComponent(name)
         }
+        /// The file, nil when it is not UTF-8, with a byte-order mark kept, so that the JSON reader refuses it as the
+        /// validators do; `String(contentsOf:encoding:)` drops it.
+        func text(of file: URL) -> String? {
+            guard let data = try? Data(contentsOf: file) else { return nil }
+            let text = String(decoding: data, as: UTF8.self)
+            return text.utf8.elementsEqual(data) ? text : nil
+        }
         func refuse(_ message: String) -> CommandResult {
             CommandResult(stderr: ["error: \(message)"], exitCode: 2)
         }
         let structureFile = beside(structure, "structure.json")
         let meta = beside(nil, "_meta.json")
-        guard let ledgerText = try? String(contentsOf: ledger, encoding: .utf8) else {
+        guard let ledgerText = text(of: ledger) else {
             return refuse("cannot read the ledger \(CiteOrder.visible(jsonl))")
         }
-        guard let structureText = try? String(contentsOf: structureFile, encoding: .utf8) else {
+        guard let structureText = text(of: structureFile) else {
             return refuse("cannot read the structure file \(CiteOrder.visible(structure ?? structureFile.lastPathComponent))")
         }
         do {
@@ -307,13 +323,13 @@ public enum SectionPlacementRun {
                 propositions: propositions, sections: sections,
                 profile: {
                     guard FileManager.default.fileExists(atPath: meta.path) else { return .byDefault }
-                    guard let text = try? String(contentsOf: meta, encoding: .utf8) else {
+                    guard let text = text(of: meta) else {
                         return .unreadable("_meta.json cannot be read")
                     }
                     return SectionPlacement.profile(meta: text)
                 },
                 discourse: {
-                    SectionPlacement.discourse(try? String(contentsOf: beside(discourse, "discourse.jsonl"), encoding: .utf8))
+                    SectionPlacement.discourse(text(of: beside(discourse, "discourse.jsonl")))
                 })
             return CommandResult(stdout: report.lines, exitCode: report.notChecked == 0 ? 0 : 1)
         } catch let failure as SectionPlacement.Failure {

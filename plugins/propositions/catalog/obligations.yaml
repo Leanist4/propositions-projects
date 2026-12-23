@@ -714,11 +714,26 @@ entries:
     group: placement
     unit: proposition
     applies:
+      profile: [empirical]
       section_role: [method]
     criterion: "A proposition in a method section does not interpret results."
     check: placement:interpretation
     verified_by: [mechanical]
     on_warning: judge
+
+  # The claim type `interpretation` exists only in the empirical profile. In a ledger with the
+  # default profile no field says that a sentence interprets a result, and a reading has to.
+  - id: placement.method-does-not-interpret-default
+    class: obligation
+    group: placement
+    unit: proposition
+    applies:
+      profile: [default]
+      section_role: [method]
+    criterion: "A proposition in a method section does not interpret results."
+    check: gap
+    owner: 222
+    verified_by: [proofread, cross_model]
 
   # ---- Completeness ----
 

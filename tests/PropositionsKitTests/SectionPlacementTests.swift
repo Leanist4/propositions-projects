@@ -122,7 +122,7 @@ struct SectionPlacementTests {
         var article = Article()
         article.meta = nil
         #expect(try article.run() == CommandResult(stdout: [
-            "NOT CHECKED placement:interpretation: 2 proposition(s) of method sections: the ledger's profile is default, which has no claim type for an interpretation; read them",
+            "NOT CHECKED placement:interpretation: 2 proposition(s) of method sections: the ledger's profile is default, which has no claim type for an interpretation; read them: p1 (L1), p2 (L2)",
             "placement: 0 warning(s); 2 proposition(s) of discussion sections and 0 of method sections checked, 2 not checked",
         ], exitCode: 1))
     }
@@ -139,7 +139,40 @@ struct SectionPlacementTests {
         #expect(result.exitCode == 1)
         #expect(result.stdout.first?.hasPrefix(
             "NOT CHECKED placement:interpretation: 2 proposition(s) of method sections: the ledger's profile cannot be read (") == true)
+        #expect(result.stdout.first?.hasSuffix("; read them: p1 (L1), p2 (L2)") == true)
         #expect(result.stdout.last?.hasSuffix("0 of method sections checked, 2 not checked") == true)
+    }
+
+    // spectra-scenario: section-placement / A field is missing / an interpretation under a profile that cannot be read
+    @Test func `An interpretation under a profile that cannot be read`() throws {
+        var article = Article()
+        article.meta = #"{"schema_version": "1.6", "profile": "empirical"}"#
+        article.ledger[1] = Article.line("p2", "L2", claimType: #""interpretation""#)
+        let result = try article.run()
+        #expect(result.exitCode == 1)
+        #expect(result.stdout.count == 3)
+        #expect(result.stdout[0]
+            == "WARN placement:interpretation: p2 (L2) in the method section sec-method has the claim type interpretation")
+        #expect(result.stdout[1].hasPrefix("NOT CHECKED placement:interpretation: 1 proposition(s) of method sections: "))
+        #expect(result.stdout[1].hasSuffix("; read them: p1 (L1)"))
+        #expect(result.stdout[2].hasSuffix("1 of method sections checked, 1 not checked"))
+    }
+
+    // spectra-scenario: section-placement / A field is missing / a schema version is read as the ledger validator reads it
+    @Test(arguments: [
+        (#""1.7""#, true), (#""1.10""#, true), (#""2""#, true), (#"" 1.7 ""#, true), ("1.7", true),
+        (#""1.6""#, false), (#""1""#, false), (#""next""#, false), ("1.10", false), ("1", false),
+    ])
+    func `A schema version is read as the ledger validator reads it`(version: String, isRead: Bool) throws {
+        var article = Article()
+        article.meta = #"{"schema_version": \#(version), "profile": "empirical"}"#
+        #expect(try article.run().exitCode == (isRead ? 0 : 1))
+    }
+
+    @Test func `A profile that is declared as default is the default one`() throws {
+        var article = Article()
+        article.meta = #"{"schema_version": "1.7", "profile": "default"}"#
+        #expect(try article.run().stdout.first?.contains("the ledger's profile is default, which") == true)
     }
 
     // spectra-scenario: section-placement / A field is missing / claim types outside the vocabulary
@@ -191,6 +224,7 @@ struct SectionPlacementTests {
             "WARN placement:interpretation: p2 (L2) in the method section sec-method has the claim type interpretation"))
         #expect(result.stdout.contains {
             $0.hasPrefix("NOT CHECKED placement:hypothesis: 2 proposition(s) of discussion sections: ")
+                && $0.hasSuffix(": p3 (L3), p4 (L4)")
         })
     }
 
@@ -256,6 +290,7 @@ struct SectionPlacementTests {
         try expectRefusal(article.run())
     }
 
+    // spectra-scenario: section-placement / The sections are not known / section lists that are not usable
     @Test func `A ledger without a live proposition has no usable section list`() throws {
         // The tenth case.
         var article = Article()
@@ -282,11 +317,14 @@ struct SectionPlacementTests {
     // spectra-scenario: section-placement / The sections are not known / files and arguments that are not there
     @Test func `Files and arguments that are not there`() throws {
         expectRefusal(try Article().run(["--jsonl", "none.jsonl"]))
-        for structure in [nil, "{", "[]", Article.structure(version: "1.0")] {
+        for structure in [nil, "{", "[]", Article.structure(version: "1.0"), "\u{FEFF}" + Article.structure()] {
             var article = Article()
             article.structure = structure
             expectRefusal(try article.run())
         }
+        var marked = Article()
+        marked.ledger[0] = "\u{FEFF}" + marked.ledger[0]
+        expectRefusal(try marked.run())
         #expect(try Article().run(["--tex", "main.tex"]).exitCode == 2)
     }
 

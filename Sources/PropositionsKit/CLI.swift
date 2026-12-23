@@ -206,7 +206,7 @@ struct PlacementOptions: ParsableCommand {
             is a live proposition of a section with the role method whose claim_type is \
             interpretation. Only the empirical profile has that claim type: in a ledger with the \
             default profile the propositions of method sections are listed as not checked, and \
-            have to be read. Warnings do not fail the command.
+            have to be read; their ids are listed. Warnings do not fail the command.
             _meta.json is read from the ledger's directory.
             Exit codes: 0 no warning, or warnings only; 1 something could not be read, so the \
             check is incomplete; 2 the ledger or the section list cannot be read, or an argument \

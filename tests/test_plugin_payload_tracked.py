@@ -1419,16 +1419,19 @@ def test_obligations_forward_citation_entry(obligations):
     assert stated == OBL_REVIEWED_BACKWARD
 
 
-# spectra-scenario: article-obligations / An id outside the inventory is refused / the two placement obligations
-@pytest.mark.parametrize("entry_id, role, check", [
-    ("placement.discussion-opens-no-hypothesis", "discussion", "placement:hypothesis"),
-    ("placement.method-does-not-interpret", "method", "placement:interpretation"),
+# spectra-scenario: article-obligations / An id outside the inventory is refused / the placement obligations
+@pytest.mark.parametrize("entry_id, applies, verified", [
+    ("placement.discussion-opens-no-hypothesis", {"section_role": ["discussion"]},
+     {"check": "placement:hypothesis", "verified_by": ["mechanical"], "on_warning": "judge"}),
+    ("placement.method-does-not-interpret", {"profile": ["empirical"], "section_role": ["method"]},
+     {"check": "placement:interpretation", "verified_by": ["mechanical"], "on_warning": "judge"}),
+    ("placement.method-does-not-interpret-default", {"profile": ["default"], "section_role": ["method"]},
+     {"check": "gap", "owner": 222, "verified_by": ["proofread", "cross_model"]}),
 ])
-def test_obligations_placement_entries(obligations, entry_id, role, check):
+def test_obligations_placement_entries(obligations, entry_id, applies, verified):
     entry = {key: value for key, value in _obl_entry(obligations, entry_id).items() if key != "criterion"}
     assert entry == {
-        "id": entry_id, "class": "obligation", "group": "placement", "unit": "proposition",
-        "applies": {"section_role": [role]}, "check": check, "verified_by": ["mechanical"], "on_warning": "judge",
+        "id": entry_id, "class": "obligation", "group": "placement", "unit": "proposition", "applies": applies, **verified,
     }
 
 

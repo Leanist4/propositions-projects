@@ -28,8 +28,8 @@ history and the issues they name.
 - `propositions placement --jsonl <ledger>` warns about a hypothesis opened in a discussion section
   and an interpretation in a method section (#60). It reads the section roles, the commitments a
   proposition opens and its `claim_type`. A warning does not fail the command. What cannot be read is
-  listed as not checked, and the command then exits with 1: a ledger with the default profile has no
-  claim type for an interpretation, so its method sections have to be read. The command is in the
+  listed as not checked, by id, and the command then exits with 1: a ledger with the default profile
+  has no claim type for an interpretation, so its method sections have to be read. The command is in the
   source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so no skill runs
   it.
 
@@ -43,7 +43,9 @@ history and the issues they name.
   definition or result it explains, or stays, with the reason (#219).
 
 - The obligations table names a check, `placement:hypothesis` and `placement:interpretation`, for the
-  two obligations of discussion and method sections, which were gaps (#60).
+  two obligations of discussion and method sections, which were gaps (#60). For a ledger with the
+  default profile the obligation of method sections is an entry of its own, a gap that needs a
+  reading (#222).
 
 ## [0.24.5] - 2026-12-22
 
