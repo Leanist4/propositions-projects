@@ -25,13 +25,13 @@ Two questions decide the order: whether the content of the article is settled, a
 
 - The content is settled and such a reader has read its order, as in an approved flow: write the sentences.
 - The content is settled but no such reader has read its order, as in a draft written in one pass or a manuscript that already exists: take the draft as the base text. Lay out the flow from it with `flow:flow-draft`, have it read in order with `propositions:prop-proofread`, and revise it with `flow:flow-revise`, each new version read in order and each correction made after a reading read again with `propositions:prop-proofread`, until the author approves it with `flow:flow-approve`. Then revise the draft from the flow.
-- The content is not settled and there is no draft yet: lay out the flow first, from the author's plan; have it read in order with `propositions:prop-proofread` and revised with `flow:flow-revise` as in the second case; and approve the whole flow with `flow:flow-approve` before its sentences are written.
+- There is no draft yet, whether or not the content is settled: lay out the flow first, from the author's plan; have it read in order with `propositions:prop-proofread` and revised with `flow:flow-revise` as in the second case; and approve the whole flow with `flow:flow-approve` before its sentences are written.
 
 To tell whether the content is settled, lay out the flow from the draft with `flow:flow-draft`. The positions it marks `author to decide`, and the claims it lists for the author as a claim with no support given, are the content that is not yet settled; when it gives neither, the content is settled. Either way, the flow laid out to tell is the flow the author goes on with: it is not laid out a second time. When a flow laid out from a draft holds content that is not yet settled, the author settles that content before the flow is read: with `flow:flow-revise`, as a change within version 1 that the author says to apply at once. The flow is then read in order, revised and approved as in the second case, and is not laid out again from the author's plan.
 
 The two questions, and this way of telling whether the content is settled, are a candidate and are not yet tested. The comparison planned in issue #152 tests the two questions; it does not test this way of telling whether the content is settled.
 
-In every order, the sentences are checked against the ledger and the sources: they state no result, number or citation that those do not give.
+In every order, the sentences are checked against the ledger and the sources: they state no result, number or citation that those do not give. The sources are the works the article cites and the data it reports, not the file `SOURCES.md`. When there is no ledger, the source line of a position laid out from a draft names a place in that draft: it shows that the flow follows the draft, and the claim is still checked against the work or the data it rests on.
 
 ## Files
 

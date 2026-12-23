@@ -146,6 +146,10 @@ history and the issues they name.
   section has no contract statement, a version of a plugin has no section, or an earlier version has no
   tag, and step 4 asks the remote for the tag. It also says what to do when one of them was forgotten,
   and when a `<plugin>--v<X.Y.Z>` tag is needed (#192). The manifest of `flow` names its author.
+- The README of the `flow` plugin: without a draft the flow is laid out first, from the author's plan, whether or not
+  the content is settled; and it says what "the sources" are, and what a source line shows when there is no ledger
+  (#201). The purpose of the specification `flow-skills` names both orders of writing (#200). The checks of these
+  texts find a phrase over a line break and do not take a heading for an opening (#203).
 
 ## [0.24.5] - 2026-12-22
 

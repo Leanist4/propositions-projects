@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An author plans an article as a flow before its sentences are written: lays it out, has it judged by readers who have not seen it, revises it one version at a time, approves it and sees where it stands. This capability states which skill answers each of those requests, in the `flow` plugin and in the `propositions` plugin, and what each does and does not do.
+An author plans an article as a flow, before its sentences or from a draft that already exists: lays it out, has it judged by readers who have not seen it, revises it one version at a time, approves it and sees where it stands. This capability states which skill answers each of those requests, in the `flow` plugin and in the `propositions` plugin, and what each does and does not do.
 
 ## Requirements
 
