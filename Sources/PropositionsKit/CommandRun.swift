@@ -25,7 +25,8 @@ public enum CiteOrderRun {
 
     /// Paths that are not absolute are taken from `workingDirectory`. Messages show a path as
     /// it was given, and text that comes from a file with its control characters escaped.
-    public static func run(jsonl: String, tex: String, json: Bool, workingDirectory: URL) -> CommandResult {
+    public static func run(jsonl: String, tex: String, discourse: String? = nil, json: Bool,
+                           workingDirectory: URL) -> CommandResult {
         func resolve(_ path: String) -> URL {
             path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
         }
@@ -37,6 +38,13 @@ public enum CiteOrderRun {
         guard FileManager.default.fileExists(atPath: mainURL.path) else {
             return CommandResult(stderr: ["cite-order: cannot read the main file \(tex)"], exitCode: 2)
         }
+        var announcers: Announcers?
+        if let discourse {
+            guard let records = try? String(contentsOf: resolve(discourse), encoding: .utf8) else {
+                return CommandResult(stderr: ["cite-order: cannot read the discourse file \(discourse)"], exitCode: 2)
+            }
+            announcers = Announcers(jsonl: records)
+        }
         let order: ReadingOrder
         do {
             order = try ReadingOrder(mainFile: mainURL)
@@ -46,7 +54,7 @@ public enum CiteOrderRun {
         let notes = order.skippedImports.map {
             "[warn] non-standard import macro skipped at \(CiteOrder.visible($0)) (\\subimport/\\subfile/\\import unsupported)"
         }
-        let report = CiteOrder.check(ledger: Ledger(jsonl: text), order: order)
+        let report = CiteOrder.check(ledger: Ledger(jsonl: text), order: order, announcers: announcers)
         let lines: [String]
         if json {
             guard let object = try? CiteOrder.renderJSON(report) else {

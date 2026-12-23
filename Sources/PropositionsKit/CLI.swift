@@ -12,7 +12,7 @@ public enum PropositionsCLI {
             let command = try Root.parseAsRoot(arguments)
             if let citeOrder = command as? CiteOrderOptions {
                 return CiteOrderRun.run(
-                    jsonl: citeOrder.jsonl, tex: citeOrder.tex, json: citeOrder.json,
+                    jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse, json: citeOrder.json,
                     workingDirectory: workingDirectory)
             }
             if let ledgerOrder = command as? LedgerOrderOptions {
@@ -174,7 +174,9 @@ struct CiteOrderOptions: ParsableCommand {
         abstract: "Warn about every citation of a proposition that comes later in reading order.",
         discussion: """
             Reading order is taken from each proposition's location and the manuscript's \\input \
-            tree, never from the order of the ledger's lines. Warnings do not fail the command.
+            tree, never from the order of the ledger's lines. Warnings do not fail the command. With \
+            --discourse, a citation made by a sentence that opens a plan or an announcement is \
+            counted apart and is no warning.
             Exit codes: 0 no warning, or warnings only; 1 something could not be read, so the \
             check is incomplete; 2 a file is missing, the input tree cannot be read, or an \
             argument is wrong.
@@ -185,6 +187,9 @@ struct CiteOrderOptions: ParsableCommand {
 
     @Option(help: "The manuscript's main file.")
     var tex = CiteOrderRun.defaultMainFile
+
+    @Option(help: "The discourse sidecar, for the sentences that announce what comes later.")
+    var discourse: String?
 
     @Flag(help: "Print one JSON object instead of lines.")
     var json = false
