@@ -48,7 +48,8 @@ plugin 內的腳本，所以使用者端要有 Python 3.10 以上；帳冊附檔
 | 測試，含 repo 層級的守衛（marketplace 條目、plugin 內容有沒有被追蹤這一類） | Swift Testing target，放在 `tests/PropositionsKitTests/`（`Package.swift` 明寫路徑：repo 已有小寫的 `tests/`，在不分大小寫的檔案系統上另開 `Tests/` 會是同一個目錄） | 測試和被測程式用同一個 toolchain，版本不會歪斜 |
 
 repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；不要在 plugin 目錄或其他位置另建 package。
-`tschema-check` 這個 executable 目前只回報版本，驗證還在 Python 腳本裡。
+`tschema-check` 這個 executable 做得到 plugin 的全部檢查（#96），還沒有發布，plugin 仍呼叫 Python 版。兩版的
+輸出由 `TschemaCheckTests.swift` 逐位元組比對，差異的封閉清單在規格 `tschema-check`。
 
 ## 例外：可以不是 Swift 的程式碼
 

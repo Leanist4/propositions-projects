@@ -11,6 +11,9 @@ history and the issues they name.
 
 ### Added
 
+- The `tschema-check` executable of the Swift package makes the checks of `validate-tschema.py` (#96).
+  A test compares what the two print, byte for byte. The executable is not released, and the plugin
+  still runs the Python script.
 - `propositions single-sentence-paragraphs --tex <main file> [--jsonl <ledger>] [--article <file>]`
   lists the body paragraphs of a manuscript that hold one sentence, with file, line and text (#219).
   It only reports: the exit code is 0 whether or not there are any. The statement of a theorem-like
