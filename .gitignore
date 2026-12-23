@@ -48,3 +48,7 @@ tests/fixtures/hsu-regression/
 
 # Swift build products
 /.build/
+
+# Editor workspace files. `spectra archive` writes the files that git status lists into the trace
+# note of each requirement; an untracked workspace file was the only name in 62 of them (#67).
+*.code-workspace

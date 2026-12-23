@@ -54,7 +54,6 @@ source: idd-49-write
 updated: 2026-11-21
 code:
   - plugins/propositions/catalog/obligations.yaml
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/Version.swift
   - tests/PropositionsKitTests/WriteParagraphTests.swift
   - CLAUDE.md
@@ -68,7 +67,6 @@ tests:
 source: idd-49-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/WriteParagraph.swift
   - tests/PropositionsKitTests/WriteParagraphTests.swift
 -->
@@ -110,7 +108,6 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
   - CLAUDE.md
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/WriteParagraph.swift
@@ -139,7 +136,6 @@ source: idd-51-fix1
 updated: 2026-11-21
 code:
   - Sources/PropositionsKit/WriteParagraph.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteFromOutlineTests.swift
   - Sources/PropositionsKit/WriteFromOutline.swift
 -->
@@ -168,7 +164,6 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
   - CLAUDE.md
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/WriteParagraph.swift
@@ -180,7 +175,6 @@ source: idd-51-fix1
 updated: 2026-11-21
 code:
   - Sources/PropositionsKit/WriteParagraph.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteFromOutlineTests.swift
   - Sources/PropositionsKit/WriteFromOutline.swift
 -->
@@ -189,7 +183,27 @@ code:
 source: idd-120-fix2
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: A whole manuscript is rewritten from an outline approved as a whole
@@ -230,7 +244,6 @@ source: idd-115-rewrite
 updated: 2026-11-21
 code:
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/WriteParagraph.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/CLI.swift
@@ -246,7 +259,6 @@ code:
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/docs/OUTLINE.md
   - Sources/PropositionsKit/WriteRewrite.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/WriteParagraph.swift
 -->
 
@@ -254,7 +266,27 @@ code:
 source: idd-120-fix2
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 <!-- @trace
@@ -283,7 +315,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -341,7 +372,27 @@ A text holds a banned phrasing when the phrasing occurs in it under this compari
 source: idd-118-banned-phrasings
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: A paragraph written from an outline opens and discharges what its record plans
@@ -387,7 +438,27 @@ An outline that plans no commitment is not compared.
 source: idd-116-planned-commitments
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: Prepare says which included files of the section were not read
@@ -417,7 +488,27 @@ When a paragraph is written from an outline record, `propositions write prepare`
 source: idd-117-unread-includes
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: Text written from an outline goes to the document of its section's part
@@ -465,7 +556,27 @@ Without `article.json`, or without `destinations` in it, the commands behave as 
 source: idd-120-destinations
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: The comparison with banned phrasings is not passed over
@@ -511,7 +622,27 @@ On a rewrite, `write check` SHALL report as a problem a staged manuscript whose 
 source: idd-118-fix1
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: The parts of a run are taken from article.json, not from write.json
@@ -547,14 +678,54 @@ A destination is the document given when its `tex` and `jsonl` name the same fil
 source: idd-120-fix1
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 <!-- @trace
 source: idd-120-fix3
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: A rewrite may retire a passage moved to another document
@@ -603,7 +774,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->

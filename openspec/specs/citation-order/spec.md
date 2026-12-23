@@ -28,7 +28,40 @@ The `tschema-check` executable SHALL, in this version, validate nothing: with `-
 source: idd-46-fix2
 updated: 2026-11-19
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - .gitignore
+  - Package.resolved
+  - Package.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/LedgerReader.swift
+  - Sources/PropositionsKit/Location.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/propositions/Propositions.swift
+  - Sources/propositions/main.swift
+  - Sources/tschema-check/main.swift
+  - docs/RELEASE-FLOW.md
+  - plugins/propositions/bin/propositions-wrapper.sh
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - plugins/propositions/hooks/cli.lock
+  - plugins/propositions/hooks/fetch-cli.sh
+  - plugins/propositions/hooks/hooks.json
+  - plugins/propositions/hooks/run-cli.sh
+  - plugins/propositions/scripts/refresh-prop-locations.py
+  - plugins/propositions/skills/propositions/SKILL.md
+  - scripts/release-signed.sh
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
+  - tests/PropositionsKitTests/FetchHookTests.swift
+  - tests/PropositionsKitTests/ParityTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/ReleaseScriptTests.swift
+  - tests/PropositionsKitTests/Support.swift
+  - tests/test_plugin_payload_tracked.py
+  - tests/test_root_shims.py
 -->
 
 ---
@@ -127,7 +160,6 @@ code:
   - tests/PropositionsKitTests/AuditTests.swift
   - Sources/PropositionsKit/AuditCitations.swift
   - Sources/PropositionsKit/AuditSymbols.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/AuditRun.swift
   - Sources/PropositionsKit/AuditSource.swift
   - Sources/PropositionsKit/ReadingOrder.swift
@@ -180,7 +212,40 @@ A proposition is retired when its ledger line has a well-formed `retired` block,
 source: idd-46-fix2
 updated: 2026-11-19
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - .gitignore
+  - Package.resolved
+  - Package.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/LedgerReader.swift
+  - Sources/PropositionsKit/Location.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/propositions/Propositions.swift
+  - Sources/propositions/main.swift
+  - Sources/tschema-check/main.swift
+  - docs/RELEASE-FLOW.md
+  - plugins/propositions/bin/propositions-wrapper.sh
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - plugins/propositions/hooks/cli.lock
+  - plugins/propositions/hooks/fetch-cli.sh
+  - plugins/propositions/hooks/hooks.json
+  - plugins/propositions/hooks/run-cli.sh
+  - plugins/propositions/scripts/refresh-prop-locations.py
+  - plugins/propositions/skills/propositions/SKILL.md
+  - scripts/release-signed.sh
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
+  - tests/PropositionsKitTests/FetchHookTests.swift
+  - tests/PropositionsKitTests/ParityTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/ReleaseScriptTests.swift
+  - tests/PropositionsKitTests/Support.swift
+  - tests/test_plugin_payload_tracked.py
+  - tests/test_root_shims.py
 -->
 
 ---
@@ -228,7 +293,40 @@ An empty ledger line and a line that begins with `//` are skipped, as `docs/SCHE
 source: idd-46-fix4
 updated: 2026-11-19
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - .gitignore
+  - Package.resolved
+  - Package.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/LedgerReader.swift
+  - Sources/PropositionsKit/Location.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/propositions/Propositions.swift
+  - Sources/propositions/main.swift
+  - Sources/tschema-check/main.swift
+  - docs/RELEASE-FLOW.md
+  - plugins/propositions/bin/propositions-wrapper.sh
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - plugins/propositions/hooks/cli.lock
+  - plugins/propositions/hooks/fetch-cli.sh
+  - plugins/propositions/hooks/hooks.json
+  - plugins/propositions/hooks/run-cli.sh
+  - plugins/propositions/scripts/refresh-prop-locations.py
+  - plugins/propositions/skills/propositions/SKILL.md
+  - scripts/release-signed.sh
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
+  - tests/PropositionsKitTests/FetchHookTests.swift
+  - tests/PropositionsKitTests/ParityTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/ReleaseScriptTests.swift
+  - tests/PropositionsKitTests/Support.swift
+  - tests/test_plugin_payload_tracked.py
+  - tests/test_root_shims.py
 -->
 
 ---
@@ -287,7 +385,6 @@ code:
   - CLAUDE.md
   - plugins/propositions/hooks/fetch-cli.sh
   - plugins/propositions/hooks/cli.lock
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/FetchHookTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -346,7 +443,40 @@ tests:
 source: idd-46-fix4
 updated: 2026-11-19
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - .gitignore
+  - Package.resolved
+  - Package.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/LedgerReader.swift
+  - Sources/PropositionsKit/Location.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/propositions/Propositions.swift
+  - Sources/propositions/main.swift
+  - Sources/tschema-check/main.swift
+  - docs/RELEASE-FLOW.md
+  - plugins/propositions/bin/propositions-wrapper.sh
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - plugins/propositions/hooks/cli.lock
+  - plugins/propositions/hooks/fetch-cli.sh
+  - plugins/propositions/hooks/hooks.json
+  - plugins/propositions/hooks/run-cli.sh
+  - plugins/propositions/scripts/refresh-prop-locations.py
+  - plugins/propositions/skills/propositions/SKILL.md
+  - scripts/release-signed.sh
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
+  - tests/PropositionsKitTests/FetchHookTests.swift
+  - tests/PropositionsKitTests/ParityTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/ReleaseScriptTests.swift
+  - tests/PropositionsKitTests/Support.swift
+  - tests/test_plugin_payload_tracked.py
+  - tests/test_root_shims.py
 -->
 
 ---
@@ -506,7 +636,6 @@ updated: 2026-11-20
 code:
   - plugins/propositions/hooks/run-cli.sh
   - tests/PropositionsKitTests/FetchHookTests.swift
-  - propositions-projects.code-workspace
   - plugins/propositions/hooks/fetch-cli.sh
 -->
 
@@ -516,5 +645,4 @@ updated: 2026-11-20
 code:
   - tests/PropositionsKitTests/FetchHookTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
-  - propositions-projects.code-workspace
 -->

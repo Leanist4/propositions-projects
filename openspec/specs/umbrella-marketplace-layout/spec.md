@@ -59,7 +59,40 @@ The repository SHALL host all plugin content under `plugins/<name>/` directories
 source: idd-46-fix4
 updated: 2026-11-19
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - .gitignore
+  - Package.resolved
+  - Package.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/LedgerReader.swift
+  - Sources/PropositionsKit/Location.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/propositions/Propositions.swift
+  - Sources/propositions/main.swift
+  - Sources/tschema-check/main.swift
+  - docs/RELEASE-FLOW.md
+  - plugins/propositions/bin/propositions-wrapper.sh
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - plugins/propositions/hooks/cli.lock
+  - plugins/propositions/hooks/fetch-cli.sh
+  - plugins/propositions/hooks/hooks.json
+  - plugins/propositions/hooks/run-cli.sh
+  - plugins/propositions/scripts/refresh-prop-locations.py
+  - plugins/propositions/skills/propositions/SKILL.md
+  - scripts/release-signed.sh
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
+  - tests/PropositionsKitTests/FetchHookTests.swift
+  - tests/PropositionsKitTests/ParityTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/ReleaseScriptTests.swift
+  - tests/PropositionsKitTests/Support.swift
+  - tests/test_plugin_payload_tracked.py
+  - tests/test_root_shims.py
 -->
 
 ---
@@ -89,7 +122,26 @@ The repository SHALL keep root-level `scripts/` entries (at minimum `run-audit.s
 source: idd-46-fix1-links
 updated: 2026-11-19
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - .gitignore
+  - Package.resolved
+  - Package.swift
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/LedgerReader.swift
+  - Sources/PropositionsKit/Location.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/propositions/Propositions.swift
+  - Sources/tschema-check/main.swift
+  - docs/RELEASE-FLOW.md
+  - plugins/propositions/bin/propositions-wrapper.sh
+  - scripts/release-signed.sh
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/Support.swift
+  - tests/test_root_shims.py
 -->
 
 ---

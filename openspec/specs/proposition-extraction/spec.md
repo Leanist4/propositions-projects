@@ -141,7 +141,11 @@ The plugin SHALL ship `check-extraction-coverage.py`, which takes a `.tex` file,
 source: fix-coverage-bare-commands
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/scripts/check-extraction-coverage.py
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_check_extraction_coverage.py
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -239,7 +243,6 @@ updated: 2026-11-21
 code:
   - plugins/propositions/skills/prop-extract/SKILL.md
   - .claude-plugin/marketplace.json
-  - propositions-projects.code-workspace
   - plugins/propositions/hooks/cli.lock
   - CLAUDE.md
   - plugins/propositions/.claude-plugin/plugin.json

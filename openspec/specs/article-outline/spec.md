@@ -211,7 +211,17 @@ No string in a section record or a paragraph record, the name of a key included,
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -278,7 +288,17 @@ A section record that carries `dropped` is not part of the article. It stays in 
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -394,7 +414,17 @@ An outline is one article. When a manuscript is cut into several articles, each 
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -490,7 +520,17 @@ The file a locator names is allowed to be outside the manuscript, such as a note
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -524,7 +564,17 @@ An entry of `sections` SHALL be an object with two keys: `section`, a copy of a 
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -650,7 +700,17 @@ The status SHALL be decided by the command `propositions outline status`, whose 
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -782,7 +842,17 @@ No executable check: this requirement is about what the skill does in a conversa
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -851,7 +921,17 @@ No executable check: this requirement is about what the skill does in a conversa
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -986,14 +1066,48 @@ No executable check: this requirement is about what the skill does in a conversa
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
 source: idd-117-fix1
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/hooks/cli.lock
+  - plugins/propositions/skills/prop-construct/SKILL.md
+  - plugins/propositions/skills/prop-outline/SKILL.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1074,7 +1188,17 @@ No executable check: this requirement is about what the skill does in a conversa
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -1097,14 +1221,48 @@ No executable check: this requirement is about what the skill does in a conversa
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
 source: idd-117-fix1
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/hooks/cli.lock
+  - plugins/propositions/skills/prop-construct/SKILL.md
+  - plugins/propositions/skills/prop-outline/SKILL.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: Text from the manuscript and the author never becomes part of a command
@@ -1158,7 +1316,17 @@ No executable check: this requirement is about what the skill does in a conversa
 source: idd-78-outline-checks
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -1192,7 +1360,17 @@ The skill does not call these commands yet: the binary the plugin fetches is the
 source: idd-78-fix3
 updated: 2026-11-20
 code:
-  - propositions-projects.code-workspace
+  - .claude/rules/swift-is-the-implementation-language.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Version.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
@@ -1208,7 +1386,6 @@ code:
   - CLAUDE.md
   - plugins/propositions/hooks/fetch-cli.sh
   - plugins/propositions/hooks/cli.lock
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/FetchHookTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -1243,7 +1420,6 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
   - CLAUDE.md
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/WriteParagraph.swift
@@ -1254,7 +1430,27 @@ code:
 source: idd-120-fix2
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1289,7 +1485,27 @@ An outline plans commitments when a record that is not dropped carries either ke
 source: idd-116-planned-commitments
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1347,7 +1563,27 @@ With `--jsonl <ledger>` and `--tex <main file>` (which go together), it SHALL al
 source: idd-119-section-lengths
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1388,7 +1624,27 @@ A section record MAY carry `unread`, a list of one or more objects, each with a 
 source: idd-117-unread-includes
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1417,7 +1673,27 @@ When the `article.json` of the outline directory has `destinations`, `propositio
 source: idd-120-destinations
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1452,7 +1728,27 @@ A paragraph SHALL be counted once however many trace records name its propositio
 source: idd-119-fix1
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1477,7 +1773,27 @@ code:
 source: idd-120-fix1
 updated: 2026-11-22
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1497,7 +1813,6 @@ source: idd-139-motivation-group
 updated: 2026-11-23
 code:
   - CLAUDE.md
-  - propositions-projects.code-workspace
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -1515,7 +1830,6 @@ code:
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -1527,7 +1841,6 @@ code:
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
   - plugins/propositions/skills/prop-construct/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
@@ -1539,7 +1852,6 @@ updated: 2026-11-23
 code:
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/docs/OBLIGATIONS.md
-  - propositions-projects.code-workspace
   - plugins/propositions/catalog/obligations.yaml
 tests:
   - tests/test_plugin_payload_tracked.py

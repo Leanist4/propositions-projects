@@ -35,7 +35,6 @@ code:
   - plugins/propositions/scripts/run-audit.sh
   - plugins/propositions/skills/prop-construct-batch/SKILL.md
   - plugins/propositions/rules/manuscript-consistency-audit.md
-  - propositions-projects.code-workspace
   - plugins/propositions/skills/prop-manuscript-audit/SKILL.md
   - plugins/propositions/README.md
 -->
@@ -72,7 +71,6 @@ code:
   - tests/PropositionsKitTests/AuditTests.swift
   - Sources/PropositionsKit/AuditCitations.swift
   - Sources/PropositionsKit/AuditSymbols.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/AuditRun.swift
   - Sources/PropositionsKit/AuditSource.swift
   - Sources/PropositionsKit/ReadingOrder.swift
@@ -123,7 +121,6 @@ updated: 2026-11-21
 code:
   - Sources/PropositionsKit/ReadingOrder.swift
   - Sources/PropositionsKit/AuditRun.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/AuditSource.swift
   - Sources/PropositionsKit/AuditSymbols.swift
   - Sources/PropositionsKit/AuditCitations.swift
@@ -137,7 +134,6 @@ code:
   - tests/PropositionsKitTests/AuditTests.swift
   - Sources/PropositionsKit/AuditCitations.swift
   - Sources/PropositionsKit/AuditSymbols.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/AuditRun.swift
   - Sources/PropositionsKit/AuditSource.swift
   - Sources/PropositionsKit/ReadingOrder.swift

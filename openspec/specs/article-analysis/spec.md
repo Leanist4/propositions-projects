@@ -40,7 +40,9 @@ The skill SHALL determine the manuscript's state from the ledger, the manuscript
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -97,7 +99,9 @@ code:
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -143,7 +147,9 @@ The skill SHALL run `check-extraction-coverage.py` on the lines between `\begin{
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 
@@ -151,7 +157,11 @@ code:
 source: fix-coverage-bare-commands
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/scripts/check-extraction-coverage.py
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_check_extraction_coverage.py
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -169,7 +179,9 @@ The skill SHALL run `validate-structure.py` without `--partial` once the state i
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -192,7 +204,9 @@ The skill SHALL NOT write to the manuscript, the ledger or the sidecars, and SHA
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -215,7 +229,9 @@ The skill SHALL stop and report the current state when the user declines a confi
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -243,7 +259,9 @@ The default depth SHALL end at the `ready` read-out. `propositions:prop-proofrea
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -261,7 +279,9 @@ In state `ready` the skill SHALL write the output of `structure-explain.py --all
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -290,7 +310,9 @@ The description of `propositions:prop-status` SHALL claim requests to analyze a 
 source: add-analyze-entry-skill
 updated: 2026-11-06
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/analyze/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
