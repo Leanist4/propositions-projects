@@ -356,7 +356,9 @@ struct FlowDirectory: Sendable {
         var flowProblems: [Problem] = []
         var kinds: [FlowKind] = []
         var ideas: [FlowIdea] = []
-        var ideaLines: [String: Int] = [:], positionLines: [String: Int] = [:]
+        // Ids are compared as written, so by their bytes: two `String`s that are canonically
+        // equivalent are equal, and an id outside the form can hold any character.
+        var ideaLines: [[UInt8]: Int] = [:], positionLines: [[UInt8]: Int] = [:]
         var found: [(id: String, line: Int, idea: Int)] = []
         var expected: [Item] = []
         // Whether the nearest earlier line that is not blank is a position line or a continuation line.
@@ -378,10 +380,10 @@ struct FlowDirectory: Sendable {
                     flowProblems.append(Problem(line: number, text: "\(CiteOrder.visible(id)) is not an idea id"))
                 }
                 // An id carried twice is reported whether or not it is well formed: ids are compared as written.
-                if let earlier = ideaLines[id] {
+                if let earlier = ideaLines[Array(id.utf8)] {
                     flowProblems.append(Problem(line: number, text: "the idea id \(CiteOrder.visible(id)) is already on line \(earlier)"))
                 } else {
-                    ideaLines[id] = number
+                    ideaLines[Array(id.utf8)] = number
                 }
                 ideas.append(FlowIdea(id: id, name: name))
                 continues = false
@@ -396,10 +398,10 @@ struct FlowDirectory: Sendable {
                 if ideas.isEmpty {
                     flowProblems.append(Problem(line: number, text: "the position \(CiteOrder.visible(id)) stands under no idea"))
                 }
-                if let earlier = positionLines[id] {
+                if let earlier = positionLines[Array(id.utf8)] {
                     flowProblems.append(Problem(line: number, text: "the position id \(CiteOrder.visible(id)) is already on line \(earlier)"))
                 } else {
-                    positionLines[id] = number
+                    positionLines[Array(id.utf8)] = number
                 }
                 if !roles.contains(role) {
                     flowProblems.append(Problem(line: number, text: "\(CiteOrder.visible(role)) is not one of the nine roles"))
@@ -470,7 +472,7 @@ struct FlowDirectory: Sendable {
         // SOURCES.md against FLOW.md, once each file is in the format by itself
         var sourceLines: [String: Int] = [:]
         if flowProblems.isEmpty && sourcesProblems.isEmpty {
-            sourcesProblems = against(expected: expected, actual: actual, positions: Set(positionLines.keys), sourceLines: &sourceLines)
+            sourcesProblems = against(expected: expected, actual: actual, positions: Set(found.map(\.id)), sourceLines: &sourceLines)
         }
 
         // In the order of the lines; a problem without a line number, a missing source line, comes last.

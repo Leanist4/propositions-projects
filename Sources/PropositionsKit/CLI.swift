@@ -805,23 +805,24 @@ struct FlowRenumberOptions: ParsableCommand {
             idea, or a number that steps back), the places outside an id field that name an id \
             that would change or that a position would take, which are not changed, and, when ids \
             would change, whether the flow stands as approved.
-            A dry run unless --write is given. When every id is in order nothing is written, with \
+            A dry run unless --write is given. When no id would change nothing is written, with \
             or without --write, and the approval record is not read. Otherwise --write is refused \
             unless the last entry of APPROVALS.md is of the version of SOURCES.md and records the \
             two files, and when the version has no next version, a mapping file of a later version \
-            is there, FLOW.md or SOURCES.md is read-only, or the new files would not go back to the \
+            is there, FLOW.md or SOURCES.md is read-only (its owner has no permission to write), or the new files would not go back to the \
             files that were read. It replaces the id fields, sets the version \
             of SOURCES.md to the next one and writes RENUMBER_v<that version>.tsv, one line for \
             each position: the id as it was, a tab and the new id. Every other byte stays.
             The new files are first written beside the old ones under names that hold .renumber-, \
             and the two files are read again before any is put in place. When a step cannot be \
-            done, what was done is undone where it can be, and what is left in the directory is \
-            named on standard error; every flow command refuses a directory that holds a file \
+            done, what was done is undone, but for one case: when FLOW.md cannot be put in place \
+            and SOURCES.md cannot be given its name back, the files that finish or undo the write \
+            by hand are kept. What is left in the directory is named on standard error; every flow command refuses a directory that holds a file \
             under a name that begins with a period and has .renumber- in it. \
             FLOW.md and SOURCES.md are replaced by new files with the same permission bits: another \
             name of an old file keeps the old bytes, and its owner, group, extended attributes and \
             access control list are not carried over.
-            Exit codes: 0 every id is in order, or written; 1 a dry run in which ids would change; \
+            Exit codes: 0 no id would change, or written; 1 a dry run in which ids would change; \
             2 a file or the directory cannot be read or is not in the format, the directory holds \
             a file under a name that begins with a period and has .renumber- in it, an argument is \
             wrong, or the write is refused or left unfinished.
@@ -844,9 +845,10 @@ struct FlowRenumberCheckOptions: ParsableCommand {
         discussion: """
             Takes the mapping file RENUMBER_v<M>.tsv with the largest M, puts the old ids and the \
             version M-1 back into FLOW.md and SOURCES.md, and compares the SHA-256 of both with the \
-            last approval of version M-1 in APPROVALS.md. An entry after it that is of no version \
-            (no line "- version: " with a version, or more than one) stops the check; no earlier \
-            entry is used in its place. It writes nothing.
+            last approval of version M-1 in APPROVALS.md. An entry that does not say its version (no \
+            line "- version: " with a version, or more than one) could be that approval: when one \
+            stands after the last entry of version M-1, the check stops there and uses no earlier \
+            entry. It writes nothing.
             Exit codes: 0 the two files are that approval's, the ids and the version apart; 1 they \
             are not, that entry of APPROVALS.md cannot be read or there is none, a line of the \
             mapping file is not in its form, or the mapping file does not fit the flow; 2 FLOW.md, \

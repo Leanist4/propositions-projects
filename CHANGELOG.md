@@ -108,6 +108,9 @@ history and the issues they name.
 - The `propositions` plugin holds `docs/SCHEMA.md`, the schema that `prop-onboard` copies into a new ledger; an
   installed plugin had no such file, so the step could not be done (#163, #210). It is the file of the repository
   root, byte for byte, and a test compares the two. A ledger that exists still goes by its own copy.
+- `propositions flow`: two ids outside the form that look alike and have other bytes are no longer reported as
+  one id carried twice; `--help` of `renumber` and `renumber-check` says more exactly what stops a write, what
+  is kept when one fails and which approval entry stops the check (#187).
 
 ### Changed
 
