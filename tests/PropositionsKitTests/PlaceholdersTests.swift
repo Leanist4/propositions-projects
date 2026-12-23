@@ -61,6 +61,12 @@ struct PlaceholdersTests {
         #expect(try Self.run(["main.tex": "\\input{gone}\n"]).exitCode == 2)
     }
 
+    @Test func `The command has a help page of its own`() {
+        let help = PropositionsCLI.run(["placeholders", "--help"], workingDirectory: repositoryRoot)
+        #expect(help.exitCode == 0)
+        #expect(help.stdout.joined(separator: "\n").contains("USAGE: propositions placeholders") || help.stdout.joined().contains("USAGE: placeholders"))
+    }
+
     /// The form is the one `write check` counts.
     @Test func `The form is the one of write check`() {
         #expect(WriteParagraph.placeholder == "{PENDING:")

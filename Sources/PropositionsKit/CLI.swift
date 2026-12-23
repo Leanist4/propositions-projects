@@ -116,6 +116,7 @@ public enum PropositionsCLI {
         if words.first == "ledger-order" { return Root.helpMessage(for: LedgerOrderOptions.self) }
         if words.first == "paragraphs" { return Root.helpMessage(for: ParagraphsOptions.self) }
         if words.first == "single-sentence-paragraphs" { return Root.helpMessage(for: SingleSentenceParagraphsOptions.self) }
+        if words.first == "placeholders" { return Root.helpMessage(for: PlaceholdersOptions.self) }
         if words.first == "write" {
             switch words.dropFirst().first {
             case "prepare": return Root.helpMessage(for: WritePrepareOptions.self)
