@@ -103,6 +103,17 @@ For every claim record without a T1 finding whose `source_locator` has a `path`,
 - **THEN** it reports T4 and exits with 1
 
 ---
+
+<!-- @trace
+source: migrate-tschema-check
+updated: 2026-12-03
+code:
+  - plugins/tschema-check/scripts/validate-tschema.py
+tests:
+  - tests/test_tschema_check.py
+-->
+
+---
 ### Requirement: Attested claims carry their evidence
 
 A claim without a T1 finding whose `source_support` is `attested` SHALL have a non-empty `evidence` and a `source_locator`; otherwise the validator SHALL report T5 (error). An `attested` claim whose `source_locator` has no `path` SHALL be reported as T5 (warning), since its evidence was never compared with the source.
