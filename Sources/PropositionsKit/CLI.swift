@@ -25,6 +25,10 @@ public enum PropositionsCLI {
                     jsonl: paragraphs.jsonl, tex: paragraphs.tex, structure: paragraphs.structure,
                     workingDirectory: workingDirectory)
             }
+            if let single = command as? SingleSentenceParagraphsOptions {
+                return SingleSentenceParagraphsRun.run(
+                    tex: single.tex, jsonl: single.jsonl, article: single.article, workingDirectory: workingDirectory)
+            }
             if let audit = command as? AuditSymbolsOptions {
                 return AuditRun.run(.symbols, manuscriptRoot: audit.common.manuscriptRoot, tex: audit.common.tex,
                                     format: audit.common.reportFormat, workingDirectory: workingDirectory)
@@ -108,6 +112,7 @@ public enum PropositionsCLI {
         if words.first == "cite-order" { return Root.helpMessage(for: CiteOrderOptions.self) }
         if words.first == "ledger-order" { return Root.helpMessage(for: LedgerOrderOptions.self) }
         if words.first == "paragraphs" { return Root.helpMessage(for: ParagraphsOptions.self) }
+        if words.first == "single-sentence-paragraphs" { return Root.helpMessage(for: SingleSentenceParagraphsOptions.self) }
         if words.first == "write" {
             switch words.dropFirst().first {
             case "prepare": return Root.helpMessage(for: WritePrepareOptions.self)
@@ -160,7 +165,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, FlowOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, FlowOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -234,6 +239,40 @@ struct ParagraphsOptions: ParsableCommand {
 
     @Option(help: "A structure sidecar whose sections the paragraphs must not cross.")
     var structure: String?
+}
+
+struct SingleSentenceParagraphsOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "single-sentence-paragraphs",
+        abstract: "List the body paragraphs of a manuscript that hold one sentence.",
+        discussion: """
+            Reads every file of the main file's \\input tree and prints, for each such paragraph, its \
+            file, its line, how the sentences were counted and its text. It only reports. Four \
+            cases are not listed: the statement of a theorem-like environment, an item of a list, \
+            the caption of a figure or a table, and a sentence with a display and more text after it.
+            With --jsonl, a paragraph whose text the live propositions hold is counted from them \
+            ([ledger]), whatever their locations say; when they give one sentence and the \
+            punctuation inside a proposition gives more, the paragraph is named on a line of its \
+            own and not listed. Every other paragraph is counted from the TeX, which is an \
+            estimate ([estimate]).
+            A style file or a class that \\usepackage or \\documentclass names and that stands beside \
+            the main file is read for the environments and commands it declares. A package that is \
+            installed elsewhere is not: a theorem-like environment that it declares under an \
+            uncommon name is read as text.
+            With --article, "single_sentence_paragraphs": false in article.json turns the check off.
+            Exit codes: 0 the paragraphs were listed, or there are none, or the check is off; 2 a \
+            file cannot be read, the ledger or article.json is not in its format, or an argument is \
+            wrong.
+            """)
+
+    @Option(help: "The manuscript's main file.")
+    var tex: String
+
+    @Option(help: "The ledger. Without it every count is an estimate from the TeX.")
+    var jsonl: String?
+
+    @Option(help: "The article file, article.json.")
+    var article: String?
 }
 
 struct PhrasingOptions: ParsableCommand {
