@@ -54,6 +54,9 @@ struct BodyReader {
     private var contexts: [String]
     private var marks: [BodyParagraph.Mark] = []
     private var ended = false
+    /// How many arguments of unknown commands the reader is in, one inside another.
+    private var depth = 0
+    private static let deepest = 20
 
     init(_ source: Audit.Source, names: EnvironmentNames, context: String?) {
         self.source = source
@@ -145,6 +148,11 @@ struct BodyReader {
             ended = true
             return end
         case "iffalse": return LatexReading.endOfConditional(code, from: end)
+        case "if" where LatexReading.isNeverTrue(code, at: end): return LatexReading.endOfConditional(code, from: end)
+        case "textsuperscript" where isRightAfterStop:
+            let after = LatexReading.endOfAdjacentGroups(code, from: end)
+            add(.reference, start..<after)
+            return after
         case "def", "gdef", "edef", "xdef": return LatexReading.endOfDefinition(code, from: end)
         default: break
         }
@@ -178,8 +186,10 @@ struct BodyReader {
         var at = range.upperBound
         var walked = false
         while at < code.count, code[at] == "{" || code[at] == "[", let group = LatexText.group(code, at: at) {
-            if code[at] == "{" {
+            if code[at] == "{", depth < BodyReader.deepest {
+                depth += 1
                 walk(group.range, foreign: true)
+                depth -= 1
                 walked = true
             }
             at = group.end
@@ -239,9 +249,18 @@ struct BodyReader {
     private mutating func addMath(_ content: Range<Int>, whole: Range<Int>, display: Bool) {
         let ends = LatexReading.endsWithPeriod(code[content])
         if display { add(.display(ends: ends), whole); return }
+        let text = String(code[content]).trimmingCharacters(in: .whitespacesAndNewlines)
         // The sign that a proof is over is not part of a sentence.
-        if CommandTable.endOfProofSigns.contains(String(code[content]).trimmingCharacters(in: .whitespacesAndNewlines)) { return }
-        add(.math(ends: ends), whole)
+        if CommandTable.endOfProofSigns.contains(text) { return }
+        let isNoteMark = (text.hasPrefix("^") || text.hasPrefix("{}^")) && isRightAfterStop
+        add(isNoteMark ? .reference : .math(ends: ends), whole)
+    }
+
+    /// Whether the text so far ends as a sentence ends, with no space after it. A superscript there is
+    /// the mark of a note or a citation.
+    private var isRightAfterStop: Bool {
+        guard let last = marks.last, last.kind != .space, last.kind != .tie else { return false }
+        return SentenceCount.isStopped(marks[...])
     }
 
     // MARK: environments

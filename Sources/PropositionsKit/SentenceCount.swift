@@ -9,20 +9,24 @@ enum SentenceCount {
     private static let abbreviations: Set<String> = [
         "i.e", "e.g", "cf", "vs", "viz", "ie", "eg", "fig", "figs", "eq", "eqs", "eqn", "eqns", "thm", "thms", "lem", "prop",
         "props", "cor", "sec", "secs", "sect", "chap", "vol", "vols", "pp", "dr", "mr", "mrs", "ms", "prof", "st", "w.r.t",
+        "s.t", "w.l.o.g", "resp", "approx", "alg", "algs", "ineq", "ineqs", "assump", "conj", "defn", "defns", "obs", "cors", "hyp", "suppl", "prob",
     ]
     /// Abbreviations after which a sentence ends when a capital letter follows. Some are words too:
-    /// `The answer is no. Boats wait.`
+    /// `The answer is no. Boats wait.` `The errors are i.i.d. We assume it.`
     private static let doubtful: Set<String> = [
         "al", "etc", "jr", "sr", "inc", "ltd", "a.m", "p.m", "ph.d", "no", "nos", "p", "ch", "ed", "eds", "def", "defs",
-        "ex", "app", "ref", "refs", "rem", "tab", "ca", "approx", "resp",
+        "ex", "app", "ref", "refs", "rem", "tab", "ca",
+        "i.i.d", "a.e", "a.s", "c.d.f", "p.d.f", "p.m.f", "r.v", "u.s", "u.k",
     ]
+    /// Units that look like an abbreviation: `Sec. 3`, but `for 5 sec. Boats wait.`
+    private static let units: Set<String> = ["ms", "sec", "secs"]
     /// Words before a single capital letter that name a thing by it: `Appendix A.` ends a sentence.
     private static let lettered: Set<String> = [
         "appendix", "section", "part", "case", "step", "type", "class", "group", "panel", "figure", "table", "phase",
         "condition", "model", "theorem", "lemma", "chapter", "equation", "property", "assumption", "level", "set", "vitamin",
     ]
-    private static let closers: Set<Character> = [")", "]", "'", "\"", "\u{2019}", "\u{201D}", "\u{00BB}", "」", "』", "）"]
-    private static let wideStops: Set<Character> = ["。", "！", "？"]
+    private static let closers: Set<Character> = [")", "]", "'", "\"", "\u{2019}", "\u{201D}", "\u{00BB}", "」", "』", "）", "｣"]
+    private static let wideStops: Set<Character> = ["。", "！", "？", "．", "｡"]
 
     static func letter(_ kind: Kind) -> Character? {
         switch kind {
@@ -75,11 +79,24 @@ enum SentenceCount {
         switch marks[index].kind {
         case .math(ends: true), .display(ends: true): return !goesOn(marks, from: index + 1)
         case .letter(let ch), .foreign(let ch):
-            if wideStops.contains(ch) { return true }
+            if wideStops.contains(ch) { return ends(withWide: ch, at: index, in: marks) }
             guard ".?!".contains(ch) else { return false }
             return ends(with: ch, at: index, in: marks)
         default: return false
         }
+    }
+
+    /// Whether a sentence ends at a stop of Chinese or Japanese text, which no white space has to
+    /// follow. It does not at a decimal point (`３．５`), after the number of a paragraph, or at the
+    /// end of a quotation the sentence goes on after (`「碼頭很舊。」他說。`).
+    private static func ends(withWide stop: Character, at index: Int, in marks: ArraySlice<Mark>) -> Bool {
+        if stop == "．", index > marks.startIndex, letter(marks[index - 1].kind)?.isNumber ?? false {
+            let isNumbered = !marks[..<index].contains { isText($0) && !(letter($0.kind)?.isNumber ?? false) }
+            if isNumbered || (index + 1 < marks.endIndex && letter(marks[index + 1].kind)?.isNumber ?? false) { return false }
+        }
+        var next = index + 1
+        while next < marks.endIndex, letter(marks[next].kind).map(closers.contains) ?? false { next += 1 }
+        return next == index + 1 || next == marks.endIndex || !isText(marks[next])
     }
 
     private static func ends(with stop: Character, at index: Int, in marks: ArraySlice<Mark>) -> Bool {
@@ -106,7 +123,8 @@ enum SentenceCount {
         let (word, start) = word(before: index, in: marks)
         guard !word.isEmpty else { return false }
         let lower = word.lowercased()
-        if abbreviations.contains(lower) { return true }
+        if units.contains(word), isAfterNumber(start, in: marks) { return false }
+        if abbreviations.contains(lower) || word == "App" { return true }   // `App. A`, but `It is an app. Boats wait.`
         if doubtful.contains(lower) { return !followedByCapital }
         if word.allSatisfy(\.isNumber) { return !marks[..<start].contains(where: isText) }   // the "1." of a numbered paragraph
         // The initials of a name: J., C.-D.
@@ -115,6 +133,13 @@ enum SentenceCount {
         var before = start
         while before > marks.startIndex, isBlank(marks[before - 1].kind) { before -= 1 }
         return !lettered.contains(self.word(before: before, in: marks).text.lowercased())
+    }
+
+    /// Whether a number or a formula stands before `index`.
+    private static func isAfterNumber(_ index: Int, in marks: ArraySlice<Mark>) -> Bool {
+        guard let before = marks[..<index].last(where: { !isBlank($0.kind) }) else { return false }
+        if case .math = before.kind { return true }
+        return letter(before.kind)?.isNumber ?? false
     }
 
     /// The word whose last character is before `index`, with the periods and hyphens inside it.

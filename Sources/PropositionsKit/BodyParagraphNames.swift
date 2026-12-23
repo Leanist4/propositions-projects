@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the environments of a manuscript are to the reader of its paragraphs. A name the manuscript
-/// declares itself (`\newtheorem{rule}{Rule}`) is known by its declaration.
+/// declares itself (`\newtheorem{rule}{Rule}`), or in a style file of its own, is known by its declaration.
 struct EnvironmentNames {
     enum Kind: Equatable {
         /// A theorem-like environment: a statement, not body text.
@@ -23,10 +23,12 @@ struct EnvironmentNames {
         "property", "problem", "question", "exercise", "criterion", "convention", "principle",
         // The short names a class or a package outside the input tree declares.
         "thm", "lem", "prop", "cor", "coro", "defn", "defi", "dfn", "rem", "rmk", "exa", "exm", "conj", "assump", "obs",
+        // thm-restate: a statement that is printed again later.
+        "restatable",
     ]
     private static let lists: Set<String> = [
         "itemize", "enumerate", "description", "list", "trivlist", "compactitem", "compactenum", "compactdesc",
-        "inparaenum", "inparaitem", "asparaenum", "asparaitem", "tasks", "questions",
+        "inparaenum", "inparaitem", "asparaenum", "asparaitem", "tasks", "questions", "highlights",
     ]
     private static let displays: Set<String> = [
         "equation", "align", "gather", "multline", "eqnarray", "displaymath", "flalign", "alignat", "xalignat",
@@ -36,21 +38,24 @@ struct EnvironmentNames {
         "figure", "table", "sidewaysfigure", "sidewaystable", "wrapfigure", "wraptable", "SCfigure", "SCtable",
         "algorithm", "algorithmic", "algorithm2e", "tikzpicture", "pgfpicture", "pspicture", "picture", "tabular",
         "tabularx", "tabulary", "tabbing", "longtable", "threeparttable", "thebibliography", "CCSXML", "array",
+        "tblr", "longtblr", "talltblr", "xltabular", "supertabular", "mpsupertabular", "tabu", "longtabu", "NiceTabular", "NiceTabularX",
     ]
     private static let layouts: Set<String> = [
         "quote", "quotation", "displayquote", "verse", "center", "flushleft", "flushright", "subequations",
         "small", "footnotesize", "scriptsize", "normalsize", "large", "spacing", "singlespace", "onehalfspace",
         "doublespace", "sloppypar", "minipage", "multicols", "adjustwidth",
     ]
-    /// Blocks whose text can begin with a group: a brace after `\begin{proof}` is not an argument.
-    private static let withoutArguments: Set<String> = ["proof", "abstract", "document", "acknowledgements", "acknowledgments"]
+    /// Blocks whose text can begin with a group: a brace after `\begin{proof}` is not an argument. They
+    /// stay what they are when a class declares them with a list, as many do for the space around them.
+    private static let withoutArguments: Set<String> = ["proof", "abstract", "document", "acknowledgements", "acknowledgments", "acknowledgement", "acknowledgment"]
 
     /// Environments declared as another one: `\newenvironment{steps}{\begin{enumerate}}{…}`.
     private var environments: [String: String] = [:]
     /// Commands declared as the start or the end of an environment: `\newcommand{\be}{\begin{equation}}`.
     private var shorthands: [String: [Character]] = [:]
 
-    init(_ sources: [Audit.Source]) {
+    init(_ sources: [Audit.Source], styles: [[Character]] = []) {
+        for style in styles { declare(style) }
         for source in sources { declare(source.code.chars) }
         statements.subtract(["proof", "Proof"])
     }
@@ -64,7 +69,7 @@ struct EnvironmentNames {
         if statements.contains(name) { return .statement }
         let base = name.hasSuffix("*") ? String(name.dropLast()) : name
         if base == "math" { return .inlineMath }
-        if statements.contains(base) { return .statement }
+        if statements.contains(base) || statements.contains(base.lowercased()) { return .statement }
         if EnvironmentNames.lists.contains(base) || listNames.contains(base) { return .list }
         if EnvironmentNames.displays.contains(base) { return .display }
         if EnvironmentNames.passedOver.contains(base) { return .passedOver }
@@ -90,13 +95,15 @@ struct EnvironmentNames {
             case "newenvironment", "renewenvironment":
                 guard let name = LatexReading.firstBraced(code, from: command.end),
                       let body = LatexReading.firstBraced(code, from: name.end) else { continue }
+                let declared = String(code[name.range]).trimmingCharacters(in: .whitespaces)
+                if EnvironmentNames.withoutArguments.contains(declared) { continue }
                 // The first environment it begins that is more than layout says what it is.
                 let content = Array(code[body.range])
                 for inner in LatexText.commands(content) where inner.name == "begin" {
                     guard let (other, _) = LatexText.environmentName(content, from: inner.end) else { continue }
                     if case .block = kind(other) { continue }
                     if kind(other) == .layout { continue }
-                    environments[String(code[name.range]).trimmingCharacters(in: .whitespaces)] = other
+                    environments[declared] = other
                     break
                 }
             case "newcommand", "renewcommand", "providecommand", "def":
@@ -168,6 +175,7 @@ enum CommandTable {
         "todo": 1, "includepdf": 1, "pagebreak": 0, "nopagebreak": 0, "linebreak": 0, "nolinebreak": 0,
         "enlargethispage": 1, "rule": 2, "graphicspath": 1, "tikzset": 1, "usetikzlibrary": 1, "pdfbookmark": 2,
         "bookmark": 1, "numberwithin": 2, "allowdisplaybreaks": 0, "newcounter": 1, "newlength": 1, "footcite": 1, "qedsymbol": 0,
+        "endnote": 1, "endnotetext": 1, "endnotemark": 0, "sidenote": 1, "sidenotetext": 1, "sidenotemark": 0, "marginnote": 1, "tablefootnote": 1,
     ]
     /// Commands whose last argument is text, with the number of braced arguments before it.
     static let withText: [String: Int] = [
@@ -202,6 +210,6 @@ enum CommandTable {
 
     static func isReference(_ name: String) -> Bool {
         let lower = name.lowercased()
-        return lower.contains("cite") || lower.hasSuffix("ref") || lower == "url" || lower == "path" || lower == "nolinkurl" || lower == "gls"
+        return lower.contains("cite") || lower.hasSuffix("ref") || lower == "url" || lower == "path" || lower == "nolinkurl" || lower == "gls" || lower == "tnote"
     }
 }

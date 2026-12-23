@@ -255,6 +255,10 @@ struct SingleSentenceParagraphsOptions: ParsableCommand {
             punctuation inside a proposition gives more, the paragraph is named on a line of its \
             own and not listed. Every other paragraph is counted from the TeX, which is an \
             estimate ([estimate]).
+            A style file or a class that \\usepackage or \\documentclass names and that stands beside \
+            the main file is read for the environments and commands it declares. A package that is \
+            installed elsewhere is not: a theorem-like environment that it declares under an \
+            uncommon name is read as text.
             With --article, "single_sentence_paragraphs": false in article.json turns the check off.
             Exit codes: 0 the paragraphs were listed, or there are none, or the check is off; 2 a \
             file cannot be read, the ledger or article.json is not in its format, or an argument is \

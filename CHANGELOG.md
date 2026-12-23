@@ -16,12 +16,14 @@ history and the issues they name.
   It only reports: the exit code is 0 whether or not there are any. The statement of a theorem-like
   environment, an item of a list, a caption, and a sentence with a display and more text after it are
   not listed. A paragraph whose text the ledger holds is counted from its propositions; any other is
-  counted from the TeX and marked as an estimate. The command is in the source at version 0.9.0,
-  which is not released: `hooks/cli.lock` still pins 0.8.1, so no skill runs it. The step of
+  counted from the TeX and marked as an estimate. A style file or a class beside the main file is read
+  for the environments and commands it declares. The command is in the source at version 0.9.0, which
+  is not released: `hooks/cli.lock` still pins 0.8.1, so no skill runs it. The step of
   `prop-validate` that will run it comes with the plugin release that pins 0.9.0.
 - `article.json` takes the key `single_sentence_paragraphs`. `false` says that paragraphs of one
   sentence are wanted in this article; the command then checks nothing. In the source at 0.9.0,
-  `propositions write prepare` refuses an `article.json` whose value for it is not `true` or `false`.
+  which is not released, every command that reads `article.json` (`phrasing`, `write`, `outline length`
+  and this one) refuses a value for it that is not `true` or `false`; 0.8.1 ignores the key.
 
 ### Changed
 

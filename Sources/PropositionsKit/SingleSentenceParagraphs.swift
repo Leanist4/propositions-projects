@@ -80,11 +80,11 @@ enum SingleSentenceParagraphs {
             var next = 0        // the first mark not yet held
             while let wanted = marks[next...].firstIndex(where: { SentenceCount.isText($0) || SentenceCount.isDisplay($0) }) {
                 // The proposition has to start before the word ends; markup can stand before the word.
-                guard let limit = indices.firstIndex(where: { $0 >= marks[wanted].range.lowerBound }) else { return nil }
+                guard let limit = indices[from...].firstIndex(where: { $0 >= marks[wanted].range.lowerBound }) else { return nil }
                 var found: (start: Int, length: Int)?
                 // A display can be a proposition without its delimiters.
                 let latest = SentenceCount.isDisplay(marks[wanted])
-                    ? (indices.firstIndex { $0 >= marks[wanted].range.upperBound } ?? indices.count) - 1 : limit
+                    ? (indices[from...].firstIndex { $0 >= marks[wanted].range.upperBound } ?? indices.count) - 1 : limit
                 for start in from...max(from, latest) where found == nil {
                     let length = longest(at: start, in: chars)
                     if length > 0, start + length > limit { found = (start, length) }
@@ -156,7 +156,8 @@ public enum SingleSentenceParagraphsRun {
     private static func report(tex: String, jsonl: String?, workingDirectory: URL) throws -> CommandResult {
         let main = WriteParagraphRun.resolve(tex, workingDirectory)
         let manuscript = try Audit.read(root: main.deletingLastPathComponent(), rootShown: ".", main: main)
-        let names = EnvironmentNames(manuscript.sources)
+        let local = LocalDeclarations(manuscript)
+        let names = EnvironmentNames(manuscript.sources, styles: local.codes)
         var ledger: SingleSentenceParagraphs.LedgerText?
         if let jsonl {
             guard let text = Audit.text(of: WriteParagraphRun.resolve(jsonl, workingDirectory)) else {
@@ -166,7 +167,7 @@ public enum SingleSentenceParagraphsRun {
                 jsonl: text, name: CiteOrder.visible(URL(fileURLWithPath: jsonl).lastPathComponent), names: names)
         }
         var out: [String] = []
-        var notes = manuscript.notes
+        var notes = manuscript.notes + local.notes
         var disputed: [String] = []
         var single = 0, total = 0, byLedger = 0
         // Where a file is read in, with the environment around it: a file read in at a place the

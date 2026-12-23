@@ -1344,8 +1344,8 @@ already there, and `propositions single-sentence-paragraphs --tex <main file> [-
 [--article <file>]` lists the body paragraphs that hold one sentence. It only reports. With
 `--jsonl`, a paragraph whose text the ledger holds is counted from its propositions; every other
 paragraph is counted from the TeX and marked as an estimate. `"single_sentence_paragraphs": false`
-turns both off for this article. The command is in version 0.9.0 of the tool; until the plugin pins
-that version no skill runs it.
+turns both off for this article. The command is in version 0.9.0 of the tool, which is not
+released yet; until the plugin pins that version no skill runs it.
 
 **Destinations.** The parts of an article can be different documents: the main text, an
 appendix, an online supplement, each with its own main file, ledger and structure sidecars.

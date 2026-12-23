@@ -40,9 +40,9 @@ The command only reports. It SHALL exit with 0 when the paragraphs were listed, 
 
 A body paragraph is a run of lines of one file that are not blank, between `\begin{document}` and `\end{document}`, or in the whole file when the tree has no `\begin{document}`. A line that holds only a comment is not blank, and an empty line inside a verbatim environment ends no paragraph. A paragraph SHALL also end at `\par`, at a heading, at `\maketitle` and the commands that print a list of contents, and at the start and the end of a statement and of an environment such as `proof` or `abstract`. A float SHALL NOT end one. A page break set by hand (`\newpage`, `\clearpage`) SHALL NOT either, although TeX ends the paragraph there: it is about the pages of a draft, and the lines around it are one run in the source.
 
-These are not text of a body paragraph: comments; headings, with a heading set in the paragraph (`\paragraph{…}`, and at the start of a paragraph an emphasised group of at most eight words that ends with a period or a colon); text printed as it is written; footnotes; the content of figures, tables, algorithms and pictures; the bibliography; labels, page and spacing commands and the arguments of commands that print nothing; text between `\iffalse` and its `\fi`. A paragraph SHALL be counted only when it has a word of its own, outside the arguments of commands the command does not know, and ends as text ends: with a period, a question mark, an exclamation mark, a colon, or a display.
+These are not text of a body paragraph: comments; headings, with a heading set in the paragraph (`\paragraph{…}`, and at the start of a paragraph an emphasised group of at most eight words that ends with a period or a colon); text printed as it is written; footnotes, endnotes and notes in the margin, and a superscript right after the end of a sentence, which is the mark of one; the content of figures, tables, algorithms and pictures; the bibliography; labels, page and spacing commands and the arguments of commands that print nothing; text between `\iffalse`, or `\if0` with no command and no second `0` after it, and its `\fi`. A paragraph SHALL be counted only when it has a word of its own, outside the arguments of commands the command does not know, and ends as text ends: with a period, a question mark, an exclamation mark, a colon, or a display.
 
-A command that the manuscript declares as the start or the end of an environment, and an environment it declares by one of these, SHALL be read as what it stands for. An environment that has no end in its file is reported on standard error with its line, and the text after its start is read as body text.
+A command that the manuscript declares as the start or the end of an environment, and an environment it declares by one of these, SHALL be read as what it stands for; `proof`, `abstract` and the acknowledgements stay body text whatever they are declared with. Declarations are read from the input tree, and from the style files and the class that `\usepackage`, `\RequirePackage`, `\documentclass` or `\LoadClass` name and that stand beside the main file, by their path from its directory; these files are read for nothing else and are not counted among the files. A package or a class that is not there is not looked for, so an environment it declares under an uncommon name is read as body text. A file that is there and cannot be read is named on standard error. A shorthand is followed only when its whole body is one `\begin{…}` or one `\end{…}`. An environment that has no end in its file is reported on standard error with its line, and the text after its start is read as body text.
 
 #### Scenario: Layout is not text
 
@@ -55,12 +55,18 @@ A command that the manuscript declares as the start or the end of an environment
 - **WHEN** the command runs on each
 - **THEN** it lists `The pier is old.` and nothing else
 
+##### Example: declarations in a style file of the manuscript
+
+- **GIVEN** a main file with `\documentclass{harbour}` and `\usepackage{style/macros}`; `harbour.cls` beside it, which declares `mythm` with `\newtheorem` and `proof` with a `trivlist`; and `style/macros.sty`, which requires `more.sty`, where `\beq` and `\eeq` are declared as the start and the end of `equation`
+- **WHEN** the body holds a `mythm` of one sentence, a sentence with a display between `\beq` and `\eeq` and more text after it, and a `proof` of one sentence
+- **THEN** only the sentence of the `proof` is listed, and the summary says one file
+
 ---
 ### Requirement: Four cases are not listed
 
 These four cases SHALL NOT be listed, and no other case is left out for being like one of them:
 
-1. the statement of a theorem-like environment: one declared in the manuscript (`\newtheorem` and its variants) or one of the common names (`theorem`, `lemma`, `thm` and so on), never `proof`;
+1. the statement of a theorem-like environment: one declared in the manuscript (`\newtheorem` and its variants) or one of the common names (`theorem`, `lemma`, `thm`, `restatable` and so on, with a small or a capital letter), never `proof`;
 2. an item of a list;
 3. the caption of a figure or a table;
 4. a sentence followed by a display with more text after the display.
@@ -90,7 +96,7 @@ A list that follows a sentence without an empty line between them belongs to the
 
 The number of propositions is not the number of sentences: a ledger can hold a clause, or several sentences, as one proposition. With `--jsonl`, the command SHALL compare the text of the propositions without a key `retired` with the text of each paragraph, a run of white space as one space and comments left out, and SHALL NOT use their `location`. When propositions one after another hold every word, formula and display of a paragraph, its sentences SHALL be counted from them: a sentence ends where a proposition ends with a period, a question mark, an exclamation mark or a formula that ends with a period, and the next one does not start with a small letter; a proposition that ends otherwise goes on in the next. The paragraph is marked `ledger`. When this gives one sentence and the punctuation inside one of the propositions gives more, the paragraph SHALL NOT be listed; its place is named on one line before the summary.
 
-Every other paragraph, and every paragraph without `--jsonl`, SHALL be counted from its punctuation and marked `estimate`. A sentence ends at a period, a question mark or an exclamation mark, with the quotation marks, brackets and citations right after it, when white space follows and then text that does not start with a small letter, and at a formula that ends with a period. It does not end at a period inside a formula, a number, a reference, a citation or text printed as it is written; before `~`, `\ ` or `\@`; after an abbreviation such as `i.e.`, `cf.` or `Fig.`; after `et al.`, `etc.` or `no.` unless a capital letter follows; or after the initials of a name.
+Every other paragraph, and every paragraph without `--jsonl`, SHALL be counted from its punctuation and marked `estimate`. A sentence ends at a period, a question mark or an exclamation mark, with the quotation marks, brackets and citations right after it, when white space follows and then text that does not start with a small letter, and at a formula that ends with a period. It does not end at a period inside a formula, a number, a reference, a citation or text printed as it is written; before `~`, `\ ` or `\@`; after an abbreviation such as `i.e.`, `cf.`, `Fig.`, `Alg.` or `s.t.`; after `et al.`, `etc.`, `no.`, `i.i.d.`, `a.e.` or `U.S.` unless a capital letter follows, so that `i.i.d. Gaussian` is read as the end of a sentence; or after the initials of a name. `ms.` and `sec.` after a number are units, and a sentence can end there. The full stops of Chinese and Japanese text (`。`, `．`, `｡`, `！`, `？`) end a sentence without white space after them, but not between two digits, after the number a paragraph starts with, or before a closing quotation mark or bracket that more text follows directly.
 
 #### Scenario: A sentence split into clauses is one sentence
 
@@ -124,9 +130,15 @@ Every other paragraph, and every paragraph without `--jsonl`, SHALL be counted f
 
 ##### Example: periods that end no sentence
 
-- **GIVEN** the paragraphs `The pier, i.e.\ the old one, is closed (cf. Section~2).`, `This is due to A.~B. Boat and C.-D. Pier.`, `By Lemma 3.1 and Fig. 2 the load is 3.5 tonnes.`, `It was seen by Boat~\cite[Lem.~3.1]{boat}.` and `The load is $w = 3.$`
+- **GIVEN** the paragraphs `The pier, i.e.\ the old one, is closed (cf. Section~2).`, `This is due to A.~B. Boat and C.-D. Pier.`, `By Lemma 3.1 and Fig. 2 the load is 3.5 tonnes.`, `It was seen by Boat~\cite[Lem.~3.1]{boat}.` `The load is $w = 3.$`, `By Alg. 1 the pier holds.`, `The limit exists for a.e. $x$ in the harbour.` and `「碼頭很舊。」他說。`
 - **WHEN** the command runs without a ledger
 - **THEN** it lists each of them
+
+##### Example: periods that end a sentence
+
+- **GIVEN** the paragraphs `The errors are i.i.d. We assume that boats wait.`, `The light lasted 500 ms. Boats then left.`, `The pier is old.$^{1}$ Boats wait.` and `船は古い．船が待つ．`
+- **WHEN** the command runs without a ledger
+- **THEN** it lists none of them
 
 ---
 ### Requirement: An article can turn the preference off
@@ -171,6 +183,7 @@ updated: 2026-12-23
 code:
   - Sources/PropositionsKit/BodyParagraphs.swift
   - Sources/PropositionsKit/BodyParagraphNames.swift
+  - Sources/PropositionsKit/LocalDeclarations.swift
   - Sources/PropositionsKit/LatexReading.swift
   - Sources/PropositionsKit/SentenceCount.swift
   - Sources/PropositionsKit/SingleSentenceParagraphs.swift

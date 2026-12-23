@@ -64,6 +64,12 @@ enum LatexReading {
         return start + match.output.count
     }
 
+    /// Whether the `\if` whose name ends before `index` compares `0` with something else (`\if0`, `\if01`),
+    /// which is a way to switch text off. `\if0\blind` asks what `\blind` stands for.
+    static func isNeverTrue(_ code: [Character], at index: Int) -> Bool {
+        index + 1 < code.count && code[index] == "0" && code[index + 1] != "0" && code[index + 1] != "\\"
+    }
+
     /// The index after the `\fi` of an `\iffalse`, conditionals inside it counted.
     static func endOfConditional(_ code: [Character], from start: Int) -> Int {
         var depth = 1

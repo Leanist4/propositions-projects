@@ -175,6 +175,10 @@ struct SingleSentenceParagraphsTests {
         "\\renewcommand{\\pier}{A pier.}",
         "\\def\\pier#1{A pier.}",
         "\\iffalse\nThis was cut.\n\\fi",
+        "\\if0\nThis was cut.\n\\fi",
+        "\\if01 This was cut.\\else\\fi",
+        "\\begin{longtblr}[caption={Boats}]{colspec={lX}}\nPier & It is old\\\\\nBoat & It leaks.\n\\end{longtblr}",
+        "\\begin{NiceTabular*}{ll}\nA boat is old.\n\\end{NiceTabular*}",
         "\\[ w = 3. \\]",
         "\\begin{center}\n\\begin{tabular}{ll}\nA boat. & B\n\\end{tabular}\n\\end{center}",
         "\\begin{tikzpicture}\n\\node {A boat.};\n\n\\end{tikzpicture}",
@@ -210,6 +214,53 @@ struct SingleSentenceParagraphsTests {
 
     @Test func `A theorem-like environment that a package declares is known by its short name`() throws {
         #expect(try Self.listed("\\begin{thm}\nBoats wait.\n\\end{thm}\n\n\\begin{defn*}\nA boat is a boat.\n\\end{defn*}").isEmpty)
+    }
+
+    @Test func `A statement that is printed again, a capitalised name and the highlights are not listed`() throws {
+        #expect(try Self.listed("\\begin{restatable}{theorem}{main}\nThe tide is even.\n\\end{restatable}\n\n\\begin{restatable*}[Tide]{theorem}{other}\nThe tide is odd.\n\\end{restatable*}").isEmpty)
+        #expect(try Self.listed("\\begin{Lemma}\nBoats wait.\n\\end{Lemma}\n\n\\begin{highlights}\n\\item Boats wait.\n\\end{highlights}").isEmpty)
+        #expect(try Self.listed("\\begin{Proof}\nThis is clear.\n\\end{Proof}") == [Self.estimate(2, "This is clear.", in: "Proof")])
+    }
+
+    // spec-example: single-sentence-paragraphs / declarations in a style file of the manuscript
+    @Test func `A style file and a class beside the main file are read for what they declare`() throws {
+        let body = "\\begin{mythm}\nThe tide is even.\n\\end{mythm}\n\nThe load is\n\\beq\nw = 3,\n\\eeq\nwhere $w$ is old.\n\n\\begin{proof}\nThis is clear.\n\\end{proof}\n"
+        func run(_ files: [String: String]) throws -> CommandResult {
+            try Self.run(files: files.merging(["main.tex": "\\documentclass{harbour}\n\\usepackage{amsmath,style/macros}\n\\begin{document}\n\(body)\\end{document}\n"]) { a, _ in a })
+        }
+        let clear = "main.tex:L15: [estimate, in proof] This is clear."
+        let theorem = "\\newtheorem{mythm}{T}\nNot body text.\n"
+        let shorthands = "\\newcommand{\\beq}{\\begin{equation}}\n\\newcommand{\\eeq}{\\end{equation}}\n"
+        let proof = "\\newenvironment{proof}{\\begin{trivlist}\\item}{\\end{trivlist}}\n"
+        // One file names the next, and two files name each other.
+        let result = try run([
+            "harbour.cls": proof + theorem, "style/macros.sty": "\\RequirePackage[a]{more}\n", "more.sty": "\\RequirePackage{style/macros}\n" + shorthands,
+        ])
+        #expect(result.stdout.dropLast() == [clear] && result.stderr.isEmpty, "\(result)")
+        #expect(result.stdout.last?.contains("among 2 body paragraph(s) in 1 file(s)") == true)
+        // Without them the names say nothing.
+        #expect(try run([:]).stdout.count == 4)
+    }
+
+    @Test func `A style file in another encoding is read`() throws {
+        let manuscript = try Manuscript(["main.tex": "\\usepackage{old}\n\\begin{document}\n\\begin{mythm}\nBoats wait.\n\\end{mythm}\n\\end{document}\n"])
+        try (Data([0x25, 0xE9, 0x0A]) + Data("\\newtheorem{mythm}{T}\n".utf8)).write(to: manuscript.root.appendingPathComponent("old.sty"))
+        let result = PropositionsCLI.run(["single-sentence-paragraphs", "--tex", "main.tex"], workingDirectory: manuscript.root)
+        #expect(result.stdout.count == 1 && result.stderr.isEmpty, "\(result)")
+    }
+
+    @Test(arguments: ["endnote", "sidenote", "marginnote", "tablefootnote"])
+    func `The text of a note is not text of the paragraph`(command: String) throws {
+        #expect(try Self.listed("The pier is old.\\\(command){It is old. Boats wait.}") == [Self.estimate(1, "The pier is old.")])
+    }
+
+    @Test func `A conditional on a command is not taken for text switched off`() throws {
+        #expect(try Self.listed("\\if0\\blind\nThe pier is old.\n\\fi").count == 1)
+    }
+
+    @Test func `Commands nested thousands deep are read without a crash`() throws {
+        let nested = String(repeating: "\\foo{", count: 4000) + "x" + String(repeating: "}", count: 4000)
+        #expect(try Self.listed("The pier \(nested) is old.").count == 1)
     }
 
     @Test func `An included file called main tex beside a main file of another name is read`() throws {
@@ -274,6 +325,29 @@ struct SingleSentenceParagraphsTests {
         "``Is it old?'' he asked.",
         "It costs \\$3.50 at noon.",
         "Boats of no. 3 wait.",
+        "The limit exists for a.e. $x$ in the harbour.",
+        "Choose $x$ s.t. $x > 0$ holds.",
+        "The errors are i.i.d. with mean zero.",
+        "W.l.o.g. $x = 0$ holds.",
+        "By Alg. 1 the pier holds.",
+        "By Alg. \\ref{a} the pier holds.",
+        "By Ineq. (3) the pier holds.",
+        "By Assump. 2 and Defn. 2 it holds.",
+        "By Conj. 2 it holds.",
+        "It holds with prob. $p$ here.",
+        "By Theorem 1 (resp. Theorem 2) the pier holds.",
+        "By App. A the pier holds.",
+        "By Sec. 3 the pier holds.",
+        "The town of the U.S. where it is old waits.",
+        "The pier is old.$^{1}$",
+        "The pier is old.\\textsuperscript{1}",
+        "The pier is $w^{2}$ long.",
+        "本研究では平均を用いた．",
+        "船は古い｡",
+        "値は３．５である。",
+        "１．船は古い．",
+        "「碼頭很舊。」他說。",
+        "船（碼頭很舊。）在等。",
     ])
     func `Periods that end no sentence are not counted`(body: String) throws {
         #expect(try Self.listed(body).count == 1, "\(body)")
@@ -295,6 +369,20 @@ struct SingleSentenceParagraphsTests {
         "The pier is old. (Boats wait.)",
         "\\[ w = 3. \\]\nThis is small.",
         "碼頭很舊。船在等。",
+        "船は古い．船が待つ．",
+        "合計は３．船が待つ．",
+        "他說：「碼頭很舊。」 船在等。",
+        "The errors are i.i.d. We assume that boats wait.",
+        "It holds a.e. Boats wait.",
+        "We built an app. Boats wait.",
+        "The light lasted 500 ms. Boats then left.",
+        "The light lasted $500$~ms. Boats then left.",
+        "The bell rang for 5 sec. Boats then left.",
+        "The boat is from the U.S. Piers are old.",
+        "The pier is old.$^{1}$ Boats wait.",
+        "The pier is old.\\textsuperscript{1,2} Boats wait.",
+        "The pier is old.\\tnote{a} Boats wait.",
+        "The pier is old.''$^{1}$ Boats wait.",
     ])
     func `Two sentences are two`(body: String) throws {
         #expect(try Self.listed(body).isEmpty, "\(body)")
@@ -313,6 +401,7 @@ struct SingleSentenceParagraphsTests {
         #expect(try Self.listed("We call it K. Boats wait.").count == 1)
         #expect(try Self.listed("We call it K. Boats wait.", ledger: ["We call it K.", "Boats wait."]).isEmpty)
         #expect(try Self.listed(Self.two, ledger: ["The ferry left early.", "Nobody had been told."]).isEmpty)
+        #expect(try Self.listed("The pier is old.$^{1}$ The boat is new.", ledger: ["The pier is old.$^{1}$", "The boat is new."]).isEmpty)
     }
 
     // spec-example: single-sentence-paragraphs / a proposition that looks like two sentences
