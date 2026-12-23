@@ -296,6 +296,58 @@ code:
 -->
 
 ---
+
+<!-- @trace
+source: idd-133-cross-ledger-replacements
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - docs/SCHEMA.md
+
+tests:
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+
+-->
+
+<!-- @trace
+source: idd-133-fix1
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/CLI.swift
+  - plugins/propositions/templates/ledger/_meta.template.json
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+  - plugins/propositions/skills/prop-ledger/SKILL.md
+-->
+
+<!-- @trace
+source: idd-133-fix2
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - plugins/propositions/skills/prop-construct/SKILL.md
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/CLI.swift
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - CLAUDE.md
+-->
+
+---
 ### Requirement: What replaces a retired proposition can be changed
 
 A replacement can stop being live after the retirement was written: it is retired in turn, in this ledger or in the other one it was moved to. `propositions revise repoint --jsonl <ledger> --repoint <id>[=<id>,<id>] … [--ledger-dir <directory>] [--write]` SHALL give each named proposition, which has to be exactly one retired line of the ledger, the replacements written after `=`, in the place of its `replaced_by`; the bare id says that the passage was deleted. Every new replacement is judged as `propositions revise retire` judges one. Only `replaced_by` changes: the date, the reason and every other key of the retirement and of the line keep their values, and every other line keeps its bytes.
