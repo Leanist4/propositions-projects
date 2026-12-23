@@ -25,8 +25,9 @@ history and the issues they name.
   which is not released, every command that reads `article.json` (`phrasing`, `write`, `outline length`
   and this one) refuses a value for it that is not `true` or `false`; 0.8.1 ignores the key.
 - `propositions placeholders --tex <main file>` lists every `{PENDING: …}` that a manuscript still
-  holds, with file, line and what is to be supplied, over the whole input tree (#81). A comment does not
-  count. It exits with 1 when there is one, and when an import command names a file it does not read. The
+  holds, with file, line and what is to be supplied, over the whole input tree (#81). Only what is
+  surely a comment does not count, and each placeholder in one is listed as not counted. It exits with 1
+  when there is a placeholder, and when a command names a file it does not read. The
   obligations table names it, `placeholder:left`, for `completeness.no-placeholder`, which was a gap. The
   command is in the source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so
   no skill runs it.

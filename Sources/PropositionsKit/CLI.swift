@@ -304,11 +304,12 @@ struct PlaceholdersOptions: ParsableCommand {
         commandName: "placeholders",
         abstract: "List every {PENDING: …} that a manuscript still holds.",
         discussion: """
-            Reads every file of the main file's input tree. A comment does not count; the text of \\verb, \
-            of a verbatim environment and of an address does. A placeholder can run over a line \
-            break, not over an empty line.
-            Exit codes: 0 no placeholder; 1 a placeholder, or an import command whose file is not \
-            read (\\subimport, \\subfile, \\import); 2 a file cannot be read.
+            Reads every file of the main file's input tree. Only what is surely a comment does not \
+            count, and each placeholder in one is listed as not counted. A placeholder can run over \
+            a line break, not over an empty line.
+            Exit codes: 0 no placeholder; 1 a placeholder, or a command that names a file which is \
+            not read (\\input without a brace, \\InputIfFileExists, \\subimport, \\subfile, \
+            \\import); 2 the input tree cannot be read.
             """)
 
     @Option(help: "The manuscript's main file.")
