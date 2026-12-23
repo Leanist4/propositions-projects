@@ -111,6 +111,9 @@ history and the issues they name.
 - `propositions flow`: two ids outside the form that look alike and have other bytes are no longer reported as
   one id carried twice; `--help` of `renumber` and `renumber-check` says more exactly what stops a write, what
   is kept when one fails and which approval entry stops the check (#187).
+- `check-extraction-coverage.py` no longer reports `\addcontentsline` with its three arguments as
+  uncovered text, and lists a step heading of a proof as excluded instead: a line that begins a
+  paragraph inside `proof` and holds only `\emph{…}` or `\textit{…}` ending in a period or a colon (#214).
 
 ### Changed
 

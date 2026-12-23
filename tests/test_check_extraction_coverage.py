@@ -221,6 +221,68 @@ def test_label_inside_prose_does_not_hide_the_prose(tmp_path):
     assert "res:small" not in data["uncovered"][0]["excerpt"]
 
 
+def test_addcontentsline_is_excluded_like_a_sectioning_command(tmp_path):
+    # It repeats a section title for the table of contents and sets nothing in the text (#214).
+    lines = {
+        10: "\\section*{Proof of the \\emph{main} result}",
+        11: "\\addcontentsline{toc}{section}{Proof of the \\emph{main} result}",
+        12: "\\addcontentsline {toc} {section}",
+        13: "  {A title on the next line}",
+    }
+    tex_path, jsonl = write_case(tmp_path, tex_with(lines), [])
+    result = run(tex_path, "10-13", jsonl)
+    assert report(result)["uncovered"] == [], result.stdout
+    assert result.returncode == 0
+
+
+def test_prose_after_addcontentsline_is_still_checked(tmp_path):
+    line = "\\addcontentsline{toc}{section}{Results}The effect was small."
+    tex_path, jsonl = write_case(tmp_path, tex_with({7: line}), [])
+    data = report(run(tex_path, "7-7", jsonl))
+    assert len(data["uncovered"]) == 1
+    assert "The effect was small" in data["uncovered"][0]["excerpt"]
+    assert "Results" not in data["uncovered"][0]["excerpt"]
+
+
+@pytest.mark.parametrize("line", [
+    "\\addcontentsline{toc}{section} The effect was small.",
+    "\\addcontentslinewidth{toc}{section}{The effect was small.}",
+])
+def test_an_incomplete_or_different_command_is_not_excluded(tmp_path, line):
+    tex_path, jsonl = write_case(tmp_path, tex_with({7: line}), [])
+    result = run(tex_path, "7-7", jsonl)
+    assert "The effect was small" in result.stdout
+    assert result.returncode == 1
+
+
+def test_step_heading_of_a_proof_is_excluded_and_listed(tmp_path):
+    lines = {
+        5: "\\begin{proof}", 6: "\\emph{Linearization before normalization.} % step 1", 7: "",
+        8: "\\textit{Trace:}", 9: "", 10: "\\end{proof}",
+    }
+    tex_path, jsonl = write_case(tmp_path, tex_with(lines), [])
+    data = report(run(tex_path, "5-10", jsonl))
+    assert data["uncovered"] == []
+    assert data["excluded"] == [
+        {"kind": "step heading", "start_line": 6, "end_line": 6},
+        {"kind": "step heading", "start_line": 8, "end_line": 8},
+    ]
+
+
+@pytest.mark.parametrize("lines", [
+    {6: "\\emph{A heading outside a proof.}"},
+    {5: "\\begin{proof}", 6: "\\end{proof}", 7: "", 8: "\\emph{A heading after a proof.}"},
+    {5: "\\begin{proof}", 6: "We call such a map", 7: "\\emph{admissible.}", 9: "\\end{proof}"},
+    {5: "\\begin{proof}", 6: "\\emph{No mark at its end}", 9: "\\end{proof}"},
+    {5: "\\begin{proof}", 6: "\\emph{A step.} The effect was small.", 9: "\\end{proof}"},
+    {5: "% \\begin{proof}", 6: "\\emph{A commented proof.}"},
+], ids=["outside", "after", "mid-sentence", "no end mark", "text after it", "commented proof"])
+def test_other_emphasis_is_still_reported(tmp_path, lines):
+    tex_path, jsonl = write_case(tmp_path, tex_with(lines), [])
+    data = report(run(tex_path, "5-9", jsonl))
+    assert data["uncovered"] and data["excluded"] == []
+
+
 # ---------- Output shape and exit codes ----------
 
 
