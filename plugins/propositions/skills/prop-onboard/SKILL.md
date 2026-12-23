@@ -72,8 +72,9 @@ separate so an extraction failure never pollutes a clean scaffold).
      (`git -C <repo> rev-parse --short HEAD`), `{{SCAFFOLD_DATE}}`, `{{LEDGER_DIR}}`,
      `{{PROFILE}}` (`default` or `empirical`; the template is schema 1.9).
    - Copy **pinned snapshots** of the canonical contracts *at scaffold time*:
-     `docs/SCHEMA.md` → ledger `SCHEMA.md`, `docs/EXTRACTION-PROMPT.md` → ledger
-     `EXTRACTION-PROMPT.md`. The templates directory deliberately carries no copy of
+     [`../../docs/SCHEMA.md`](../../docs/SCHEMA.md) → ledger `SCHEMA.md`,
+     [`../../docs/EXTRACTION-PROMPT.md`](../../docs/EXTRACTION-PROMPT.md) → ledger
+     `EXTRACTION-PROMPT.md`. Both are in this plugin; when either is missing, stop and say which. The templates directory deliberately carries no copy of
      either — the pin is taken live from the canonical files so it can never lag them.
    - Create an empty `main.jsonl`. The validator, the coverage check and `/propositions:prop-extract`
      all read this file, and extraction merges into it, so a ledger without it cannot start (#41).

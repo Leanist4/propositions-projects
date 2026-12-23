@@ -29,7 +29,8 @@ skill, `/propositions:prop-extract`. The semantic question "does each cited
 prop actually imply this one" is the sister skill `/propositions:prop-proofread`.
 
 Full schema contract: your ledger's own `SCHEMA.md` — the spec travels with the data, so
-each manuscript carries the copy pinned to its ledger version. This plugin vendors none.
+each manuscript carries the copy pinned to its ledger version. The copy in this plugin is only what `/propositions:prop-onboard`
+copies into a new ledger.
 
 **This skill changes no file.** It reads the ledger directory and the manuscript and reports
 what each validator reports. It does not write the ledger, `_meta.json` (the validator only

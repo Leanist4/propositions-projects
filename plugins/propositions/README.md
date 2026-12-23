@@ -19,7 +19,7 @@ The repository-root `scripts/` entries are forwarding shims into this plugin (pi
 
 ## Schema compatibility
 
-Each manuscript's ledger carries its own `SCHEMA.md` (the spec travels with the data — this plugin vendors no copy). This plugin supports:
+Each manuscript's ledger carries its own `SCHEMA.md` (the spec travels with the data). `docs/SCHEMA.md` of this plugin is the current contract, which `prop-onboard` copies into a new ledger; an existing ledger goes by its own copy. This plugin supports:
 
 | Ledger schema | Validator behavior |
 |---|---|

@@ -105,6 +105,9 @@ history and the issues they name.
   counted as outside the manuscript. For a manuscript with such a line, a file that was not read before
   can now give findings, a missing file stops the run with exit code 2, and the check of the sections no
   proposition covers names more sections.
+- The `propositions` plugin holds `docs/SCHEMA.md`, the schema that `prop-onboard` copies into a new ledger; an
+  installed plugin had no such file, so the step could not be done (#163, #210). It is the file of the repository
+  root, byte for byte, and a test compares the two. A ledger that exists still goes by its own copy.
 
 ### Changed
 
