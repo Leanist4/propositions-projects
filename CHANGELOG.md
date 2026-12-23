@@ -36,11 +36,11 @@ history and the issues they name.
 
 ### Fixed
 
-- The reader of the `\input` tree that the ledger validator, `refresh-prop-locations.py` and
-  `structure-*.py` share follows the inputs after a commented-out `%\begin{comment}`, and those beside
-  an environment that begins and ends on one line (#94). It passed over them, so the propositions of
-  those files counted as outside the manuscript. The Swift commands already read them. A manuscript with
-  such a line can now get findings for a file that was not read before.
+- The ledger validator and `refresh-prop-locations.py` follow the inputs after a commented-out
+  `%\begin{comment}`, and those beside an environment that begins and ends on one line (#94). They
+  passed over them, so the propositions of those files counted as outside the manuscript. The Swift
+  commands already read them. A manuscript with such a line can now get findings for a file that was
+  not read before.
 
 ## [0.24.5] - 2026-12-22
 
