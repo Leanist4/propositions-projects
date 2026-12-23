@@ -138,10 +138,20 @@ struct ReviseOtherLedgerTests {
         let dry = run(repoint, in: box)
         #expect(dry == CommandResult(stdout: ["repoint old: supp/supp.jsonl#s1 -> supp/supp.jsonl#s3"], exitCode: 1))
         #expect(try String(contentsOf: file, encoding: .utf8) == before)
-        #expect(run(repoint + ["--write"], in: box).exitCode == 0)
+        #expect(run(repoint + ["--write"], in: box)
+            == CommandResult(stdout: ["repoint old: supp/supp.jsonl#s1 -> supp/supp.jsonl#s3", "written: main.jsonl"], exitCode: 0))
         #expect(try String(contentsOf: file, encoding: .utf8) == before.replacingOccurrences(of: #""id": "s1"}]}}"#, with: #""id": "s3"}]}}"#))
         #expect(run(["check", "--jsonl", "main.jsonl"], in: box).exitCode == 0)
         #expect(run(repoint, in: box) == CommandResult(stdout: ["nothing to change"], exitCode: 0))
+    }
+
+    @Test func `Repoint reads the other ledger from the directory of the original when given a copy`() throws {
+        let (box, _) = try ledgers()
+        #expect(run(Self.retire("old=b") + ["--write"], in: box).exitCode == 0)
+        _ = try box.write(try String(contentsOf: box.url.appendingPathComponent("main.jsonl"), encoding: .utf8), to: "stage/main.jsonl")
+        let repoint = ["repoint", "--jsonl", "stage/main.jsonl", "--repoint", "old=supp/supp.jsonl#s1"]
+        #expect(run(repoint, in: box).exitCode == 2)
+        #expect(run(repoint + ["--ledger-dir", "."], in: box).exitCode == 1)
     }
 
     // spec-example: revise / a proposition that replaces another is retired in two steps
