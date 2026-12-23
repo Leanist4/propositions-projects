@@ -259,7 +259,7 @@ code:
 ---
 ### Requirement: A check is named only when it is implemented
 
-`check` SHALL be either `gap` or one id from the inventory below. The inventory is closed, has 47 ids, and is the normative list; what its members have in common is that each reports findings, or leaves records, about units under an id of its own.
+`check` SHALL be either `gap` or one id from the inventory below. The inventory is closed, has 49 ids, and is the normative list; what its members have in common is that each reports findings, or leaves records, about units under an id of its own.
 
 - `ledger:R1`, `ledger:R1.5`, `ledger:R2`, `ledger:R3`, `ledger:R4`, `ledger:R7`, `ledger:R8`, `ledger:R9`, `ledger:R10`, `ledger:R11`, `ledger:R12`, `ledger:R13`, reported by the ledger validator;
 - `ledger:profile`, the ledger validator's check that a profile declared in the ledger's `_meta.json` is one it accepts under the ledger's schema version; it reports nothing for a ledger that declares none;
@@ -269,6 +269,7 @@ code:
 - `order:ledger`, the dry run of `propositions ledger-order`, which reports whether the ledger's line order is the reading order;
 - `ledger:replaced-by`, the `revise check` command of the `propositions` command-line tool, which reports each `retired.replaced_by` that does not name a live proposition;
 - `order:cites`, the `cite-order` command of the `propositions` command-line tool, which warns about every citation of a proposition that comes later in reading order;
+- `placement:hypothesis` and `placement:interpretation`, the two findings of the `placement` command of the `propositions` command-line tool: a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`;
 - `audit:R1`, `audit:R2`, `audit:R3`, the three passes of the cross-artifact audit (`propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`);
 - `proofread:L1` to `proofread:L5` and `proofread:E1` to `proofread:E7`, the layers listed in the per-proposition walk of the proofread skill.
 
@@ -299,36 +300,13 @@ For a gap, `unit`, `verified_by` and `on_warning` say how the entry is expected 
 - **WHEN** the entry `dependence.cites-backward` is read
 - **THEN** it has `class: obligation`, `group: dependence`, `unit: proposition`, `applies` with `cites: [present]` and no other key, `check: order:cites`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`
 
+##### Example: the two placement obligations
+
+- **GIVEN** the `placement` command reports the two findings above
+- **WHEN** the entries `placement.discussion-opens-no-hypothesis` and `placement.method-does-not-interpret` are read
+- **THEN** both have `class: obligation`, `group: placement`, `unit: proposition`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the first has `applies` with `section_role: [discussion]` and no other key and `check: placement:hypothesis`, the second `applies` with `section_role: [method]` and no other key and `check: placement:interpretation`
+
 ---
-
-<!-- @trace
-source: idd-49-write
-updated: 2026-11-21
-code:
-  - plugins/propositions/catalog/obligations.yaml
-  - propositions-projects.code-workspace
-  - Sources/PropositionsKit/Version.swift
-  - tests/PropositionsKitTests/WriteParagraphTests.swift
-  - CLAUDE.md
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - Sources/PropositionsKit/CLI.swift
-tests:
-  - tests/test_plugin_payload_tracked.py
--->
-
-<!-- @trace
-source: idd-139-fix2
-updated: 2026-11-23
-code:
-  - plugins/propositions/docs/OBLIGATIONS.md
-  - plugins/propositions/catalog/obligations.yaml
-  - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
-  - plugins/propositions/skills/prop-construct/SKILL.md
-tests:
-  - tests/test_plugin_payload_tracked.py
--->
-
 ### Requirement: Every implemented check and every vocabulary value is accounted for
 
 Every id in the inventory SHALL be the `check` of at least one entry. For each of the fields `claim_type`, `evidence_class`, `opens` and `section_role`, every value of its vocabulary SHALL be named by at least one entry's `applies` under that key, or be listed in `unconstrained`, and never both. Each item of `unconstrained` SHALL have `field`, `value` and `why` (one line saying why no entry singles the value out).
@@ -368,7 +346,7 @@ code:
 
 `verified_by` SHALL be a non-empty list. It SHALL be either exactly `[mechanical]` or a list drawn from the six built-in verification methods of `plugins/propositions/docs/VERIFICATION.md` (`proofread`, `lean`, `exact_certificate`, `cas`, `cross_model`, `human`); every listed method is required.
 
-- An entry whose `check` comes from the ledger, structure, records, coverage, order or audit sources SHALL have `[mechanical]`.
+- An entry whose `check` comes from the ledger, structure, records, coverage, order, placement or audit sources SHALL have `[mechanical]`.
 - An entry with `unit: article` SHALL have `[mechanical]`, because a verification record names a proposition.
 - An entry whose `check` comes from the proofread source SHALL list `proofread`.
 - Every entry that lists `proofread` SHALL also list `cross_model`: each proofread layer is read by a language model, and a judgment by a language model needs a second reading by another model.
@@ -434,15 +412,6 @@ The criterion of each of the four states the condition that its warning reports,
 | `consistency.code-symbols-mentioned`, `check: audit:R3` | obligation | info |
 | `completeness.bibliography-entries-cited`, `check: audit:R2` | obligation | info |
 | the entry whose `check` is `ledger:R1.5` | precondition | judge |
-
----
-
-<!-- @trace
-source: idd-47-fix6
-updated: 2026-11-13
-code:
-  - propositions-projects.code-workspace
--->
 
 ---
 ### Requirement: Each entry has one of four outcomes for a unit
