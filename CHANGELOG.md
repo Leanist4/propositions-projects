@@ -36,11 +36,13 @@ history and the issues they name.
 
 ### Fixed
 
-- The ledger validator and `refresh-prop-locations.py` follow the inputs after a commented-out
-  `%\begin{comment}`, and those beside an environment that begins and ends on one line (#94). They
-  passed over them, so the propositions of those files counted as outside the manuscript. The Swift
-  commands already read them. A manuscript with such a line can now get findings for a file that was
-  not read before.
+- The ledger validator and `refresh-prop-locations.py` read the `\input` tree by the rules of the Swift
+  commands (#94). They passed over the inputs after a commented-out `%\begin{comment}` and after a
+  `%`, a `\begin{comment}` or the like that `\verb` or `\url` only quotes, those beside an environment
+  that begins and ends on one line, and those beside an import macro; so the propositions of those files
+  counted as outside the manuscript. For a manuscript with such a line, a file that was not read before
+  can now give findings, a missing file stops the run with exit code 2, and the check of the sections no
+  proposition covers names more sections.
 
 ## [0.24.5] - 2026-12-22
 

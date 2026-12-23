@@ -70,6 +70,7 @@ from _lib.latex_env_parser import (  # noqa: E402  (sys.path setup must precede)
     parse_newtheorem_declarations,
     parse_location_v16,
     resolve_input_tree,
+    _commands,
     _visible_text,
 )
 
@@ -424,8 +425,8 @@ def check_surjective_coverage(props, corpus, main_name=None):
             line, env = _visible_text(raw, env)
             order.append((key, lineno,
                           "section" if _R15_SECTION_RE.match(line) else "line"))
-            for target in _R15_INPUT_RE.findall(line):
-                child = _r15_input_key(target)
+            for m in _commands(_R15_INPUT_RE, line):
+                child = _r15_input_key(m.group(1))
                 if child in lines_by_file and child not in expanded:
                     walk(child)
 

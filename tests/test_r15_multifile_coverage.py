@@ -177,6 +177,11 @@ def test_an_environment_ends_only_at_its_own_end():
     assert warned([], text) == {"section:L5"}
 
 
+def test_a_section_beside_an_environment_or_after_a_quoted_marker_is_seen():
+    text = "\\begin{comment}x\\end{comment}\\section{S}\n\\verb|\\begin{comment}|\n\\section{T}\n"
+    assert warned([], text) == {"section:L1", "section:L3"}
+
+
 def test_empty_corpus_has_no_sections():
     assert warned([], {}) == set()
 

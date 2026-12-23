@@ -116,25 +116,18 @@ def test_input_tree_resolution_document_order(tmp_path):
     assert rel == ["main.tex", "parts/part1.tex", "parts/part2-theory.tex"]
 
 
+INPUT_TREE_CASES = json.loads((Path(__file__).parent / "fixtures" / "input-tree-cases.json").read_text())["cases"]
+
+
 # spec-example: multifile-manuscript-support / environment markers and the inputs after them
-# The cases of `ReadingOrderTests.swift`: both readers have to give the same tree (#94).
-@pytest.mark.parametrize("text, read", [
-    ("x\n%\\begin{comment}\n\\input{a}\n%\\end{comment}\ny\n", True),
-    ("x\n%\\begin{verbatim}\n\\input{a}\n", True),
-    ("\\begin{verbatim}x\\end{verbatim}\n\\input{a}\n", True),
-    ("\\begin{comment}ignored\\end{comment}\\input{a}\n", True),
-    ("\\input{a}\\begin{comment}\n\\input{gone}\n\\end{comment}\n", True),
-    ("\\begin{verbatim}\n50% \\end{verbatim}\n\\input{a}\n", True),
-    ("\\begin{verbatim}\n\\end{comment}\n\\input{gone}\n\\end{verbatim}\n\\input{a}\n", True),
-    ("\\begin{comment}\n\\input{gone}\n\\end{comment}\n", False),
-    ("\\begin{verbatim} \\input{gone} \\end{verbatim} % \\input{gone}\n", False),
-])
-def test_environment_markers_and_the_inputs_after_them(tmp_path, text, read):
+# `ReadingOrderTests.swift` reads the same file: both readers have to give the same tree (#94).
+@pytest.mark.parametrize("case", INPUT_TREE_CASES, ids=[c["name"] for c in INPUT_TREE_CASES])
+def test_environment_markers_and_the_inputs_after_them(tmp_path, case):
     main = tmp_path / "main.tex"
-    main.write_text(text)
-    (tmp_path / "a.tex").write_text("A sentence.\n")
-    tree = [p.name for p in parser.resolve_input_tree(main)]
-    assert tree == (["main.tex", "a.tex"] if read else ["main.tex"])
+    main.write_text(case["main"])
+    for name in ("a.tex", "b.tex"):
+        (tmp_path / name).write_text("A sentence.\n")
+    assert [p.name for p in parser.resolve_input_tree(main)] == case["tree"]
 
 
 def test_missing_input_target_aborts(tmp_path):

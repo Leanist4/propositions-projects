@@ -37,7 +37,8 @@ public enum InputTreeError: Error, Equatable, CustomStringConvertible {
 /// number that tool counted, and a file name is the name it wrote. So lines end where that tool
 /// ends them (line feed, carriage return, or the two together), and the prefix `main.tex`
 /// always means the main file. The tree itself is read by this type's own rules, not by the
-/// Python `resolve_input_tree` (issue 94 lists where the two differ); for a manuscript on
+/// Python `resolve_input_tree` (the specification `multifile-manuscript-support` lists where the two
+/// differ, and both are tested on `tests/fixtures/input-tree-cases.json`); for a manuscript on
 /// which they differ, the order here is the order of this tree.
 public struct ReadingOrder: Sendable {
     public static let maxDepth = 3
