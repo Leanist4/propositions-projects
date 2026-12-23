@@ -273,75 +273,11 @@ The message about a ledger that cannot be used SHALL say why: that it is not the
 | no file at that path | `is in a ledger that is not there, is no regular file or cannot be opened` |
 | a directory | `is in a ledger that is not there, is no regular file or cannot be opened` |
 | a file without the permission to read it | `is in a ledger that is not there, is no regular file or cannot be opened` |
-| line 1 is a comment, line 2 is `{oops` | `is in a ledger that cannot be parsed (invalid JSON on line 2 of the ledger)` |
-| line 1 holds a byte that is not UTF-8 | `is in a ledger that cannot be parsed (line 1 of the ledger is not UTF-8)` |
+| line 1 is a comment, line 2 is `{oops` | `is in a ledger that cannot be parsed (invalid JSON on line 2 of that ledger)` |
+| line 1 holds a byte that is not UTF-8 | `is in a ledger that cannot be parsed (line 1 of that ledger is not UTF-8)` |
 
 ##### Example: a citation is not carried into another ledger
 
 - **GIVEN** the same ledgers, `old` retired with the only replacement `supp/supp.jsonl#s1`, and `c` citing `old`
 - **WHEN** `revise redirect` runs
 - **THEN** it prints `drop c: old is replaced only in another ledger (supp/supp.jsonl#s1), which a citation cannot cross` and exits with 1
-
-<!-- @trace
-source: idd-135-other-ledger-reasons
-updated: 2026-12-24
-code:
-  - CHANGELOG.md
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - tests/PropositionsKitTests/WriteRewriteTests.swift
--->
-
----
-
-<!-- @trace
-source: idd-133-cross-ledger-replacements
-updated: 2026-11-23
-code:
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - Sources/PropositionsKit/CLI.swift
-  - Sources/PropositionsKit/WriteRewrite.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - docs/SCHEMA.md
-
-tests:
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - tests/PropositionsKitTests/WriteRewriteTests.swift
-
--->
-
-<!-- @trace
-source: idd-133-fix1
-updated: 2026-11-23
-code:
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - plugins/propositions/catalog/obligations.yaml
-  - Sources/PropositionsKit/CLI.swift
-  - plugins/propositions/templates/ledger/_meta.template.json
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - Sources/PropositionsKit/WriteRewrite.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - tests/PropositionsKitTests/WriteRewriteTests.swift
-  - plugins/propositions/skills/prop-ledger/SKILL.md
--->
-
-<!-- @trace
-source: idd-133-fix2
-updated: 2026-11-23
-code:
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - plugins/propositions/skills/prop-construct/SKILL.md
-  - plugins/propositions/skills/prop-extract/SKILL.md
-  - Sources/PropositionsKit/Version.swift
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/CLI.swift
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - CLAUDE.md
--->

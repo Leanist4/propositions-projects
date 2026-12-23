@@ -483,7 +483,7 @@ The comparison of a text with a banned phrasing SHALL treat two spellings that d
 
 `propositions write check` and `write commit` SHALL refuse (exit 2) a staging directory in which prepare copied an `article.json` or an outline and whose `write.json` no longer names it.
 
-On a rewrite, `write check` SHALL report as a problem a staged manuscript whose input tree holds a file that prepare did not copy, or whose input tree cannot be read: a rewrite cannot add a file to the input tree. Every check of a rewrite SHALL judge a staged file by the bytes that were read at the start of the command, which are the bytes `write commit` writes, also when the file was changed or replaced by a symbolic link since.
+On a rewrite, `write check` SHALL report as a problem a staged manuscript whose input tree holds a file that prepare did not copy, or whose input tree cannot be read: a rewrite cannot add a file to the input tree. Every check of a rewrite SHALL judge a staged file by the bytes that were read at the start of the command, which are the bytes `write commit` writes. A staged file is the file at the path `prepare` gave it, whatever stands at that path since: also when the file, or a directory above it, was changed, removed or replaced by a symbolic link.
 
 #### Scenario: A list cannot be switched off by editing write.json
 
@@ -510,28 +510,15 @@ On a rewrite, `write check` SHALL report as a problem a staged manuscript whose 
 
 ##### Example: a staged file swapped for a link after it was read
 
-- **GIVEN** a rewrite whose staged files were read, and whose staged main file is then replaced by a symbolic link to a file with other text
-- **WHEN** a check asks for the text of the staged main file
-- **THEN** it gets the text that was read, not that of the other file
+- **GIVEN** a rewrite with nothing to report, whose staged files were read, and then the staged main file replaced by a symbolic link to a file that includes a file `prepare` did not copy; the same with an included file, and with the staged directory of the manuscript
+- **WHEN** the checks run on what was read
+- **THEN** they report nothing in all three cases
 
 ##### Example: the main file is reported under its own name
 
 - **GIVEN** a manuscript whose main file is `supp.tex`, with an empty ledger, and `article.json` beside the ledger banning `extra analysis`
 - **WHEN** a paragraph that holds the phrasing is drafted and `write check` runs
 - **THEN** the report begins with `supp.tex:L`
-
-
-<!-- @trace
-source: idd-135-other-ledger-reasons
-updated: 2026-12-24
-code:
-  - CHANGELOG.md
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - tests/PropositionsKitTests/WriteRewriteTests.swift
--->
 
 ---
 ### Requirement: The parts of a run are taken from article.json, not from write.json
@@ -580,7 +567,7 @@ code:
 ---
 ### Requirement: A rewrite may retire a passage moved to another document
 
-When a passage moves from one document to another, the rewrites SHALL be run in two steps, each still writing one document: the document that receives the passage first, so that its ledger holds the new propositions, and then the document that gives it up, whose retirements name them as `{"ledger", "id"}` replacements (the capability `revise`). `write check` on a rewrite SHALL report, as a problem, each such replacement of a proposition the rewrite retires whose ledger, read from the directory of the original ledger (not of its staged copy), cannot be read, does not hold its id as exactly one live line, or is this ledger or its staged copy; an item of such a proposition that is neither an id nor a `{"ledger", "id"}` object is a problem too. Retirements already in the original ledger are not judged again.
+When a passage moves from one document to another, the rewrites SHALL be run in two steps, each still writing one document: the document that receives the passage first, so that its ledger holds the new propositions, and then the document that gives it up, whose retirements name them as `{"ledger", "id"}` replacements (the capability `revise`). `write check` on a rewrite SHALL report, as a problem, each such replacement of a proposition the rewrite retires whose ledger, read from the directory of the original ledger (not of its staged copy), cannot be read, does not hold its id as exactly one live line, or is this ledger or its staged copy; an item of such a proposition that is neither an id nor a `{"ledger", "id"}` object is a problem too. Retirements already in the original ledger are not judged again. `write check` and `write commit` each read the other ledger from disk when they run, and `prepare` records nothing about it; neither writes to it.
 
 #### Scenario: The second rewrite names the propositions the first one wrote
 
@@ -592,39 +579,3 @@ When a passage moves from one document to another, the rewrites SHALL be run in 
 - **GIVEN** the rewrite fixture, and `paper/supp/supp.jsonl` holding the live proposition `s1`
 - **WHEN** the retired proposition of the staged ledger names `{"ledger": "../supp/supp.jsonl", "id": "s1"}` instead of the new proposition, and `write check` runs; and then it names `s9` instead
 - **THEN** the first `check` exits with 0; the second reports that it `is replaced by ../supp/supp.jsonl#s9, which is no proposition of that ledger` and exits with 1
-
-<!-- @trace
-source: idd-133-cross-ledger-replacements
-updated: 2026-11-23
-code:
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - Sources/PropositionsKit/CLI.swift
-  - Sources/PropositionsKit/WriteRewrite.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - docs/SCHEMA.md
-
-tests:
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - tests/PropositionsKitTests/WriteRewriteTests.swift
-
--->
-
-<!-- @trace
-source: idd-133-fix1
-updated: 2026-11-23
-code:
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - plugins/propositions/catalog/obligations.yaml
-  - Sources/PropositionsKit/CLI.swift
-  - plugins/propositions/templates/ledger/_meta.template.json
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - Sources/PropositionsKit/WriteRewrite.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
-  - tests/PropositionsKitTests/WriteRewriteTests.swift
-  - plugins/propositions/skills/prop-ledger/SKILL.md
--->
