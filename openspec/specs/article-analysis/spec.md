@@ -38,9 +38,9 @@ The skill SHALL determine the manuscript's state from the ledger, the manuscript
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -97,11 +97,13 @@ tests:
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/skills/prop-all/SKILL.md
 tests:
-  - tests/test_plugin_payload_tracked.py
+  - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+  - tests/PropositionsKitTests/Round5PropFixTests.swift
+  - tests/PropositionsKitTests/Round5PropositionsTests.swift
 -->
 
 ---
@@ -145,23 +147,29 @@ The skill SHALL run `check-extraction-coverage.py` on the lines between `\begin{
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/scripts/check-extraction-coverage.py
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
 tests:
-  - tests/test_plugin_payload_tracked.py
+  - tests/PropositionsKitTests/AnnotationPathFindingsTests.swift
+  - tests/PropositionsKitTests/Round5PropositionsTests.swift
+  - tests/PropositionsKitTests/UncoveredTextAcceptanceTests.swift
 -->
 
 
 <!-- @trace
 source: fix-coverage-bare-commands
-updated: 2026-11-06
+updated: 2026-12-24
 code:
   - plugins/propositions/scripts/check-extraction-coverage.py
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
 tests:
-  - tests/test_check_extraction_coverage.py
-  - tests/test_plugin_payload_tracked.py
+  - tests/PropositionsKitTests/AnnotationPathFindingsTests.swift
+  - tests/PropositionsKitTests/Round5PropositionsTests.swift
+  - tests/PropositionsKitTests/UncoveredTextAcceptanceTests.swift
 -->
 
 ---
@@ -177,9 +185,10 @@ The skill SHALL run `validate-structure.py` without `--partial` once the state i
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/scripts/validate-structure.py
+  - plugins/propositions/skills/prop-status/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -202,9 +211,10 @@ The skill SHALL NOT write to the manuscript, the ledger or the sidecars, and SHA
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -227,9 +237,10 @@ The skill SHALL stop and report the current state when the user declines a confi
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -257,9 +268,9 @@ The default depth SHALL end at the `ready` read-out. `propositions:prop-proofrea
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/skills/prop-all/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -277,9 +288,10 @@ In state `ready` the skill SHALL write the output of `structure-explain.py --all
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/scripts/structure-explain.py
+  - plugins/propositions/skills/prop-status/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -308,9 +320,11 @@ The description of `propositions:prop-status` SHALL claim requests to analyze a 
 
 <!-- @trace
 source: add-analyze-entry-skill
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - plugins/propositions/skills/analyze/SKILL.md
+  - plugins/propositions/docs/SKILLS.md
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
 -->

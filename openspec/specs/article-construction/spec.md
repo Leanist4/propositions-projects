@@ -197,11 +197,10 @@ In next mode the skill SHALL run `validate-structure.py --partial` and `structur
 
 <!-- @trace
 source: add-next-mode-move-hint
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - docs/REFERENCE-MANUSCRIPTS.md
-  - plugins/propositions/docs/STRUCTURE.md
-  - plugins/propositions/skills/construct/SKILL.md
+  - plugins/propositions/scripts/structure-state.py
+  - plugins/propositions/skills/prop-next/SKILL.md
 tests:
   - tests/test_structure_links.py
 -->
@@ -265,11 +264,11 @@ Before proposing candidates, the skill SHALL read the move of the last propositi
 
 <!-- @trace
 source: add-next-mode-move-hint
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - docs/REFERENCE-MANUSCRIPTS.md
-  - plugins/propositions/docs/STRUCTURE.md
-  - plugins/propositions/skills/construct/SKILL.md
+  - plugins/propositions/catalog/links.csv
+  - plugins/propositions/scripts/structure-links.py
+  - plugins/propositions/skills/prop-next/SKILL.md
 tests:
   - tests/test_structure_links.py
 -->
@@ -298,11 +297,10 @@ When the last proposition has no move, when the catalog holds no `next` path fro
 
 <!-- @trace
 source: add-next-mode-move-hint
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - docs/REFERENCE-MANUSCRIPTS.md
-  - plugins/propositions/docs/STRUCTURE.md
-  - plugins/propositions/skills/construct/SKILL.md
+  - plugins/propositions/scripts/structure-links.py
+  - plugins/propositions/skills/prop-next/SKILL.md
 tests:
   - tests/test_structure_links.py
 -->
@@ -409,24 +407,10 @@ No executable check: the modes are instructions that a model follows; the comman
 
 <!-- @trace
 source: idd-120-skills
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - .claude/rules/swift-is-the-implementation-language.md
-  - Sources/PropositionsKit/Article.swift
-  - Sources/PropositionsKit/CLI.swift
-  - Sources/PropositionsKit/OutlineCheck.swift
-  - Sources/PropositionsKit/OutlineCommitments.swift
-  - Sources/PropositionsKit/OutlineLength.swift
-  - Sources/PropositionsKit/OutlineStatus.swift
-  - Sources/PropositionsKit/Phrasing.swift
-  - Sources/PropositionsKit/Version.swift
-  - Sources/PropositionsKit/WriteFromOutline.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - Sources/PropositionsKit/WriteRewrite.swift
-  - plugins/propositions/docs/OUTLINE.md
-  - plugins/propositions/hooks/cli.lock
-  - plugins/propositions/skills/prop-construct/SKILL.md
-  - plugins/propositions/skills/prop-outline/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-write/SKILL.md
 tests:
   - tests/PropositionsKitTests/DestinationsTests.swift
   - tests/PropositionsKitTests/OutlineCommitmentsTests.swift

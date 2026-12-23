@@ -139,13 +139,9 @@ The plugin SHALL ship `check-extraction-coverage.py`, which takes a `.tex` file,
 
 <!-- @trace
 source: fix-coverage-bare-commands
-updated: 2026-11-06
+updated: 2026-12-24
 code:
   - plugins/propositions/scripts/check-extraction-coverage.py
-  - plugins/propositions/skills/analyze/SKILL.md
-tests:
-  - tests/test_check_extraction_coverage.py
-  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
