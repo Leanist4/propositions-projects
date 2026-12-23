@@ -10,25 +10,36 @@ The citation-order check reports every citation that points to a proposition lat
 
 The repository SHALL have one Swift package at its root that declares a library `PropositionsKit`, an executable `propositions`, an executable `tschema-check` and a test target that uses Swift Testing, kept in `tests/PropositionsKitTests/` (the manifest spells out that path, because the repository already has a lower-case `tests/` directory). New mechanical checks are written in this package. The package is not inside a plugin directory and does not ship with a plugin. What each executable prints and the exit code it uses, the reading of its arguments included, SHALL be decided in `PropositionsKit`, so that it can be tested without starting a process; the executables only print the result and exit.
 
-The `tschema-check` executable SHALL, in this version, validate nothing: with `--version` it prints the version and exits with 0; with no argument or `--help` it says that validation is still done by the Python script and exits with 0; with any other argument it says the same and exits with 2, so that a caller cannot take it for a validator that passed.
+The `tschema-check` executable SHALL make the checks of the specification `tschema-check` on the files given by `--records` and `--document`, both required. With `--version` it prints the version, and with `--help` its help, on standard output, and exits with 0. With an argument it does not know, or with one of the two missing, it prints nothing on standard output, says what is wrong on standard error and exits with 2.
 
 #### Scenario: The package builds
 
 - **WHEN** `swift build` runs at the repository root
 - **THEN** it produces the executables `propositions` and `tschema-check`
 
-##### Example: tschema-check validates nothing yet
+##### Example: the arguments of tschema-check
 
-- **GIVEN** the `tschema-check` executable of this version
-- **WHEN** it is run with the argument `notes.md`
-- **THEN** it prints nothing to standard output, says on standard error that it validates nothing yet, and exits with 2
+| Arguments | Standard output | Exit code |
+|---|---|---|
+| `--version` | the version of the package | 0 |
+| `--help` | the help, which names `--records` | 0 |
+| none | nothing | 2 |
+| `notes.md` | nothing | 2 |
+| `--records tschema.jsonl` | nothing | 2 |
 
 
 <!-- @trace
-source: idd-46-fix2
-updated: 2026-11-19
+source: idd-96-tschema-port
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CommandRun.swift
+  - Sources/PropositionsKit/PythonText.swift
+  - Sources/PropositionsKit/TschemaCheck.swift
+  - Sources/PropositionsKit/TschemaCheckCLI.swift
+  - Sources/tschema-check/main.swift
+  - tests/PropositionsKitTests/CiteOrderTests.swift
+  - tests/PropositionsKitTests/TschemaCheckTests.swift
 -->
 
 ---
