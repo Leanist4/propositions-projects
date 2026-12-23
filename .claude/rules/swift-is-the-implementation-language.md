@@ -219,6 +219,13 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 - `plugins/propositions/skills/prop-extract/SKILL.md` 的 Step 9「Validate a merged copy」
 - `plugins/propositions/skills/prop-annotate/SKILL.md` 的 A5「Summary for the user」
 
+**SKILL.md 與 skill 共用文件裡的 shell 控制結構（12 處，2026-12-23 維護者決定列在這裡，#86）**。它們不是一行指令列，
+也不是交給直譯器的程式本體；可以修，不能在旁邊新增同類。工作要用到迴圈或判斷時，寫成 `propositions` 的子命令：
+- 確認腳本存在的 `for … do … done`，每處一行：`prop-extract`、`prop-next`、`prop-validate`、`prop-sync`、`prop-annotate`、
+  `prop-structure`、`prop-write`、`prop-reorganize` 的 SKILL.md，以及 `plugins/propositions/docs/skill-setup/scripts-and-paths.md`；
+- `prop-validate` 的 SKILL.md 依有沒有 `_meta.json` 呼叫驗證器的 `if … then … fi`；
+- `prop-audit` 的 SKILL.md 兩行 `( cd … && git … )`。
+
 **tschema-check plugin（1 個）**：`plugins/tschema-check/scripts/validate-tschema.py`
 
 **根目錄轉接層（7 個）**，都在 `scripts/`：
