@@ -10,7 +10,7 @@ The citation-order check reports every citation that points to a proposition lat
 
 The repository SHALL have one Swift package at its root that declares a library `PropositionsKit`, an executable `propositions`, an executable `tschema-check` and a test target that uses Swift Testing, kept in `tests/PropositionsKitTests/` (the manifest spells out that path, because the repository already has a lower-case `tests/` directory). New mechanical checks are written in this package. The package is not inside a plugin directory and does not ship with a plugin. What each executable prints and the exit code it uses, the reading of its arguments included, SHALL be decided in `PropositionsKit`, so that it can be tested without starting a process; the executables only print the result and exit.
 
-The `tschema-check` executable SHALL make the checks of the specification `tschema-check` on the files given by `--records` and `--document`, both required. With `--version` it prints the version, and with `--help` its help, on standard output, and exits with 0. With an argument it does not know, or with one of the two missing, it prints nothing on standard output, says what is wrong on standard error and exits with 2.
+The `tschema-check` executable SHALL make the checks of the specification `tschema-check` on the files given by `--records` and `--document`, both required. With `--version` alone it prints the version, and with `--help` alone its help, on standard output, and exits with 0. With an argument it does not know, with `--version` or `--help` beside another argument, or with one of the two files missing, it prints nothing on standard output, says what is wrong on standard error and exits with 2.
 
 #### Scenario: The package builds
 
@@ -25,22 +25,9 @@ The `tschema-check` executable SHALL make the checks of the specification `tsche
 | `--help` | the help, which names `--records` | 0 |
 | none | nothing | 2 |
 | `notes.md` | nothing | 2 |
+| `--version --bogus` | nothing | 2 |
+| `--records a --document b --version` | nothing | 2 |
 | `--records tschema.jsonl` | nothing | 2 |
-
-
-<!-- @trace
-source: idd-96-tschema-port
-updated: 2026-12-24
-code:
-  - CHANGELOG.md
-  - Sources/PropositionsKit/CommandRun.swift
-  - Sources/PropositionsKit/PythonText.swift
-  - Sources/PropositionsKit/TschemaCheck.swift
-  - Sources/PropositionsKit/TschemaCheckCLI.swift
-  - Sources/tschema-check/main.swift
-  - tests/PropositionsKitTests/CiteOrderTests.swift
-  - tests/PropositionsKitTests/TschemaCheckTests.swift
--->
 
 ---
 ### Requirement: Reading order comes from each proposition's location and the input tree
