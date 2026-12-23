@@ -314,6 +314,34 @@ code:
 -->
 
 ---
+
+<!-- @trace
+source: idd-49-write
+updated: 2026-11-21
+code:
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/Version.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+  - CLAUDE.md
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/CLI.swift
+tests:
+  - tests/test_plugin_payload_tracked.py
+-->
+
+<!-- @trace
+source: idd-139-fix2
+updated: 2026-11-23
+code:
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/skills/prop-outline/SKILL.md
+  - plugins/propositions/skills/prop-construct/SKILL.md
+tests:
+  - tests/test_plugin_payload_tracked.py
+-->
+
+---
 ### Requirement: Every implemented check and every vocabulary value is accounted for
 
 Every id in the inventory SHALL be the `check` of at least one entry. For each of the fields `claim_type`, `evidence_class`, `opens` and `section_role`, every value of its vocabulary SHALL be named by at least one entry's `applies` under that key, or be listed in `unconstrained`, and never both. Each item of `unconstrained` SHALL have `field`, `value` and `why` (one line saying why no entry singles the value out).
