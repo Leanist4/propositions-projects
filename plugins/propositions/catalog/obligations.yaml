@@ -738,8 +738,7 @@ entries:
     group: completeness
     unit: article
     criterion: "The manuscript contains no placeholder left to be filled in."
-    check: gap
-    owner: 81
+    check: placeholder:left
     verified_by: [mechanical]
     on_warning: judge
 

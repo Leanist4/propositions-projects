@@ -56,6 +56,9 @@ public enum PropositionsCLI {
                                                  rewrite: prepare.rewrite,
                                                  workingDirectory: workingDirectory)
             }
+            if let placeholders = command as? PlaceholdersOptions {
+                return PlaceholdersRun.run(tex: placeholders.tex, workingDirectory: workingDirectory)
+            }
             if let phrasing = command as? PhrasingOptions {
                 return PhrasingRun.run(tex: phrasing.tex, article: phrasing.article, workingDirectory: workingDirectory)
             }
@@ -165,7 +168,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, FlowOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -293,6 +296,22 @@ struct PhrasingOptions: ParsableCommand {
 
     @Option(help: "The article file, article.json.")
     var article: String
+}
+
+struct PlaceholdersOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "placeholders",
+        abstract: "List every {PENDING: …} that a manuscript still holds.",
+        discussion: """
+            Reads every file of the main file's input tree. A comment does not count; the text of \\verb, \
+            of a verbatim environment and of an address does. A placeholder can run over a line \
+            break, not over an empty line.
+            Exit codes: 0 no placeholder; 1 a placeholder, or an import command whose file is not \
+            read (\\subimport, \\subfile, \\import); 2 a file cannot be read.
+            """)
+
+    @Option(help: "The manuscript's main file.")
+    var tex: String
 }
 
 struct WriteOptions: ParsableCommand {
