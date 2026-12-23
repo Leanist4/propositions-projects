@@ -281,3 +281,55 @@ The message about a ledger that cannot be used SHALL say why: that it is not the
 - **GIVEN** the same ledgers, `old` retired with the only replacement `supp/supp.jsonl#s1`, and `c` citing `old`
 - **WHEN** `revise redirect` runs
 - **THEN** it prints `drop c: old is replaced only in another ledger (supp/supp.jsonl#s1), which a citation cannot cross` and exits with 1
+
+---
+
+<!-- @trace
+source: idd-133-cross-ledger-replacements
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - docs/SCHEMA.md
+
+tests:
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+
+-->
+
+<!-- @trace
+source: idd-133-fix1
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/CLI.swift
+  - plugins/propositions/templates/ledger/_meta.template.json
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+  - plugins/propositions/skills/prop-ledger/SKILL.md
+-->
+
+<!-- @trace
+source: idd-133-fix2
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - plugins/propositions/skills/prop-construct/SKILL.md
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - Sources/PropositionsKit/Version.swift
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/CLI.swift
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - CLAUDE.md
+-->

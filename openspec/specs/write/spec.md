@@ -579,3 +579,40 @@ When a passage moves from one document to another, the rewrites SHALL be run in 
 - **GIVEN** the rewrite fixture, and `paper/supp/supp.jsonl` holding the live proposition `s1`
 - **WHEN** the retired proposition of the staged ledger names `{"ledger": "../supp/supp.jsonl", "id": "s1"}` instead of the new proposition, and `write check` runs; and then it names `s9` instead
 - **THEN** the first `check` exits with 0; the second reports that it `is replaced by ../supp/supp.jsonl#s9, which is no proposition of that ledger` and exits with 1
+
+---
+
+<!-- @trace
+source: idd-133-cross-ledger-replacements
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - docs/SCHEMA.md
+
+tests:
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+
+-->
+
+<!-- @trace
+source: idd-133-fix1
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/CLI.swift
+  - plugins/propositions/templates/ledger/_meta.template.json
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+  - plugins/propositions/skills/prop-ledger/SKILL.md
+-->
