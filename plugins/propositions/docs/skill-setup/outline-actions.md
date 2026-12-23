@@ -393,8 +393,11 @@ The command prints one of three `ok` lines, or none.
      of each ledger that names `MAIN`, the directory the request names, and the directories
      that hold the outline files of the list: those can belong to another manuscript of the
      same repository, so such a directory is offered, not taken. When there is nothing to
-     offer, propose `propositions/` beside `MAIN`, where a ledger is put by convention, and
-     say that the outline belongs in the ledger's directory, so that if a ledger is created
+     offer, propose the directory that `/propositions:prop-onboard` proposes for the ledger:
+     `propositions/` beside `MAIN`, or, when `MAIN` is in a directory whose name marks a version
+     or a date, beside the outermost such directory (for
+     `manuscript/<paper>/05xx-2026/main_new.tex`, `manuscript/<paper>/propositions/`).
+     Say that the outline belongs in the ledger's directory, so that if a ledger is created
      somewhere else later the three files move there. A ledger's directory in a repository
      that does not hold the manuscript (a submodule that holds only ledgers) cannot hold the
      outline: "The root is the repository of the outline directory" stops for it, and the

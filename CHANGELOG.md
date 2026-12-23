@@ -27,6 +27,9 @@ history and the issues they name.
 
 ### Changed
 
+- With no ledger to go by, the outline skills propose the directory that `prop-onboard` would propose
+  for the ledger, also for a manuscript in a directory named after its version, and `prop-onboard`
+  offers a directory that already holds the outline of the manuscript (#83).
 - A sentence that `prop-fix` or `prop-clarify` adds goes into a paragraph that is already there, and
   a paragraph of its own needs a reason shown with the change. `prop-write` does not write a paragraph
   of one sentence by default (#219).

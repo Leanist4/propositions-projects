@@ -69,6 +69,30 @@ struct OnboardSkillTests {
         #expect(!opening.contains("anywhere"))
     }
 
+    // spec-example: manuscript-onboarding / the proposed directory
+    @Test func `The outline and the ledger are proposed the same directory`() throws {
+        let placement = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "**Pick the ledger placement layer.**", to: "**Pick the ledger profile.**"))
+        let actions = LedgerSkill.flat(try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/skill-setup/outline-actions.md"), encoding: .utf8))
+        for text in [placement, actions] {
+            #expect(text.contains("`manuscript/<paper>/05xx-2026/main_new.tex`") && text.contains("`manuscript/<paper>/propositions/`"))
+            #expect(text.contains("directory whose name marks a version or a date"))
+        }
+        #expect(placement.contains("is `propositions/` beside it"))
+        #expect(actions.contains("`propositions/` beside `MAIN`, or, when `MAIN` is in a directory whose name marks"))
+        #expect(actions.contains("the directory that `/propositions:prop-onboard` proposes"))
+        let format = LedgerSkill.flat(try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/OUTLINE.md"), encoding: .utf8))
+        #expect(format.contains("the directory that `/propositions:prop-onboard` proposes for the ledger"))
+        #expect(!format.contains("where a ledger is put by convention"))
+    }
+
+    // spectra-scenario: manuscript-onboarding / an outline is found elsewhere
+    @Test func `It offers the directory of an outline that exists and moves no file`() throws {
+        let placement = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "**Pick the ledger placement layer.**", to: "**Pick the ledger profile.**"))
+        for phrase in ["`outline-sections.jsonl`, `outline-paragraphs.jsonl`", "names files of this manuscript", "offer it as the placement", "this skill does not move them"] {
+            #expect(placement.contains(phrase), "\(phrase)")
+        }
+    }
+
     /// Scenario "refuse to overwrite an existing ledger": the skills to use instead are named.
     @Test func `It refuses to overwrite a ledger and names the skills for one`() throws {
         let refuse = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "**Refuse to overwrite.**",

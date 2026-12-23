@@ -30,7 +30,13 @@ separate so an extraction failure never pollutes a clean scaffold).
    input tree resolves automatically (SCHEMA.md §Multi-file, v1.6).
 2. **Pick the ledger placement layer.** Default: a `propositions/` directory in a
    *stable* location one level above version-churning directories — e.g. for
-   `manuscript/<paper>/05xx-2026/main_new.tex`, propose `manuscript/<paper>/propositions/`.
+   `manuscript/<paper>/05xx-2026/main_new.tex`, propose `manuscript/<paper>/propositions/`. When
+   the main file is in no directory whose name marks a version or a date, that is `propositions/`
+   beside it. The outline skills propose the same directory. Before proposing, look in the
+   repository for the files of an outline (`outline-sections.jsonl`, `outline-paragraphs.jsonl`):
+   when the `from` of their records names files of this manuscript, name their directory to the user
+   and offer it as the placement, because the outline belongs in the ledger's directory. When the user
+   chooses another, say that the outline files have to move there; this skill does not move them.
    Version-dir rotation later is a re-anchor with `/propositions:prop-sync` (or a re-extraction with
    `/propositions:prop-extract`), not a ledger move.
 3. **Pick the ledger profile.** Ask the user (AskUserQuestion) which profile the manuscript
