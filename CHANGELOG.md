@@ -34,6 +34,12 @@ history and the issues they name.
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
 
+### Fixed
+
+- A replacement in another ledger that cannot be used is reported with its cause: the ledger is not
+  there or cannot be opened, or a line of it cannot be parsed, with the line number (#135). In the
+  source at 0.9.0, which is not released.
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace

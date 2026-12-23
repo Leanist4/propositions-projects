@@ -49,13 +49,31 @@ enum ReviseLedger {
         return (live, retired)
     }
 
+    /// Why an id does not name exactly one live proposition.
+    enum Unresolved {
+        case absent, retired, ambiguous
+
+        /// The reason as a message words it; `ledger` is "the ledger" or "that ledger".
+        func message(_ ledger: String) -> String {
+            switch self {
+            case .absent: return "is no proposition of \(ledger)"
+            case .retired: return "is retired"
+            case .ambiguous: return "is the id of several lines"
+            }
+        }
+    }
+
     /// Why an id does not name exactly one live proposition, or nil when it does.
-    static func unresolved(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> String? {
+    static func state(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> Unresolved? {
         let live = census.live[key(id)] ?? 0, retired = census.retired[key(id)] ?? 0
         if live == 1 && retired == 0 { return nil }
-        if live == 0 && retired == 0 { return "is no proposition of the ledger" }
-        if live == 0 { return "is retired" }
-        return "is the id of several lines"
+        if live == 0 { return retired == 0 ? .absent : .retired }
+        return .ambiguous
+    }
+
+    /// The same for an id of the ledger at hand, as a message words it.
+    static func unresolved(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> String? {
+        state(id, census)?.message("the ledger")
     }
 
     static func key(_ text: String) -> [UInt32] { text.unicodeScalars.map(\.value) }

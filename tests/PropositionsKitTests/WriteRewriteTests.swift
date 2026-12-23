@@ -158,6 +158,24 @@ struct WriteRewriteTests {
         #expect(fromHanded.contains { $0.contains("does not start a paragraph") })
     }
 
+    // spec-example: write / a staged file swapped for a link after it was read
+    @Test func `A staged file swapped for a link is judged by the bytes that were read`() throws {
+        let box = try setUp()
+        #expect(run(Self.prepare, in: box).exitCode == 0)
+        try rewrite(box)
+        let manifest = try WriteParagraph.manifest(box.url.appendingPathComponent("stage"))
+        let payload = try WriteParagraph.load(manifest)
+        let staged = URL(fileURLWithPath: manifest.stagedMain)
+        let read = WriteParagraph.stagedReader(manifest, payload)
+        let handed = String(decoding: payload.staged["manuscript"]!, as: UTF8.self)
+        #expect(read(staged) == handed)
+        let elsewhere = try box.write("Other text.\n", to: "elsewhere.tex")
+        try FileManager.default.removeItem(at: staged)
+        try FileManager.default.createSymbolicLink(at: staged, withDestinationURL: elsewhere)
+        #expect(read(staged) == handed)
+        #expect(WriteParagraph.stagedReader(manifest, payload)(staged) == handed)
+    }
+
     // spec-example: write / a rewrite retires a passage moved to another document
     @Test func `A rewrite checks a replacement in another ledger from the original ledger's directory`() throws {
         let box = try setUp()

@@ -600,12 +600,19 @@ public enum WriteParagraph {
     }
 
     /// The text of a staged file of the tree, from the bytes `load` read; any other file from disk.
+    ///
+    /// A file is found by its place, the link it may have become since not followed: a staged file
+    /// swapped for a symbolic link is judged by the bytes that were read, which `commit` writes.
     static func stagedReader(_ manifest: Manifest, _ payload: Payload) -> (URL) -> String? {
-        func key(_ path: String) -> String { URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path }
-        var bytes: [String: Data] = [key(manifest.stagedMain): payload.staged["manuscript"]!]
-        for file in manifest.rewriteFiles ?? [] { if let data = payload.rewriteStaged[file.original] { bytes[key(file.staged)] = data } }
+        func place(_ url: URL) -> String {
+            url.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(url.lastPathComponent).standardizedFileURL.path
+        }
+        var bytes = [place(URL(fileURLWithPath: manifest.stagedMain)): payload.staged["manuscript"]!]
+        for file in manifest.rewriteFiles ?? [] {
+            if let data = payload.rewriteStaged[file.original] { bytes[place(URL(fileURLWithPath: file.staged))] = data }
+        }
         return { url in
-            if let data = bytes[url.resolvingSymlinksInPath().standardizedFileURL.path] { return String(data: data, encoding: .utf8) }
+            if let data = bytes[place(url)] ?? bytes[place(url.resolvingSymlinksInPath())] { return String(data: data, encoding: .utf8) }
             return try? String(contentsOf: url, encoding: .utf8)
         }
     }
