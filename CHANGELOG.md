@@ -12,8 +12,8 @@ history and the issues they name.
 ### Added
 
 - `propositions cite-order --discourse <discourse.jsonl>` counts apart the forward citations made by a
-  sentence whose record opens a `plan` or an `announcement`: a roadmap or a promissory note is no
-  warning (#93). `claim_type` is not read, and without the option every forward citation is a warning,
+  sentence whose record opens a `plan` or an `announcement`, and lists them: a roadmap or a promissory
+  note is no warning (#93). Those made in the abstract stay warnings (#235). `claim_type` is not read, and without the option every forward citation is a warning,
   as before. In the source at 0.9.0, which is not released, so no skill passes the option yet.
 - `propositions single-sentence-paragraphs --tex <main file> [--jsonl <ledger>] [--article <file>]`
   lists the body paragraphs of a manuscript that hold one sentence, with file, line and text (#219).

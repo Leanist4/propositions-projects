@@ -81,8 +81,10 @@ public enum CiteOrder {
     /// The lines the command prints: one per unreadable item, one per warning, then the count.
     public static func render(_ report: CiteOrderReport) -> [String] {
         var lines = report.unreadable.map { "UNREADABLE cite-order: \(visible($0))" }
-        lines += report.forward.map {
-            "WARN cite-order: \(visible($0.from)) (\(visible($0.fromLocation))) cites \(visible($0.to)) (\(visible($0.toLocation))), which comes later"
+        for (word, citations) in [("WARN", report.forward), ("ANNOUNCED", report.announced ?? [])] {
+            lines += citations.map {
+                "\(word) cite-order: \(visible($0.from)) (\(visible($0.fromLocation))) cites \(visible($0.to)) (\(visible($0.toLocation))), which comes later"
+            }
         }
         lines.append("cite-order: \(report.forward.count) forward citation(s) among \(report.checked) citation(s) checked")
         if let announced = report.announced {

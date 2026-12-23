@@ -2,7 +2,9 @@ import Foundation
 
 /// The propositions that announce what comes later (issue 93): those whose record in the discourse
 /// sidecar opens a `plan` or an `announcement`, the two kinds of `docs/STRUCTURE.md` that say what the
-/// article will do. Lines that could not be read are reported, never guessed at.
+/// article will do. A sentence of the abstract is never one: the structure validator (S5) lets it open
+/// no commitment. Blank lines are not records; other lines that could not be read are reported, never
+/// guessed at.
 public struct Announcers: Equatable, Sendable {
     static let kinds: Set<String> = ["plan", "announcement"]
 

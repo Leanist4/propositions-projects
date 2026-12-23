@@ -49,8 +49,12 @@ This entry is an obligation of the group `dependence`. It is decided for each
 proposition that cites at least one other. Its check is `order:cites`, which
 warns about every citation of a proposition that comes later in reading order.
 The check is mechanical, and a warning from it has to be judged before the
-entry passes: a roadmap and a promissory note may point forward, and the check
-does not tell them apart from other forward citations.
+entry passes: a roadmap and a promissory note may point forward. The check tells
+them apart only when it is given the discourse sidecar (`--discourse`, a version
+after 0.8.1 of the command, which no skill passes yet): it then lists the forward
+citations of a sentence that opens a `plan` or an `announcement` apart from the
+warnings. A sentence of the abstract opens no commitment, so its forward
+citations stay warnings.
 
 ### Units
 
