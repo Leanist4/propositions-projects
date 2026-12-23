@@ -86,6 +86,7 @@ tests:
 
 -->
 
+---
 ### Requirement: The first paragraph of a draft with no proposition goes before \end{document}
 
 When the ledger has no live proposition, `propositions write prepare` SHALL place the paragraph after the last line of text before the first line of the main file that is `\end{document}` (white space around it aside). It SHALL refuse, with exit 2, a main file without such a line, and one with no line before it.
@@ -117,6 +118,7 @@ code:
   - tests/PropositionsKitTests/WriteFromOutlineTests.swift
 -->
 
+---
 ### Requirement: A heading line comes with the paragraph only when prepare is asked for one
 
 `propositions write prepare --heading` SHALL record that the added lines may begin with one heading: a single line that is a `\part`, `\chapter`, `\section`, `\subsection` or `\subsubsection` command and nothing else (starred or not, with an optional short title in brackets, one braced argument, and optionally one `\label{…}` and a comment), followed by a blank line. `write check` then requires, after the blank line that opens the added lines, either one paragraph or that heading followed by one paragraph, and prints `heading: <the line>`. Any other added line that begins a sectioning command is a problem, with `--heading` or without it: a heading with text after it on its line, a second heading, and a heading line inside the paragraph. Without `--heading`, a heading line set off by blank lines also counts as a paragraph of its own, so the check reports two paragraphs.
@@ -144,6 +146,7 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
 -->
 
+---
 ### Requirement: A paragraph written from an outline record is gated on its approval and traced
 
 `propositions write prepare --outline <directory> --outline-paragraph <id>` SHALL read the three outline files once each (each has to be a regular file, not a link) and judge the outline from those bytes, which are also the bytes it copies and hashes. It SHALL stage nothing unless the outline passes `propositions outline check`, exactly one paragraph record has that id, the record does not carry `dropped`, and its section stands as approved (as `propositions outline status` says). `--outline` and `--outline-paragraph` go together. It refuses an outline file or `outline-trace.jsonl` that is one of the four files the paragraph changes. `prepare` records the id, its section, the line of `outline-approvals.jsonl` that holds the last approval with an entry for that section, and the state of `outline-trace.jsonl` in the outline directory; it copies the three outline files under `outline/` of the staging directory as files that are not written back, so a change to them, or to their copies, after `prepare` makes `check` and `commit` refuse. `write check` SHALL require that the first proposition added to the ledger is exactly one line of the staged ledger, live, and starts in the added lines of the file that gets the paragraph. `write commit` SHALL refuse, writing nothing, when `outline-trace.jsonl` changed after `prepare` (or anything, a dangling link included, appeared at its path when there was nothing), when it already names that proposition (with destinations in `article.json`, in a record of a part of the same document), and when the outline record no longer gives the section and approval line `prepare` recorded, judged again from the outline files `write.json` names (which have to be the files recorded as not written back); and after writing the four files it appends one line to that file (creating it when there was none): `{"outline": <id>, "first_prop": <id of the first proposition added to the ledger>, "section": <section id>, "approval_line": <line>}`. A failure there is reported as a failure after writing started. As for the other files, two commits that write the same trace at the same moment are not kept apart: the second can find the trace changed only after it has written its four files.
@@ -192,6 +195,7 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: A whole manuscript is rewritten from an outline approved as a whole
 
 `propositions write prepare --rewrite --outline <directory>` SHALL stage a rewrite of the whole manuscript. It takes neither `--outline-paragraph` nor `--heading` (exit 2). It reads the three outline files once and stages nothing unless the outline passes `propositions outline check` and stands as approved as a whole: every section stands as approved, the order of sections stands as approved, no section is removed since its approval, and no paragraph record names no section (as `propositions outline status` says). It copies every file of the input tree; the files other than the main file are recorded, with their SHA-256, as files a rewrite may change. Every file the run writes has to be named once (an included file cannot also be a sidecar) and none may be `_meta.json`, an outline file or `outline-trace.jsonl`. It prints `rewrite: every file of the input tree may change; list the outline records in <the map file>` in place of the line of a new paragraph. A `write.json` that holds the fields of both modes is refused.
@@ -288,6 +292,7 @@ code:
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
 
+---
 ### Requirement: The banned phrasings of an article are refused in the text a run adds
 
 `article.json` is an optional file that holds what is true of the whole article. It SHALL be a JSON object. Its key `banned`, when present, SHALL be a list of objects, each with a `phrase` and a `reason` that are non-empty strings; a `phrase` holds at least one character that is not white space and no control character. Keys this requirement does not define are left alone.
@@ -344,6 +349,7 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: A paragraph written from an outline opens and discharges what its record plans
 
 When the outline plans commitments (a record that is not dropped carries `opens` or `discharges`), `propositions write check` SHALL compare each written paragraph with its record and report every difference as a problem (exit 1), so that `write commit` writes nothing: a commitment the record plans to open that the paragraph does not open; a commitment the paragraph opens that the record does not plan; a commitment opened with a kind other than the planned one; a commitment the record plans to discharge that the paragraph does not discharge; and one the paragraph discharges that the record does not plan. Commitments are compared by id.
@@ -390,6 +396,7 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: Prepare says which included files of the section were not read
 
 When a paragraph is written from an outline record, `propositions write prepare` SHALL print on standard error, for each entry of `unread` of the record's section and of each section above it, one line that begins with `[unread]` and names the section, the file and the reason. For a rewrite it SHALL print one such line for each entry of every section record that is not dropped. The lines do not change the exit code.
@@ -420,6 +427,7 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: Text written from an outline goes to the document of its section's part
 
 `article.json` MAY carry `destinations`, an object whose keys are parts (`main`, `appendix`, `supplement`), each once, and whose values are objects with `tex` and `jsonl`: the main file and the ledger of the document the part is written into, as paths from the directory of `article.json` that do not begin with `/`. Two parts MAY name the same document. An object that names no part, or an entry that is not in this format, is not in the format of `article.json`.
@@ -468,6 +476,7 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: The comparison with banned phrasings is not passed over
 
 The comparison of a text with a banned phrasing SHALL treat two spellings that differ only in letter case as the same, also where a language writes the cases with different letters (`ß` and `SS`, the two lower-case sigmas). White space at the beginning or the end of a phrase is one space there: the phrase ` cat ` occurs where `cat` stands between two spaces, a line break counting as one, and not inside `concatenate`. Every occurrence is reported, also one that overlaps another. A `%` begins a comment whatever follows it, a combining mark included. A report names the main file by its own file name.
@@ -514,6 +523,7 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: The parts of a run are taken from article.json, not from write.json
 
 On a rewrite, `propositions write check` and `write commit` SHALL work out again, from the staged copy of `article.json` and the main file and ledger of the run, the parts whose destination the document is, and report as a problem (commit: write nothing) a `write.json` that names other parts, or parts when `article.json` names no destinations.
@@ -557,9 +567,10 @@ code:
   - propositions-projects.code-workspace
 -->
 
+---
 ### Requirement: A rewrite may retire a passage moved to another document
 
-When a passage moves from one document to another, the rewrites SHALL be run in two steps, each still writing one document: the document that receives the passage first, so that its ledger holds the new propositions, and then the document that gives it up, whose retirements name them as `{"ledger", "id"}` replacements (the capability `revise`). `write check` on a rewrite SHALL report, as a problem, each such replacement of a proposition the rewrite retires whose ledger, read from the directory of the original ledger (not of its staged copy), cannot be read, does not hold its id as exactly one live line, or is this ledger or its staged copy; an item of such a proposition that is neither an id nor a `{"ledger", "id"}` object is a problem too. Retirements already in the original ledger are not judged again.
+When a passage moves from one document to another, the rewrites SHALL be run in two steps, each still writing one document: the document that receives the passage first, so that its ledger holds the new propositions, and then the document that gives it up, whose retirements name them as `{"ledger", "id"}` replacements (the capability `revise`). `write check` on a rewrite SHALL report, as a problem, each such replacement of a proposition the rewrite retires whose ledger, read from the directory of the original ledger (not of its staged copy), cannot be read, does not hold its id as exactly one live line, or is this ledger or its staged copy; an item of such a proposition that is neither an id nor a `{"ledger", "id"}` object is a problem too, and so is a `replaced_by` of such a proposition that is not a list. Retirements already in the original ledger are not judged again.
 
 #### Scenario: The second rewrite names the propositions the first one wrote
 
@@ -572,38 +583,24 @@ When a passage moves from one document to another, the rewrites SHALL be run in 
 - **WHEN** the retired proposition of the staged ledger names `{"ledger": "../supp/supp.jsonl", "id": "s1"}` instead of the new proposition, and `write check` runs; and then it names `s9` instead
 - **THEN** the first `check` exits with 0; the second reports that it `is replaced by ../supp/supp.jsonl#s9, which is no proposition of that ledger` and exits with 1
 
+##### Example: a retirement whose replaced_by is not a list
+
+- **GIVEN** the rewrite fixture
+- **WHEN** the `replaced_by` of the retired proposition of the staged ledger is `"x"`, `{}`, `null` or `7`, and `write check` runs
+- **THEN** it reports that the `replaced_by` of that proposition `is not a list`, and exits with 1
+
 <!-- @trace
-source: idd-133-cross-ledger-replacements
-updated: 2026-11-23
+source: idd-136-repoint
+updated: 2026-12-24
 code:
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/ReviseRun.swift
+  - CHANGELOG.md
+  - CLAUDE.md
   - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseRun.swift
   - Sources/PropositionsKit/WriteRewrite.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
   - docs/SCHEMA.md
-
-tests:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - tests/PropositionsKitTests/WriteRewriteTests.swift
-
--->
-
-<!-- @trace
-source: idd-133-fix1
-updated: 2026-11-23
-code:
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - plugins/propositions/catalog/obligations.yaml
-  - Sources/PropositionsKit/CLI.swift
-  - plugins/propositions/templates/ledger/_meta.template.json
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - Sources/PropositionsKit/WriteRewrite.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
-  - tests/PropositionsKitTests/WriteRewriteTests.swift
-  - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
