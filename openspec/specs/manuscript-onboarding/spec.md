@@ -131,3 +131,17 @@ code:
   - plugins/propositions/skills/prop-onboard/SKILL.md
   - tests/PropositionsKitTests/LedgerSkillsTests.swift
 -->
+
+---
+
+<!-- @trace
+source: idd-165-prop-skills-by-action
+updated: 2026-12-02
+code:
+  - docs/SCHEMA.md
+  - plugins/propositions/docs/EXTRACTION-PROMPT.md
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+  - plugins/propositions/templates/ledger/README.md
+tests:
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+-->
