@@ -228,6 +228,68 @@ code:
 - **THEN** the first exits with 2 and says the order of sections does not stand as approved; the other two exit with 2
 
 ---
+
+<!-- @trace
+source: idd-115-rewrite
+updated: 2026-11-21
+code:
+  - plugins/propositions/docs/OUTLINE.md
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/CLI.swift
+  - CLAUDE.md
+  - Sources/PropositionsKit/Version.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+-->
+
+<!-- @trace
+source: idd-115-fix1
+updated: 2026-11-21
+code:
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+-->
+
+<!-- @trace
+source: idd-120-fix2
+updated: 2026-11-22
+code:
+  - propositions-projects.code-workspace
+-->
+
+<!-- @trace
+source: idd-131-rewrite-reads-and-first-paragraph
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+
+tests:
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+
+-->
+
+<!-- @trace
+source: idd-133-fix1
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/CLI.swift
+  - plugins/propositions/templates/ledger/_meta.template.json
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+  - plugins/propositions/skills/prop-ledger/SKILL.md
+-->
+
+---
 ### Requirement: The banned phrasings of an article are refused in the text a run adds
 
 `article.json` is an optional file that holds what is true of the whole article. It SHALL be a JSON object. Its key `banned`, when present, SHALL be a list of objects, each with a `phrase` and a `reason` that are non-empty strings; a `phrase` holds at least one character that is not white space and no control character. Keys this requirement does not define are left alone.
@@ -546,3 +608,56 @@ When a passage moves from one document to another, the rewrites SHALL be run in 
 - **GIVEN** the rewrite fixture
 - **WHEN** the `replaced_by` of the retired proposition of the staged ledger is `"x"`, `{}`, `null` or `7`, and `write check` runs
 - **THEN** it reports that the `replaced_by` of that proposition `is not a list`, and exits with 1
+
+---
+
+<!-- @trace
+source: idd-136-repoint
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - CLAUDE.md
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - docs/SCHEMA.md
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+-->
+
+<!-- @trace
+source: idd-133-cross-ledger-replacements
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - docs/SCHEMA.md
+
+tests:
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+
+-->
+
+<!-- @trace
+source: idd-133-fix1
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/CLI.swift
+  - plugins/propositions/templates/ledger/_meta.template.json
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+  - plugins/propositions/skills/prop-ledger/SKILL.md
+-->
