@@ -11,6 +11,10 @@ history and the issues they name.
 
 ### Added
 
+- `propositions revise repoint --jsonl <ledger> --repoint <id>[=<new id>,…]` changes what replaces a
+  proposition that is retired already, when a replacement is no longer live (#136). Only `replaced_by`
+  changes. `write check` on a rewrite reports a `replaced_by` that is not a list, and another ledger
+  larger than 64 MiB is not read. In the source at 0.9.0, which is not released, so no skill runs it.
 - `propositions single-sentence-paragraphs --tex <main file> [--jsonl <ledger>] [--article <file>]`
   lists the body paragraphs of a manuscript that hold one sentence, with file, line and text (#219).
   It only reports: the exit code is 0 whether or not there are any. The statement of a theorem-like

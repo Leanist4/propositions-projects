@@ -190,6 +190,20 @@ struct WriteRewriteTests {
         #expect(WriteParagraph.rewriteCheck(manifest, try WriteParagraph.load(manifest)).problems.contains { $0.contains("does not start a paragraph") })
     }
 
+    // spec-example: write / a retirement whose replaced_by is not a list
+    @Test(arguments: [#""x""#, "{}", "null", "7"])
+    func `A retirement of the rewrite whose replaced_by is not a list is a problem`(value: String) throws {
+        let box = try setUp()
+        #expect(run(Self.prepare, in: box).exitCode == 0)
+        try rewrite(box)
+        try edit(box, "stage/ledger/main.jsonl") {
+            $0.replacingOccurrences(of: #""replaced_by": ["\#(Self.new)"]"#, with: #""replaced_by": \#(value)"#)
+        }
+        let result = run(["check", "--stage", "stage"], in: box)
+        #expect(result.exitCode == 1)
+        #expect(result.stdout.contains { $0.contains("the replaced_by of ") && $0.contains(" is not a list") }, "\(result.stdout)")
+    }
+
     @Test func `A malformed replacement or one naming this ledger's staged copy is a problem of the rewrite`() throws {
         let box = try setUp()
         #expect(run(Self.prepare, in: box).exitCode == 0)

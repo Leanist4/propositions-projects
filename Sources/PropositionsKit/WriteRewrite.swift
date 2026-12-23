@@ -96,7 +96,11 @@ public enum WriteRewrite {
         var problems: [String] = []
         for line in after where line.isRetired {
             guard let id = line.id, !wasRetired.contains(ReviseLedger.key(id)),
-                  let items = line.retired?.members?.last(where: { $0.key == "replaced_by" })?.value.array else { continue }
+                  let list = line.retired?.members?.last(where: { $0.key == "replaced_by" })?.value else { continue }
+            guard let items = list.array else {
+                problems.append("the replaced_by of \(CiteOrder.visible(id)) is not a list")
+                continue
+            }
             for item in items {
                 guard let replacement = ReviseLedger.replacement(item) else {
                     problems.append("the replaced_by of \(CiteOrder.visible(id)) holds a value that is neither an id nor {\"ledger\", \"id\"}")
