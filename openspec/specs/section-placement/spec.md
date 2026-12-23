@@ -15,7 +15,7 @@ Unless an example says otherwise, the ledger holds the live propositions `p1` to
 The command-line tool SHALL have a subcommand `propositions placement [--jsonl <ledger>] [--structure <file>] [--discourse <file>]` that writes no file. `--jsonl` defaults to `manuscript/propositions/main.jsonl`, `--structure` and `--discourse` to `structure.json` and `discourse.jsonl` in the ledger's directory; `_meta.json` is read from the ledger's directory. It SHALL print one line that starts with `WARN` for each of these, in the ledger's order, and for nothing else:
 
 - `WARN placement:hypothesis: <id> (<location>) in the discussion section <section id> opens the hypothesis <commitment id>[, <commitment id>…]`, for a live proposition of a section with the role `discussion` whose discourse record opens one or more commitments of the kind `hypothesis`;
-- `WARN placement:interpretation: <id> (<location>) in the method section <section id> has the claim type interpretation`, for a live proposition of a section with the role `method` whose `claim_type` is `interpretation`, in a ledger with the empirical profile.
+- `WARN placement:interpretation: <id> (<location>) in the method section <section id> has the claim type interpretation`, for a live proposition of a section with the role `method` whose `claim_type` is `interpretation`, in a ledger whose profile is `empirical` or cannot be read.
 
 A proposition is live when its ledger line has no `retired` key. It belongs to the last section whose `first_prop` does not come after it in the ledger's order. A proposition without a string `location` is printed with `no location`. An id, a location and a name that come from a file SHALL be printed with their control characters escaped.
 
@@ -53,12 +53,12 @@ The last line SHALL be `placement: <n> warning(s); <d> proposition(s) of discuss
 ---
 ### Requirement: What could not be read is not passed
 
-A proposition whose value could not be read SHALL be named on a line that starts with `NOT CHECKED`, SHALL count as not checked in the last line, and SHALL make the exit code 1. A value can be read under the conditions that `docs/OBLIGATIONS.md` states for its key. The lines are these:
+A proposition whose value could not be read SHALL be named on a line that starts with `NOT CHECKED`, SHALL count as not checked in the last line, and SHALL make the exit code 1. A value can be read under the conditions that `docs/OBLIGATIONS.md` states for its key. In the lines below `<names>` is `<id> (<location>)` of each of the propositions, in the ledger's order, separated by `, `. The lines are these:
 
-- `NOT CHECKED placement:interpretation: <n> proposition(s) of method sections: the ledger's profile is default, which has no claim type for an interpretation; read them`, once, when the profile is `default`;
-- `NOT CHECKED placement:interpretation: <n> proposition(s) of method sections: the ledger's profile cannot be read (<reason>)`, once, when it cannot be read;
+- `NOT CHECKED placement:interpretation: <n> proposition(s) of method sections: the ledger's profile is default, which has no claim type for an interpretation; read them: <names>`, once, when the profile is `default`;
+- `NOT CHECKED placement:interpretation: <n> proposition(s) of method sections: the ledger's profile cannot be read (<reason>); read them: <names>`, once, when it cannot be read, for those whose `claim_type` is not `interpretation`: an `interpretation` is reported as a warning whatever the profile, and any other claim type may be that of a ledger that has no value for one;
 - `NOT CHECKED placement:interpretation: <id> (<location>): its claim_type is not a value of the empirical profile`, for each proposition of a method section with the empirical profile whose `claim_type` is absent or is another value;
-- `NOT CHECKED placement:hypothesis: <n> proposition(s) of discussion sections: <reason>`, once, when the discourse sidecar is not there or one of its lines that is not blank is not a JSON object;
+- `NOT CHECKED placement:hypothesis: <n> proposition(s) of discussion sections: <reason>: <names>`, once, when the discourse sidecar is not there or one of its lines that is not blank is not a JSON object;
 - `NOT CHECKED placement:hypothesis: <id> (<location>): <reason>`, for each proposition of a discussion section that has no discourse record, has more than one, or whose `opens` is not a list of commitments that the structure validator accepts;
 - `NOT CHECKED placement: <id> (<location>): its retired block is not well formed, so its section cannot be read`, for each proposition with a `retired` key whose block is not well formed.
 
@@ -73,13 +73,25 @@ The discourse sidecar SHALL be read only when a section has the role `discussion
 
 - **GIVEN** the article above without `_meta.json`
 - **WHEN** the command runs
-- **THEN** it prints `NOT CHECKED placement:interpretation: 2 proposition(s) of method sections: the ledger's profile is default, which has no claim type for an interpretation; read them` and `placement: 0 warning(s); 2 proposition(s) of discussion sections and 0 of method sections checked, 2 not checked`, and exits with 1
+- **THEN** it prints `NOT CHECKED placement:interpretation: 2 proposition(s) of method sections: the ledger's profile is default, which has no claim type for an interpretation; read them: p1 (L1), p2 (L2)` and `placement: 0 warning(s); 2 proposition(s) of discussion sections and 0 of method sections checked, 2 not checked`, and exits with 1
 
 ##### Example: a profile that cannot be read
 
 - **GIVEN** the article above, where `_meta.json` declares the profile `emprical`; or declares `empirical` under the schema version 1.6; or is not a JSON object
 - **WHEN** the command runs on each
 - **THEN** it says that the ledger's profile cannot be read for 2 propositions and exits with 1
+
+##### Example: an interpretation under a profile that cannot be read
+
+- **GIVEN** the article above, where `_meta.json` declares `empirical` under the schema version 1.6 and `p2` has the claim type `interpretation`
+- **WHEN** the command runs
+- **THEN** it prints the warning about `p2`, names `p1` as not checked, counts 1 proposition of method sections as checked, and exits with 1
+
+##### Example: a schema version is read as the ledger validator reads it
+
+- **GIVEN** the article above, where `_meta.json` declares `empirical` under one of the schema versions `"1.7"`, `"1.10"`, `"2"`, `" 1.7 "` and the number 1.7; and under one of `"1.6"`, `"1"`, `"next"`, the number 1.10 and the number 1
+- **WHEN** the command runs on each
+- **THEN** the profile is empirical for the first five, and cannot be read for the other five
 
 ##### Example: claim types outside the vocabulary
 
@@ -114,7 +126,7 @@ The discourse sidecar SHALL be read only when a section has the role `discussion
 ---
 ### Requirement: Nothing is checked when the sections cannot be read
 
-The command SHALL print one line that starts with `error: ` on standard error, print nothing on standard output, and exit with 2, when the ledger or `structure.json` is not there or cannot be read; when the ledger's ids are not usable; when `structure.json` is not a JSON object with the structure version 2.0; and when its section list is not usable. Usable is what `docs/OBLIGATIONS.md` states for ids and for the section list, whose eleven cases are the errors that the structure validator reports under S5 about the list itself. An argument that is wrong is reported by the argument parser, as for the other subcommands, also with the exit code 2.
+The command SHALL print one line that starts with `error: ` on standard error, print nothing on standard output, and exit with 2, when the ledger or `structure.json` is not there or cannot be read; when the ledger's ids are not usable; when `structure.json` is not a JSON object with the structure version 2.0; and when its section list is not usable. A byte-order mark at the start of a file makes its first line unreadable, as it does for the validators. Usable is what `docs/OBLIGATIONS.md` states for ids and for the section list, whose eleven cases are the errors that the structure validator reports under S5 about the list itself. An argument that is wrong is reported by the argument parser, as for the other subcommands, also with the exit code 2.
 
 #### Scenario: The sections are not known
 
@@ -135,7 +147,7 @@ The command SHALL print one line that starts with `error: ` on standard error, p
 
 ##### Example: files and arguments that are not there
 
-- **GIVEN** a ledger that is not there; a `structure.json` that is not there; one that is not JSON; one with the structure version 1.0; an argument the command does not know
+- **GIVEN** a ledger that is not there; a ledger that starts with a byte-order mark; a `structure.json` that is not there; one that is not JSON; one that starts with a byte-order mark; one with the structure version 1.0; an argument the command does not know
 - **WHEN** the command runs on each
 - **THEN** it exits with 2
 

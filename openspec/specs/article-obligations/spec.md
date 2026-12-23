@@ -300,11 +300,11 @@ For a gap, `unit`, `verified_by` and `on_warning` say how the entry is expected 
 - **WHEN** the entry `dependence.cites-backward` is read
 - **THEN** it has `class: obligation`, `group: dependence`, `unit: proposition`, `applies` with `cites: [present]` and no other key, `check: order:cites`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`
 
-##### Example: the two placement obligations
+##### Example: the placement obligations
 
-- **GIVEN** the `placement` command reports the two findings above
-- **WHEN** the entries `placement.discussion-opens-no-hypothesis` and `placement.method-does-not-interpret` are read
-- **THEN** both have `class: obligation`, `group: placement`, `unit: proposition`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the first has `applies` with `section_role: [discussion]` and no other key and `check: placement:hypothesis`, the second `applies` with `section_role: [method]` and no other key and `check: placement:interpretation`
+- **GIVEN** the `placement` command reports the two findings above, and can read whether a proposition interprets a result only in a ledger with the empirical profile
+- **WHEN** the entries `placement.discussion-opens-no-hypothesis`, `placement.method-does-not-interpret` and `placement.method-does-not-interpret-default` are read
+- **THEN** each has `class: obligation`, `group: placement` and `unit: proposition`; the first has `applies` with `section_role: [discussion]` and no other key, `check: placement:hypothesis`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the second has `applies` with `profile: [empirical]` and `section_role: [method]` and no other key, `check: placement:interpretation`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the third has `applies` with `profile: [default]` and `section_role: [method]` and no other key, `check: gap`, `owner: 222` and `verified_by: [proofread, cross_model]`
 
 ---
 ### Requirement: Every implemented check and every vocabulary value is accounted for
