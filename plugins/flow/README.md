@@ -4,6 +4,16 @@ A flow is the plan of an article written as the sequence of steps a reader takes
 
 This plugin lays out, revises, approves and reports on a flow. It depends on the `propositions` plugin and changes none of its files.
 
+## Install
+
+Install, in one step on Claude Code 2.1.275 or later:
+
+```
+/plugin install flow --marketplace ManuscriptTools/manuscript-tools
+```
+
+This also installs `propositions`, which the plugin depends on.
+
 ## Skills
 
 | Skill | The request it answers | What it writes |

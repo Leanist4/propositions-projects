@@ -17,6 +17,14 @@ Author-claim infrastructure for academic LaTeX manuscripts — the **general** l
 
 The repository-root `scripts/` entries are forwarding shims into this plugin (pinned-CI entry-point contract); the pytest suite at the repository root exercises those shims end-to-end.
 
+## Install
+
+Install, in one step on Claude Code 2.1.275 or later:
+
+```
+/plugin install propositions --marketplace ManuscriptTools/manuscript-tools
+```
+
 ## Schema compatibility
 
 Each manuscript's ledger carries its own `SCHEMA.md` (the spec travels with the data). `docs/SCHEMA.md` of this plugin is the current contract, which `prop-onboard` copies into a new ledger; an existing ledger goes by its own copy. This plugin supports:

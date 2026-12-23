@@ -150,6 +150,8 @@ history and the issues they name.
   the content is settled; and it says what "the sources" are, and what a source line shows when there is no ledger
   (#201). The purpose of the specification `flow-skills` names both orders of writing (#200). The checks of these
   texts find a phrase over a line break and do not take a heading for an opening (#203).
+- The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
+  installs `propositions`.
 
 ## [0.24.5] - 2026-12-22
 
