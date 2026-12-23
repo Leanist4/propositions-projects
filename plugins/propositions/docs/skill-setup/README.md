@@ -9,7 +9,7 @@ is read unless a skill names it.
 | `scripts-and-paths.md` | the plugin's scripts, the ledger and the manuscript, and what to do when there is no ledger |
 | `command-line-tool.md` | the plugin's `propositions` tool and its launcher: how a command runs, and what its exit status says |
 | `reader-stumbles.md` | the nine reader stumbles and the fix of each: read by the readability sweep of `prop-proofread`, by `prop-clarify` and by `prop-fix` |
-| `rewriting-method.md` | how a stumble is rewritten (procedure, voice and honesty, examples): read by `prop-clarify` and `prop-fix` |
+| `rewriting-method.md` | how a stumble is rewritten (procedure, where an added sentence goes, voice and honesty, examples): read by `prop-clarify` and `prop-fix`, and by `prop-write` for where an added sentence goes |
 | `outline-actions.md` | the procedure of the six outline actions, with the outline's command blocks, which by exception 4 of the repository's Swift rule are in this one file: read by `prop-outline-draft`, `prop-outline-revise`, `prop-approve`, by `prop-proofread` for the premise check, and by `prop-status` for the outline's status |
 | `article-state.md` | how far a manuscript has got: the seven states and the commands that decide them, the reading of the coverage check, the fingerprints of the files, and the read-out and the report of a manuscript that is `ready`: read by `prop-status` and `prop-all` |
 

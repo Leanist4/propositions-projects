@@ -91,6 +91,15 @@ made is a placeholder, as above. Unlike an outline point, which is written into 
 showing the text, this sentence is shown at W8 before anything is written. No command checks this
 yet (issue 141).
 
+When what was agreed comes to one sentence, do not write it as a paragraph of its own by default.
+Read § Where an added sentence goes of
+`${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/rewriting-method.md` (when it cannot be read, stop and name
+it), and name the paragraph that would take the sentence. This skill only adds a paragraph at the
+end, so it does not write into that one: give the author the sentence and its place, and point to
+`/propositions:prop-sync` for the ledger once the author has put it there. Go on to W3 with a
+paragraph of one sentence only when no paragraph fits, or the author wants it so, and keep the
+reason for W8.
+
 Never invent a result, a number or a citation. Write each as a placeholder
 `{PENDING: <what is to be supplied>}`. It needs no macro, compiles as it is and shows in the PDF.
 A citation key may be used only when it is in the manuscript's bibliography file; any other
@@ -182,6 +191,7 @@ Show the author:
 - the new records (head, relation, move, commitments);
 - each example, definition or result of the paragraph whose question nothing before it raises
   (W2), or that there is none, and each sentence written to raise such a question;
+- when the paragraph is one sentence, the reason why it is a paragraph of its own (W2);
 - the placeholders and their lines;
 - `diff -u` of each of the four files against its copy.
 
@@ -235,7 +245,10 @@ the points do not say. A point with `pending` gets a placeholder `{PENDING: <the
 for what it names. A record that carries `carry` is the block its `from` names, copied character
 for character, with only the changes its `edits` lists. The rule of W2 on what comes first holds
 here too: when a point gives an example, a definition or a result whose question nothing earlier
-raises, say so at W8 instead of reordering the record's points, which are the outline's. A citation is the key a point's `basis` or
+raises, say so at W8 instead of reordering the record's points, which are the outline's. A record
+whose text comes to one sentence is written as the paragraph the approved outline plans; W8 says
+that it is one sentence, and joining it to another record is a change of the outline
+(`/propositions:prop-outline-revise`). A citation is the key a point's `basis` or
 the manuscript's bibliography gives; any other is a placeholder. When the record is the first of
 its section and the section's heading is not in the draft yet, the paragraph comes with the
 heading line, written from the section record's `heading`.

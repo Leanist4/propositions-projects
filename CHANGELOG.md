@@ -9,6 +9,29 @@ history and the issues they name.
 
 ## [Unreleased]
 
+### Added
+
+- `propositions single-sentence-paragraphs --tex <main file> [--jsonl <ledger>] [--article <file>]`
+  lists the body paragraphs of a manuscript that hold one sentence, with file, line and text (#219).
+  It only reports: the exit code is 0 whether or not there are any. The statement of a theorem-like
+  environment, an item of a list, a caption, and a sentence with a display and more text after it are
+  not listed. A paragraph whose text the ledger holds is counted from its propositions; any other is
+  counted from the TeX and marked as an estimate. The command is in the source at version 0.9.0,
+  which is not released: `hooks/cli.lock` still pins 0.8.1, so no skill runs it. The step of
+  `prop-validate` that will run it comes with the plugin release that pins 0.9.0.
+- `article.json` takes the key `single_sentence_paragraphs`. `false` says that paragraphs of one
+  sentence are wanted in this article; the command then checks nothing. In the source at 0.9.0,
+  `propositions write prepare` refuses an `article.json` whose value for it is not `true` or `false`.
+
+### Changed
+
+- A sentence that `prop-fix` or `prop-clarify` adds goes into a paragraph that is already there, and
+  a paragraph of its own needs a reason shown with the change. `prop-write` does not write a paragraph
+  of one sentence by default (#219).
+- `prop-fix` takes a fifth kind of input, the body paragraphs of one sentence that the author lists,
+  and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
+  definition or result it explains, or stays, with the reason (#219).
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace

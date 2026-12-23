@@ -154,15 +154,37 @@ struct FixSkillTests {
         #expect(SkillDivision.frontmatter(try LedgerSkill.text("prop-fix"))["name"] == "prop-fix")
     }
 
-    /// The input is a closed list: these four sources and no other, in this order.
-    @Test func `It takes findings from exactly four sources`() throws {
+    /// The input is a closed list: these five sources and no other, in this order.
+    @Test func `It takes findings from exactly five sources`() throws {
         let section = try LedgerSkill.section(try LedgerSkill.text("prop-fix"), from: "## Its input", to: "\n## ")
         let items = section.split(separator: "\n").map(String.init).filter { $0.firstMatch(of: #/^\d+\. /#) != nil }
-        #expect(items.count == 4, "\(items)")
-        for (item, source) in zip(items, ["per-proposition walk", "premise check", "readability sweep", "audit report"]) {
+        #expect(items.count == 5, "\(items)")
+        for (item, source) in zip(items, ["per-proposition walk", "premise check", "readability sweep", "audit report", "paragraphs of one sentence"]) {
             #expect(item.contains(source), "\(item) does not name \(source)")
         }
-        #expect(LedgerSkill.flat(section).contains("these four sources and no other"))
+        #expect(LedgerSkill.flat(section).contains("these five sources and no other"))
+    }
+
+    /// Issue 219: where an added sentence goes is written once, in the shared file, in the order of
+    /// the three steps; the skills that add a sentence send to it, and none runs a command the
+    /// pinned tool lacks.
+    @Test func `An added sentence goes into a paragraph that is there`() throws {
+        let method = try String(contentsOf: repositoryRoot.appendingPathComponent("\(CheckingSkill.setupDirectory)/rewriting-method.md"), encoding: .utf8)
+        let places = LedgerSkill.flat(try LedgerSkill.section(method, from: "## Where an added sentence goes", to: "\n## "))
+        var previous = places.startIndex
+        for step in ["the paragraph before or after it", "the paragraph that leads to that definition or result", "a paragraph of its own. Write the reason"] {
+            let found = try #require(places.range(of: step), "the section lacks: \(step)")
+            #expect(found.lowerBound > previous, "\(step) is out of order")
+            previous = found.lowerBound
+        }
+        #expect(places.contains(#""single_sentence_paragraphs": false"#))
+        for skill in ["prop-fix", "prop-write"] {
+            let text = LedgerSkill.flat(try LedgerSkill.text(skill))
+            #expect(text.contains("§ Where an added sentence goes") && text.contains(CheckingSkill.named("rewriting-method.md")), "\(skill)")
+        }
+        for skill in ["prop-fix", "prop-write", "prop-clarify", "prop-validate"] {
+            #expect(!(try LedgerSkill.text(skill)).contains(#"}" single-sentence-paragraphs"#), "\(skill) runs a command the pinned tool lacks")
+        }
     }
 
     @Test func `It does not look for problems of its own`() throws {
