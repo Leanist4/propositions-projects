@@ -55,10 +55,22 @@ Then establish, from the user's request or by asking once (AskUserQuestion, all 
 
 - `LEDGER` — the ledger directory holding `main.jsonl` and `_meta.json` (conventionally `manuscript/propositions/`).
 - `MAIN` — the manuscript's main `.tex` file.
-- `FILE`, `A`, `B` — the file that holds the passage and its inclusive line range (set the
-  shell variables `A` and `B` to the first and last line). For a single-file manuscript
-  `FILE` is `MAIN`. If the user names a section or theorem instead of
-  lines, find the lines with `grep -n` and state the range you will use.
+- `FILE`, `A`, `B` — the file that holds the passage and its inclusive line range (the first and
+  the last line). For a single-file manuscript `FILE` is `MAIN`. If the user names a section or
+  theorem instead of lines, find the lines with `grep -n` and state the range you will use.
+
+Each Bash call is a new shell: begin every call below with the block above and these lines, with
+the values written out (a `'` inside one as `'\''`), and with the `STAGE=` line that Step 5 prints
+once it has run. Do not run Step 5's first line again to get the path back: it makes a new, empty
+directory.
+
+```bash
+LEDGER='<ledger directory>'
+MAIN='<main .tex file>'
+FILE='<file that holds the passage>'
+A='<first line>'
+B='<last line>'
+```
 
 If `LEDGER` has no `_meta.json`, the manuscript has not been onboarded: stop and point to
 `/propositions:prop-onboard`, which scaffolds the ledger.
@@ -66,8 +78,10 @@ If `LEDGER` has no `_meta.json`, the manuscript has not been onboarded: stop and
 ## Step 1 — Read the profile, load exactly one reference
 
 ```bash
-PROFILE=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('profile','default'))" "$LEDGER/_meta.json")
+python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('profile','default'))" "$LEDGER/_meta.json"
 ```
+
+It prints the profile:
 
 - `default` (or no `profile` field) → read [`references/math.md`](references/math.md).
 - `empirical` → read [`references/empirical.md`](references/empirical.md).
@@ -130,7 +144,7 @@ usually have none — skip this step when grep finds nothing.
 ## Step 5 — Extract into staging with temporary ids
 
 ```bash
-STAGE=$(mktemp -d)/extract && mkdir -p "$STAGE"
+STAGE=$(mktemp -d)/extract && mkdir -p "$STAGE" && echo "STAGE=$STAGE"
 sed -n "${A},${B}p" "$FILE" > "$STAGE/source.txt"   # copy text from here, never retype it
 ```
 

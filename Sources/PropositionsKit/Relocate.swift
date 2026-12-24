@@ -98,9 +98,9 @@ public enum Relocate {
 
     /// Of the places, the one in the file the location names nearest its line; or the only one.
     /// Two places equally near, or several outside that file, are several.
-    static func choose(_ found: [Occurrence], files: [Revise.ManuscriptFile], claimed: Location?) -> Choice {
+    static func choose(_ found: [Occurrence], files: [Revise.ManuscriptFile], claimed: Location?, named: (String?) -> String?) -> Choice {
         if found.isEmpty { return .none }
-        let claimedName = claimed.map { $0.file.map(ReadingOrder.normalise) ?? "main.tex" }
+        let claimedName = claimed.flatMap { named($0.file) }
         let inClaimed = found.filter { files[$0.file].name == claimedName }
         if !inClaimed.isEmpty, let claimed {
             let distance = { (o: Occurrence) in abs(files[o.file].line(of: o.range.lowerBound) - claimed.start) }
@@ -111,7 +111,8 @@ public enum Relocate {
         return found.count == 1 ? .one(found[0]) : .several
     }
 
-    static func plan(ledger: Data, files: [Revise.ManuscriptFile]) throws -> [Result] {
+    /// `named` gives the tree's name for the file a location names.
+    static func plan(ledger: Data, files: [Revise.ManuscriptFile], named: (String?) -> String?) throws -> [Result] {
         var results: [Result] = []
         let collapsedFiles = files.map { collapsed($0.text) }
         for (index, line) in Revise.lines(ledger).enumerated() {
@@ -146,7 +147,7 @@ public enum Relocate {
                 }
                 rewrapped = !found.isEmpty
             }
-            switch choose(found, files: files, claimed: claimed) {
+            switch choose(found, files: files, claimed: claimed, named: named) {
             case .none:
                 results.append(Result(id: id, kind: .missing, old: old, new: [], text: nil, line: index + 1))
             case .one(let place):
@@ -212,11 +213,12 @@ public enum RelocateRun {
         let mainURL = resolve(tex)
         guard Audit.text(of: mainURL) != nil else { return refuse("cannot read the main file \(CiteOrder.visible(tex))") }
         let files: [Revise.ManuscriptFile]
+        let order: ReadingOrder
         let notes: [String]
         let results: [Relocate.Result]
         do {
-            (files, notes) = try Revise.manuscript(main: mainURL)
-            results = try Relocate.plan(ledger: snapshot.data, files: files)
+            (files, order, notes) = try Revise.manuscript(main: mainURL)
+            results = try Relocate.plan(ledger: snapshot.data, files: files, named: order.name)
         } catch let failure as Revise.Failure {
             return refuse(failure.message)
         } catch {

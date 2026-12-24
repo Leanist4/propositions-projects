@@ -7,8 +7,6 @@ import Testing
 struct ReleaseRecord {
     struct Version: Hashable {
         let plugin: String, number: String
-        /// Whether the newest release brought it in: its tag is made after the tests have run.
-        var isNewest = false
         var tag: String { "\(plugin)-v\(number)" }
     }
 
@@ -43,22 +41,32 @@ struct ReleaseRecord {
         }
     }
 
-    /// Versions of this rule's time that no section names: `[0.24.3]` for `propositions`, and for another
-    /// plugin its name with the version, in the brackets or on one line of the section.
-    var sectionProblems: [String] {
-        due.compactMap { version in
-            let isNamed = sections.contains { name, lines in
-                let names = name.components(separatedBy: ", ")
-                if version.plugin == "propositions" { return names.contains(version.number) }
-                return names.contains("\(version.plugin) \(version.number)")
-                    || lines.contains { $0.contains("`\(version.plugin)`") && $0.contains(" \(version.number)") }
-            }
-            return isNamed ? nil : "no release section of CHANGELOG.md names \(version.plugin) \(version.number)"
+    /// How a section names a version of a plugin that is not in its heading; a line may end anywhere in it.
+    static func phrases(_ version: Version) -> [String] {
+        let (plugin, number) = (version.plugin, version.number)
+        return ["The `\(plugin)` plugin (`plugins/\(plugin)/`) is \(number) with this release", "`\(plugin)` \(number) (`plugins/\(plugin)/`)"]
+    }
+
+    /// The place of the first section that names the version, the newest release being 0: `[0.24.3]` names
+    /// one of `propositions`, `[flow 0.1.4]` or one of the phrases one of another plugin.
+    func release(of version: Version) -> Int? {
+        sections.firstIndex { name, lines in
+            let names = name.components(separatedBy: ", ")
+            if version.plugin == "propositions" { return names.contains(version.number) }
+            let text = lines.joined(separator: " ").split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+            return names.contains("\(version.plugin) \(version.number)") || Self.phrases(version).contains { text.contains($0) }
         }
     }
 
+    /// Versions of this rule's time that no section names.
+    var sectionProblems: [String] {
+        due.filter { release(of: $0) == nil }.map { "no release section of CHANGELOG.md names \($0.plugin) \($0.number); it is named as `\(Self.phrases($0)[0])`, or in the heading" }
+    }
+
+    /// Versions without their tag. The tags of the newest release, whose section comes first, are made
+    /// after the tests have run.
     var tagProblems: [String] {
-        due.filter { !$0.isNewest && !annotatedTags.contains($0.tag) }.map {
+        due.filter { (release(of: $0) ?? 0) > 0 && !annotatedTags.contains($0.tag) }.map {
             "no annotated tag \($0.tag): run `git fetch --tags origin`, and when it is not there either, make it as docs/RELEASE-FLOW.md, step 4, says"
         }
     }
@@ -85,28 +93,23 @@ struct ReleaseRecordTests {
         try process.run()
         let data = output.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
+        try #require(process.terminationStatus == 0, "git \(arguments.joined(separator: " ")) exited with \(process.terminationStatus)")
         return String(decoding: data, as: UTF8.self).components(separatedBy: "\n").filter { !$0.isEmpty }
     }
 
-    /// Every version each manifest has had: in the history, newest commit first, and in the working tree.
+    /// The version a manifest gives the plugin itself, not one it writes for a dependency.
+    static func version(manifest text: String) -> String? { (try? JSONValue.parse(text))?["version"]?.string }
+
+    /// Every version each manifest has had on the main line, where a pull request is one commit whatever
+    /// it holds, and the one it has in the working tree.
     static func versions() throws -> [ReleaseRecord.Version] {
-        let plugins = try plugins()
-        var found: [ReleaseRecord.Version] = [], commit = "", newest = "", plugin = ""
-        for line in try git(["log", "-G\"version\"", "-p", "--no-ext-diff", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--format=commit %H", "--"] + plugins.map(manifest)) {
-            if line.hasPrefix("commit ") { commit = line }
-            if line.hasPrefix("+++ b/") { plugin = plugins.first { line == "+++ b/\(manifest($0))" } ?? "" }
-            let parts = line.components(separatedBy: "\"")
-            guard line.hasPrefix("+ "), parts.count >= 5, parts[1] == "version", !plugin.isEmpty else { continue }
-            if newest.isEmpty { newest = commit }
-            found.append(.init(plugin: plugin, number: parts[3], isNewest: commit == newest))
+        try plugins().flatMap { plugin in
+            let path = manifest(plugin)
+            let commits = try git(["log", "--first-parent", "-m", "--diff-filter=d", "--format=%H", "--", path])
+            var texts = [try ReleaseDocumentsTests.text(path)]
+            for commit in commits { texts.append(try git(["show", "\(commit):\(path)"]).joined(separator: "\n")) }
+            return Set(texts.compactMap(version(manifest:))).sorted().map { ReleaseRecord.Version(plugin: plugin, number: $0) }
         }
-        let now = try plugins.map { plugin in
-            ReleaseRecord.Version(plugin: plugin, number: try #require(JSONValue.parse(ReleaseDocumentsTests.text(manifest(plugin)))["version"]?.string))
-        }
-        let known = Set(found.map(\.tag)), coming = now.filter { !known.contains($0.tag) }
-        // A version that is not committed yet is the newest release; the last committed one then has its tag.
-        guard !coming.isEmpty else { return found }
-        return found.map { .init(plugin: $0.plugin, number: $0.number) } + coming.map { .init(plugin: $0.plugin, number: $0.number, isNewest: true) }
     }
 
     static func record() throws -> ReleaseRecord {
@@ -115,20 +118,28 @@ struct ReleaseRecordTests {
                         .filter { $0.hasPrefix("tag ") }.map { String($0.dropFirst(4)) }))
     }
 
-    /// A clone made without tags, or an export that is no repository, has no tags to compare.
-    static let hasTags = ((try? record())?.annotatedTags ?? []).contains { tag in
-        ReleaseRecord.firstTagged.keys.contains { tag.hasPrefix("\($0)-v") }
-    }
+    /// Whether the whole history is here. An export that is no repository and a shallow clone have none to
+    /// compare, and the tests that need it are then reported as skipped. A git that fails is no such case.
+    static let hasHistory = FileManager.default.fileExists(atPath: repositoryRoot.appendingPathComponent(".git").path)
+        && (try? git(["rev-parse", "--is-shallow-repository"])) != ["true"]
 
-    @Test func `Every release section carries one contract statement, and every version has a section`() throws {
-        let record = try Self.record()
+    /// Whether the clone has tags of the plugins; one made without tags has none to compare.
+    static let hasTags = hasHistory && (try? git(["tag", "--list"] + ReleaseRecord.firstTagged.keys.map { "\($0)-v*" }))?.isEmpty != true
+
+    @Test func `Every release section carries one contract statement`() throws {
+        let record = ReleaseRecord(changelog: try ReleaseDocumentsTests.text("CHANGELOG.md"), versions: [], annotatedTags: [])
         #expect(record.sections.count >= 8)
-        for problem in record.statementProblems + record.sectionProblems { Issue.record("\(problem)") }
+        for problem in record.statementProblems { Issue.record("\(problem)") }
         let step = try ReleaseDocumentsTests.text("docs/RELEASE-FLOW.md")
         for statement in ReleaseRecord.statements { #expect(step.contains("`\(statement)`"), "\(statement)") }
+        for phrase in ReleaseRecord.phrases(.init(plugin: "flow", number: "<X.Y.Z>")).prefix(1) { #expect(step.contains(phrase), "\(phrase)") }
     }
 
-    @Test(.enabled(if: hasTags)) func `Every release before the newest one has its annotated tags`() throws {
+    @Test(.enabled(if: hasHistory, "the clone does not hold the whole history")) func `Every version has a section`() throws {
+        for problem in try Self.record().sectionProblems { Issue.record("\(problem)") }
+    }
+
+    @Test(.enabled(if: hasTags, "the clone does not hold the whole history and the tags")) func `Every release before the newest one has its annotated tags`() throws {
         for problem in try Self.record().tagProblems { Issue.record("\(problem)") }
     }
 
@@ -141,12 +152,13 @@ struct ReleaseRecordTests {
         ## [flow 0.1.4] - 2026-12-18
         Pinned entry-point contract unchanged: as before.
         ## [0.24.3] - 2026-12-03
-        The `flow` plugin is 0.1.3 with this release.
+        The `flow` plugin (`plugins/flow/`) is 0.1.3 with
+        this release, and `tschema-check` stays at 0.1.0.
         Pinned entry-point contract unchanged
         ## [0.24.1] - 2026-12-03
         """
     static let released: [ReleaseRecord.Version] = [
-        .init(plugin: "propositions", number: "0.25.0", isNewest: true), .init(plugin: "tschema-check", number: "0.1.1", isNewest: true),
+        .init(plugin: "propositions", number: "0.25.0"), .init(plugin: "tschema-check", number: "0.1.1"),
         .init(plugin: "flow", number: "0.1.4"), .init(plugin: "flow", number: "0.1.3"), .init(plugin: "propositions", number: "0.24.3"),
         .init(plugin: "propositions", number: "0.23.0"), .init(plugin: "tschema-check", number: "0.1.0"),
     ]
@@ -185,17 +197,35 @@ struct ReleaseRecordTests {
             ReleaseRecord(changelog: Self.changelog.replacingOccurrences(of: old, with: new), versions: Self.released, annotatedTags: Self.tags).sectionProblems
         }
         #expect(problems("", "") == [])
-        #expect(problems("## [0.25.0, tschema-check 0.1.1]", "## [Unreleased]")
+        #expect(problems("## [0.25.0, tschema-check 0.1.1]", "## [Unreleased]").map { $0.components(separatedBy: ";")[0] }
             == ["no release section of CHANGELOG.md names propositions 0.25.0", "no release section of CHANGELOG.md names tschema-check 0.1.1"])
-        #expect(problems("`flow` plugin is 0.1.3", "`flow` plugin changed") == ["no release section of CHANGELOG.md names flow 0.1.3"])
+        // The number of another plugin on the same line, a longer number and a plugin that stays do not count.
+        for other in ["The `flow` plugin (`plugins/flow/`) stays at 0.1.3 with", "The `flow` plugin (`plugins/flow/`) is 0.1.30 with",
+                      "The `flow` plugin changes, and `propositions` is 0.1.3 with"] {
+            let found = problems("The `flow` plugin (`plugins/flow/`) is 0.1.3 with", other)
+            #expect(found.count == 1 && found[0].hasPrefix("no release section of CHANGELOG.md names flow 0.1.3;"), "\(found)")
+        }
     }
 
-    @Test(.enabled(if: hasTags)) func `The versions come from the manifests of the history`() throws {
+    // spec-example: plugin-release-flow / a version range for a dependency is no version of the plugin
+    @Test func `A version written for a dependency is not read as the plugin's own`() {
+        let manifest = """
+            {
+              "dependencies": [
+                {
+                  "name": "propositions",
+                  "version": "^0.25.0"
+                }
+              ],
+              "version": "0.1.5"
+            }
+            """
+        #expect(Self.version(manifest: manifest) == "0.1.5")
+    }
+
+    @Test(.enabled(if: hasHistory, "the clone does not hold the whole history")) func `The versions come from the manifests of the history`() throws {
         let versions = Set(try Self.versions().map(\.tag))
-        // A shallow clone knows fewer.
-        if try Self.git(["rev-parse", "--is-shallow-repository"]) == ["false"] {
-            #expect(versions.isSuperset(of: ["flow-v0.1.0", "flow-v0.1.3", "flow-v0.1.4", "propositions-v0.23.0", "propositions-v0.24.5", "tschema-check-v0.1.0"]))
-        }
+        #expect(versions.isSuperset(of: ["flow-v0.1.0", "flow-v0.1.3", "flow-v0.1.4", "propositions-v0.23.0", "propositions-v0.24.5", "tschema-check-v0.1.0"]))
     }
 
     @Test func `Every plugin manifest names an author`() throws {

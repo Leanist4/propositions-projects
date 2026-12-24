@@ -23,7 +23,7 @@ The two listings must agree per plugin. **A mismatch blocks the release** — fi
 - `swift test` — green. It holds the checks of the repository itself that pytest does not run: no plugin directory holds a `bin/` directory, the Swift package is at the root only, and this document names the binary's script, version file and tag.
 - If the release touches `plugins/propositions/scripts/`, confirm root `scripts/` shims still forward correctly (covered by `tests/test_root_shims.py`).
 - `CHANGELOG.md` at the repository root, in the commit to be tagged, has the section of the version being released, headed as step 5 says, and that section carries the contract statement of step 5. A missing section or statement blocks the release: write it before step 4, because the tag that step 4 pushes is what pinned consumers check out. These are two checks. The section's heading is `## [<version of propositions>] - <YYYY-MM-DD>` when the release changes `propositions`, and otherwise names each plugin the release changes with its version, as `## [flow <X.Y.Z>] - <YYYY-MM-DD>`. The section holds exactly one of these: the line `Pinned entry-point contract unchanged`, or a list of the breaking changes to the pinned entry-point contract, each with a migration instruction for pinned consumers. Step 5 gives both rules in full, with examples. `swift test` fails while a section has no statement, or two; a list of breaking changes is recognized by the line `Pinned entry-point contract changed:` before it.
-- `swift test` also fails while a version of a plugin is in no release section of `CHANGELOG.md`, and while a version before the newest release has no annotated tag in this clone, also one that was released beside `propositions`. It reads the versions from the manifests in the history, from `propositions` 0.24.0, `flow` 0.1.0 and `tschema-check` 0.1.1 on. Fetch the tags first (`git fetch --tags origin`); when the tag is not on the remote either, make it as step 4 says for a release that was left without one.
+- `swift test` also fails while a version of a plugin is in no release section of `CHANGELOG.md`, and while a version before the newest release has no annotated tag in this clone, also one that was released beside `propositions`. It reads the `version` each manifest has had on the main line and has now, from `propositions` 0.24.0, `flow` 0.1.0 and `tschema-check` 0.1.1 on. The newest release is the one whose section comes first, and its tags are not asked for: they are made in step 4. A section names a version in its heading, or, for a plugin other than `propositions`, with the sentence ``The `flow` plugin (`plugins/flow/`) is <X.Y.Z> with this release``. In a shallow clone, and in a copy that is no repository, these two checks are reported as skipped. Fetch the tags first (`git fetch --tags origin`); when the tag is not on the remote either, make it as step 4 says for a release that was left without one.
 
 ## 4. Tag + push
 
@@ -41,7 +41,11 @@ One tag for each plugin whose version the release commit changes (for example `p
 
 ```bash
 git tag -a <plugin>-v<X.Y.Z> <commit> -m "<plugin> <X.Y.Z>"
+git push origin <plugin>-v<X.Y.Z>
+git ls-remote --tags origin '<plugin>-v<X.Y.Z>'
 ```
+
+The tag in your clone is enough for `swift test`, not for the people who pin it: the last command has to print it.
 
 A tag that is on the remote is never moved. When the statement was forgotten and the tag is already there, add the statement in a new commit and leave the tag where it is.
 
