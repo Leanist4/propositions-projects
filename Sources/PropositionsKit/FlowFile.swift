@@ -143,6 +143,8 @@ struct FlowDirectory: Sendable {
     /// message is ready to print after the name of the command.
     struct Failure: Error {
         let messages: [String]
+        /// Whether both files were read and the messages are lines outside the format.
+        var isFormat = false
     }
 
     enum FileRead {
@@ -478,7 +480,7 @@ struct FlowDirectory: Sendable {
                 .map { ($0.element.line.map { "\(file):\($0): " } ?? "\(file): ") + $0.element.text }
         }
         let messages = lines(flowProblems, flowFile) + lines(sourcesProblems, sourcesFile)
-        guard messages.isEmpty else { return .failure(Failure(messages: messages)) }
+        guard messages.isEmpty else { return .failure(Failure(messages: messages, isFormat: true)) }
 
         let positions = found.map { FlowPosition(id: $0.id, line: $0.line, idea: $0.idea, sourceLine: sourceLines[$0.id]! - 1) }
         return .success(FlowDirectory(
