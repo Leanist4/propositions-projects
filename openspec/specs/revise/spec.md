@@ -22,7 +22,7 @@ A text is first looked for as it is written, Unicode scalar by scalar (a letter 
 
 A text that the ledger validator matches only after its normalisation (of math, macros or comments) is missing here. The command does not decide what to do with a missing proposition: retiring it is another operation.
 
-The command SHALL print one line for each proposition that is moved (`moved <id>: <old> -> <new>`), rewrapped (`rewrapped <id>: <old> -> <new>`), ambiguous (`ambiguous <id>: <old>; its text stands at <place>, <place>`) or missing (`missing <id>: <old>`), in the order of the ledger, then the count of each kind. A new location is written `<file>:L<a>` or `<file>:L<a>-L<b>`, with `main.tex` for the main file, as the location refresh writes it.
+The command SHALL print one line for each proposition that is moved (`moved <id>: <old> -> <new>`), rewrapped (`rewrapped <id>: <old> -> <new>`), ambiguous (`ambiguous <id>: <old>; its text stands at <place>, <place>`) or missing (`missing <id>: <old>`), in the order of the ledger, then the count of each kind. A new location is written `<file>:L<a>` or `<file>:L<a>-L<b>`, with `main.tex` for the main file, as the location refresh writes it. A `location` that names a file of the tree in another letter case names that file (the capability `citation-order`), and is written again with the tree's name, as a moved one.
 
 With `--write` the command SHALL write again only the lines of the moved and rewrapped propositions: a new `location`, and for a rewrapped one a new `text` that is the manuscript's text at that place, line breaks included. Such a line is written as the Python tools write a ledger line (`json.dumps(…, ensure_ascii=False)`): a key written twice keeps its first place and its last value, and a number keeps the way it was written. Every other line keeps its bytes, a last line without a line feed included, and a line written again keeps the line ending it had. The ledger is replaced as `propositions ledger-order` replaces it (the capability `ledger-order`); as there, two programs that write the same ledger at the same moment are not kept apart. A location names the main file by `main.tex` or by no file at all, whatever the main file is called, as everywhere in this plugin.
 
@@ -39,6 +39,12 @@ It exits with 0 when every proposition is in place, or when `--write` wrote ever
 - **WHEN** `propositions revise relocate` runs without `--write`
 - **THEN** it prints `moved m: main.tex:L2 -> main.tex:L4`, `moved f: main.tex:L9 -> sections/a.tex:L1`, `rewrapped w: main.tex:L5 -> main.tex:L5-L6`, `ambiguous t: main.tex:L3; its text stands at sections/a.tex:L2, sections/a.tex:L3`, `missing x: main.tex:L7` and `2 in place, 2 moved, 1 rewrapped, 1 ambiguous, 1 missing`, exits with 1, and the ledger is unchanged
 
+##### Example: a location in another letter case is written as the tree has it
+
+- **GIVEN** a volume that ignores letter case, a main file that holds `\input{Chapter}`, a file `chapter.tex` with one text on line 1 and another on both line 3 and line 5, and propositions with these texts at `chapter.tex:L1` and `chapter.tex:L5`
+- **WHEN** `revise relocate --write` runs, and then `revise relocate`
+- **THEN** the locations are `Chapter.tex:L1` and `Chapter.tex:L5`, and the second run finds both in place
+
 ##### Example: only the moved and rewrapped lines are written again
 
 - **GIVEN** the same ledger and manuscript
@@ -52,20 +58,6 @@ It exits with 0 when every proposition is in place, or when `--write` wrote ever
 - **THEN** it is, byte for byte, the string `json.dumps(json.loads(line), ensure_ascii=False)` gives for it; a number that Python would write otherwise (`1.00`, `-0`, `1E2`) keeps the way it was written
 
 ---
-
-<!-- @trace
-source: idd-56-fix1
-updated: 2026-11-21
-code:
-  - propositions-projects.code-workspace
-  - tests/PropositionsKitTests/RelocateTests.swift
-  - Sources/PropositionsKit/Revise.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - tests/PropositionsKitTests/ReviseLedgerTests.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - Sources/PropositionsKit/Relocate.swift
--->
-
 ### Requirement: A retirement records the propositions that replace it
 
 The command-line tool SHALL have a subcommand `propositions revise retire --jsonl <ledger> --retire <id>[=<id>,<id>] … --since <YYYY-MM-DD> --reason <text> [--mechanism comment_env|line_comment|removed] [--match exact|by_reading] [--ref <text>] [--write]`. Each `--retire` names a live proposition and, after `=`, the ids of the live propositions that replace it, in order (a replacement in another ledger is written `<ledger>#<id>`, as the requirement on replacements in another ledger says); the bare id says that the passage was deleted, and an empty id after `=` (`old=`, `old=b,,c`) is refused. Without `--write` it writes nothing.
@@ -118,6 +110,7 @@ code:
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
 
+---
 ### Requirement: Every replaced_by names live propositions
 
 `propositions revise check --jsonl <ledger>` SHALL report, one line each with the ledger line, every `replaced_by` that is not a list, and every item of one that is neither an id nor a `{"ledger", "id"}` object, that names no proposition of the ledger, names a retired one, names the id of several lines, or names the retired proposition itself; an object item is judged as the requirement on replacements in another ledger says. It then prints the number of retirements whose `replaced_by` names live propositions only, the number whose `replaced_by` is empty, the number without `replaced_by`, and the number of problems. It writes nothing. It exits with 0 when there is no problem, with 1 when there is one, and with 2 when the ledger cannot be read or a line is not JSON. A retirement without `replaced_by` is not a problem: it was made before schema v1.8, or by hand. This check is `ledger:replaced-by` of the obligations table.
@@ -166,6 +159,7 @@ code:
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
 
+---
 ### Requirement: Citations of a retired proposition follow its replacements
 
 `propositions revise redirect --jsonl <ledger> --tex <main file> [--write]` SHALL replace, in the `cites` of each live proposition, each id of a retired proposition by the ids of this ledger in its `replaced_by`, in their order, leaving out: an id the list cites directly or already gained, the citing proposition itself, and, when the citing proposition has a place in the reading order (read by the rules of the capability `citation-order`), an id whose proposition has none or does not come before it. A cited retired proposition whose `replaced_by` is empty or absent, or names propositions of other ledgers only, is dropped. Every other citation is left as it is and where it is, a citation of a later live proposition included: that one is the citation-direction check's. The command SHALL refuse, with exit 2 and nothing written, a `replaced_by` of a cited retirement that is not a list of items each naming exactly one live proposition (of this ledger, or of the ledger an object item names), and a `cites` that holds a value that is not an id. Without `--write` it writes nothing.
@@ -177,6 +171,12 @@ It prints a line for each citation it drops (`drop <citing>: …`), each it redi
 - **WHEN** a live proposition cites a retired one that is replaced
 - **THEN** it cites the replacements that come before it instead
 
+##### Example: a citation follows a replacement in another letter case
+
+- **GIVEN** the same manuscript, `old`, retired and replaced by `new` at line 3 of the included file, and `before` at line 1 and `after` at line 5 of it, which both cite `old`; the ledger writes the file as `Chapter.tex` or `chapter.tex`, for `new` and for the citing propositions alike or not
+- **WHEN** `revise redirect --write` runs
+- **THEN** it exits with 0, drops the citation of `before` because `new` does not come before it, and `after` cites `new`; no line says that a proposition has no place
+
 ##### Example: the citations of a retired proposition follow its replacements
 
 - **GIVEN** the ledger of the retirement example after writing, in which `c` (line 3 of the manuscript) cites `old` and `a`, `d` (line 4) cites `gone2` and `old`, and `e` (line 1) cites `old`, where `old` is replaced by `b` (line 2) and `c`
@@ -184,61 +184,6 @@ It prints a line for each citation it drops (`drop <citing>: …`), each it redi
 - **THEN** `c` cites `b` and `a`, `d` cites `b` and `c`, `e` cites nothing, the other lines are as they were, the command prints one line for each citation dropped or redirected and `written: main.jsonl`, exits with 0, and a second dry run prints `nothing to change`
 
 ---
-
-<!-- @trace
-source: idd-56-retire
-updated: 2026-11-21
-code:
-  - plugins/propositions/docs/OBLIGATIONS.md
-  - Sources/PropositionsKit/Relocate.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - tests/PropositionsKitTests/RelocateTests.swift
-  - tests/PropositionsKitTests/ReviseLedgerTests.swift
-  - plugins/propositions/catalog/obligations.yaml
-  - plugins/propositions/skills/prop-ledger/SKILL.md
-  - Sources/PropositionsKit/JSONValue.swift
-  - propositions-projects.code-workspace
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - plugins/propositions/templates/ledger/_meta.template.json
-  - Sources/PropositionsKit/CLI.swift
-  - Sources/PropositionsKit/Revise.swift
-  - CLAUDE.md
-  - docs/SCHEMA.md
-tests:
-  - tests/test_plugin_payload_tracked.py
--->
-
-<!-- @trace
-source: idd-56-fix1
-updated: 2026-11-21
-code:
-  - propositions-projects.code-workspace
-  - tests/PropositionsKitTests/RelocateTests.swift
-  - Sources/PropositionsKit/Revise.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - tests/PropositionsKitTests/ReviseLedgerTests.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - Sources/PropositionsKit/Relocate.swift
--->
-
-<!-- @trace
-source: idd-133-fix1
-updated: 2026-11-23
-code:
-  - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - Sources/PropositionsKit/ReviseLedger.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - plugins/propositions/catalog/obligations.yaml
-  - Sources/PropositionsKit/CLI.swift
-  - plugins/propositions/templates/ledger/_meta.template.json
-  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
-  - Sources/PropositionsKit/WriteRewrite.swift
-  - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
-  - tests/PropositionsKitTests/WriteRewriteTests.swift
-  - plugins/propositions/skills/prop-ledger/SKILL.md
--->
-
 ### Requirement: A replacement may be a proposition of another ledger
 
 A `replaced_by` item SHALL be either a string, an id of the same ledger, or an object with exactly the keys `ledger` and `id`, each a non-empty string, naming a live proposition of another ledger; `ledger` is a path relative to the directory of the ledger that holds the retirement, not absolute (schema v1.9). Ledgers written before v1.9 need no migration.

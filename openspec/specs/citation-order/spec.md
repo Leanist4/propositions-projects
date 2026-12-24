@@ -36,7 +36,7 @@ code:
 
 The check SHALL take a proposition's position from the first line of its `location`, never from its line in the ledger. For a manuscript of several files, the text of an included file SHALL come after the line that includes it and before the next line of the including file, at every level of nesting; when one line holds several includes, the files they name come in the order the includes are written; a file included more than once counts where it is first included.
 
-What the check agrees with is the tool that writes `location` (`refresh-prop-locations.py`): a line number in a ledger is the number that tool counted, and a file name is the name it wrote. A `location` that writes no file is in the main file, and so is one that writes `main.tex`. No other name means the main file: the main file's own name, when it is not `main.tex`, is a name that tool neither writes nor reads, and the check reports a location that writes it as naming a file the tree does not hold. `main.tex` means the main file whatever the main file is called, because that tool writes this prefix for every proposition of the main file; an included file that is itself called `main.tex`, beside a main file of another name, can therefore not be named by a location (a known limit). An included file is named by its path from the directory of the main file, with `..` where it leaves that directory. The path keeps the letter case the `\input` writes, as the tool that writes `location` keeps it: on a volume that ignores letter case the file may have another case on disk. A file included under two spellings that differ in letter case only is one file, read once and named as it is first written. A `location` whose file begins with `/` names a file no tree holds.
+What the check agrees with is the tool that writes `location` (`refresh-prop-locations.py`): a line number in a ledger is the number that tool counted, and a file name is the name it wrote. A `location` that writes no file is in the main file, and so is one that writes `main.tex`. No other name means the main file: the main file's own name, when it is not `main.tex`, is a name that tool neither writes nor reads, and the check reports a location that writes it as naming a file the tree does not hold. `main.tex` means the main file whatever the main file is called, because that tool writes this prefix for every proposition of the main file; an included file that is itself called `main.tex`, beside a main file of another name, can therefore not be named by a location (a known limit). An included file is named by its path from the directory of the main file, with `..` where it leaves that directory. The path is the one the `\input` writes, with each symbolic link on it replaced by what it leads to and every other part in the letters it is written in, as the tool that writes `location` has it: on a volume that ignores letter case the file may have another case on disk. A file included under two spellings that differ in letter case only is one file, read once and named as it is first written. A `location` whose file differs from the tree's name in letter case only names that file when both names lead to one file on the disk, which they do on a volume that ignores letter case; every command that places a location reads it so. The ledger validator takes the tree's name only. `main.tex` in another letter case is not matched this way, neither for the main file nor for an included file of that name. A `location` whose file begins with `/` names a file no tree holds.
 
 The input tree is read by these rules: `\input` and `\include` written with braces, paths taken from the directory of the main file, `.tex` added when the name does not end in it, a file reached through a symbolic link counted as the file the link leads to. A line ends at a line feed, at a carriage return, or at the two together, and at no other character: a form feed does not end a line, as it does not for the tool that writes `location`. A command inside a `%` comment is ignored, and so is a command inside one of the environments `verbatim`, `Verbatim`, `BVerbatim`, `lstlisting`, `minted`, `comment` and `filecontents`, starred or not. Such an environment ends only at its own `\end`, and the starred form is another environment than the unstarred one; a marker of one that is itself inside a comment begins nothing; a `%` inside one starts no comment; and what stands before or after one on the same line is read like any other text. A command is read only where its backslash is not the second half of a `\\` before it: `\\input{x}` is a line break and the word "input", and includes nothing. The macros `\subimport`, `\subfile` and `\import`, starred or not, are not followed: the check goes on, and names each line that holds one on standard error with the line `[warn] non-standard import macro skipped at <file>:<line> (\subimport/\subfile/\import unsupported)`; an `\input` on the same line is still followed. An include of an absolute path, of a file that does not exist (an empty name included), a cyclic include and nesting deeper than three levels SHALL stop the check with an error.
 
@@ -55,9 +55,15 @@ The check reads only what these rules state. An `\input` inside a macro definiti
 
 ##### Example: an included file is known by the name the input macro writes
 
-- **GIVEN** a volume that ignores letter case, the files `chapter.tex`, `parts/x.tex` and `real.tex`, a symbolic link `alias.tex` to `real.tex`, and a main file with the lines `\input{Chapter}`, `\input{chapter}`, `\input{Parts/./X}` and `\input{alias}`
+- **GIVEN** a volume that ignores letter case, the files `chapter.tex`, `parts/x.tex` and `real.tex`, `parts/y.tex`, the symbolic links `alias.tex` to `real.tex` and `Link` to `parts`, and a main file with the lines `\input{Chapter}`, `\input{chapter}`, `\input{Parts/./X}`, `\input{alias}` and `\input{Link/Y}`
 - **WHEN** the input tree is read
-- **THEN** its files are `main.tex`, `Chapter.tex`, `Parts/X.tex` and `real.tex`, and a location in `Chapter.tex` has a place while one in `chapter.tex` has none
+- **THEN** its files are `main.tex`, `Chapter.tex`, `Parts/X.tex`, `real.tex` and `parts/Y.tex`
+
+##### Example: a location in another letter case
+
+- **GIVEN** the same volume, a main file that holds `\input{Chapter}`, the file `chapter.tex`, a symbolic link `alias.tex` to it, and a file `other.tex` that is not included
+- **WHEN** propositions are located at line 2 of `Chapter.tex`, `chapter.tex`, `alias.tex`, `other.tex` and `MAIN.tex`
+- **THEN** the first two have the same place, and the check reports each of the other three as naming a file the input tree does not hold
 
 ##### Example: a commented include is not followed
 
@@ -125,37 +131,6 @@ The check reads only what these rules state. An `\input` inside a macro definiti
 - **WHEN** the input tree is read
 - **THEN** line 1 includes nothing, line 2 includes `a.tex`, and the check does not stop
 
-
-<!-- @trace
-source: idd-154-other-spelling
-updated: 2026-12-24
-code:
-  - CHANGELOG.md
-  - Sources/PropositionsKit/CiteOrder.swift
-  - Sources/PropositionsKit/LedgerOrder.swift
-  - Sources/PropositionsKit/Paragraphs.swift
-  - Sources/PropositionsKit/ReadingOrder.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - tests/PropositionsKitTests/LedgerOrderTests.swift
-  - tests/PropositionsKitTests/ParagraphsTests.swift
-  - tests/PropositionsKitTests/ReadingOrderTests.swift
-  - tests/PropositionsKitTests/WriteParagraphTests.swift
--->
-
----
-
-<!-- @trace
-source: idd-69-fix2
-updated: 2026-11-21
-code:
-  - tests/PropositionsKitTests/AuditTests.swift
-  - Sources/PropositionsKit/AuditCitations.swift
-  - Sources/PropositionsKit/AuditSymbols.swift
-  - Sources/PropositionsKit/AuditRun.swift
-  - Sources/PropositionsKit/AuditSource.swift
-  - Sources/PropositionsKit/ReadingOrder.swift
--->
-
 ---
 ### Requirement: A citation of a later proposition is reported as a warning
 
@@ -209,7 +184,7 @@ code:
 ---
 ### Requirement: The check says what it could not read
 
-An empty ledger line and a line that begins with `//` are skipped, as `docs/SCHEMA.md` has it. A ledger line that is not a JSON object, a proposition without a string `id`, a `cites` that is present and is not a list of strings (`null` included), and, for a proposition that is not retired, a `location` that is missing, is not written as the schema writes it (`[<file>.tex:]L<a>[-L<b>]`, read as `parse_location_v16` of the Python tools reads it) or names a file the input tree does not hold, SHALL each be reported with the ledger line number, and SHALL NOT be guessed at. A file is held under the name the tree gives it, as the ledger validator compares names. When the name in the location leads to a file of the tree all the same, on a volume that ignores letter case or through a symbolic link, the message SHALL add `; it is the file the tree has as <name>`, with `main.tex` for the main file. A retired proposition's `location` is not read. A proposition whose `cites` could not be read is still a proposition: it has no citation of its own that can be checked, and citations of it are checked. When anything was reported this way the check is incomplete: the command prints, after the count, a line that says so, and SHALL exit with 1. A ledger or a main file that does not exist and an input tree that cannot be read SHALL exit with 2, with the reason on standard error and nothing on standard output; a wrong argument SHALL exit with 2 as well.
+An empty ledger line and a line that begins with `//` are skipped, as `docs/SCHEMA.md` has it. A ledger line that is not a JSON object, a proposition without a string `id`, a `cites` that is present and is not a list of strings (`null` included), and, for a proposition that is not retired, a `location` that is missing, is not written as the schema writes it (`[<file>.tex:]L<a>[-L<b>]`, read as `parse_location_v16` of the Python tools reads it) or names a file the input tree does not hold, SHALL each be reported with the ledger line number, and SHALL NOT be guessed at. A retired proposition's `location` is not read. A proposition whose `cites` could not be read is still a proposition: it has no citation of its own that can be checked, and citations of it are checked. When anything was reported this way the check is incomplete: the command prints, after the count, a line that says so, and SHALL exit with 1. A ledger or a main file that does not exist and an input tree that cannot be read SHALL exit with 2, with the reason on standard error and nothing on standard output; a wrong argument SHALL exit with 2 as well.
 
 #### Scenario: A ledger that does not exist
 
@@ -221,17 +196,6 @@ An empty ledger line and a line that begins with `//` are skipped, as `docs/SCHE
 - **GIVEN** a ledger whose line 2 holds a proposition with `location` `main.tex:12`
 - **WHEN** `propositions cite-order` runs on it
 - **THEN** it reports line 2 as unreadable and exits with 1
-
-##### Example: a location that spells the file in another way
-
-- **GIVEN** a main file `main.tex` that includes `chapter.tex`, on a volume that ignores letter case, and beside them a symbolic link `alias.tex` to `chapter.tex` and a file `other.tex` that is not included
-
-| `location` | The message ends with |
-|---|---|
-| `Chapter.tex:L2` | `which the input tree does not hold; it is the file the tree has as chapter.tex` |
-| `alias.tex:L2` | `which the input tree does not hold; it is the file the tree has as chapter.tex` |
-| `MAIN.tex:L2` | `which the input tree does not hold; it is the file the tree has as main.tex` |
-| `other.tex:L2` | `which the input tree does not hold` |
 
 ##### Example: a file outside the input tree
 
@@ -256,32 +220,6 @@ An empty ledger line and a line that begins with `//` are skipped, as `docs/SCHE
 - **GIVEN** a ledger whose first line is `// hand-written note`, followed by two propositions
 - **WHEN** the check runs
 - **THEN** nothing is reported as unreadable
-
-
-<!-- @trace
-source: idd-154-other-spelling
-updated: 2026-12-24
-code:
-  - CHANGELOG.md
-  - Sources/PropositionsKit/CiteOrder.swift
-  - Sources/PropositionsKit/LedgerOrder.swift
-  - Sources/PropositionsKit/Paragraphs.swift
-  - Sources/PropositionsKit/ReadingOrder.swift
-  - Sources/PropositionsKit/WriteParagraph.swift
-  - tests/PropositionsKitTests/LedgerOrderTests.swift
-  - tests/PropositionsKitTests/ParagraphsTests.swift
-  - tests/PropositionsKitTests/ReadingOrderTests.swift
-  - tests/PropositionsKitTests/WriteParagraphTests.swift
--->
-
----
-
-<!-- @trace
-source: idd-46-fix4
-updated: 2026-11-19
-code:
-  - propositions-projects.code-workspace
--->
 
 ---
 ### Requirement: The binary is published only by the maintainer
