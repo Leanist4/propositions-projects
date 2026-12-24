@@ -219,27 +219,21 @@ def _skip_group(text: str, i: int) -> int:
     return n
 
 
-def _skip_text_group(text: str, i: int) -> int:
-    """End of the braced group that opens at `i` and is read as TeX text: as
-    `_skip_group`, but a comment ends at its line end and its braces do not count."""
-    depth, j, n = 0, i, len(text)
+def _skip_argument(text: str, i: int, close: str) -> int:
+    """End of the argument that opens at `i` and closes with `close`, `}` or `]`,
+    outside braces, comments left out; `i` when it never closes."""
+    depth, j, n = 0, i + 1, len(text)
     while j < n:
         c = text[j]
-        if c == "\\":
-            j += 2
-            continue
         if c == "%":
             end = text.find("\n", j)
             j = n if end < 0 else end
             continue
-        if c == "{":
-            depth += 1
-        elif c == "}":
-            depth -= 1
-            if depth == 0:
-                return j + 1
-        j += 1
-    return n
+        if c == close and depth == 0:
+            return j + 1
+        depth += (c == "{") - (c == "}")
+        j += 2 if c == "\\" else 1
+    return i
 
 
 def _skip_delimited(text: str, i: int) -> int:
@@ -304,15 +298,20 @@ _TEXT_BOXES = frozenset(
 )
 
 
+_LENGTH = re.compile(r"\\[A-Za-z]+")
+
+
 def _box_argument(text: str, name: str, i: int) -> int:
     """Where the text of the box `name` starts, `i` being the place after the
     command: past the optional arguments of a box that takes them, and past the
-    width of `\\parbox`."""
+    width of `\\parbox`, a braced one or a length such as `\\linewidth`."""
     if name in ("makebox", "framebox", "parbox"):
-        while text[i:i + 1] == "[":
-            i = _skip_spaces(text, _skip_bracket(text, i))
+        while text[i:i + 1] == "[" and (end := _skip_argument(text, i, "]")) > i:
+            i = _skip_spaces(text, end)
     if name == "parbox" and text[i:i + 1] == "{":
-        i = _skip_spaces(text, _skip_group(text, i))
+        i = _skip_spaces(text, _skip_argument(text, i, "}"))
+    elif name == "parbox" and (length := _LENGTH.match(text, i)):
+        i = _skip_spaces(text, length.end())
     return i
 
 
@@ -322,7 +321,9 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
     Comments, control symbols (`\\\\`, `\\$`), the literal arguments of `\\verb`,
     `\\lstinline`, `\\url`, `\\path` and the first of `\\href`, verbatim-like
     environments up to their exact `\\end{…}`, and math mode (`$`, `$$`, `\\[…\\]`,
-    `\\(…\\)`; a blank line ends it). One pass replaces the regex masking of
+    `\\(…\\)`; a blank line ends it). The text of a box in a formula is read by the
+    same rules from text mode on, and the mode around it returns with its closing
+    brace (issue 159). One pass replaces the regex masking of
     verify round 5, whose order of rules kept missing nested cases (round 6).
     """
     text = "\n".join(tex_lines)
@@ -335,6 +336,8 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
     controls: set[int] = set()
     roles: dict[int, str] = {}
     mode = "text"  # text | inline | display | bracket | paren
+    boxes: list[tuple[int, str]] = []  # open text boxes: brace depth inside, mode around
+    depth = 0
     i = 0
     while i < n:
         c = text[i]
@@ -360,14 +363,14 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
             name = text[i + 1:k]
             controls.add(i)
             live[i:k] = b"\x01" * (k - i)
-            literal = name in ("verb", "lstinline", "url", "path")
+            literal = name in ("verb", "url", "path")
             a = _skip_spaces(text, k, comments=not literal) if word else k
             if name == "verb":
                 a += 1 if text[a:a + 1] == "*" else 0
                 k = _skip_delimited(text, a)
             elif name == "lstinline":
                 if text[a:a + 1] == "[":
-                    a = _skip_spaces(text, _skip_bracket(text, a), comments=False)
+                    a = _skip_spaces(text, _skip_bracket(text, a))
                 k = _skip_delimited(text, a)
             elif name in ("url", "path"):
                 k = _skip_delimited(text, a)
@@ -378,7 +381,8 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
             elif name in _TEXT_BOXES and mode != "text":
                 a = _box_argument(text, name, a)
                 if text[a:a + 1] == "{":
-                    k = _skip_text_group(text, a)  # text inside math: its `$` is not a delimiter
+                    boxes.append((depth, mode))
+                    mode, depth, k = "text", 0, a + 1
             elif name == "begin":
                 m = _ENV_ARG.match(text, a)
                 if m and m.group(1).rstrip("*") in _VERBATIM_ENVS:
@@ -401,6 +405,13 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
             i = k
             continue
         live[i] = 1
+        if boxes and c == "{":
+            depth += 1
+        elif boxes and c == "}":
+            if depth:
+                depth -= 1
+            else:
+                depth, mode = boxes.pop()
         if c == "$":
             double = text[i + 1:i + 2] == "$"
             if mode == "text" and double:

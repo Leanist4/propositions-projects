@@ -36,10 +36,11 @@ history and the issues they name.
 
 ### Fixed
 
-- `refresh-prop-locations.py` reads a comment inside a text box of a formula, and one between a command
-  and its argument, as a comment, and knows nine more text boxes (`\fbox`, `\makebox`, `\framebox`,
-  `\parbox`, `\textup`, `\textsc`, `\textsl`, `\textmd`, `\shortintertext`) (#159). Propositions
-  after such text no longer lose their closing line.
+- `refresh-prop-locations.py` reads the text of a box in a formula by the same rules as other text: its
+  comments are comments, and a display inside a `\parbox` is one. It skips a comment between a command
+  and its argument, and knows nine more text boxes (`\fbox`, `\makebox`, `\framebox`, `\parbox`,
+  `\textup`, `\textsc`, `\textsl`, `\textmd`, `\shortintertext`) (#159). Propositions after or inside
+  such text no longer lose their closing line.
 
 ## [0.24.5] - 2026-12-22
 

@@ -800,6 +800,10 @@ def test_braced_verb_argument_ends_at_its_brace(tmp_path: Path):
         ["Where $\\text{a % {", "b}$ holds."],
         ["$$ \\text{a % }", "$b$$c$} $$"],
         ["$$ \\text{a \\% } $$"],
+        ["$$ \\hbox{\\url{http://x/a%20b}} $$"],
+        ["$$ \\hbox{\\verb|%}|} $$"],
+        ["$$ \\parbox{2cm % }", "}{$a$$b$} $$"],
+        ["$$ \\makebox[2cm % ]", "]{$a$$b$} $$"],
     ],
 )
 def test_a_comment_in_a_text_box_is_a_comment(tmp_path: Path, before):
@@ -816,6 +820,7 @@ def test_a_comment_in_a_text_box_is_a_comment(tmp_path: Path, before):
         ["$$ \\parbox% a", "[t]% b", "{2cm}% c", "{$a$$b$} $$"],
         ["$$ \\text%", "{$a$$b$} $$"],
         ["\\begin% one", "% two", "{verbatim} $$ \\end{verbatim}"],
+        ["See \\lstinline% c", "!$$! here."],
     ],
 )
 def test_a_comment_between_a_control_word_and_its_argument_is_skipped(tmp_path: Path, before):
@@ -824,16 +829,40 @@ def test_a_comment_between_a_control_word_and_its_argument_is_skipped(tmp_path: 
     _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
 
 
-@pytest.mark.parametrize("before", ["See \\verb%$$% here.", "See \\url%x$$% here.", "See \\path%$$% here."])
-def test_a_percent_sign_after_a_literal_command_is_a_character(tmp_path: Path, before):
+@pytest.mark.parametrize("command", ["\\verb", "\\url", "\\path"])
+def test_a_percent_sign_after_a_literal_command_is_a_character(tmp_path: Path, command):
     # spec-example: location-refresh / a percent sign after a literal command is a character
-    _unchanged_case(tmp_path, [before] + DISPLAY, DISPLAY, "main.tex:L2-L5")
+    lines = [f"See {command}%x% \\[", "x=1.", "\\]"]
+    _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
+
+
+def test_a_comment_before_a_blank_line_is_not_skipped(tmp_path: Path):
+    # spec-example: location-refresh / a comment before a blank line is not skipped
+    lines = ["\\begin% c", "", "{verbatim}", "", "Let", "\\[", "x=1.", "\\]"]
+    _unchanged_case(tmp_path, lines, ["Let", "\\[", "x=1.", "\\]"], "main.tex:L5-L8")
+
+
+@pytest.mark.parametrize(
+    "open_, inner, close, own",
+    [
+        ("\\[ \\parbox{9cm}{", ["We have", "\\begin{align*}", "x &= 1", "\\end{align*}"], "} \\]", slice(0, 4)),
+        ("$$ \\fbox{\\parbox{9cm}{", ["We have", "\\[", "x=1.", "\\]"], "}} $$", slice(0, 4)),
+        ("$$ \\parbox{9cm}{", ["We have", "$$", "x=1.", "$$"], "} $$", slice(0, 4)),
+        ("$ \\text{", ["\\begin{tabular}{c}", "a", "\\end{tabular}"], "} $", slice(0, 3)),
+    ],
+)
+def test_a_delimiter_inside_a_text_box_is_live(tmp_path: Path, open_, inner, close, own):
+    # spec-example: location-refresh / a delimiter inside a text box is live
+    lines = [open_] + inner + [close] + DISPLAY
+    _unchanged_case(tmp_path, lines, inner[own], f"main.tex:L2-L{1 + len(inner)}")
+    _unchanged_case(tmp_path, lines, DISPLAY, f"main.tex:L{len(inner) + 3}-L{len(inner) + 6}")
 
 
 @pytest.mark.parametrize(
     "box",
     ["\\fbox{%s}", "\\makebox{%s}", "\\makebox[2cm][l]{%s}", "\\framebox[2cm]{%s}", "\\parbox{2cm}{%s}",
-     "\\parbox[t][3cm][c]{2cm}{%s}", "\\textup{%s}", "\\textsc{%s}", "\\textsl{%s}", "\\textmd{%s}",
+     "\\parbox[t][3cm][c]{2cm}{%s}", "\\parbox\\linewidth{%s}", "\\parbox[t]\\linewidth {%s}",
+     "\\fbox{\\parbox{2cm}{a {b} %s}}", "\\textup{%s}", "\\textsc{%s}", "\\textsl{%s}", "\\textmd{%s}",
      "\\shortintertext{%s}"],
 )
 def test_formulas_in_any_text_box_do_not_close_a_display(tmp_path: Path, box):
