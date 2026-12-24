@@ -549,7 +549,6 @@ Both scripts are tested under `/bin/bash` with stand-ins for `curl`, `codesign` 
 - **THEN** nothing runs, the launcher prints one line that starts with `propositions: NOT RUN (` and names `cli.lock`, and exits with 3
 
 
-
 <!-- @trace
 source: idd-46-fix3
 updated: 2026-11-20

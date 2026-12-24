@@ -47,6 +47,10 @@ public enum PropositionsCLI {
                                         mechanism: retire.mechanism, match: retire.match, reason: retire.reason,
                                         ref: retire.ref, ledgerDir: retire.ledgerDir, write: retire.write, workingDirectory: workingDirectory)
             }
+            if let repoint = command as? RepointOptions {
+                return ReviseRun.repoint(jsonl: repoint.jsonl, retirements: repoint.repoint, ledgerDir: repoint.ledgerDir,
+                                         write: repoint.write, workingDirectory: workingDirectory)
+            }
             if let check = command as? ReviseCheckOptions {
                 return ReviseRun.check(jsonl: check.jsonl, ledgerDir: check.ledgerDir, workingDirectory: workingDirectory)
             }
@@ -138,6 +142,7 @@ public enum PropositionsCLI {
             switch words.dropFirst().first {
             case "relocate": return Root.helpMessage(for: RelocateOptions.self)
             case "retire": return Root.helpMessage(for: RetireOptions.self)
+            case "repoint": return Root.helpMessage(for: RepointOptions.self)
             case "check": return Root.helpMessage(for: ReviseCheckOptions.self)
             case "redirect": return Root.helpMessage(for: RedirectOptions.self)
             default: return Root.helpMessage(for: ReviseOptions.self)
@@ -474,7 +479,7 @@ struct ReviseOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "revise",
         abstract: "Bring a ledger up to a revised manuscript.",
-        subcommands: [RelocateOptions.self, RetireOptions.self, ReviseCheckOptions.self, RedirectOptions.self])
+        subcommands: [RelocateOptions.self, RetireOptions.self, RepointOptions.self, ReviseCheckOptions.self, RedirectOptions.self])
 }
 
 struct RelocateOptions: ParsableCommand {
@@ -541,6 +546,32 @@ struct RetireOptions: ParsableCommand {
 
     @Option(help: "The issue or commit that retired it.")
     var ref: String?
+
+    @Flag(help: "Write the ledger.")
+    var write = false
+}
+
+struct RepointOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "repoint",
+        abstract: "Change what replaces a proposition that is retired already.",
+        discussion: """
+            A dry run unless --write is given. Only replaced_by changes; the date, the reason and the \
+            rest of the retirement stay. For a replacement that is no longer live, in this ledger or \
+            in another one, which `revise check` reports. The bare id says the passage was deleted.
+            Exit codes: 0 written, or nothing to change; 1 a dry run that would change the ledger; 2 \
+            an argument is wrong, an id names no retired proposition, a replacement is not a live \
+            proposition, or the ledger cannot be read.
+            """)
+
+    @Option(help: "The ledger.")
+    var jsonl: String
+
+    @Option(help: "<id> or <id>=<new id>,<new id>; a new id in another ledger is <ledger>#<id>. Repeat for each proposition.")
+    var repoint: [String] = []
+
+    @Option(help: "The directory a <ledger>#<id> path is relative to, when --jsonl is a copy with the original's file name (default: the ledger's own).")
+    var ledgerDir: String?
 
     @Flag(help: "Write the ledger.")
     var write = false

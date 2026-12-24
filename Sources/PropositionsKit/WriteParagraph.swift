@@ -659,7 +659,7 @@ public enum WriteParagraph {
         }
         let ledger = WriteRewrite.ledger(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!)
         report.problems += ledger.problems
-        report.problems += WriteRewrite.otherLedgers(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!,
+        report.problems += WriteRewrite.replacements(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!,
                                                      ledger: URL(fileURLWithPath: manifest.originals["ledger"]!),
                                                      staged: URL(fileURLWithPath: manifest.staged["ledger"]!))
         report.newPropositions = ledger.added.count

@@ -56,6 +56,8 @@ extension ReviseLedger {
 
     /// The other ledgers a ledger's retirements name, each read once.
     final class OtherLedgers {
+        /// A ledger past this size is not read: the path may lead to any file.
+        static let maximumBytes = 64 * 1024 * 1024
         /// The directory the paths are relative to: that of the ledger, or the one given for a copy.
         let directory: URL
         /// The places that are this ledger itself, by path and by file (device and inode, so that a
@@ -104,6 +106,8 @@ extension ReviseLedger {
             let url = directory.appendingPathComponent(path)
             let place = Self.place(url)
             if itself.contains(place) || Self.file(url.resolvingSymlinksInPath()).map(itselfFiles.contains) == true { return "names this ledger: write the id alone" }
+            let size = (try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path))?[.size] as? NSNumber
+            if let size, size.int64Value > Int64(Self.maximumBytes) { return "is in a ledger larger than 64 MiB, which is not read" }
             let other = read[place] ?? Other(url)
             read[place] = other
             switch other {

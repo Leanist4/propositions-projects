@@ -239,6 +239,74 @@ struct WriteRewriteTests {
         #expect(WriteParagraph.rewriteCheck(manifest, try WriteParagraph.load(manifest)).problems.contains { $0.contains("does not start a paragraph") })
     }
 
+    /// A rewrite of a ledger in which `earlier` was retired before, replaced by the proposition this
+    /// rewrite retires; the staged ledger holds the new proposition, and nothing is retired in it yet.
+    func rewriteAfterAnEarlierOne() throws -> Box {
+        let box = try setUp()
+        try edit(box, "paper/propositions/main.jsonl") {
+            $0 + #"{"id": "earlier", "text": "Gone.", "location": "main.tex:L30", "claim_type": "commentary", "asserts": ["x"], "cites": [], "#
+                + #""retired": {"since": "2026-11-01", "mechanism": "removed", "match": "exact", "reason": "rewritten", "replaced_by": ["\#(Self.old)"]}}"# + "\n"
+        }
+        #expect(run(Self.prepare, in: box).exitCode == 0)
+        try rewrite(box)
+        try edit(box, "stage/ledger/main.jsonl") {
+            $0.replacingOccurrences(of: #", "retired": {"since": "2026-11-21", "mechanism": "removed", "match": "exact", "reason": "rewritten", "replaced_by": ["\#(Self.new)"]}"#, with: "")
+        }
+        return box
+    }
+
+    // spec-example: write / a rewrite retires what replaced an earlier proposition
+    @Test func `A rewrite that retires a replacement names what replaces it in the earlier retirement too`() throws {
+        let box = try rewriteAfterAnEarlierOne()
+        func revise(_ arguments: [String]) -> CommandResult {
+            PropositionsCLI.run(["revise", arguments[0], "--jsonl", "stage/ledger/main.jsonl"] + arguments.dropFirst(), workingDirectory: box.url)
+        }
+        let retire = ["retire", "--retire", "\(Self.old)=\(Self.new)", "--since", "2026-11-21", "--reason", "rewritten", "--write"]
+        let refused = revise(retire)
+        #expect(refused.exitCode == 2 && refused.stderr.first?.hasSuffix("change what replaces it with revise repoint first") == true, "\(refused)")
+        #expect(revise(["repoint", "--repoint", "earlier=\(Self.new)", "--write"]).exitCode == 0)
+        #expect(revise(retire).exitCode == 0)
+        #expect(revise(["check"]).exitCode == 0)
+        let check = run(["check", "--stage", "stage"], in: box)
+        #expect(check.exitCode == 0, "\(check)")
+        #expect(run(["commit", "--stage", "stage"], in: box).exitCode == 0)
+        let ledger = try String(contentsOf: box.url.appendingPathComponent("paper/propositions/main.jsonl"), encoding: .utf8)
+        let earlier = try #require(ledger.components(separatedBy: "\n").first { $0.hasPrefix(#"{"id": "earlier""#) })
+        #expect(earlier.hasSuffix(#""reason": "rewritten", "replaced_by": ["\#(Self.new)"]}}"#), "\(earlier)")
+    }
+
+    // spec-example: write / an earlier retirement changed in another way
+    @Test(arguments: [
+        (#""since": "2026-11-01""#, #""since": "2026-11-02""#, "earlier was retired, and its retirement changed in more than replaced_by"),
+        (#"["OLD"]"#, #"["zz"]"#, "earlier is replaced by zz, which is no proposition of the ledger"),
+        (#"["OLD"]"#, #"["earlier"]"#, "earlier is replaced by earlier, which is retired"),
+        (#"["OLD"]"#, "7", "the replaced_by of earlier is not a list"),
+        (#", "replaced_by": ["OLD"]"#, "", "the replaced_by of earlier was removed"),
+        (#"["OLD"]"#, "[7]", #"the replaced_by of earlier holds a value that is neither an id nor {"ledger", "id"}"#),
+        (#"["OLD"]"#, #"[{"ledger": "none.jsonl", "id": "s1"}]"#, "earlier is replaced by none.jsonl#s1, which is in a ledger that is not there, is no regular file or cannot be opened"),
+    ])
+    func `An earlier retirement changed in another way is a problem`(old: String, new: String, problem: String) throws {
+        let box = try rewriteAfterAnEarlierOne()
+        try edit(box, "stage/ledger/main.jsonl") { $0.replacingOccurrences(of: old.replacingOccurrences(of: "OLD", with: Self.old), with: new) }
+        let result = run(["check", "--stage", "stage"], in: box)
+        #expect(result.exitCode == 1)
+        #expect(result.stdout.contains { $0.contains(problem) }, "\(result.stdout)")
+    }
+
+    // spec-example: write / a retirement whose replaced_by is not a list
+    @Test(arguments: [#""x""#, "{}", "null", "7"])
+    func `A retirement of the rewrite whose replaced_by is not a list is a problem`(value: String) throws {
+        let box = try setUp()
+        #expect(run(Self.prepare, in: box).exitCode == 0)
+        try rewrite(box)
+        try edit(box, "stage/ledger/main.jsonl") {
+            $0.replacingOccurrences(of: #""replaced_by": ["\#(Self.new)"]"#, with: #""replaced_by": \#(value)"#)
+        }
+        let result = run(["check", "--stage", "stage"], in: box)
+        #expect(result.exitCode == 1)
+        #expect(result.stdout.contains { $0.contains("the replaced_by of ") && $0.contains(" is not a list") }, "\(result.stdout)")
+    }
+
     @Test func `A malformed replacement or one naming this ledger's staged copy is a problem of the rewrite`() throws {
         let box = try setUp()
         #expect(run(Self.prepare, in: box).exitCode == 0)
