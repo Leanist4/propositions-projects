@@ -12,7 +12,7 @@ public enum PropositionsCLI {
             let command = try Root.parseAsRoot(arguments)
             if let citeOrder = command as? CiteOrderOptions {
                 return CiteOrderRun.run(
-                    jsonl: citeOrder.jsonl, tex: citeOrder.tex, json: citeOrder.json,
+                    jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse, json: citeOrder.json,
                     workingDirectory: workingDirectory)
             }
             if let ledgerOrder = command as? LedgerOrderOptions {
@@ -28,6 +28,11 @@ public enum PropositionsCLI {
             if let single = command as? SingleSentenceParagraphsOptions {
                 return SingleSentenceParagraphsRun.run(
                     tex: single.tex, jsonl: single.jsonl, article: single.article, workingDirectory: workingDirectory)
+            }
+            if let placement = command as? PlacementOptions {
+                return SectionPlacementRun.run(
+                    jsonl: placement.jsonl, structure: placement.structure, discourse: placement.discourse,
+                    workingDirectory: workingDirectory)
             }
             if let audit = command as? AuditSymbolsOptions {
                 return AuditRun.run(.symbols, manuscriptRoot: audit.common.manuscriptRoot, tex: audit.common.tex,
@@ -56,6 +61,9 @@ public enum PropositionsCLI {
                                                  rewrite: prepare.rewrite,
                                                  workingDirectory: workingDirectory)
             }
+            if let placeholders = command as? PlaceholdersOptions {
+                return PlaceholdersRun.run(tex: placeholders.tex, workingDirectory: workingDirectory)
+            }
             if let phrasing = command as? PhrasingOptions {
                 return PhrasingRun.run(tex: phrasing.tex, article: phrasing.article, workingDirectory: workingDirectory)
             }
@@ -80,6 +88,9 @@ public enum PropositionsCLI {
             }
             if let status = command as? OutlineStatusOptions {
                 return OutlineRun.status(directory: status.directory, workingDirectory: workingDirectory)
+            }
+            if let check = command as? FlowCheckOptions {
+                return FlowRun.format(directory: check.directory, workingDirectory: workingDirectory)
             }
             if let locators = command as? OutlineLocatorsOptions {
                 return OutlineRun.locators(
@@ -113,6 +124,8 @@ public enum PropositionsCLI {
         if words.first == "ledger-order" { return Root.helpMessage(for: LedgerOrderOptions.self) }
         if words.first == "paragraphs" { return Root.helpMessage(for: ParagraphsOptions.self) }
         if words.first == "single-sentence-paragraphs" { return Root.helpMessage(for: SingleSentenceParagraphsOptions.self) }
+        if words.first == "placement" { return Root.helpMessage(for: PlacementOptions.self) }
+        if words.first == "placeholders" { return Root.helpMessage(for: PlaceholdersOptions.self) }
         if words.first == "write" {
             switch words.dropFirst().first {
             case "prepare": return Root.helpMessage(for: WritePrepareOptions.self)
@@ -139,6 +152,7 @@ public enum PropositionsCLI {
         }
         if words.first == "flow" {
             switch words.dropFirst().first {
+            case "check": return Root.helpMessage(for: FlowCheckOptions.self)
             case "renumber": return Root.helpMessage(for: FlowRenumberOptions.self)
             case "renumber-check": return Root.helpMessage(for: FlowRenumberCheckOptions.self)
             case "id": return Root.helpMessage(for: FlowIDOptions.self)
@@ -165,7 +179,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, FlowOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -174,7 +188,9 @@ struct CiteOrderOptions: ParsableCommand {
         abstract: "Warn about every citation of a proposition that comes later in reading order.",
         discussion: """
             Reading order is taken from each proposition's location and the manuscript's \\input \
-            tree, never from the order of the ledger's lines. Warnings do not fail the command.
+            tree, never from the order of the ledger's lines. Warnings do not fail the command. With \
+            --discourse, a citation made by a sentence that opens a plan or an announcement is \
+            counted apart and is no warning.
             Exit codes: 0 no warning, or warnings only; 1 something could not be read, so the \
             check is incomplete; 2 a file is missing, the input tree cannot be read, or an \
             argument is wrong.
@@ -186,8 +202,38 @@ struct CiteOrderOptions: ParsableCommand {
     @Option(help: "The manuscript's main file.")
     var tex = CiteOrderRun.defaultMainFile
 
+    @Option(help: "The discourse sidecar, for the sentences that announce what comes later.")
+    var discourse: String?
+
     @Flag(help: "Print one JSON object instead of lines.")
     var json = false
+}
+
+struct PlacementOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "placement",
+        abstract: "Warn about a hypothesis opened in a discussion and an interpretation in a method section.",
+        discussion: """
+            placement:hypothesis is a live proposition of a section with the role discussion whose \
+            discourse record opens a commitment of the kind hypothesis. placement:interpretation \
+            is a live proposition of a section with the role method whose claim_type is \
+            interpretation. Only the empirical profile has that claim type: in a ledger with the \
+            default profile the propositions of method sections are listed as not checked, and \
+            have to be read; their ids are listed. Warnings do not fail the command.
+            _meta.json is read from the ledger's directory.
+            Exit codes: 0 no warning, or warnings only; 1 something could not be read, so the \
+            check is incomplete; 2 the ledger or the section list cannot be read, or an argument \
+            is wrong.
+            """)
+
+    @Option(help: "The ledger.")
+    var jsonl = CiteOrderRun.defaultLedger
+
+    @Option(help: "The structure file (default: structure.json in the ledger's directory).")
+    var structure: String?
+
+    @Option(help: "The discourse file (default: discourse.jsonl in the ledger's directory).")
+    var discourse: String?
 }
 
 struct LedgerOrderOptions: ParsableCommand {
@@ -293,6 +339,23 @@ struct PhrasingOptions: ParsableCommand {
 
     @Option(help: "The article file, article.json.")
     var article: String
+}
+
+struct PlaceholdersOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "placeholders",
+        abstract: "List every {PENDING: …} that a manuscript still holds.",
+        discussion: """
+            Reads every file of the main file's input tree. Only what is surely a comment does not \
+            count, and each placeholder in one is listed as not counted. A placeholder can run over \
+            a line break, not over an empty line.
+            Exit codes: 0 no placeholder; 1 a placeholder, or a command that names a file which is \
+            not read (\\input without a brace, \\InputIfFileExists, \\subimport, \\subfile, \
+            \\import); 2 the input tree cannot be read.
+            """)
+
+    @Option(help: "The manuscript's main file.")
+    var tex: String
 }
 
 struct WriteOptions: ParsableCommand {
@@ -675,8 +738,28 @@ struct OutlineLocatorsOptions: ParsableCommand {
 struct FlowOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "flow",
-        abstract: "Renumber the position ids of a flow, and find a position under an earlier id.",
-        subcommands: [FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self])
+        abstract: "Check the format of a flow, renumber its position ids, and find a position under an earlier id.",
+        subcommands: [FlowCheckOptions.self, FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self])
+}
+
+struct FlowCheckOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "check",
+        abstract: "Check FLOW.md and SOURCES.md of a flow against the format document.",
+        discussion: """
+            Reports each line of the two files that is outside the format, with file and line number: \
+            its kind, the ids and that each is there once, the roles, the point of each idea, and that \
+            the source lines and section lines of SOURCES.md are those of FLOW.md in the same order. \
+            SOURCES.md is compared with FLOW.md only when each file is in the format by itself. It \
+            does not read REMOVED.md, DECISIONS.md, APPROVALS.md or the reports in readers/, and it \
+            judges no sentence. It writes nothing.
+            Exit codes: 0 no problem; 1 a problem in the format; 2 a file or the directory cannot be \
+            read, the directory holds a file under a name that begins with a period and has \
+            .renumber- in it, or an argument is wrong.
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
 }
 
 struct FlowRenumberOptions: ParsableCommand {

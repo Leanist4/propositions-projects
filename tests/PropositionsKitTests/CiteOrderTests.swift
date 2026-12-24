@@ -264,6 +264,85 @@ struct CommandTests {
         #expect(result.stdout.count == 1)
     }
 
+    /// One discourse record: the proposition and the kinds of the commitments it opens.
+    private func record(_ id: String, opens kinds: String...) -> String {
+        let opened = kinds.enumerated().map { #"{"id": "c-\#($0.offset)-\#(id)", "kind": "\#($0.element)"}"# }
+        return #"{"prop_id": "\#(id)", "opens": [\#(opened.joined(separator: ", "))]}"#
+    }
+
+    // spec-example: citation-order / which commitments announce a later proposition
+    @Test(arguments: [("plan", false), ("announcement", false), ("aim", true), ("question", true), ("hypothesis", true),
+                      ("setup", true), ("future_work", true), ("Plan", true)])
+    func `Only a plan or an announcement announces a later proposition`(kind: String, warned: Bool) throws {
+        let jsonl = try write("one.jsonl", prop("A", "L12", cites: ["B"], type: "restatement"), prop("B", "L30"))
+        let discourse = try write("discourse.jsonl", record("A", opens: kind), record("B"))
+        let result = run("cite-order", "--jsonl", jsonl, "--tex", manuscript.main.path, "--discourse", discourse)
+        #expect(result.exitCode == 0)
+        let warning = "WARN cite-order: A (L12) cites B (L30), which comes later"
+        #expect(result.stdout == (warned
+            ? [warning, "cite-order: 1 forward citation(s) among 1 citation(s) checked",
+               "cite-order: 0 more forward citation(s) announced by the sentence that makes them"]
+            : ["ANNOUNCED cite-order: A (L12) cites B (L30), which comes later",
+               "cite-order: 0 forward citation(s) among 1 citation(s) checked",
+               "cite-order: 1 more forward citation(s) announced by the sentence that makes them"]))
+    }
+
+    // spec-example: citation-order / the record of the cited proposition announces nothing
+    @Test func `The commitment has to be opened by the proposition that cites`() throws {
+        let jsonl = try write("one.jsonl", prop("A", "L12", cites: ["B"]), prop("B", "L30"))
+        let discourse = try write("discourse.jsonl", record("A"), record("B", opens: "plan"))
+        let result = run("cite-order", "--jsonl", jsonl, "--tex", manuscript.main.path, "--discourse", discourse)
+        #expect(result.stdout == [
+            "WARN cite-order: A (L12) cites B (L30), which comes later",
+            "cite-order: 1 forward citation(s) among 1 citation(s) checked",
+            "cite-order: 0 more forward citation(s) announced by the sentence that makes them",
+        ])
+        #expect(result.exitCode == 0)
+    }
+
+    // spec-example: citation-order / the lines of a discourse file
+    @Test func `The lines of a discourse file`() throws {
+        // A path that is not absolute, blank lines, and a plan that is not the last commitment.
+        _ = try write("side/one.jsonl", prop("A", "L12", cites: ["B", "C"]), prop("B", "L30"), prop("C", "L5"))
+        _ = try write("side/discourse.jsonl", "", record("A", opens: "aim", "plan", "setup"), "  ", record("B"))
+        let result = run("cite-order", "--jsonl", "side/one.jsonl", "--tex", manuscript.main.path, "--discourse", "side/discourse.jsonl")
+        #expect(result == CommandResult(stdout: [
+            "ANNOUNCED cite-order: A (L12) cites B (L30), which comes later",
+            "cite-order: 0 forward citation(s) among 2 citation(s) checked",
+            "cite-order: 1 more forward citation(s) announced by the sentence that makes them",
+        ], exitCode: 0))
+    }
+
+    // spec-example: citation-order / a discourse file that cannot be used
+    @Test func `A discourse file that cannot be used`() throws {
+        let jsonl = try write("one.jsonl", prop("A", "L12", cites: ["B"]), prop("B", "L30"))
+        let missing = run("cite-order", "--jsonl", jsonl, "--tex", manuscript.main.path, "--discourse", "nope.jsonl")
+        #expect(missing.exitCode == 2)
+        #expect(missing.stdout.isEmpty)
+        #expect(missing.stderr == ["cite-order: cannot read the discourse file nope.jsonl"])
+        let broken = try write("discourse.jsonl", "{not json", #"{"opens": []}"#, #"{"prop_id": "A", "opens": "plan"}"#, #"{"prop_id": ""}"#)
+        let result = run("cite-order", "--jsonl", jsonl, "--tex", manuscript.main.path, "--discourse", broken)
+        #expect(result.exitCode == 1)
+        #expect(result.stdout.prefix(5) == [
+            "UNREADABLE cite-order: discourse line 1: not a JSON object",
+            "UNREADABLE cite-order: discourse line 2: no string prop_id",
+            "UNREADABLE cite-order: discourse line 3: the opens of A is not a list of objects",
+            "UNREADABLE cite-order: discourse line 4: no string prop_id",
+            "WARN cite-order: A (L12) cites B (L30), which comes later",
+        ])
+    }
+
+    // spec-example: citation-order / the JSON object with a discourse file
+    @Test func `The JSON object with a discourse file`() throws {
+        let jsonl = try write("one.jsonl", prop("A", "L12", cites: ["B"]), prop("B", "L30"))
+        let discourse = try write("discourse.jsonl", record("A", opens: "setup", "plan"))
+        let result = run("cite-order", "--json", "--jsonl", jsonl, "--tex", manuscript.main.path, "--discourse", discourse)
+        #expect(result.stdout == [
+            #"{"announced":[{"from":"A","fromLocation":"L12","to":"B","toLocation":"L30"}],"checked":1,"forward":[],"unreadable":[]}"#,
+        ])
+        #expect(result.exitCode == 0)
+    }
+
     // spec-example: citation-order / the defaults of the two paths
     @Test func `The defaults of the two paths`() throws {
         // No option: the two files are looked for under the directory the command runs in.

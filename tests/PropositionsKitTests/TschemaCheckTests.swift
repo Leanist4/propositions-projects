@@ -151,16 +151,24 @@ struct TschemaCheckTests {
     }
 
     // spec-example: tschema-check / the two validators print the same
-    /// The lines themselves; `The two validators print the same` runs this record through both.
+    /// The lines themselves, from both validators; `Each case prints the same in both` runs every case.
     @Test func `The messages for values outside the vocabularies`() throws {
         let test = try #require(Self.cases.first { $0.name == "three values outside" })
-        let result = swift(test, in: try project(test))
-        #expect(result.stdout.filter { $0.hasPrefix("[") } == [
-            "[T1] L1: id \"x'y\" is not a UUID v7",
-            "[T1] L1: source_support 'derived' not in attested/doc/inferred/unsupported",
-            "[T1] L1: semantic_distance 3 not in verbatim/near/far",
-        ])
-        #expect(result.exitCode == 1)
+        let box = try project(test)
+        let result = swift(test, in: box)
+        var printed = [(result.stdout, result.exitCode)]
+        if ParityTests.interpreter != nil {
+            let python = try python(test, in: box)
+            printed.append((python.output.components(separatedBy: "\n"), python.exitCode))
+        }
+        for (lines, exitCode) in printed {
+            #expect(lines.filter { $0.hasPrefix("[") } == [
+                "[T1] L1: id \"x'y\" is not a UUID v7",
+                "[T1] L1: source_support 'derived' not in attested/doc/inferred/unsupported",
+                "[T1] L1: semantic_distance 3 not in verbatim/near/far",
+            ])
+            #expect(exitCode == 1)
+        }
     }
 
     // spec-example: tschema-check / a document read from a pipe
@@ -177,9 +185,7 @@ struct TschemaCheckTests {
                 == "Records:  /dev/null (0 line(s))")
     }
 
-    @Test(.enabled(if: ParityTests.interpreter != nil), arguments: cases)
-    func `The two validators print the same`(test: Case) throws {
-        let box = try project(test)
+    func python(_ test: Case, in box: Manuscript) throws -> (output: String, exitCode: Int32) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: try #require(ParityTests.interpreter))
         process.arguments = [repositoryRoot.appendingPathComponent("plugins/tschema-check/scripts/validate-tschema.py").path,
@@ -191,9 +197,16 @@ struct TschemaCheckTests {
         try process.run()
         let printed = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
+        return (printed, process.terminationStatus)
+    }
+
+    @Test(.enabled(if: ParityTests.interpreter != nil), arguments: cases)
+    func `Each case prints the same in both`(test: Case) throws {
+        let box = try project(test)
+        let (printed, exitCode) = try python(test, in: box)
         let result = swift(test, in: box)
         #expect(Data((result.stdout.joined(separator: "\n") + "\n").utf8) == Data(printed.utf8), "Python printed:\n\(printed)")
-        #expect(result.exitCode == process.terminationStatus)
+        #expect(result.exitCode == exitCode)
     }
 
     // spec-example: tschema-check / where the two validators differ
@@ -220,8 +233,9 @@ struct TschemaCheckTests {
         let here = FileManager.default.temporaryDirectory
         #expect(TschemaCheckCLI.run(["--version"], workingDirectory: here) == CommandResult(stdout: [PropositionsVersion.current], exitCode: 0))
         let help = TschemaCheckCLI.run(["--help"], workingDirectory: here)
+        #expect(TschemaCheckCLI.run(["-h"], workingDirectory: here) == help)
         #expect(help.exitCode == 0 && help.stderr.isEmpty && help.stdout.joined().contains("--records"))
-        for arguments in [[], ["notes.md"], ["--records", "tschema.jsonl"], ["--bogus"], ["--version", "--bogus"], ["--help", "--bogus"],
+        for arguments in [[], ["notes.md"], ["--records", "tschema.jsonl"], ["--bogus"], ["--version", "--bogus"], ["--help", "--bogus"], ["-h", "--version"],
                           ["--records", "a", "--document", "b", "--version"], ["--generate-completion-script", "zsh"], ["--experimental-dump-help"]] {
             let result = TschemaCheckCLI.run(arguments, workingDirectory: here)
             #expect(result.exitCode == 2 && result.stdout.isEmpty && !result.stderr.isEmpty, "\(arguments)")

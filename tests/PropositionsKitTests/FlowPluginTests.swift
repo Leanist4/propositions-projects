@@ -1107,7 +1107,11 @@ struct FlowPluginTreeTests {
     func `The root documents mention the flow plugin`(rel: String) throws {
         var text = try FlowPlugin.read(repositoryRoot.appendingPathComponent(rel))
         if rel == "CHANGELOG.md" {
-            text = try LedgerSkill.section(text, from: "\n## [\(try Self.propositionsVersion())]", to: "\n## [")
+            // The version of the manifest has a section of its own.
+            _ = try LedgerSkill.section(text, from: "\n## [\(try Self.propositionsVersion())]", to: "\n## [")
+            // The release that brought the plugin in, not the newest: a release that leaves flow alone
+            // does not have to mention it (#195).
+            text = try LedgerSkill.section(text, from: "\n## [0.24.0]", to: "\n## [")
         }
         #expect(text.contains("plugins/flow") || text.contains("flow:flow-"), "\(rel) does not mention the flow plugin")
         let absent = (FlowPlugin.skills + ["prop-proofread"]).filter { !text.contains($0) }
