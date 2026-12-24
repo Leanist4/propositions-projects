@@ -60,6 +60,8 @@ history and the issues they name.
   two obligations of discussion and method sections, which were gaps (#60). For a ledger with the
   default profile the obligation of method sections is an entry of its own, a gap that needs a
   reading (#222).
+- `refresh-prop-locations.py` no longer takes the token after `\string` for a delimiter: a line that
+  ends with `\string\[` typesets the two characters and opens no display (#157).
 
 ### Changed
 

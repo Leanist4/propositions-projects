@@ -248,6 +248,25 @@ def _skip_spaces(text: str, i: int) -> int:
     return i
 
 
+def _skip_token(text: str, i: int) -> int:
+    """End of the token that starts at `i`, after comments: a control sequence,
+    or one character."""
+    n = len(text)
+    while i < n and text[i] == "%":
+        end = text.find("\n", i)
+        i = n if end < 0 else _skip_spaces(text, end)
+    if i >= n or text[i] == "\n":
+        return i
+    if text[i] != "\\":
+        return i + 1
+    j = i + 1
+    while j < n and text[j].isascii() and text[j].isalpha():
+        j += 1
+    if j == i + 1 and text[j:j + 1] != "\n":  # a line end is left to the scan
+        j = min(i + 2, n)
+    return j
+
+
 def _skip_bracket(text: str, i: int) -> int:
     """End of the optional `[…]` that opens at `i`: the first `]` on its line
     outside braces; the line end if there is none."""
@@ -317,7 +336,9 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
             controls.add(i)
             live[i:k] = b"\x01" * (k - i)
             a = _skip_spaces(text, k) if word else k
-            if name == "verb":
+            if name == "string":
+                k = _skip_token(text, a)  # typesets the next token (issue 157)
+            elif name == "verb":
                 a += 1 if text[a:a + 1] == "*" else 0
                 k = _skip_delimited(text, a)
             elif name == "lstinline":

@@ -861,3 +861,31 @@ def test_the_location_covers_a_text_that_differs_in_what_is_not_printed(tmp_path
 def test_a_line_that_is_not_of_the_text_is_not_covered(tmp_path: Path, lines, own, stored, expected):
     # spec-example: location-refresh / a line that is not of the text is not covered
     assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{expected}"
+
+
+@pytest.mark.parametrize("literal", ["\\string\\[", "\\string \\[", "\\string%", "\\string\\\\\\string\\["])
+def test_a_delimiter_after_string_is_not_one(tmp_path: Path, literal):
+    # spec-example: location-refresh / a delimiter after \string is not one
+    lines = ["\\["] + ([literal, "\\["] if literal.endswith("%") else [literal]) + ["x=1.", "\\]"]
+    prop = _prop("50", "\\[\nx=1.\n\\]", f"main.tex:L{len(lines) - 1}")
+    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 0, result.stderr
+    assert _read_props(jsonl)[0]["location"] == f"main.tex:L{len(lines) - 1}", result.stderr
+
+
+def test_a_dollar_after_string_does_not_change_the_count(tmp_path: Path):
+    # spec-example: location-refresh / a dollar after \string does not change the count
+    lines = ["Type \\string$ here."] + DISPLAY
+    _unchanged_case(tmp_path, lines, DISPLAY, "main.tex:L2-L5")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [["Print \\char`$ and \\string\\"], ["Text $p \\string % c", "\\"], ["Text $p \\string"], ["Text $p \\string%"]],
+)
+def test_a_line_end_after_string_still_counts_toward_a_blank_line(tmp_path: Path, before):
+    # spec-example: location-refresh / a line end after \string still counts toward a blank line
+    lines = before + [""] + DISPLAY
+    first = len(before) + 2
+    _unchanged_case(tmp_path, lines, DISPLAY, f"main.tex:L{first}-L{first + 3}")
