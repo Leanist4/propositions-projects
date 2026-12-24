@@ -119,6 +119,10 @@ history and the issues they name.
 - `prop-fix` takes a fifth kind of input, the body paragraphs of one sentence that the author lists,
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
+- The release procedure checks what it used to leave to the reader: `swift test` fails while a changelog
+  section has no contract statement, a version of a plugin has no section, or an earlier version has no
+  tag, and step 4 asks the remote for the tag. It also says what to do when one of them was forgotten,
+  and when a `<plugin>--v<X.Y.Z>` tag is needed (#192). The manifest of `flow` names its author.
 
 ## [0.24.5] - 2026-12-22
 
