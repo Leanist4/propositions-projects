@@ -86,6 +86,9 @@ public enum PropositionsCLI {
             if let status = command as? OutlineStatusOptions {
                 return OutlineRun.status(directory: status.directory, workingDirectory: workingDirectory)
             }
+            if let check = command as? FlowCheckOptions {
+                return FlowRun.format(directory: check.directory, workingDirectory: workingDirectory)
+            }
             if let locators = command as? OutlineLocatorsOptions {
                 return OutlineRun.locators(
                     directory: locators.directory, root: locators.root, workingDirectory: workingDirectory)
@@ -145,6 +148,7 @@ public enum PropositionsCLI {
         }
         if words.first == "flow" {
             switch words.dropFirst().first {
+            case "check": return Root.helpMessage(for: FlowCheckOptions.self)
             case "renumber": return Root.helpMessage(for: FlowRenumberOptions.self)
             case "renumber-check": return Root.helpMessage(for: FlowRenumberCheckOptions.self)
             case "id": return Root.helpMessage(for: FlowIDOptions.self)
@@ -708,8 +712,28 @@ struct OutlineLocatorsOptions: ParsableCommand {
 struct FlowOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "flow",
-        abstract: "Renumber the position ids of a flow, and find a position under an earlier id.",
-        subcommands: [FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self])
+        abstract: "Check the format of a flow, renumber its position ids, and find a position under an earlier id.",
+        subcommands: [FlowCheckOptions.self, FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self])
+}
+
+struct FlowCheckOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "check",
+        abstract: "Check FLOW.md and SOURCES.md of a flow against the format document.",
+        discussion: """
+            Reports each line of the two files that is outside the format, with file and line number: \
+            its kind, the ids and that each is there once, the roles, the point of each idea, and that \
+            the source lines and section lines of SOURCES.md are those of FLOW.md in the same order. \
+            SOURCES.md is compared with FLOW.md only when each file is in the format by itself. It \
+            does not read REMOVED.md, DECISIONS.md, APPROVALS.md or the reports in readers/, and it \
+            judges no sentence. It writes nothing.
+            Exit codes: 0 no problem; 1 a problem in the format; 2 a file or the directory cannot be \
+            read, the directory holds a file under a name that begins with a period and has \
+            .renumber- in it, or an argument is wrong.
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
 }
 
 struct FlowRenumberOptions: ParsableCommand {

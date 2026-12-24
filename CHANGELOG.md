@@ -11,6 +11,9 @@ history and the issues they name.
 
 ### Added
 
+- `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
+  the format, with their line numbers (#186). `flow renumber` already refused such lines. It is not in a
+  released binary, and the `flow` skills still check by reading (#184).
 - `propositions single-sentence-paragraphs --tex <main file> [--jsonl <ledger>] [--article <file>]`
   lists the body paragraphs of a manuscript that hold one sentence, with file, line and text (#219).
   It only reports: the exit code is 0 whether or not there are any. The statement of a theorem-like
