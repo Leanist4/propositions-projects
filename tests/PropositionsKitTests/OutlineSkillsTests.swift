@@ -427,6 +427,21 @@ struct OutlineSkillTests {
         let holders = try OutlineSkill.readers.filter { try ConstructionSkill.description($0).contains(phrase) }
         #expect(holders.count == 1, "'\(phrase)' is in the descriptions of \(holders)")
     }
+
+    // spec-example: skill-division / which description names which skill
+    @Test(arguments: [
+        ("prop-annotate", "outlining the paper or reordering its sections and paragraphs", "/propositions:prop-outline-draft"),
+        ("prop-next", "planning the sections and paragraphs of the paper", "/propositions:prop-outline-draft"),
+        ("prop-status", "outlining the paper or reordering it", "/propositions:prop-outline-draft"),
+        ("prop-all", "outlining the paper or reordering it", "/propositions:prop-outline-draft"),
+        ("prop-reorganize", "reordering a paper that has no approved outline yet", "/propositions:prop-outline-draft"),
+        ("prop-outline-draft", "putting the lines of its ledger in reading order", "/propositions:prop-annotate"),
+        ("prop-outline-revise", "putting the lines of the ledger in reading order", "/propositions:prop-annotate"),
+    ])
+    func `Reordering the paper is told apart from reordering its ledger`(skill: String, request: String, named: String) throws {
+        let shown = LedgerSkill.flat(try ConstructionSkill.description(skill)).prefix(1536)
+        #expect(shown.contains("\(request) (\(named))"), "\(skill): \(shown.suffix(200))")
+    }
 }
 
 /// The premise check in `propositions:prop-proofread` (task 5.1, requirement "A skill that judges

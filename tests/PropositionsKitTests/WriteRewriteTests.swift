@@ -170,7 +170,7 @@ struct WriteRewriteTests {
         try edit(box, "stage/manuscript/part.tex") { $0 + part + "\n" }
         _ = try box.write("Extra.\n", to: "stage/manuscript/extra.tex")
         _ = try box.write("Other text.\n\\input{extra}\n", to: "elsewhere/main.tex")
-        _ = try box.write("Other text.\n", to: "elsewhere/part.tex")
+        _ = try box.write("Other text.\n\\input{extra}\n", to: "elsewhere/part.tex")
         _ = try box.write("Extra.\n", to: "elsewhere/extra.tex")
         let manifest = try WriteParagraph.manifest(box.url.appendingPathComponent("stage"))
         let payload = try WriteParagraph.load(manifest)
@@ -198,7 +198,10 @@ struct WriteRewriteTests {
             try link(stage.appendingPathComponent("main.tex"), to: box.url.appendingPathComponent("elsewhere/main.tex"))
         }
         #expect(main.before == found && main.after == found, "\(main)")
-        let part = try problems(part: "\\input{extra}") { try link($0.appendingPathComponent("part.tex"), to: $1.url.appendingPathComponent("elsewhere/part.tex")) }
+        let part = try problems(part: "\\input{extra}") {
+            _ = try $1.write("Other text.\n", to: "elsewhere/part.tex")
+            try link($0.appendingPathComponent("part.tex"), to: $1.url.appendingPathComponent("elsewhere/part.tex"))
+        }
         #expect(part.before == found && part.after == found, "\(part)")
         let gone = try problems(part: "\\input{extra}") { stage, _ in try FileManager.default.removeItem(at: stage.appendingPathComponent("part.tex")) }
         #expect(gone.before == found && gone.after == found, "\(gone)")

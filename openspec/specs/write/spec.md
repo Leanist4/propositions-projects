@@ -54,7 +54,6 @@ source: idd-49-write
 updated: 2026-11-21
 code:
   - plugins/propositions/catalog/obligations.yaml
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/Version.swift
   - tests/PropositionsKitTests/WriteParagraphTests.swift
   - CLAUDE.md
@@ -68,7 +67,6 @@ tests:
 source: idd-49-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/WriteParagraph.swift
   - tests/PropositionsKitTests/WriteParagraphTests.swift
 -->
@@ -111,7 +109,6 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
   - CLAUDE.md
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/WriteParagraph.swift
@@ -141,7 +138,6 @@ source: idd-51-fix1
 updated: 2026-11-21
 code:
   - Sources/PropositionsKit/WriteParagraph.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteFromOutlineTests.swift
   - Sources/PropositionsKit/WriteFromOutline.swift
 -->
@@ -171,7 +167,6 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
   - CLAUDE.md
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/WriteParagraph.swift
@@ -183,16 +178,18 @@ source: idd-51-fix1
 updated: 2026-11-21
 code:
   - Sources/PropositionsKit/WriteParagraph.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteFromOutlineTests.swift
   - Sources/PropositionsKit/WriteFromOutline.swift
 -->
 
 <!-- @trace
 source: idd-120-fix2
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+tests:
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
 -->
 
 ---
@@ -202,7 +199,7 @@ code:
 
 `write check` on a rewrite SHALL report, and exit with 1 when any holds: a file of an input of the run (`_meta.json`, an outline file) or its copy changed; a staged file of the manuscript is not UTF-8; a line of either ledger writes a key twice, in any object of the line at any depth (the problem names the line), or a line of the original ledger has no id or shares its id with another line; a line of the original ledger is not exactly one line of the staged ledger (by id); such a line changed in anything other than `location`, `cites` and `retired`; a line that was retired changed its retirement; a new line is retired, or its id names several lines; the staged discourse sidecar is not one JSON object per line, or the staged structure is not JSON (both read as strict UTF-8); a live proposition of the staged ledger is located outside the staged input tree; the staging directory holds no `outline-map.jsonl`, or a line of it is not an object with exactly the keys `outline` and `first_prop`, names no paragraph record of the outline that is not dropped, names a proposition that is not exactly one live line of the staged ledger, names a proposition that does not start a paragraph (its line follows neither a blank line nor a sectioning line), or repeats an outline record or a proposition; a paragraph record of the outline that is not dropped is not listed. When `article.json` names destinations, the records that have to be listed, and may be, are those whose sections go to the document rewritten, as the requirement on destinations says. That a paragraph says what its record plans is the author's to confirm, not this check's. The order of the ledger's lines may change. It prints `rewrite: <n> file(s) changed, <n> new proposition(s), <n> outline record(s) listed`.
 
-`write check` and `write commit` on a rewrite SHALL judge the staged files of the tree from the bytes they read once: the reading order, the paragraph starts and the commitments come from those bytes, and a file of the tree is read again from disk only to name a file `prepare` did not copy; whether an included file exists is still looked up on disk. `write commit` on a rewrite SHALL read the outline files and `outline-map.jsonl` once, judge, check and build the trace from those bytes before anything is written, and SHALL write nothing when a file of the tree, the ledger or a sidecar changed after `prepare`, `outline-trace.jsonl` changed (or appeared), or the outline no longer stands as approved as a whole; it then keeps a copy of every original in `backup/`, the old `outline-trace.jsonl` included, with `backup/restore.jsonl` naming the destination of each copy (and that the trace was absent, when it was); writes, among the main file, the other files of the tree, the ledger, the discourse sidecar and the structure sidecar, those whose bytes changed; and writes `outline-trace.jsonl` anew with one record per line of `outline-map.jsonl`, in its order, in the format of the capability `article-outline`: the old records name paragraphs of the text the rewrite replaces. When `article.json` names destinations, the old records of the other documents are kept, byte for byte, before the new ones.
+`write check` and `write commit` on a rewrite SHALL judge the staged files of the tree from the bytes they read once: the reading order, the paragraph starts and the commitments come from those bytes, and a file of the tree is read again from disk only to name a file `prepare` did not copy; only for a file `prepare` did not copy is it looked up on disk whether the file exists. `write commit` on a rewrite SHALL read the outline files and `outline-map.jsonl` once, judge, check and build the trace from those bytes before anything is written, and SHALL write nothing when a file of the tree, the ledger or a sidecar changed after `prepare`, `outline-trace.jsonl` changed (or appeared), or the outline no longer stands as approved as a whole; it then keeps a copy of every original in `backup/`, the old `outline-trace.jsonl` included, with `backup/restore.jsonl` naming the destination of each copy (and that the trace was absent, when it was); writes, among the main file, the other files of the tree, the ledger, the discourse sidecar and the structure sidecar, those whose bytes changed; and writes `outline-trace.jsonl` anew with one record per line of `outline-map.jsonl`, in its order, in the format of the capability `article-outline`: the old records name paragraphs of the text the rewrite replaces. When `article.json` names destinations, the old records of the other documents are kept, byte for byte, before the new ones.
 
 #### Scenario: A manuscript is rewritten from its revised outline
 
@@ -234,7 +231,6 @@ source: idd-115-rewrite
 updated: 2026-11-21
 code:
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/WriteParagraph.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/CLI.swift
@@ -250,15 +246,17 @@ code:
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/docs/OUTLINE.md
   - Sources/PropositionsKit/WriteRewrite.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/WriteParagraph.swift
 -->
 
 <!-- @trace
 source: idd-120-fix2
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+tests:
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 <!-- @trace
@@ -287,7 +285,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -344,9 +341,13 @@ A text holds a banned phrasing when the phrasing occurs in it under this compari
 
 <!-- @trace
 source: idd-118-banned-phrasings
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/Phrasing.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+tests:
+  - tests/PropositionsKitTests/PhrasingTests.swift
 -->
 
 ---
@@ -391,9 +392,13 @@ An outline that plans no commitment is not compared.
 
 <!-- @trace
 source: idd-116-planned-commitments
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+tests:
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
 -->
 
 ---
@@ -422,9 +427,12 @@ When a paragraph is written from an outline record, `propositions write prepare`
 
 <!-- @trace
 source: idd-117-unread-includes
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+tests:
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
 -->
 
 ---
@@ -471,9 +479,13 @@ Without `article.json`, or without `destinations` in it, the commands behave as 
 
 <!-- @trace
 source: idd-120-destinations
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 ---
@@ -552,16 +564,22 @@ A destination is the document given when its `tex` and `jsonl` name the same fil
 
 <!-- @trace
 source: idd-120-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 <!-- @trace
 source: idd-120-fix3
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 ---
