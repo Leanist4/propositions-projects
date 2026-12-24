@@ -32,6 +32,7 @@ import argparse
 import datetime
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -72,7 +73,8 @@ def load_records(path: Path) -> list[tuple[int, dict | None, str | None]]:
 
 
 def _is_date(value) -> bool:
-    if not isinstance(value, str) or len(value) != 10:
+    # `fromisoformat` alone also takes an ISO week date (`2026-W01-1`), and dates are compared as strings.
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         return False
     try:
         datetime.date.fromisoformat(value)

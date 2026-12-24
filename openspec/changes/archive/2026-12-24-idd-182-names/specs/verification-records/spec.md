@@ -1,0 +1,87 @@
+## MODIFIED Requirements
+
+### Requirement: Validator checks
+
+`validate-verification.py` SHALL take the sidecar path and the ledger path and SHALL report, per record line: malformed JSON or missing required keys (V1); a `prop_id` not present in the ledger (V2); a `method` or `status` outside the vocabulary (V3); a `checked_at` that is not a valid `YYYY-MM-DD` date (V4); a record whose `status` is not `not_attempted` but has no non-empty `evidence_ref` (V5). It SHALL warn on duplicate records with the same `prop_id`, `method`, and `evidence_ref` (V6). It SHALL exit 0 when there are no errors, 1 when there is at least one error, and 2 on usage or I/O errors. A date is four digits, two digits and two digits with hyphens between them that name a day of the calendar; no other form that Python's `date.fromisoformat` accepts, such as the ISO week date `2026-W01-1`, is one. A ledger line that is valid JSON but not an object is an input error: the run exits with 2 and names the line of the file. So does every other script of the plugin that reads the ledger with this validator's loader: `validate-propositions.py`, `proofread-to-verification.py`, `validate-structure.py`, `structure-state.py`, `structure-explain.py`, `structure-links.py`, `structure-metrics.py` and `build-link-catalog.py`. An entry that is no object in the old single-file ledger, which `validate-propositions.py --json` reads, is an input error too: the run exits with 2 and names the position of the entry, counted from 0.
+
+##### Example: a line that is no object, read by another script
+
+- **GIVEN** a ledger whose lines are a comment, an empty line, a proposition and `5`
+- **WHEN** `validate-propositions.py`, `validate-structure.py` or `structure-state.py` reads it
+- **THEN** it exits with 2 without a traceback and says that line 4 is not a JSON object
+
+##### Example: dates and ledger lines the validator refuses
+
+- **GIVEN** a record whose `checked_at` is `2026-W01-1`, `2026-02-30`, `2026-1-01` or `2026-01-01T`, and, in other runs, a valid record and a ledger with a line `5`, `true`, `null`, `"identity"` or `["id"]`
+- **WHEN** the validator runs
+- **THEN** it reports V4 for each of the dates, and exits with 2 without a traceback for each of the ledger lines
+
+#### Scenario: Dangling proposition id
+
+- **WHEN** a record's `prop_id` does not match any `id` in `main.jsonl`
+- **THEN** the validator reports V2 for that line and exits 1
+
+#### Scenario: Evidence required for a verdict
+
+- **WHEN** a record has `status` `supported` and no `evidence_ref`
+- **THEN** the validator reports V5 and exits 1
+
+#### Scenario: Not attempted needs no evidence
+
+- **WHEN** a record has `status` `not_attempted` and no `evidence_ref`
+- **THEN** the validator reports no V5 finding
+
+##### Example: an entry of the old single-file ledger that is no object
+
+- **GIVEN** a file `main.json` whose `propositions` hold one valid proposition and then `5`, `null`, `"id"` or `["id"]`
+- **WHEN** `validate-propositions.py --json main.json` runs
+- **THEN** it exits with 2 and says `prop at index 1 is not a JSON object`
+
+---
+
+### Requirement: Proofread checklist conversion
+
+`proofread-to-verification.py` SHALL read a `.proofread/<file>.md` checklist and the ledger, and SHALL emit one `method=proofread` record per checklist line of the form `- [<mark>] **P<seq>** \`<uuid>\` ... — "<text snippet>" ...`. The mapping SHALL be `[x]` or `[X]` to `supported`, `[~]` to `partial`, `[-]` to `not_attempted`; a line whose mark is `[ ]` SHALL be skipped, whatever follows the mark; any other content of the brackets, of whatever length, none and further brackets included, SHALL cause a non-zero exit naming the line and the mark, a character that cannot be printed written as `\x` and its code. The date the records get, `--checked-at`, SHALL be a date as the validator takes it; with any other value the converter exits with 2 and writes nothing. Each walked line SHALL carry a quoted text snippet after a dash (em dash, en dash or hyphen; straight or curly quotes); a walked line without one SHALL cause a non-zero exit naming the line. A line SHALL resolve only when its backticked id is a full UUID present in the ledger and that prop's whitespace-collapsed `text` starts with the snippet. A line whose backticked id is shorter than a full UUID SHALL NOT be resolved by any means. The view ordinal `P<seq>` SHALL NOT be used to resolve a line. A line with more than one candidate SHALL cause a non-zero exit naming the line with no records written. A line with no candidate, or a line with only a short id prefix, SHALL do the same by default; with `--allow-unmatched` it SHALL be skipped and listed on stderr instead. `evidence_ref` SHALL be the checklist path with the line number.
+
+#### Scenario: Clean walk becomes supported
+
+- **WHEN** a checklist line is `- [x] **P012** \`019e2fbe-7c1a-7d3e-9b2f-4a5c6d7e8f90\` [claim] ... — "Suppose ..."` and it resolves to one ledger id
+- **THEN** the output contains a record with that full `prop_id`, `method` `proofread`, `status` `supported`, and `evidence_ref` pointing at that checklist line
+
+##### Example: marks that are no mark
+
+- **GIVEN** a checklist whose first line has the mark `[ok]`, `[]`, `[?]`, `[xx]`, `[done by hand]`, `[[x]]` or `[x]]` and is otherwise a walked line, and whose second line is walked with `[x]`
+- **WHEN** the converter runs
+- **THEN** it names line 1 and its mark, writes no record, and exits with a code other than 0
+
+##### Example: a date the converter refuses
+
+- **GIVEN** a checklist with one walked line
+- **WHEN** the converter runs with `--checked-at 2026-W01-1`, `2026-02-30` or `20260925`
+- **THEN** it names the value, writes no record, and exits with 2
+
+#### Scenario: Short prefix is never resolved
+
+- **WHEN** a line carries only an 8-character prefix, even with a snippet equal to one ledger prop's whole text
+- **THEN** the line is not resolved; the script reports that the checklist must be regenerated with full ids
+
+#### Scenario: Ambiguous line aborts
+
+- **WHEN** the line's full id appears on two ledger props whose texts both start with the snippet
+- **THEN** the script exits non-zero, names the line, and writes no output, with or without `--allow-unmatched`
+
+#### Scenario: Position never decides
+
+- **WHEN** a line's snippet cannot be read, or two candidates remain and the line's `P<seq>` matches one of them
+- **THEN** the script exits non-zero and writes no output; it does not pick a candidate by ordinal
+
+#### Scenario: Rewritten text is skipped only on request
+
+- **WHEN** a line's snippet matches no ledger prop because the text was rewritten after the checklist was generated
+- **THEN** the script exits non-zero by default, and with `--allow-unmatched` skips that line, lists it on stderr, and writes the remaining records
+
+##### Example: a line not walked yet that carries a note
+
+- **GIVEN** a checklist whose first line begins `- [ ] [see the appendix] **P001**`, and whose second line is walked with `[x]`
+- **WHEN** the converter runs
+- **THEN** it exits with 0 and writes one record, for the second line

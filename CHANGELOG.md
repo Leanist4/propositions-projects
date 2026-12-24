@@ -88,6 +88,14 @@ history and the issues they name.
   commands took `chapter.tex`, so no location suited both. The commands now take either on a volume
   that ignores letter case, and `revise relocate` writes the one the validator takes. In the source
   at 0.9.0, which is not released.
+- `validate-verification.py` and `proofread-to-verification.py` take only a calendar date (#182): an ISO
+  week date such as `2026-W01-1` passed, and could then count as the newest record. A ledger line that
+  is JSON but no object is an input error (exit 2) in every script that reads the ledger with the
+  validator's loader; some ended in a traceback. A checklist line whose mark is not one of the four
+  stops the conversion whatever its length; `[ok]` was passed over in silence.
+- Two sentences of `tschema-check` say what the validator and the skill do (#182): `drift_type` of a
+  problem record takes any of the ten drift types, and the search for phrases of failed verification
+  leaves out `%` comments in a `.tex` file only.
 
 ### Changed
 
