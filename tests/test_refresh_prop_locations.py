@@ -809,3 +809,14 @@ def test_a_dollar_after_string_does_not_change_the_count(tmp_path: Path):
     # spec-example: location-refresh / a dollar after \string does not change the count
     lines = ["Type \\string$ here."] + DISPLAY
     _unchanged_case(tmp_path, lines, DISPLAY, "main.tex:L2-L5")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [["Print \\char`$ and \\string\\"], ["Text $p \\string % c", "\\"], ["Text $p \\string"], ["Text $p \\string%"]],
+)
+def test_a_line_end_after_string_still_counts_toward_a_blank_line(tmp_path: Path, before):
+    # spec-example: location-refresh / a line end after \string still counts toward a blank line
+    lines = before + [""] + DISPLAY
+    first = len(before) + 2
+    _unchanged_case(tmp_path, lines, DISPLAY, f"main.tex:L{first}-L{first + 3}")

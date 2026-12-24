@@ -262,7 +262,9 @@ def _skip_token(text: str, i: int) -> int:
     j = i + 1
     while j < n and text[j].isascii() and text[j].isalpha():
         j += 1
-    return j if j > i + 1 else min(i + 2, n)
+    if j == i + 1 and text[j:j + 1] != "\n":  # a line end is left to the scan
+        j = min(i + 2, n)
+    return j
 
 
 def _skip_bracket(text: str, i: int) -> int:
