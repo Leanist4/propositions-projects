@@ -206,3 +206,90 @@ When `refresh-prop-locations.py` locates a proposition whose text begins or ends
 - **GIVEN** a `main.tex` whose lines are `Use \verb{x} \[`, `x=1.` and `\]`, and a proposition whose text is `\[`, `x=1.`, `\]` with location `main.tex:L1-L3`
 - **WHEN** the script runs on it
 - **THEN** the location stays `main.tex:L1-L3`, and the run reports 0 updated
+
+---
+
+<!-- @trace
+source: idd-110-delimiter-lines
+updated: 2026-11-27
+code:
+  - .claude-plugin/marketplace.json
+  - plugins/propositions/.claude-plugin/plugin.json
+  - plugins/propositions/scripts/refresh-prop-locations.py
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
+
+<!-- @trace
+source: idd-110-fix1
+updated: 2026-11-27
+code:
+  - plugins/propositions/scripts/refresh-prop-locations.py
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
+
+<!-- @trace
+source: idd-110-fix2
+updated: 2026-11-27
+code:
+  - .claude-plugin/marketplace.json
+  - plugins/propositions/scripts/refresh-prop-locations.py
+  - plugins/propositions/.claude-plugin/plugin.json
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
+
+<!-- @trace
+source: idd-110-fix3
+updated: 2026-11-27
+code:
+  - plugins/propositions/scripts/refresh-prop-locations.py
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
+
+<!-- @trace
+source: idd-110-fix4
+updated: 2026-11-27
+code:
+  - plugins/propositions/scripts/refresh-prop-locations.py
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
+
+<!-- @trace
+source: idd-110-fix5
+updated: 2026-11-28
+code:
+  - plugins/propositions/scripts/refresh-prop-locations.py
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
+
+<!-- @trace
+source: idd-110-fix6
+updated: 2026-11-28
+code:
+  - plugins/propositions/scripts/refresh-prop-locations.py
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
+
+<!-- @trace
+source: idd-110-fix7
+updated: 2026-11-28
+code:
+  - plugins/propositions/scripts/refresh-prop-locations.py
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
+
+<!-- @trace
+source: idd-110-fix8
+updated: 2026-11-28
+code:
+  - plugins/propositions/scripts/refresh-prop-locations.py
+tests:
+  - tests/test_refresh_prop_locations.py
+-->
