@@ -34,6 +34,14 @@ history and the issues they name.
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
 
+### Fixed
+
+- `validate-verification.py` and `proofread-to-verification.py` take only a calendar date (#182): an ISO
+  week date such as `2026-W01-1` passed, and could then count as the newest record. A ledger line that
+  is JSON but no object is an input error (exit 2) in every script that reads the ledger with the
+  validator's loader; some ended in a traceback. A checklist line whose mark is not one of the four
+  stops the conversion whatever its length; `[ok]` was passed over in silence.
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace

@@ -143,6 +143,8 @@ def load_props_jsonl(jsonl_path: Path, meta_path: Path | None = None):
     # instead of bare KeyError → exit 1 with traceback.
     by_id = {}
     for i, p in enumerate(props):
+        if not isinstance(p, dict):
+            raise ValueError(f"prop at index {i} is not a JSON object")
         if "id" not in p:
             raise ValueError(f"prop at index {i} missing required 'id' field")
         by_id[p["id"]] = p
@@ -165,6 +167,8 @@ def load_props(json_path: Path):
     # instead of bare KeyError → exit 1 with traceback.
     by_id = {}
     for i, p in enumerate(props):
+        if not isinstance(p, dict):
+            raise ValueError(f"prop at index {i} is not a JSON object")
         if "id" not in p:
             raise ValueError(f"prop at index {i} missing required 'id' field")
         by_id[p["id"]] = p

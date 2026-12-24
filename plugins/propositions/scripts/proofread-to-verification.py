@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 MARK_TO_STATUS = {"x": "supported", "X": "supported", "~": "partial", "-": "not_attempted"}
-_LINE_RE = re.compile(r"^\s*-\s*\[(?P<mark>.)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
+_LINE_RE = re.compile(r"^\s*-\s*\[(?P<mark>[^\]]*)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
 TAIPEI = datetime.timezone(datetime.timedelta(hours=8))
 
 
@@ -59,7 +59,7 @@ def _load_validator():
 
 def _is_date(value) -> bool:
     """Same rule as validate-verification.py's V4: exactly YYYY-MM-DD."""
-    if not (isinstance(value, str) and len(value) == 10):
+    if not (isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value)):
         return False
     try:
         datetime.date.fromisoformat(value)
