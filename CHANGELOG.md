@@ -18,6 +18,9 @@ history and the issues they name.
   sentence whose record opens a `plan` or an `announcement`, and lists them: a roadmap or a promissory
   note is no warning (#93). Those made in the abstract stay warnings (#235). `claim_type` is not read, and without the option every forward citation is a warning,
   as before. In the source at 0.9.0, which is not released, so no skill passes the option yet.
+- The `tschema-check` executable of the Swift package makes the checks of `validate-tschema.py` (#96).
+  A test compares what the two print, byte for byte. The executable is not released, and the plugin
+  still runs the Python script.
 - `propositions single-sentence-paragraphs --tex <main file> [--jsonl <ledger>] [--article <file>]`
   lists the body paragraphs of a manuscript that hold one sentence, with file, line and text (#219).
   It only reports: the exit code is 0 whether or not there are any. The statement of a theorem-like
@@ -67,6 +70,8 @@ history and the issues they name.
   and its argument, and knows nine more text boxes (`\fbox`, `\makebox`, `\framebox`, `\parbox`,
   `\textup`, `\textsc`, `\textsl`, `\textmd`, `\shortintertext`) (#159). Propositions after or inside
   such text no longer lose their closing line.
+- `validate-tschema.py` no longer stops with a traceback when a source path holds a NUL character. It
+  reports the source as one that cannot be read (T4) (#96).
 
 ### Changed
 

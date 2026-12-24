@@ -68,21 +68,6 @@ public enum CiteOrderRun {
     }
 }
 
-/// `tschema-check`, which validates nothing yet: the validation is still the Python script
-/// plugins/tschema-check/scripts/validate-tschema.py. Asked to validate, it says so and fails.
-public enum TschemaCheckPlaceholder {
-    public static func run(_ arguments: [String]) -> CommandResult {
-        if arguments == ["--version"] {
-            return CommandResult(stdout: [PropositionsVersion.current], exitCode: 0)
-        }
-        let message = [
-            "tschema-check \(PropositionsVersion.current): this executable validates nothing yet.",
-            "Validation is still done by plugins/tschema-check/scripts/validate-tschema.py.",
-        ]
-        return CommandResult(stderr: message, exitCode: arguments.isEmpty || arguments == ["--help"] ? 0 : 2)
-    }
-}
-
 /// `propositions outline check`, `status` and `locators`.
 public enum OutlineRun {
     private static func resolve(_ path: String, _ workingDirectory: URL) -> URL {

@@ -402,20 +402,6 @@ struct CommandTests {
     }
 }
 
-struct PlaceholderTests {
-    // spec-example: citation-order / tschema-check validates nothing yet
-    @Test func `tschema-check validates nothing yet`() {
-        let version = TschemaCheckPlaceholder.run(["--version"])
-        #expect(version.exitCode == 0)
-        #expect(version.stdout == [PropositionsVersion.current])
-        let asked = TschemaCheckPlaceholder.run(["notes.md"])
-        #expect(asked.exitCode == 2)
-        #expect(asked.stdout.isEmpty)
-        #expect(asked.stderr.joined(separator: " ").contains("validates nothing yet"))
-        #expect(TschemaCheckPlaceholder.run([]).exitCode == 0)
-    }
-}
-
 /// Facts about the repository itself that three specifications state.
 struct RepositoryTests {
     // spec-example: citation-order / no plugin ships an executable directory
