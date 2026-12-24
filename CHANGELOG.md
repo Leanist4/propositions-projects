@@ -27,6 +27,10 @@ history and the issues they name.
 
 ### Changed
 
+- The release procedure checks what it used to leave to the reader: `swift test` fails while a changelog
+  section has no contract statement or an earlier release has no tag, and step 4 asks the remote for the
+  tag. It also says what to do when either was forgotten, and when a `<plugin>--v<X.Y.Z>` tag is needed
+  (#192). The manifest of `flow` names its author.
 - A sentence that `prop-fix` or `prop-clarify` adds goes into a paragraph that is already there, and
   a paragraph of its own needs a reason shown with the change. `prop-write` does not write a paragraph
   of one sentence by default (#219).

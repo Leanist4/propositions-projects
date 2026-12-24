@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import PropositionsKit
 
 /// Two documents that issue 170 brings up to the 0.24.x release: the README of the propositions
 /// plugin names every agent the plugin ships, and step 5 of docs/RELEASE-FLOW.md says where the
@@ -33,6 +34,66 @@ struct ReleaseDocumentsTests {
             "`flow-sentence-checker` checks every point and position of a range of ideas against five items for the sentence check of `prop-proofread`",
         ] {
             #expect(readme.contains(needle), "README.md lacks \(needle)")
+        }
+    }
+
+    /// The sections of the changelog that belong to a release, by heading.
+    static func releases() throws -> [(heading: String, body: String)] {
+        try text("CHANGELOG.md").components(separatedBy: "\n## [").dropFirst().map { section in
+            let end = section.firstIndex(of: "\n") ?? section.endIndex
+            return (String(section[..<end]), String(section[end...]))
+        }.filter { !$0.heading.hasPrefix("Unreleased") }
+    }
+
+    static let statements = ["Pinned entry-point contract unchanged", "Pinned entry-point contract changed:"]
+    /// Released before the statement was a rule of the changelog; closed.
+    static let withoutStatement = ["0.24.1] - 2026-12-03", "0.23.0] - 2026-12-02"]
+
+    // spec-example: plugin-release-flow / a changelog section without its statement
+    @Test func `Every release section of the changelog carries one contract statement`() throws {
+        let releases = try Self.releases()
+        #expect(releases.count >= 8)
+        for (heading, body) in releases {
+            let found = body.components(separatedBy: "\n").filter { line in Self.statements.contains { line.hasPrefix($0) } }.count
+            #expect(found == (Self.withoutStatement.contains(heading) ? 0 : 1), "[\(heading) carries \(found) contract statement(s)")
+        }
+        let step = try Self.text("docs/RELEASE-FLOW.md")
+        for statement in Self.statements { #expect(step.contains("`\(statement)`"), "\(statement)") }
+    }
+
+    static func git(_ arguments: String...) throws -> [String] {
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["git", "-C", repositoryRoot.path] + arguments
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(decoding: data, as: UTF8.self).components(separatedBy: "\n").filter { !$0.isEmpty }
+    }
+
+    /// A clone made without tags, or an export that is no repository, has nothing to compare.
+    static let hasTags = ((try? git("tag", "--list", "propositions-v*")) ?? []).isEmpty == false
+
+    // spec-example: plugin-release-flow / a release that was left without its tag
+    @Test(.enabled(if: hasTags)) func `Every release before the newest one has its annotated tag`() throws {
+        let tags = Set(try Self.git("for-each-ref", "--format=%(objecttype) %(refname:short)", "refs/tags"))
+        let headings = try Self.releases().map(\.heading).filter { $0 != "0.23.0] - 2026-12-02" }  // before these tags
+        let names = headings.map { heading in
+            let inside = heading.prefix { $0 != "]" }.components(separatedBy: ", ")
+            return inside.map { $0.contains(" ") ? $0.replacingOccurrences(of: " ", with: "-v") : "propositions-v\($0)" }
+        }
+        #expect(names.flatMap { $0 }.contains("flow-v0.1.4"))
+        for name in names.dropFirst().flatMap({ $0 }) {
+            #expect(tags.contains("tag \(name)"), "no annotated tag \(name): make it as docs/RELEASE-FLOW.md, step 4, says")
+        }
+    }
+
+    @Test func `Every plugin manifest names an author`() throws {
+        for plugin in ["propositions", "flow", "tschema-check"] {
+            let manifest = try JSONValue.parse(Self.text("plugins/\(plugin)/.claude-plugin/plugin.json"))
+            #expect(manifest["author"]?["name"]?.nonEmptyString != nil, "\(plugin)")
         }
     }
 

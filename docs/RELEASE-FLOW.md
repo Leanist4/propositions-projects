@@ -22,23 +22,31 @@ The two listings must agree per plugin. **A mismatch blocks the release** — fi
 - `python3 -m pytest tests/` — full suite green (includes the root-shim smoke tests that guard the pinned CI entry-point contract).
 - `swift test` — green. It holds the checks of the repository itself that pytest does not run: no plugin directory holds a `bin/` directory, the Swift package is at the root only, and this document names the binary's script, version file and tag.
 - If the release touches `plugins/propositions/scripts/`, confirm root `scripts/` shims still forward correctly (covered by `tests/test_root_shims.py`).
-- `CHANGELOG.md` at the repository root, in the commit to be tagged, has the section of the version being released, headed as step 5 says, and that section carries the contract statement of step 5. A missing section or statement blocks the release: write it before step 4, because the tag that step 4 pushes is what pinned consumers check out. These are two checks. The section's heading is `## [<version of propositions>] - <YYYY-MM-DD>` when the release changes `propositions`, and otherwise names each plugin the release changes with its version, as `## [flow <X.Y.Z>] - <YYYY-MM-DD>`. The section holds exactly one of these: the line `Pinned entry-point contract unchanged`, or a list of the breaking changes to the pinned entry-point contract, each with a migration instruction for pinned consumers. Step 5 gives both rules in full, with examples.
+- `CHANGELOG.md` at the repository root, in the commit to be tagged, has the section of the version being released, headed as step 5 says, and that section carries the contract statement of step 5. A missing section or statement blocks the release: write it before step 4, because the tag that step 4 pushes is what pinned consumers check out. These are two checks. The section's heading is `## [<version of propositions>] - <YYYY-MM-DD>` when the release changes `propositions`, and otherwise names each plugin the release changes with its version, as `## [flow <X.Y.Z>] - <YYYY-MM-DD>`. The section holds exactly one of these: the line `Pinned entry-point contract unchanged`, or a list of the breaking changes to the pinned entry-point contract, each with a migration instruction for pinned consumers. Step 5 gives both rules in full, with examples. `swift test` fails while a section has no statement, or two; a list of breaking changes is recognized by the line `Pinned entry-point contract changed:` before it.
+- `swift test` also fails while a release before the newest one has no annotated tag in this clone. Fetch the tags first (`git fetch --tags origin`); when the tag is on no remote either, make it as step 4 says for a release that was left without one.
 
 ## 4. Tag + push
 
 ```bash
 git tag -a <plugin>-v<X.Y.Z> -m "<plugin> <X.Y.Z>"
 git push origin main <plugin>-v<X.Y.Z>
+git ls-remote --tags origin '<plugin>-v<X.Y.Z>'
 ```
 
+The last command has to print the tag. A release is not finished before it does.
+
 One tag for each plugin whose version the release commit changes (for example `propositions-v0.24.1` and `flow-v0.1.1` on one commit); the tag is what pinned consumers (CI workflows) check out. Push the tag by name, not with `--tags`: the binary has its own tags (see "Releasing the command-line binary"), and `--tags` would publish any of them that is still local.
+
+**A release that was left without its statement or its tag.** Step 3 decides: a tag goes on a commit whose `CHANGELOG.md` already carries the statement. When the statement was forgotten, add it in a new commit and put the tag there, not on the commit that changed the version (`propositions-v0.24.4` was made this way, #208). When only the tag was forgotten, put it on the commit that changed the version. A tag that is on the remote is never moved.
+
+**Tags for version ranges.** Claude Code resolves a version range that one plugin writes for another from tags of the form `<plugin>--v<X.Y.Z>`, with two hyphens, and only for a range written in the `plugin.json` of the plugin that depends. No plugin known to us writes one, so a release does not need such a tag; the ones for `propositions` 0.24.3 to 0.24.5 and `flow` 0.1.3 and 0.1.4 were made before this was settled, and stay. When a plugin does write a range, make the tag in this step too, on the same commit (`claude plugin tag`), from that release on.
 
 ## 5. Release notes — pinned entry-point contract statement (required field)
 
 Every release's notes MUST contain exactly one of:
 
 - `Pinned entry-point contract unchanged` — root `scripts/` paths, report format, and exit codes are identical for pinned consumers; **or**
-- An enumerated list of the breaking changes to that contract, each with a migration instruction for pinned consumers (what to change in their workflow before bumping the pin).
+- `Pinned entry-point contract changed:`, followed by an enumerated list of the breaking changes to that contract, each with a migration instruction for pinned consumers (what to change in their workflow before bumping the pin).
 
 This is what lets downstream maintainers decide **deliberately** when to move their pin.
 
