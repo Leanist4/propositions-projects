@@ -147,6 +147,16 @@ struct WriteParagraphTests {
         #expect(run(["check", "--stage", "stage"], in: box).exitCode == 0)
     }
 
+    // spec-example: write / prepare names the file the tree has under another name
+    @Test func `Prepare names the file the tree has under another name`() throws {
+        let box = try setUp()
+        try FileManager.default.createSymbolicLink(atPath: box.url.appendingPathComponent("paper/alias.tex").path, withDestinationPath: "main.tex")
+        _ = try box.write(#"{"id": "a", "text": "x", "location": "alias.tex:L30"}"# + "\n", to: "paper/propositions/main.jsonl")
+        #expect(run(Self.prepare, in: box)
+            == CommandResult(stderr: ["error: the location of a is not in the input tree; it is the file the tree has as main.tex"], exitCode: 2))
+        #expect(!FileManager.default.fileExists(atPath: box.url.appendingPathComponent("stage/write.json").path))
+    }
+
     // spec-example: write / a staged file that is missing writes nothing
     @Test func `Commit writes nothing when a staged file is missing, and refuses a backup that exists`() throws {
         let box = try setUp()

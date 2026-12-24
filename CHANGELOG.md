@@ -34,6 +34,14 @@ history and the issues they name.
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
 
+### Fixed
+
+- `cite-order`, `ledger-order`, `paragraphs` and `write prepare` say so when a location names a file of the input
+  tree in another spelling (`Chapter.tex` for `chapter.tex`, or a symbolic link), and give the tree's
+  own (#154). The location still has to be corrected. An included file is known by the name the
+  `\input` writes, as in the ledger validator: `\input{Chapter}` for a file `chapter.tex` used to leave
+  no location that both accept. In the source at 0.9.0, which is not released.
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace

@@ -149,6 +149,7 @@ struct ParagraphsTests {
     @Test(arguments: [
         ("sections/unused.tex:L1", "not in the manuscript's input tree"),
         ("sections/none.tex:L1", "not in the manuscript's input tree"),
+        ("sections/alias.tex:L1", "not in the manuscript's input tree; it is the file the tree has as sections/a.tex"),
         ("/abs/a.tex:L1", "not in the manuscript's input tree"),
         ("/main.tex:L1", "not in the manuscript's input tree"),
         ("/sections/a.tex:L1", "not in the manuscript's input tree"),
@@ -157,6 +158,7 @@ struct ParagraphsTests {
     ])
     func `Refuses a location it cannot place`(location: String, message: String) throws {
         let box = try manuscript(Self.line("a", "L1") + "\n" + Self.line("x", location) + "\n")
+        try FileManager.default.createSymbolicLink(atPath: box.url.appendingPathComponent("sections/alias.tex").path, withDestinationPath: "a.tex")
         let result = swift(["--jsonl", "p/main.jsonl", "--tex", "main.tex"], in: box)
         #expect(result.exitCode == 2)
         #expect(result.stdout.isEmpty)

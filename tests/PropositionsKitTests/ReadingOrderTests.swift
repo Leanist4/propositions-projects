@@ -210,6 +210,47 @@ struct ReadingOrderTests {
         }
     }
 
+    /// Whether the temporary directory is on a volume where `Chapter.tex` finds `chapter.tex`.
+    static let ignoresCase = (try? FileManager.default.temporaryDirectory
+        .resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]).volumeSupportsCaseSensitiveNames) == false
+
+    // spec-example: citation-order / a location that spells the file in another way
+    @Test(arguments: ["Chapter.tex", "parts/../CHAPTER.tex", "alias.tex", "MAIN.tex"])
+    func `A location that spells the file in another way is told the tree's own spelling`(file: String) throws {
+        if file.lowercased() != file && !Self.ignoresCase { return }
+        let manuscript = try Manuscript(["main.tex": "\\input{chapter}\n", "chapter.tex": lines(3), "other.tex": lines(3), "parts/x.tex": ""])
+        try FileManager.default.createSymbolicLink(atPath: manuscript.root.appendingPathComponent("alias.tex").path, withDestinationPath: "chapter.tex")
+        let order = try manuscript.order()
+        let there = file == "MAIN.tex" ? "main.tex" : "chapter.tex"
+        #expect(order.position(file: file, line: 2) == nil)
+        #expect(order.spelling(of: file) == there)
+        #expect(order.spelling(of: "other.tex") == nil && order.spelling(of: "none.tex") == nil && order.spelling(of: "/etc/hosts") == nil)
+        let report = CiteOrder.check(ledger: ledger(prop("A", "\(file):L2")), order: order)
+        #expect(report.unreadable == ["line 1: the location of A names \(file), which the input tree does not hold; it is the file the tree has as \(there)"])
+        #expect(CiteOrder.check(ledger: ledger(prop("A", "other.tex:L2")), order: order).unreadable
+            == ["line 1: the location of A names other.tex, which the input tree does not hold"])
+        #expect(throws: LedgerOrder.Failure(message: "location \(file):L2 of A names a file that is not in the input tree of main.tex; it is the file the tree has as \(there)")) {
+            try LedgerOrder.plan(Data((prop("A", "\(file):L2") + "\n").utf8), order: order)
+        }
+    }
+
+    // spec-example: citation-order / an included file is known by the name the input macro writes
+    @Test(.enabled(if: ignoresCase)) func `An included file is known by the name the input macro writes`() throws {
+        let text = "\\input{Chapter}\n\\input{chapter}\n\\input{Parts/./X}\n\\input{alias}\n"
+        let manuscript = try Manuscript(["main.tex": text, "chapter.tex": lines(3), "parts/x.tex": lines(2), "real.tex": lines(2)])
+        try FileManager.default.createSymbolicLink(atPath: manuscript.root.appendingPathComponent("alias.tex").path, withDestinationPath: "real.tex")
+        let order = try manuscript.order()
+        // The second line names the first file again; a link is known by the file it leads to.
+        #expect(order.files == ["main.tex", "Chapter.tex", "Parts/X.tex", "real.tex"])
+        #expect(order.position(file: "Chapter.tex", line: 2) == [1, 1, 2])
+        #expect(order.position(file: "chapter.tex", line: 2) == nil && order.spelling(of: "chapter.tex") == "Chapter.tex")
+    }
+
+    @Test(.enabled(if: ignoresCase)) func `A cycle is found under another letter case too`() throws {
+        let manuscript = try Manuscript(["main.tex": "\\input{a}\n", "a.tex": "\\input{A}\n"])
+        #expect(throws: InputTreeError.cycle(chain: ["main.tex", "a.tex", "a.tex"])) { try manuscript.order() }
+    }
+
     // spec-example: citation-order / an environment ends only at its own end
     @Test func `An environment ends only at its own end`() throws {
         let manuscript = try Manuscript([

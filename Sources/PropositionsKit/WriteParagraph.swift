@@ -132,7 +132,7 @@ public enum WriteParagraph {
             guard let id = line.id, let location = line.location else { continue }
             if line.isRetired { retired.append((location.file, location.start)); continue }
             guard let position = order.position(file: location.file, line: location.start) else {
-                throw Failure(message: "the location of \(CiteOrder.visible(id)) is not in the input tree")
+                throw Failure(message: "the location of \(CiteOrder.visible(id)) is not in the input tree\(order.spellingNote(location.file))")
             }
             if last == nil || ReadingOrder.precedes(last!.position, position) {
                 last = (position, location.file, location.start, id)

@@ -45,6 +45,8 @@ public struct ReadingOrder: Sendable {
     /// The prefix of every position in an included file, keyed by its path relative to the
     /// directory of the main file (`../shared/defs.tex` for a file outside it).
     private let prefixes: [String: [Int]]
+    /// The directory of the main file.
+    private let root: URL
     /// The name of the main file, without its directory.
     public let mainName: String
     /// Files in the order they are first included, the main file first.
@@ -102,7 +104,7 @@ public struct ReadingOrder: Sendable {
                     }
                     if seen.contains(child.path) { continue }  // counted where it is first included
                     seen.insert(child.path)
-                    let key = ReadingOrder.relativePath(of: child, from: root)
+                    let key = ReadingOrder.relativePath(of: ReadingOrder.asWritten(root.appendingPathComponent(relative), at: child), from: root)
                     let childPrefix = prefix + [lineNumber, offset + 1]
                     prefixes[key] = childPrefix
                     files.append(key)
@@ -113,6 +115,7 @@ public struct ReadingOrder: Sendable {
 
         try visit(main, name: main.lastPathComponent, prefix: [], stack: [])
         self.prefixes = prefixes
+        self.root = root
         self.mainName = main.lastPathComponent
         self.files = files
         self.skippedImports = skipped
@@ -134,10 +137,40 @@ public struct ReadingOrder: Sendable {
         return nil
     }
 
+    /// The tree's own spelling of a file that `position` does not find under the name `file`, when that
+    /// name leads to a file of the tree on this disk: `Chapter.tex` for `chapter.tex` on a volume that
+    /// ignores case, or a symbolic link (issue 154). It is for a message only. The ledger validator
+    /// compares the names as written, so a location is not placed by it.
+    public func spelling(of file: String) -> String? {
+        guard !file.hasPrefix("/"), let wanted = Self.identity(root.appendingPathComponent(ReadingOrder.normalise(file))) else { return nil }
+        if Self.identity(root.appendingPathComponent(mainName)) == wanted { return "main.tex" }
+        return files.dropFirst().first { Self.identity(root.appendingPathComponent($0)) == wanted }
+    }
+
+    /// What a message about a file outside the tree adds when the tree has it under another name.
+    func spellingNote(_ file: String?) -> String {
+        file.flatMap(spelling).map { "; it is the file the tree has as \(CiteOrder.visible($0))" } ?? ""
+    }
+
+    /// The device and the number of a file, links followed.
+    private static func identity(_ url: URL) -> [UInt64]? {
+        var info = stat()
+        guard stat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        return [UInt64(bitPattern: Int64(info.st_dev)), UInt64(info.st_ino)]
+    }
+
     /// Whether position `a` comes strictly before position `b`.
     public static func precedes(_ a: [Int], _ b: [Int]) -> Bool {
         for (x, y) in zip(a, b) where x != y { return x < y }
         return a.count < b.count
+    }
+
+    /// `written` when it leads to the file `resolved` without a symbolic link, else `resolved`. Resolving
+    /// links also turns `Chapter.tex` into the `chapter.tex` of a volume that ignores letter case; the
+    /// ledger validator keeps the name the input macro writes, and a location has to suit both (issue 154).
+    static func asWritten(_ written: URL, at resolved: URL) -> URL {
+        let plain = URL(fileURLWithPath: "/" + normalise(written.path))
+        return plain.path.compare(resolved.path, options: .caseInsensitive) == .orderedSame ? plain : resolved
     }
 
     /// The path of `url` relative to the directory `root`, with `..` where it leaves it.

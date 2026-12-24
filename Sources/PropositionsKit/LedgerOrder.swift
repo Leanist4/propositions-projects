@@ -127,7 +127,7 @@ public enum LedgerOrder {
             return ([location.start], String(location.start))
         }
         guard let position = order.position(file: location.file, line: location.start) else {
-            throw Failure(message: "location \(shown) of \(name) names a file that is not in the input tree of \(CiteOrder.visible(order.mainName))")
+            throw Failure(message: "location \(shown) of \(name) names a file that is not in the input tree of \(CiteOrder.visible(order.mainName))\(order.spellingNote(location.file))")
         }
         let file = location.file.map(ReadingOrder.normalise) ?? "main.tex"
         return (position, "\(CiteOrder.visible(file)):\(location.start)")

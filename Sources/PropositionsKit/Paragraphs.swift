@@ -77,7 +77,8 @@ public enum Paragraphs {
     /// `lines(of:)` gives the lines of a file of the input tree by the name `position` knows it
     /// under (`nil` for the main file), or `nil` when the file is not in the tree.
     static func derive(
-        propositions: [(id: String, location: String?)], starts: Set<[UInt32]>, lines: (String?) throws -> [String]?
+        propositions: [(id: String, location: String?)], starts: Set<[UInt32]>, note: (String?) -> String = { _ in "" },
+        lines: (String?) throws -> [String]?
     ) throws -> [Paragraph] {
         var runsByFile: [String: [Int?]] = [:]
         var firsts: [String] = []
@@ -98,7 +99,7 @@ public enum Paragraphs {
             let file = key ?? ""
             if runsByFile[file] == nil {
                 guard let text = try lines(key) else {
-                    throw Failure(message: "location \(shown) of \(name) names a file that is not in the manuscript's input tree")
+                    throw Failure(message: "location \(shown) of \(name) names a file that is not in the manuscript's input tree\(note(location.file))")
                 }
                 runsByFile[file] = runs(text)
             }
@@ -189,6 +190,7 @@ public enum ParagraphsRun {
         // The input tree is read only when a location names another file: a manuscript of one file
         // is answered though an \input of its main file leads nowhere, as the Python tool answers it.
         var tree: (files: Set<String>, root: URL)?
+        var note: (String?) -> String = { _ in "" }
         var notes: [String] = []
         func filesOfTree() throws -> (files: Set<String>, root: URL) {
             if let tree { return tree }
@@ -198,6 +200,7 @@ public enum ParagraphsRun {
             } catch {
                 throw Paragraphs.Failure(message: CiteOrder.visible("\(error)"))
             }
+            note = order.spellingNote
             notes = order.skippedImports.map {
                 "[warn] non-standard import macro skipped at \(CiteOrder.visible($0)) (\\subimport/\\subfile/\\import unsupported)"
             }
@@ -219,7 +222,7 @@ public enum ParagraphsRun {
             }
             let propositions = try Paragraphs.propositions(
                 ledger: ledger, name: CiteOrder.visible(URL(fileURLWithPath: jsonl).lastPathComponent))
-            let paragraphs = try Paragraphs.derive(propositions: propositions, starts: starts) { key in
+            let paragraphs = try Paragraphs.derive(propositions: propositions, starts: starts, note: { note($0) }) { key in
                 guard let key else { return LatexLine.splitLines(regularFile(mainURL) ?? "") }
                 let tree = try filesOfTree()
                 guard tree.files.contains(key) else { return nil }
