@@ -62,6 +62,11 @@ history and the issues they name.
   reading (#222).
 - `refresh-prop-locations.py` no longer takes the token after `\string` for a delimiter: a line that
   ends with `\string\[` typesets the two characters and opens no display (#157).
+- `refresh-prop-locations.py` reads the text of a box in a formula by the same rules as other text: its
+  comments are comments, and a display inside a `\parbox` is one. It skips a comment between a command
+  and its argument, and knows nine more text boxes (`\fbox`, `\makebox`, `\framebox`, `\parbox`,
+  `\textup`, `\textsc`, `\textsl`, `\textmd`, `\shortintertext`) (#159). Propositions after or inside
+  such text no longer lose their closing line.
 
 ### Changed
 
