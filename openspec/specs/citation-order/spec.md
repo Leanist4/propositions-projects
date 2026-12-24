@@ -26,9 +26,14 @@ The `tschema-check` executable SHALL, in this version, validate nothing: with `-
 
 <!-- @trace
 source: idd-46-fix2
-updated: 2026-11-19
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Package.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/propositions/main.swift
+  - Sources/tschema-check/main.swift
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
 -->
 
 ---
@@ -127,7 +132,6 @@ code:
   - tests/PropositionsKitTests/AuditTests.swift
   - Sources/PropositionsKit/AuditCitations.swift
   - Sources/PropositionsKit/AuditSymbols.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/AuditRun.swift
   - Sources/PropositionsKit/AuditSource.swift
   - Sources/PropositionsKit/ReadingOrder.swift
@@ -202,6 +206,7 @@ code:
   - Sources/PropositionsKit/CiteOrder.swift
   - Sources/PropositionsKit/CommandRun.swift
   - plugins/propositions/docs/OBLIGATIONS.md
+tests:
   - tests/PropositionsKitTests/CiteOrderTests.swift
 -->
 
@@ -248,9 +253,12 @@ An empty ledger line and a line that begins with `//` are skipped, as `docs/SCHE
 
 <!-- @trace
 source: idd-46-fix4
-updated: 2026-11-19
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/LedgerReader.swift
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
 -->
 
 ---
@@ -309,7 +317,6 @@ code:
   - CLAUDE.md
   - plugins/propositions/hooks/fetch-cli.sh
   - plugins/propositions/hooks/cli.lock
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/FetchHookTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -393,6 +400,7 @@ code:
   - Sources/PropositionsKit/CiteOrder.swift
   - Sources/PropositionsKit/CommandRun.swift
   - plugins/propositions/docs/OBLIGATIONS.md
+tests:
   - tests/PropositionsKitTests/CiteOrderTests.swift
 -->
 
@@ -553,7 +561,6 @@ updated: 2026-11-20
 code:
   - plugins/propositions/hooks/run-cli.sh
   - tests/PropositionsKitTests/FetchHookTests.swift
-  - propositions-projects.code-workspace
   - plugins/propositions/hooks/fetch-cli.sh
 -->
 
@@ -563,5 +570,4 @@ updated: 2026-11-20
 code:
   - tests/PropositionsKitTests/FetchHookTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
-  - propositions-projects.code-workspace
 -->

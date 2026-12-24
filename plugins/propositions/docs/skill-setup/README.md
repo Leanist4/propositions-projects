@@ -39,7 +39,9 @@ command in a file here writes either name:
   `"${CLI[@]}" <subcommand> …`. Run from a file here, the data directory would be empty, and the
   launcher would run nothing.
 - Each Bash call is a new shell. The lines of a file here run in the same call as the skill's
-  `PLUGIN_ROOT` line, after it.
+  `PLUGIN_ROOT` line, after it. "The lines that begin every call" of `scripts-and-paths.md` says
+  what a later call begins with; `tests/PropositionsKitTests/SkillShellTests.swift` checks that
+  every variable of a command block has a source.
 
 `tests/PropositionsKitTests/SkillDivisionTests.swift` checks that every file here is tracked by git (a file
 that is not never reaches an installed copy, and every skill that names it stops) and that no
