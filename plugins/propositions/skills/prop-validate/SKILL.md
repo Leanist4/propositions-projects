@@ -65,8 +65,8 @@ TEX="$MAIN"
 META="$LEDGER/_meta.json"   # optional, schema v1.2+
 ```
 
-Each Bash call is a new shell: begin every call below with the lines of these two blocks, with
-`LEDGER` and `MAIN` written out.
+Each Bash call is a new shell: begin every call below with `LEDGER` and `MAIN`, written out,
+and then the lines of these two blocks, which use them.
 
 This skill's own text says what it does without a ledger, in place of the stop of
 `scripts-and-paths.md`: a ledger directory without `_meta.json` is still validated (the ledger

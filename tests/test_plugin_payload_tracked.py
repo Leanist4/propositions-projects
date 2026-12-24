@@ -510,7 +510,7 @@ OBL_INFO_REVIEWED_ENTRIES = {
     "consistency.code-symbols-mentioned": "audit:R3",
     "completeness.bibliography-entries-cited": "audit:R2",
 }
-OBL_MECHANICAL_SOURCES = ("ledger", "structure", "records", "coverage", "order", "audit")
+OBL_MECHANICAL_SOURCES = ("ledger", "structure", "records", "coverage", "order", "placement", "audit")
 # The closed inventory of implemented checks (spec: "A check is named only when
 # it is implemented"). A change that implements a check adds its id here.
 OBL_INVENTORY = (
@@ -522,6 +522,8 @@ OBL_INVENTORY = (
     "order:ledger",
     "order:cites",
     "ledger:replaced-by",
+    "placement:hypothesis",
+    "placement:interpretation",
     *(f"audit:R{n}" for n in range(1, 4)),
     *(f"proofread:L{n}" for n in range(1, 6)),
     *(f"proofread:E{n}" for n in range(1, 8)),
@@ -567,14 +569,16 @@ OBL_EVERY_PROPOSITION_ENTRIES = ("truth.cited-work-agrees",)
 # stays "every entry passes" with no condition outside the table.
 OBL_UNLISTED_VERDICT_ENTRY = "truth.not-refuted"
 OBL_OUTCOMES = ("`not_applicable`", "`unverified`", "`failed`", "`passed`")
-OBL_DOC_ISSUES = ("#21", "#50", "#62", "#63", "#64", "#66", "#68", "#70", "#71")
+OBL_DOC_ISSUES = ("#21", "#50", "#62", "#63", "#66", "#68", "#70", "#71")
 # The key the document has to explain besides the ones its own table lists.
 OBL_DOC_WORDS = ("`external_source`",)
-# Two statements the document has to make, each by the phrases that carry it.
+# Four statements the document has to make, each by the phrases that carry it.
 # A layer name or the word "owner" somewhere in the text does not make them.
 OBL_DOC_STATEMENTS = {
     "why the layers E8, E9 and E10 are gaps": ("layers E8, E9 and E10", "walk does not list them"),
     "that a gap is owned by the issue in its `owner`": ("Its `owner` is the issue that will supply the check",),
+    "how the code pass runs without analysis code": ("no analysis code the audit's code pass runs on an empty directory",),
+    "what the code pass does not read": ("reads only `.py` files", "analysis code in other files those entries are unverified"),
 }
 # What docs/VERIFICATION.md has to say about records and the obligations table.
 OBL_VERIFICATION_DOC_PHRASES = ("OBLIGATIONS.md", "derivation walk", "for this warning only")
@@ -1237,7 +1241,8 @@ def test_obligations_document_cannot_copy_the_table():
 
 def test_obligations_document_has_to_say_the_essentials():
     problems = _document_problems("An empty document.", _small_table())
-    for needle in (*OBL_OUTCOMES, *OBL_DOC_ISSUES, *OBL_DOC_WORDS, "E8, E9 and E10", "`owner`"):
+    for needle in (*OBL_OUTCOMES, *OBL_DOC_ISSUES, *OBL_DOC_WORDS, "E8, E9 and E10", "`owner`",
+                   "without analysis code", "does not read"):
         assert _names(problems, [needle]), (needle, problems)
 
 
@@ -1415,6 +1420,22 @@ def test_obligations_forward_citation_entry(obligations):
     entry = _obl_entry(obligations, "dependence.cites-backward")
     stated = {key: entry.get(key) for key in OBL_REVIEWED_BACKWARD}
     assert stated == OBL_REVIEWED_BACKWARD
+
+
+# spectra-scenario: article-obligations / An id outside the inventory is refused / the placement obligations
+@pytest.mark.parametrize("entry_id, applies, verified", [
+    ("placement.discussion-opens-no-hypothesis", {"section_role": ["discussion"]},
+     {"check": "placement:hypothesis", "verified_by": ["mechanical"], "on_warning": "judge"}),
+    ("placement.method-does-not-interpret", {"profile": ["empirical"], "section_role": ["method"]},
+     {"check": "placement:interpretation", "verified_by": ["mechanical"], "on_warning": "judge"}),
+    ("placement.method-does-not-interpret-default", {"profile": ["default"], "section_role": ["method"]},
+     {"check": "gap", "owner": 222, "verified_by": ["proofread", "cross_model"]}),
+])
+def test_obligations_placement_entries(obligations, entry_id, applies, verified):
+    entry = {key: value for key, value in _obl_entry(obligations, entry_id).items() if key != "criterion"}
+    assert entry == {
+        "id": entry_id, "class": "obligation", "group": "placement", "unit": "proposition", "applies": applies, **verified,
+    }
 
 
 OBL_REVIEWED_ROWS = [

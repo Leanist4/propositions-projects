@@ -42,8 +42,11 @@ another skill. In that file "the skill" is this skill.
 ```bash
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 SCRIPTS="$PLUGIN_ROOT/scripts"
-STAGE=$(mktemp -d "${TMPDIR:-/tmp}/analyze-XXXXXX")
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/analyze-XXXXXX") && echo "STAGE=$STAGE"
 ```
+
+Run this block once. Each Bash call is a new shell: begin every later call as "The lines that begin
+every call" of the shared file says.
 
 Then follow "The ledger and the manuscript" of the shared file: establish `LEDGER` and `MAIN`, and
 fingerprint the files before anything else.
