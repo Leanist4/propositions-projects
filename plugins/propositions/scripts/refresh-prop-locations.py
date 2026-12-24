@@ -475,6 +475,86 @@ def widen_to_text(
     return span
 
 
+_LABEL = re.compile(r"\\label\{[^{}]*\}")
+_LAST_TOKEN = re.compile(r"(?:\$\$|\\[A-Za-z]+\*?(?:\{[^{}]*\})*|\\[^A-Za-z])\Z")
+
+
+def _squash(lines: list[str]) -> tuple[str, list[tuple[int, int]]]:
+    """`lines` without comments, labels and white space, and for each character
+    left the index of its line and its column. Blank lines between two of them
+    are one newline: a paragraph break is not a difference in white space."""
+    chars: list[str] = []
+    places: list[tuple[int, int]] = []
+    gap = False
+    for i, line in enumerate(lines):
+        if not line.strip():
+            gap = bool(chars)
+            continue
+        code = _LABEL.sub(lambda m: " " * len(m[0]), _code(line))
+        for col, char in enumerate(code):
+            if char.isspace():
+                continue
+            if gap:
+                chars.append("\n")
+                places.append((i, col))
+                gap = False
+            chars.append(char)
+            places.append((i, col))
+    return "".join(chars), places
+
+
+def _reach(tex_lines: list[str], line_no: int, step: int, normalize_fn) -> int:
+    """The farthest line from `line_no`, in steps of `step`, that a proposition
+    located there can also cover: past lines that normalize to nothing without
+    their label, up to and including the first other line."""
+    reached = line_no
+    for _ in range(MAX_SPAN):
+        if not 1 <= reached + step <= len(tex_lines):
+            break
+        reached += step
+        if normalize_fn(_LABEL.sub("", _code(tex_lines[reached - 1])) + "\n").strip():
+            break
+    return reached
+
+
+def cover_text(span: tuple[int, int], text: str, tex_lines: list[str], normalize_fn) -> tuple[int, int]:
+    """Grow `span` to the lines that hold the whole text of the proposition,
+    delimiters included, when they differ from it only in comments, labels, white
+    space and line breaks (issue 156).
+
+    `widen_to_text` compares lines as they are written, so such a text keeps the
+    locator's span, which leaves out its lone delimiter lines. A side that grows
+    has to reach a real delimiter, as there. No such lines keep the span.
+    """
+    own, _ = _squash(text.split("\n"))
+    start, end = span
+    if not own or own in _squash(tex_lines[start - 1:end])[0]:
+        return span
+    low = _reach(tex_lines, start, -1, normalize_fn)
+    high = _reach(tex_lines, end, 1, normalize_fn)
+    around, places = _squash(tex_lines[low - 1:high])
+    token = _LAST_TOKEN.search(own)
+    last_token = token.start() if token else len(own) - 1
+    best = span
+    at = around.find(own)
+    while at >= 0:
+        (first, col), (last, _) = places[at], places[at + len(own) - 1]
+        first, last = first + low, last + low
+        close_line, close_col = places[at + last_token]
+        scan = _scan_for(tex_lines)
+        if (
+            first <= start
+            and last >= end
+            and last - first < MAX_SPAN
+            and (first == start or _delimiter_is_live(scan, first, col, own[:2] if own.startswith("$$") else own[0], "open"))
+            and (last == end or _delimiter_is_live(scan, close_line + low, close_col, own[last_token:], "close"))
+            and (best == span or first > best[0])
+        ):
+            best = first, last
+        at = around.find(own, at + 1)
+    return best
+
+
 def read_tex_lines(path: Path) -> tuple[str, list[str]]:
     """(text, lines) of one manuscript file, as every `location` this tool writes counts them.
 
@@ -612,7 +692,9 @@ def _refresh_jsonl(
             new_lines.append(p)
             continue
 
-        actual_start, actual_end = widen_to_text(span, text, tex_lines, normalize)
+        actual_start, actual_end = cover_text(
+            widen_to_text(span, text, tex_lines, normalize), text, tex_lines, normalize
+        )
         new_loc = (
             f"{loc_prefix}:L{actual_start}-L{actual_end}"
             if actual_end > actual_start
