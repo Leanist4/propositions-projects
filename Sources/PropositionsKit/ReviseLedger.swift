@@ -18,17 +18,18 @@ enum ReviseLedger {
         var location: Location? { (members?.last { $0.key == "location" }?.value.string).flatMap(Location.parse) }
     }
 
-    static func lines(_ data: Data) throws -> [Line] {
+    /// `ledger` is what a message calls it: "the ledger", or "that ledger" for another one.
+    static func lines(_ data: Data, ledger: String = "the ledger") throws -> [Line] {
         try Revise.lines(data).enumerated().map { index, raw in
             guard let text = String(data: raw, encoding: .utf8) else {
-                throw Revise.Failure(message: "line \(index + 1) of the ledger is not UTF-8")
+                throw Revise.Failure(message: "line \(index + 1) of \(ledger) is not UTF-8")
             }
             let body = LedgerOrder.stripped(text)
             if body.isEmpty || body.unicodeScalars.starts(with: "//".unicodeScalars) {
                 return Line(number: index + 1, raw: raw, members: nil)
             }
             guard let value = try? JSONValue.parse(body) else {
-                throw Revise.Failure(message: "invalid JSON on line \(index + 1) of the ledger")
+                throw Revise.Failure(message: "invalid JSON on line \(index + 1) of \(ledger)")
             }
             return Line(number: index + 1, raw: raw, members: value.members)
         }
@@ -49,13 +50,31 @@ enum ReviseLedger {
         return (live, retired)
     }
 
+    /// Why an id does not name exactly one live proposition.
+    enum Unresolved {
+        case absent, retired, ambiguous
+
+        /// The reason as a message words it; `ledger` is "the ledger" or "that ledger".
+        func message(_ ledger: String) -> String {
+            switch self {
+            case .absent: return "is no proposition of \(ledger)"
+            case .retired: return "is retired"
+            case .ambiguous: return "is the id of several lines"
+            }
+        }
+    }
+
     /// Why an id does not name exactly one live proposition, or nil when it does.
-    static func unresolved(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> String? {
+    static func state(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> Unresolved? {
         let live = census.live[key(id)] ?? 0, retired = census.retired[key(id)] ?? 0
         if live == 1 && retired == 0 { return nil }
-        if live == 0 && retired == 0 { return "is no proposition of the ledger" }
-        if live == 0 { return "is retired" }
-        return "is the id of several lines"
+        if live == 0 { return retired == 0 ? .absent : .retired }
+        return .ambiguous
+    }
+
+    /// The same for an id of the ledger at hand, as a message words it.
+    static func unresolved(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> String? {
+        state(id, census)?.message("the ledger")
     }
 
     static func key(_ text: String) -> [UInt32] { text.unicodeScalars.map(\.value) }
@@ -135,9 +154,9 @@ enum ReviseLedger {
                 guard !retiring.contains(key(new)) else {
                     throw Revise.Failure(message: "\(shown), named to replace \(name), is retired by this run")
                 }
-                if let why = unresolved(new, counts) {
-                    throw Revise.Failure(message: why == "is no proposition of the ledger"
-                        ? "no proposition \(shown), named to replace \(name)" : "\(shown), named to replace \(name), \(why)")
+                if let why = state(new, counts) {
+                    throw Revise.Failure(message: why == .absent
+                        ? "no proposition \(shown), named to replace \(name)" : "\(shown), named to replace \(name), \(why.message("the ledger"))")
                 }
             }
         }

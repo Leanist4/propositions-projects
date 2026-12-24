@@ -42,7 +42,7 @@ struct ReviseOtherLedgerTests {
         let (box, file) = try ledgers()
         let before = try Data(contentsOf: file)
         for (argument, why) in [("old=supp/supp.jsonl#s2", "is retired"), ("old=supp/supp.jsonl#zz", "is no proposition of that ledger"),
-                                ("old=supp/none.jsonl#s1", "is in a ledger that cannot be read"),
+                                ("old=supp/none.jsonl#s1", "is in a ledger that is not there, is no regular file or cannot be opened"),
                                 ("old=main.jsonl#b", "names this ledger: write the id alone")] {
             let result = run(Self.retire(argument) + ["--write"], in: box)
             #expect(result.exitCode == 2)
@@ -51,6 +51,24 @@ struct ReviseOtherLedgerTests {
         #expect(run(Self.retire("old=/abs/supp.jsonl#s1"), in: box).exitCode == 2)
         #expect(run(Self.retire("old=#s1"), in: box).exitCode == 2)
         #expect(try Data(contentsOf: file) == before)
+    }
+
+    // spec-example: revise / why another ledger could not be used
+    @Test func `The message says whether the other ledger is missing or cannot be parsed`() throws {
+        let (box, _) = try ledgers()
+        _ = try box.write("// a comment\n{oops\n", to: "supp/broken.jsonl")
+        try Data([0x7B, 0xFF, 0x7D, 0x0A]).write(to: box.url.appendingPathComponent("supp/bytes.jsonl"))
+        let locked = try box.write("{}\n", to: "supp/locked.jsonl")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        for (ledger, why) in [("supp/none.jsonl", "is in a ledger that is not there, is no regular file or cannot be opened"),
+                              ("supp", "is in a ledger that is not there, is no regular file or cannot be opened"),
+                              ("supp/locked.jsonl", "is in a ledger that is not there, is no regular file or cannot be opened"),
+                              ("supp/broken.jsonl", "is in a ledger that cannot be parsed (invalid JSON on line 2 of that ledger)"),
+                              ("supp/bytes.jsonl", "is in a ledger that cannot be parsed (line 1 of that ledger is not UTF-8)")] {
+            let result = run(Self.retire("old=\(ledger)#s1"), in: box)
+            #expect(result.exitCode == 2)
+            #expect(result.stderr.first?.hasSuffix(why) == true, "\(result.stderr)")
+        }
     }
 
     @Test func `Check reads the other ledger, from the original's directory when given a copy`() throws {
