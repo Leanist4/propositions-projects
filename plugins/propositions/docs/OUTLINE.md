@@ -190,9 +190,10 @@ When the request names the directory of the outline files, every listed
 manuscript or there is no manuscript yet, the request is the author's answer
 and the skill uses that directory. Otherwise it asks the author which
 directory to use. Outline files elsewhere in the outermost repository are then
-offered, not taken, because they can belong to another manuscript; when there
-is nothing to offer, the skill proposes a directory `propositions` beside the
-manuscript, where a ledger is put by convention. A directory in a repository
+offered, not taken, because they can belong to another manuscript; when no
+ledger names the manuscript and the request names no directory, the skill also
+offers the directory that `/propositions:prop-onboard` proposes for the ledger.
+A directory in a repository
 that does not hold the manuscript, such as a submodule that holds only
 ledgers, cannot hold the outline, and the skill asks for another. When the command that lists
 the ledgers fails, the skill stops. The path of the directory holds, below the

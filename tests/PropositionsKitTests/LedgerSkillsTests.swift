@@ -69,6 +69,46 @@ struct OnboardSkillTests {
         #expect(!opening.contains("anywhere"))
     }
 
+    // spec-example: manuscript-onboarding / the proposed directory
+    @Test func `The outline and the ledger are proposed the same directory`() throws {
+        let placement = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "**Pick the ledger placement layer.**", to: "**Pick the ledger profile.**"))
+        let actions = LedgerSkill.flat(try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/skill-setup/outline-actions.md"), encoding: .utf8))
+        // The rule is written twice, so the two texts have to hold the same words.
+        let rule = "`propositions/` beside the main file, or, when the main file is in a directory that holds one version of the manuscript and is replaced by the next (`05xx-2026`, `v2`), beside the outermost such directory below the root of the outermost repository; a version directory that is a submodule counts. A date in the name of the paper's own directory (`20260502_A`) makes it no version directory. For `manuscript/<paper>/05xx-2026/main_new.tex` that is `manuscript/<paper>/propositions/`. When the ledger or the outline of another manuscript is there already, say so and do not propose it"
+        let own = "One that names a file of this paper in another version directory, or a file that is not there any more, may be this manuscript's own: ask before calling it another's."
+        for (name, text) in [("prop-onboard", placement), ("outline-actions.md", actions)] {
+            #expect(text.contains(rule), "\(name) does not hold the rule of the place")
+            #expect(text.contains(own), "\(name) does not say when a ledger may be this manuscript's own")
+        }
+        #expect(actions.contains("When no ledger names `MAIN` and the request names no directory, offer also the directory that `/propositions:prop-onboard` proposes"))
+        let format = LedgerSkill.flat(try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/OUTLINE.md"), encoding: .utf8))
+        #expect(format.contains("the directory that `/propositions:prop-onboard` proposes for the ledger"))
+        #expect(!format.contains("where a ledger is put by convention"))
+    }
+
+    // spectra-scenario: manuscript-onboarding / an outline is found elsewhere
+    @Test func `It offers the directory of an outline that exists and moves no file`() throws {
+        let placement = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "**Pick the ledger placement layer.**", to: "**Pick the ledger profile.**"))
+        for phrase in ["Before proposing, look for the files of an outline (`outline-sections.jsonl`, `outline-paragraphs.jsonl`) in the repository of the main file and, when that is a submodule, in the outermost repository.",
+                       "When a record names a file of this manuscript, name that directory to the user and offer it as the placement",
+                       "An outline drafted from a topic names no file: name its directory too, and ask whether it is the outline of this manuscript.",
+                       "this skill does not move them"] {
+            #expect(placement.contains(phrase), "\(phrase)")
+        }
+    }
+
+    // spectra-scenario: manuscript-onboarding / a file of the listing is there already
+    // spectra-scenario: manuscript-onboarding / an old copy of the schema is there already
+    @Test func `It keeps a file that is there already and says so in the listing`() throws {
+        let text = try LedgerSkill.text("prop-onboard")
+        let refuse = LedgerSkill.flat(try LedgerSkill.section(text, from: "**Refuse to overwrite.**", to: "**Dry-run listing.**"))
+        #expect(refuse.contains("A `README.md` that is there already is kept: the scaffold does not write it."))
+        #expect(refuse.contains("A `SCHEMA.md` or `EXTRACTION-PROMPT.md` that is there and differs from the copy to be made is replaced"))
+        #expect(refuse.contains("when git does not hold the old file as it is, abort"))
+        let listing = LedgerSkill.flat(try LedgerSkill.section(text, from: "**Dry-run listing.**", to: "**Scaffold on confirm.**"))
+        #expect(listing.contains("Mark each one that is there already as kept or replaced."))
+    }
+
     /// Scenario "refuse to overwrite an existing ledger": the skills to use instead are named.
     @Test func `It refuses to overwrite a ledger and names the skills for one`() throws {
         let refuse = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-onboard"), from: "**Refuse to overwrite.**",
