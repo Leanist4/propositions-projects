@@ -10,8 +10,9 @@ description: >-
   only the section file and the paragraph file, keeps every id stable, and says which sections
   no longer stand as approved. Not for making an outline where none exists
   (/propositions:prop-outline-draft), examining it (/propositions:prop-proofread), approving it
-  (/propositions:prop-approve), or writing manuscript text from it (/propositions:prop-write,
-  /propositions:prop-reorganize).
+  (/propositions:prop-approve), writing manuscript text from it (/propositions:prop-write,
+  /propositions:prop-reorganize), or putting the lines of the ledger in reading order
+  (/propositions:prop-annotate).
 allowed-tools:
   - Read
   - Edit

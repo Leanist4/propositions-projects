@@ -29,6 +29,11 @@ public enum PropositionsCLI {
                 return SingleSentenceParagraphsRun.run(
                     tex: single.tex, jsonl: single.jsonl, article: single.article, workingDirectory: workingDirectory)
             }
+            if let placement = command as? PlacementOptions {
+                return SectionPlacementRun.run(
+                    jsonl: placement.jsonl, structure: placement.structure, discourse: placement.discourse,
+                    workingDirectory: workingDirectory)
+            }
             if let audit = command as? AuditSymbolsOptions {
                 return AuditRun.run(.symbols, manuscriptRoot: audit.common.manuscriptRoot, tex: audit.common.tex,
                                     format: audit.common.reportFormat, workingDirectory: workingDirectory)
@@ -113,6 +118,7 @@ public enum PropositionsCLI {
         if words.first == "ledger-order" { return Root.helpMessage(for: LedgerOrderOptions.self) }
         if words.first == "paragraphs" { return Root.helpMessage(for: ParagraphsOptions.self) }
         if words.first == "single-sentence-paragraphs" { return Root.helpMessage(for: SingleSentenceParagraphsOptions.self) }
+        if words.first == "placement" { return Root.helpMessage(for: PlacementOptions.self) }
         if words.first == "write" {
             switch words.dropFirst().first {
             case "prepare": return Root.helpMessage(for: WritePrepareOptions.self)
@@ -165,7 +171,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, FlowOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, FlowOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -188,6 +194,33 @@ struct CiteOrderOptions: ParsableCommand {
 
     @Flag(help: "Print one JSON object instead of lines.")
     var json = false
+}
+
+struct PlacementOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "placement",
+        abstract: "Warn about a hypothesis opened in a discussion and an interpretation in a method section.",
+        discussion: """
+            placement:hypothesis is a live proposition of a section with the role discussion whose \
+            discourse record opens a commitment of the kind hypothesis. placement:interpretation \
+            is a live proposition of a section with the role method whose claim_type is \
+            interpretation. Only the empirical profile has that claim type: in a ledger with the \
+            default profile the propositions of method sections are listed as not checked, and \
+            have to be read; their ids are listed. Warnings do not fail the command.
+            _meta.json is read from the ledger's directory.
+            Exit codes: 0 no warning, or warnings only; 1 something could not be read, so the \
+            check is incomplete; 2 the ledger or the section list cannot be read, or an argument \
+            is wrong.
+            """)
+
+    @Option(help: "The ledger.")
+    var jsonl = CiteOrderRun.defaultLedger
+
+    @Option(help: "The structure file (default: structure.json in the ledger's directory).")
+    var structure: String?
+
+    @Option(help: "The discourse file (default: discourse.jsonl in the ledger's directory).")
+    var discourse: String?
 }
 
 struct LedgerOrderOptions: ParsableCommand {
