@@ -88,6 +88,9 @@ for f in "$VALIDATOR" "$COVERAGE" "$VSTRUCT" "$METRICS" "$MIGRATE"; do [ -f "$f"
 
 Establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says.
 
+Each Bash call is a new shell: begin every call below with the lines that "The lines that begin
+every call" of `scripts-and-paths.md` names.
+
 If `LEDGER/_meta.json` is missing, the manuscript has no ledger: point to
 `/propositions:prop-onboard`, then `/propositions:prop-extract`.
 
@@ -95,7 +98,8 @@ Record the ledger's fingerprint before doing anything else; A6 compares it once 
 written, and no other stop of this skill compares it:
 
 ```bash
-LEDGER_SHA=$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)
+RUN=$(mktemp -d "${TMPDIR:-/tmp}/prop-annotate-XXXXXX") && echo "RUN=$RUN"
+shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1 > "$RUN/ledger.sha256"
 ```
 
 ## Annotate
@@ -111,6 +115,7 @@ Then run `check-extraction-coverage.py` over every line range the ledger is mean
 `_meta.json` coverage marks as excluded, such as appendices and declarations, stay excluded):
 
 ```bash
+FILE='<file of the range>'; A='<first line>'; B='<last line>'
 python3 "$COVERAGE" --tex "$FILE" --lines "$A-$B" --jsonl "$LEDGER/main.jsonl" --main "$MAIN"
 ```
 
@@ -143,7 +148,7 @@ every sentence that keeps one, every heading that starts a section with its own 
 which sections sit under which.
 
 ```bash
-STAGE=$(mktemp -d "${TMPDIR:-/tmp}/construct-XXXXXX")
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/construct-XXXXXX") && echo "STAGE=$STAGE"
 bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" paragraphs --jsonl="$LEDGER/main.jsonl" --tex="$MAIN" > "$STAGE/paragraphs.json"
 ```
 
@@ -266,7 +271,8 @@ path, and the staged files stay in `$STAGE`. If the user confirms:
 ```bash
 cp "$STAGE/structure.json" "$STAGE/discourse.jsonl" "$LEDGER/"
 python3 "$VSTRUCT" --jsonl "$LEDGER/main.jsonl"        # add --partial for a draft
-[ "$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)" = "$LEDGER_SHA" ] || echo "main.jsonl CHANGED — stop and report"
+shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1 | diff "$RUN/ledger.sha256" - \
+  || echo "main.jsonl CHANGED, or the first fingerprint is gone — stop and report"
 ```
 
 After a reorder confirmed in step 1 of the batched path, the comparison prints `main.jsonl
@@ -351,7 +357,7 @@ Check the flagged paragraph heads.
 
 ### 7. Moves and types, then back to A4
 
-Set `TREE="$STAGE/batches"` and follow [Moves only](#moves-only-sidecars-whose-tree-already-exists) from
+In the lines that begin every call, set `TREE="$STAGE/batches"` from here on, and follow [Moves only](#moves-only-sidecars-whose-tree-already-exists) from
 its split step. It ends at A4. Report the crossings the subagents avoided or kept alongside
 the S7 count.
 
@@ -362,8 +368,8 @@ tree. Coming straight here, run A1 and stage a copy of the sidecars. Skip step 1
 A2: the ledger order and the paragraph plan stay as they are.
 
 ```bash
-STAGE=$(mktemp -d "${TMPDIR:-/tmp}/construct-XXXXXX")
-TREE="$STAGE/tree"
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/construct-XXXXXX") && echo "STAGE=$STAGE"
+TREE="$STAGE/tree"; echo "TREE=$TREE"
 mkdir "$TREE" && cp "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" "$TREE/"
 ```
 
@@ -404,7 +410,7 @@ python3 "$SCRIPTS/structure-batch.py" merge --moves-only --jsonl "$LEDGER/main.j
 Exit 2 names the missing answers, and no sidecar is written. If a subagent left an answer out because no
 value fits, stop and report the position to the user; otherwise fix that batch and rerun.
 
-**Back to A4.** Set `STAGE="$TREE/moves"` and continue at A4, so that its commands use
+**Back to A4.** In the lines that begin every call, set `STAGE` to the path of `$TREE/moves`, written out, and continue at A4, so that its commands use
 the merged files. Show the close calls the subagents reported beside A5's list: they are not in `note`
 fields.
 

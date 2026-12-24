@@ -375,7 +375,7 @@ struct AuditSkillTests {
     /// Lines of the retired skill's three command blocks, moved as they were.
     static let commands = [
         #"RUNNER="$PLUGIN_ROOT/scripts/run-audit.sh""#,
-        #"MANUSCRIPT_ROOT="${1:-manuscript/}"      # dir holding main.tex + propositions/, not a single file"#,
+        #"MANUSCRIPT_ROOT='manuscript/'      # or the directory the request names: it holds main.tex + propositions/, not a single file"#,
         #"( cd "$MANUSCRIPT_ROOT" && git status --short )     # expect empty"#,
         #"env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$RUNNER" "$MANUSCRIPT_ROOT"   # R3 defaults --code-root to analysis/"#,
     ]
