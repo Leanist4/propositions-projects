@@ -82,6 +82,17 @@ tests:
 - **THEN** the validator reports no V5 finding
 
 ---
+
+<!-- @trace
+source: add-verification-records
+updated: 2026-12-03
+code:
+  - plugins/propositions/scripts/validate-verification.py
+tests:
+  - tests/test_verification_records.py
+-->
+
+---
 ### Requirement: Cross-method disagreement report
 
 The validator SHALL list every proposition for which one method's latest record is `supported` while another method's latest record is `refuted` or `partial`. For each such proposition it SHALL name the methods and statuses involved. Disagreements SHALL be reported as warnings, not errors.
@@ -141,3 +152,14 @@ tests:
 
 - **WHEN** a line's snippet matches no ledger prop because the text was rewritten after the checklist was generated
 - **THEN** the script exits non-zero by default, and with `--allow-unmatched` skips that line, lists it on stderr, and writes the remaining records
+
+---
+
+<!-- @trace
+source: add-verification-records
+updated: 2026-12-03
+code:
+  - plugins/propositions/scripts/proofread-to-verification.py
+tests:
+  - tests/test_verification_records.py
+-->
