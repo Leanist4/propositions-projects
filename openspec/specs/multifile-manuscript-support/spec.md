@@ -42,7 +42,7 @@ tests:
 
 The validator and the location-refresh script SHALL resolve the manuscript's file set by recursively parsing `\input{...}` and `\include{...}` from the main file (appending the `.tex` extension when omitted), up to a nesting depth of 3, ignoring occurrences on commented lines.
 
-An occurrence inside a verbatim-like environment (`verbatim`, `Verbatim`, `BVerbatim`, `lstlisting`, `minted`, `comment`, `filecontents`, each with or without a star) SHALL be ignored too. A `%` starts a comment only outside such an environment, a marker inside a comment starts no environment, an environment ends only at its own `\end`, and the text before and after an environment on the same line SHALL be read. What `\verb` and `\lstinline` quote between their delimiters, and the braced argument of `\url`, `\path`, `\nolinkurl` and `\href`, is text where it closes on its line: a command, a marker or a `%` there counts for nothing. The word after a line break (`\\input{a}`) is no command. An import macro that is not followed is named in a warning, and the other includes on its line are followed. The check of which sections a proposition covers SHALL read the lines by the same rules.
+An occurrence inside a verbatim-like environment (`verbatim`, `Verbatim`, `BVerbatim`, `lstlisting`, `minted`, `comment`, `filecontents`, each with or without a star) SHALL be ignored too. A `%` starts a comment only outside such an environment, a marker inside a comment starts no environment, an environment ends only at its own `\end`, and the text before and after an environment on the same line SHALL be read. What `\verb`, `\Verb`, `\lstinline` and `\mintinline` (after its language) quote between their delimiters, or, except for `\verb`, in braces, and the braced argument of `\url`, `\path`, `\nolinkurl` and `\href`, is text where it closes on its line, and so is the command or the character after `\string`: a command, a marker or a `%` there counts for nothing. The word after a line break (`\\input{a}`) is no command. An import macro that is not followed (`\subfile`, `\import`, `\subimport`, the last two with or without a star) is named in a warning, and the other includes on its line are followed. The check of which sections a proposition covers SHALL read the lines by the same rules.
 
 The Swift commands SHALL give the same tree for every case of `tests/fixtures/input-tree-cases.json`, which the tests of both read.
 
@@ -73,6 +73,14 @@ The known limits are these: an `\input` inside a macro definition or a condition
 | `\\begin{verbatim}`, `\input{a}` | the main file, `a.tex` |
 | `text\\input{gone}`, `more\\\input{a}` | the main file, `a.tex` |
 | `\subfile{x}\input{a}` | the main file, `a.tex` |
+| `\mintinline` or `\Verb` quoting `\begin{comment}`, between bars or in braces, then `\input{a}` | the main file, `a.tex` |
+| `\string\begin{comment}`, `\input{a}` | the main file, `a.tex` |
+
+##### Example: an import macro that is not followed is named
+
+- **GIVEN** a main file whose line 2 is `\subfile{x}`, `\import{d}{x}`, `\import*{d}{x}`, `\subimport{d}{x}` or `\subimport*{d}{x}`
+- **WHEN** the Python tools read the input tree
+- **THEN** a warning on standard error names `main.tex:2`
 
 #### Scenario: missing input target
 
@@ -84,6 +92,7 @@ The known limits are these: an `\input` inside a macro definition or a condition
 - **WHEN** file A inputs file B and file B inputs file A
 - **THEN** resolution aborts with a cycle report instead of looping or silently truncating
 
+---
 
 <!-- @trace
 source: idd-94-fix1

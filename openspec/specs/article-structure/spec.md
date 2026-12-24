@@ -345,7 +345,6 @@ code:
   - tests/fixtures/retired-python/derive-paragraphs/a-row-with-white-space-outside-json-s-before-the-object.json
   - tests/fixtures/retired-python/derive-paragraphs/a-structure-sidecar-that-starts-with-a-byte-order-mark.json
   - tests/PropositionsKitTests/RetiredPython.swift
-  - propositions-projects.code-workspace
   - tests/fixtures/retired-python/derive-paragraphs/no-location.json
   - docs/SCHEMA.md
   - tests/fixtures/retired-python/derive-paragraphs/a-section-start-splits-a-paragraph.json

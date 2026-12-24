@@ -94,12 +94,12 @@ struct ConstructionRoutingTests {
 
 /// `propositions:prop-structure` and `propositions:prop-next` write nothing (task 4.1).
 struct ReadOnlyConstructionSkillTests {
-    static let before = #"BEFORE=$(shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl")"#
-    static let after = #"AFTER=$(shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl")"#
-    /// The comparison and its message, as they were.
+    static let before = #"shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" > "$RUN/before.sha256""#
+    static let after = #"shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" | diff "$RUN/before.sha256" -"#
+    /// What the comparison prints when it fails.
     static let comparisons = [
-        "prop-structure": #"[ "$BEFORE" = "$AFTER" ] || echo "a file changed in explain mode — stop and report""#,
-        "prop-next": #"[ "$BEFORE" = "$AFTER" ] || echo "a file changed in next mode — stop and report""#,
+        "prop-structure": #"|| echo "a file changed in explain mode, or the first fingerprint is gone — stop and report""#,
+        "prop-next": #"|| echo "a file changed in next mode, or the first fingerprint is gone — stop and report""#,
     ]
 
     @Test(arguments: ["prop-structure", "prop-next"])
@@ -225,8 +225,8 @@ struct AnnotateSkillTests {
     /// The fingerprint of the ledger is taken in the setup and compared in A6.
     @Test func `The fingerprint of the ledger is taken first and compared on writing`() throws {
         let text = try LedgerSkill.text("prop-annotate")
-        let taken = try #require(text.range(of: #"LEDGER_SHA=$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)"#))
-        let compared = try #require(text.range(of: #"= "$LEDGER_SHA" ] || echo "main.jsonl CHANGED — stop and report""#))
+        let taken = try #require(text.range(of: #"shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1 > "$RUN/ledger.sha256""#))
+        let compared = try #require(text.range(of: #"|| echo "main.jsonl CHANGED, or the first fingerprint is gone — stop and report""#))
         #expect(taken.lowerBound < compared.lowerBound)
     }
 }
@@ -236,13 +236,13 @@ struct AnnotateSkillTests {
 /// approved outline record, read back by a reader" and "Write mode and reorganize mode follow the
 /// article file, the plan of commitments and the destinations").
 struct WriteSkillTests {
-    static let commit = #""${CLI[@]}" write commit --stage "$STAGE""#
+    static let commit = #""${CLI[@]}" write commit --stage "$WRITE_STAGE""#
 
     @Test func `The gates run on the copies before the one question, and the commit comes after it`() throws {
         let text = try LedgerSkill.text("prop-write")
         let w7 = try LedgerSkill.section(text, from: "### W7 ", to: "### W8 ")
-        for gate in [#""${CLI[@]}" write check --stage "$STAGE""#,
-                     #"python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$STAGE/ledger/_meta.json" --tex "<staged main file>""#,
+        for gate in [#""${CLI[@]}" write check --stage "$WRITE_STAGE""#,
+                     #"python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$WRITE_STAGE/ledger/_meta.json" --tex "<staged main file>""#,
                      "--discourse \"<staged discourse.jsonl>\" --partial",
                      #""${CLI[@]}" cite-order --jsonl "<staged ledger>" --tex "<staged main file>""#] {
             #expect(w7.contains(gate), "W7 does not run \(gate)")
@@ -300,7 +300,7 @@ struct ReorganizeSkillTests {
 
     @Test func `Five gates run on the copies`() throws {
         let g7 = try LedgerSkill.section(try LedgerSkill.text("prop-reorganize"), from: "**G7 ", to: "**G8 ")
-        for gate in [#""${CLI[@]}" write check --stage "$STAGE""#, #"python3 "$VALIDATOR" --jsonl "<staged ledger>""#,
+        for gate in [#""${CLI[@]}" write check --stage "$WRITE_STAGE""#, #"python3 "$VALIDATOR" --jsonl "<staged ledger>""#,
                      #"python3 "$VSTRUCT" --jsonl "<staged ledger>""#, #""${CLI[@]}" revise check --jsonl "<staged ledger>""#,
                      #""${CLI[@]}" cite-order --jsonl "<staged ledger>""#] {
             #expect(g7.contains(gate), "G7 does not run \(gate)")

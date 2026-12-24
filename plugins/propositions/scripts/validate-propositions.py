@@ -130,9 +130,12 @@ def load_props_jsonl(jsonl_path: Path, meta_path: Path | None = None):
             if not line or line.startswith("//"):
                 continue
             try:
-                props.append(json.loads(line))
+                prop = json.loads(line)
             except json.JSONDecodeError as e:
                 raise ValueError(f"JSONL line {line_no} parse error: {e}") from e
+            if not isinstance(prop, dict):
+                raise ValueError(f"JSONL line {line_no} is not a JSON object")
+            props.append(prop)
 
     data["propositions"] = props
     # Build by_id with last-wins semantics; duplicate detection moved to R8
@@ -164,6 +167,8 @@ def load_props(json_path: Path):
     # instead of bare KeyError → exit 1 with traceback.
     by_id = {}
     for i, p in enumerate(props):
+        if not isinstance(p, dict):
+            raise ValueError(f"prop at index {i} is not a JSON object")
         if "id" not in p:
             raise ValueError(f"prop at index {i} missing required 'id' field")
         by_id[p["id"]] = p

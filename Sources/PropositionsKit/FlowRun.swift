@@ -1,8 +1,9 @@
 import Foundation
 
-/// `propositions flow renumber`, `flow renumber-check` and `flow id`.
+/// `propositions flow check`, `flow renumber`, `flow renumber-check` and `flow id`.
 ///
-/// Exit codes of all three: 0 nothing to report, or written; 1 something is reported (ids that
+/// `flow check` exits with 1 for a problem in the format, which is what it is asked to find. Exit
+/// codes of the other three: 0 nothing to report, or written; 1 something is reported (ids that
 /// would change in a dry run, a check that does not hold, an id that is not found); 2 a file or
 /// the directory cannot be read or is not in the format, an argument is wrong, or a write is
 /// refused or left unfinished.
@@ -13,6 +14,18 @@ public enum FlowRun {
 
     private static func refuse(_ command: String, _ messages: [String], stdout: [String] = []) -> CommandResult {
         CommandResult(stdout: stdout, stderr: messages.map { "flow \(command): \($0)" }, exitCode: 2)
+    }
+
+    /// The format of the two files the other commands read, reported in place of refused.
+    public static func format(directory: String, workingDirectory: URL) -> CommandResult {
+        switch FlowDirectory.read(resolve(directory, workingDirectory)) {
+        case let .failure(failure) where failure.isFormat:
+            return CommandResult(stdout: failure.messages + ["flow check: \(failure.messages.count) problem(s) in the format"], exitCode: 1)
+        case let .failure(failure): return refuse("check", failure.messages)
+        case let .success(read):
+            return CommandResult(stdout: ["flow check: version \(read.version), \(read.positions.count) positions, no problem in the format "
+                                          + "of \(FlowDirectory.flowFile) and \(FlowDirectory.sourcesFile)"], exitCode: 0)
+        }
     }
 
     public static func renumber(directory: String, write: Bool, all: Bool, workingDirectory: URL) -> CommandResult {

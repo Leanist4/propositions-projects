@@ -130,6 +130,14 @@ def test_environment_markers_and_the_inputs_after_them(tmp_path, case):
     assert [p.name for p in parser.resolve_input_tree(main)] == case["tree"]
 
 
+# spec-example: multifile-manuscript-support / an import macro that is not followed is named
+@pytest.mark.parametrize("macro", ["\\subfile{x}", "\\import{d}{x}", "\\import*{d}{x}", "\\subimport{d}{x}", "\\subimport*{d}{x}"])
+def test_an_import_macro_that_is_not_followed_is_named(tmp_path, capsys, macro):
+    (tmp_path / "main.tex").write_text("One.\n" + macro + "\n")
+    parser.resolve_input_tree(tmp_path / "main.tex")
+    assert "main.tex:2" in capsys.readouterr().err
+
+
 def test_missing_input_target_aborts(tmp_path):
     main = tmp_path / "main.tex"
     main.write_text("\\input{parts/part5-missing}\n")

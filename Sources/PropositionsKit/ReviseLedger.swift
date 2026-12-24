@@ -18,17 +18,18 @@ enum ReviseLedger {
         var location: Location? { (members?.last { $0.key == "location" }?.value.string).flatMap(Location.parse) }
     }
 
-    static func lines(_ data: Data) throws -> [Line] {
+    /// `ledger` is what a message calls it: "the ledger", or "that ledger" for another one.
+    static func lines(_ data: Data, ledger: String = "the ledger") throws -> [Line] {
         try Revise.lines(data).enumerated().map { index, raw in
             guard let text = String(data: raw, encoding: .utf8) else {
-                throw Revise.Failure(message: "line \(index + 1) of the ledger is not UTF-8")
+                throw Revise.Failure(message: "line \(index + 1) of \(ledger) is not UTF-8")
             }
             let body = LedgerOrder.stripped(text)
             if body.isEmpty || body.unicodeScalars.starts(with: "//".unicodeScalars) {
                 return Line(number: index + 1, raw: raw, members: nil)
             }
             guard let value = try? JSONValue.parse(body) else {
-                throw Revise.Failure(message: "invalid JSON on line \(index + 1) of the ledger")
+                throw Revise.Failure(message: "invalid JSON on line \(index + 1) of \(ledger)")
             }
             return Line(number: index + 1, raw: raw, members: value.members)
         }
@@ -49,13 +50,31 @@ enum ReviseLedger {
         return (live, retired)
     }
 
+    /// Why an id does not name exactly one live proposition.
+    enum Unresolved {
+        case absent, retired, ambiguous
+
+        /// The reason as a message words it; `ledger` is "the ledger" or "that ledger".
+        func message(_ ledger: String) -> String {
+            switch self {
+            case .absent: return "is no proposition of \(ledger)"
+            case .retired: return "is retired"
+            case .ambiguous: return "is the id of several lines"
+            }
+        }
+    }
+
     /// Why an id does not name exactly one live proposition, or nil when it does.
-    static func unresolved(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> String? {
+    static func state(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> Unresolved? {
         let live = census.live[key(id)] ?? 0, retired = census.retired[key(id)] ?? 0
         if live == 1 && retired == 0 { return nil }
-        if live == 0 && retired == 0 { return "is no proposition of the ledger" }
-        if live == 0 { return "is retired" }
-        return "is the id of several lines"
+        if live == 0 { return retired == 0 ? .absent : .retired }
+        return .ambiguous
+    }
+
+    /// The same for an id of the ledger at hand, as a message words it.
+    static func unresolved(_ id: String, _ census: (live: [[UInt32]: Int], retired: [[UInt32]: Int])) -> String? {
+        state(id, census)?.message("the ledger")
     }
 
     static func key(_ text: String) -> [UInt32] { text.unicodeScalars.map(\.value) }
@@ -70,12 +89,12 @@ enum ReviseLedger {
     /// Parses `<id>` or `<id>=<new id>,<new id>`; a new id written `<ledger>#<id>` names a
     /// proposition of another ledger (issue 133).
     /// The bare id is a deletion; after `=`, every id has to be written: `old=` and `old=b,,c` are refused.
-    static func retirement(_ argument: String) throws -> Retirement {
+    static func retirement(_ argument: String, option: String = "--retire") throws -> Retirement {
         guard let equals = argument.firstIndex(of: "=") else { return Retirement(id: argument, replacedBy: []) }
         let ids = argument[argument.index(after: equals)...].split(separator: ",", omittingEmptySubsequences: false)
             .map { LedgerOrder.stripped(String($0)) }
         guard !ids.contains(where: \.isEmpty) else {
-            throw Revise.Failure(message: "--retire \(CiteOrder.visible(argument)) has an empty id after `=`; write the bare id for a deletion")
+            throw Revise.Failure(message: "\(option) \(CiteOrder.visible(argument)) has an empty id after `=`; write the bare id for a deletion")
         }
         return Retirement(id: String(argument[..<equals]), replacedBy: try ids.map { try replacement(argument: $0) })
     }
@@ -111,7 +130,7 @@ enum ReviseLedger {
         for line in all where line.isRetired {
             for item in line.retired?.members?.last(where: { $0.key == "replaced_by" })?.value.array ?? [] {
                 if let named = item.string, retiring.contains(key(named)) {
-                    throw Revise.Failure(message: "\(CiteOrder.visible(named)) replaces \(CiteOrder.visible(line.id ?? "?")) (line \(line.number)); retire it with that retirement changed by hand")
+                    throw Revise.Failure(message: "\(CiteOrder.visible(named)) replaces \(CiteOrder.visible(line.id ?? "?")) (line \(line.number)); change what replaces it with revise repoint first")
                 }
             }
         }
@@ -123,23 +142,7 @@ enum ReviseLedger {
                 throw Revise.Failure(message: byID[key(item.id)] == nil ? "no proposition \(name)" : "\(name) is the id of several lines")
             }
             guard !found[0].isRetired else { throw Revise.Failure(message: "\(name) is already retired") }
-            for replacement in item.replacedBy {
-                let shown = replacement.shown
-                guard case .here(let new) = replacement else {
-                    if case .there(let ledger, let id) = replacement, let why = others.why(ledger, id) {
-                        throw Revise.Failure(message: "\(shown), named to replace \(name), \(why)")
-                    }
-                    continue
-                }
-                guard key(new) != key(item.id) else { throw Revise.Failure(message: "\(name) cannot replace itself") }
-                guard !retiring.contains(key(new)) else {
-                    throw Revise.Failure(message: "\(shown), named to replace \(name), is retired by this run")
-                }
-                if let why = unresolved(new, counts) {
-                    throw Revise.Failure(message: why == "is no proposition of the ledger"
-                        ? "no proposition \(shown), named to replace \(name)" : "\(shown), named to replace \(name), \(why)")
-                }
-            }
+            try judge(item, counts: counts, retiring: retiring, others: others)
         }
         var block: [JSONMember] = [
             JSONMember(key: "since", value: .string(since)), JSONMember(key: "mechanism", value: .string(mechanism)),
@@ -159,6 +162,74 @@ enum ReviseLedger {
                 : "retire \(CiteOrder.visible(id)): replaced by \(item.replacedBy.map(\.shown).joined(separator: ", "))")
         }
         return (out, report)
+    }
+
+    /// Refuses a replacement that is not exactly one live proposition, of this ledger or of the one it names.
+    private static func judge(_ item: Retirement, counts: (live: [[UInt32]: Int], retired: [[UInt32]: Int]),
+                              retiring: Set<[UInt32]>, others: OtherLedgers) throws {
+        let name = CiteOrder.visible(item.id)
+        for replacement in item.replacedBy {
+            let shown = replacement.shown
+            guard case .here(let new) = replacement else {
+                if case .there(let ledger, let id) = replacement, let why = others.why(ledger, id) {
+                    throw Revise.Failure(message: "\(shown), named to replace \(name), \(why)")
+                }
+                continue
+            }
+            guard key(new) != key(item.id) else { throw Revise.Failure(message: "\(name) cannot replace itself") }
+            guard !retiring.contains(key(new)) else {
+                throw Revise.Failure(message: "\(shown), named to replace \(name), is retired by this run")
+            }
+            if let why = state(new, counts) {
+                throw Revise.Failure(message: why == .absent
+                    ? "no proposition \(shown), named to replace \(name)" : "\(shown), named to replace \(name), \(why.message("the ledger"))")
+            }
+        }
+    }
+
+    // MARK: repoint
+
+    /// Gives propositions that are retired already another `replaced_by`, and leaves the rest of the
+    /// retirement as it is: a replacement can stop being live after the retirement was written (issue 136).
+    static func repoint(_ data: Data, retirements: [Retirement], others: OtherLedgers) throws -> (Data, [String]) {
+        let all = try lines(data)
+        let counts = census(all)
+        var seen = Set<[UInt32]>()
+        for item in retirements {
+            let name = CiteOrder.visible(item.id)
+            guard seen.insert(key(item.id)).inserted else { throw Revise.Failure(message: "\(name) is named twice") }
+            let found = all.filter { $0.id.map(key) == key(item.id) }
+            guard found.count == 1 else {
+                throw Revise.Failure(message: found.isEmpty ? "no proposition \(name)" : "\(name) is the id of several lines")
+            }
+            guard found[0].isRetired else { throw Revise.Failure(message: "\(name) is not retired; use revise retire") }
+            guard found[0].retired?.members != nil else {
+                throw Revise.Failure(message: "the retired block of \(name) is not an object; correct it by hand")
+            }
+            try judge(item, counts: counts, retiring: [], others: others)
+        }
+        var out = Data()
+        var report: [String] = []
+        for line in all {
+            guard let id = line.id, let item = retirements.first(where: { key($0.id) == key(id) }), let members = line.members,
+                  let block = line.retired?.members else {
+                out.append(line.raw)
+                continue
+            }
+            let old = block.last { $0.key == "replaced_by" }?.value
+            let new = JSONValue.array(item.replacedBy.map(\.json))
+            guard old != new else { out.append(line.raw); continue }
+            out.append(Self.line(line, with: Revise.setting(members, "retired", to: .object(Revise.setting(block, "replaced_by", to: new)))))
+            report.append("repoint \(CiteOrder.visible(id)): \(shown(old)) -> \(shown(new))")
+        }
+        return (out, report)
+    }
+
+    /// A `replaced_by` as a line of output names it.
+    private static func shown(_ list: JSONValue?) -> String {
+        guard let list else { return "not recorded" }
+        guard let items = list.array else { return "not a list" }
+        return items.isEmpty ? "deleted" : items.map { replacement($0)?.shown ?? "not an item" }.joined(separator: ", ")
     }
 
     // MARK: check

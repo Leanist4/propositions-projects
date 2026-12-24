@@ -22,7 +22,7 @@ A ledger names one file at most. `docs/SCHEMA.md` writes a ledger's `source.file
 
 A `_meta.json` that is a symbolic link, that is inside a `.git` directory in any letter case, or whose path holds a line break is not listed, is not read and does not count as a ledger; one whose path holds, below the root, another character that a locator's `file` is not allowed to hold is not listed, is not read and does not count as a ledger either, and the part of the path down to the root is not tested. Whether git ignores a `_meta.json`, or the directory of the outline files, is not asked: only the sources (the manuscript, the files it includes and the files a locator names) are held to what git lists. A listed `_meta.json` is read as one ledger when it holds exactly one JSON value, that value is an object, and the file passes the test of written JSON that the write check applies to an outline file: outside its strings it holds only `true`, `false`, `null` and numbers written as JSON writes them. A file that fails this test SHALL NOT be read as one ledger, even when the tool reading it accepts it; it is such a file when it holds `nan`, `Infinity`, or a number such as `01` or `.5` outside a string, or begins with a byte-order mark. As in the write check, a byte that is not UTF-8 is read as a replacement character and is not reported.
 
-In every other case the skill SHALL NOT choose a directory itself. These are the cases, and the list is closed: no ledger names the manuscript; more than one does; there is no manuscript yet; a listed `_meta.json` could not be read as one ledger, or its comparison with the manuscript did not run to its end, in which case the skill also tells the author which one; or one ledger names the manuscript and the request names another directory. When the request names the directory of the outline files, every listed `_meta.json` was read as one ledger and compared, and no ledger names the manuscript or there is no manuscript yet, the request is the author's answer and the skill uses that directory. Otherwise it SHALL ask the author which directory to use. Outline files elsewhere in the outermost repository are then offered, not taken, because they can belong to another manuscript; when there is nothing to offer, the skill proposes a directory `propositions` beside the manuscript, where a ledger is put by convention. When the command that lists the ledgers fails, the skill stops. Adding, changing or removing the outline files SHALL NOT change the ledger, its metadata, the structure sidecars or the verification records. The ledger's schema version does not cover the outline files, and neither does the rule that keeps the ledger in step with the manuscript (`rules/manuscript-jsonl-sync.md` of this plugin): a change to the manuscript obliges no change to the outline files.
+In every other case the skill SHALL NOT choose a directory itself. These are the cases, and the list is closed: no ledger names the manuscript; more than one does; there is no manuscript yet; a listed `_meta.json` could not be read as one ledger, or its comparison with the manuscript did not run to its end, in which case the skill also tells the author which one; or one ledger names the manuscript and the request names another directory. When the request names the directory of the outline files, every listed `_meta.json` was read as one ledger and compared, and no ledger names the manuscript or there is no manuscript yet, the request is the author's answer and the skill uses that directory. Otherwise it SHALL ask the author which directory to use. Outline files elsewhere in the outermost repository are then offered, not taken, because they can belong to another manuscript; when no ledger names the manuscript and the request names no directory, the skill SHALL also offer the directory that `propositions:prop-onboard` proposes for the ledger, by the rule of the specification `manuscript-onboarding`. When the command that lists the ledgers fails, the skill stops. Adding, changing or removing the outline files SHALL NOT change the ledger, its metadata, the structure sidecars or the verification records. The ledger's schema version does not cover the outline files, and neither does the rule that keeps the ledger in step with the manuscript (`rules/manuscript-jsonl-sync.md` of this plugin): a change to the manuscript obliges no change to the outline files.
 
 A section record, a paragraph record, a point and a locator are allowed to carry keys that this capability does not define. An approval record SHALL carry no key other than the four this capability defines for it.
 
@@ -205,13 +205,19 @@ No string in a section record or a paragraph record, the name of a key included,
 - **WHEN** the format check reads the three files
 - **THEN** it reports nothing
 
----
 
 <!-- @trace
-source: idd-78-outline-checks
-updated: 2026-11-20
+source: idd-83-fix1
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - CHANGELOG.md
+  - Sources/PropositionsKit/Outline.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -276,9 +282,14 @@ A section record that carries `dropped` is not part of the article. It stays in 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -392,9 +403,14 @@ An outline is one article. When a manuscript is cut into several articles, each 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -488,9 +504,13 @@ The file a locator names is allowed to be outside the manuscript, such as a note
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -522,9 +542,15 @@ An entry of `sections` SHALL be an object with two keys: `section`, a copy of a 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -648,9 +674,13 @@ The status SHALL be decided by the command `propositions outline status`, whose 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -780,9 +810,12 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -849,9 +882,14 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/agents/outline-checker.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -984,16 +1022,29 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
 source: idd-117-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1072,9 +1123,12 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -1095,18 +1149,30 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
 source: idd-117-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
+---
 ### Requirement: Text from the manuscript and the author never becomes part of a command
 
 The skill SHALL NOT write text taken from the manuscript, from an outline file or from the author into the text of a command. Such text (the opening words of a passage, a sentence, an `id`, the name of a file a locator gives, the author's approving words) SHALL reach a command only from a file that the command reads. A command that hands such a value on to a tool SHALL hand it on so that the shell interprets no character of it. A path the skill does write in a command SHALL be written so that the shell interprets no character of it. The paths the skill writes in its commands are the root, the outline directory, the stage directory, the directory that holds the manuscript, the manuscript's main file, and a file the author points to in draft or revise (a source, or an outline of the author's own), which the skill checks the way it checks the main file before it reads it. Each SHALL begin with `/`: a path among them that is empty or not written out in full stops the skill, and so does a path that holds a single quote; for a file the author points to in draft or revise, such a path stops the skill for that file only: the skill SHALL NOT read the file and asks the author to paste its text instead. The one exception is the manuscript's main file in the command that compares a ledger with it: left empty there, it means that there is no manuscript yet. The command that sets the root takes the directory where the manuscript will be in its place, so its path is never empty there. The paths of the ledgers' `_meta.json` files SHALL reach a command only from a list in the stage directory, not written into the command. The task message the skill gives to the agent of the premise check is held to the same rule: it holds paths the skill made, and none of that text.
@@ -1156,9 +1222,11 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -1190,9 +1258,14 @@ The skill does not call these commands yet: the binary the plugin fetches is the
 
 <!-- @trace
 source: idd-78-fix3
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
@@ -1208,7 +1281,6 @@ code:
   - CLAUDE.md
   - plugins/propositions/hooks/fetch-cli.sh
   - plugins/propositions/hooks/cli.lock
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/FetchHookTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -1243,7 +1315,6 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
   - CLAUDE.md
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/WriteParagraph.swift
@@ -1252,9 +1323,13 @@ code:
 
 <!-- @trace
 source: idd-120-fix2
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
 -->
 
 ---
@@ -1287,9 +1362,13 @@ An outline plans commitments when a record that is not dropped carries either ke
 
 <!-- @trace
 source: idd-116-planned-commitments
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
 -->
 
 ---
@@ -1345,9 +1424,13 @@ With `--jsonl <ledger>` and `--tex <main file>` (which go together), it SHALL al
 
 <!-- @trace
 source: idd-119-section-lengths
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
 -->
 
 ---
@@ -1386,9 +1469,13 @@ A section record MAY carry `unread`, a list of one or more objects, each with a 
 
 <!-- @trace
 source: idd-117-unread-includes
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
 -->
 
 ---
@@ -1415,9 +1502,12 @@ When the `article.json` of the outline directory has `destinations`, `propositio
 
 <!-- @trace
 source: idd-120-destinations
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 ---
@@ -1450,9 +1540,11 @@ A paragraph SHALL be counted once however many trace records name its propositio
 
 <!-- @trace
 source: idd-119-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
 -->
 
 ---
@@ -1475,9 +1567,11 @@ code:
 
 <!-- @trace
 source: idd-120-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 ---
@@ -1497,7 +1591,6 @@ source: idd-139-motivation-group
 updated: 2026-11-23
 code:
   - CLAUDE.md
-  - propositions-projects.code-workspace
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -1515,7 +1608,6 @@ code:
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -1527,7 +1619,6 @@ code:
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
   - plugins/propositions/skills/prop-construct/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
@@ -1539,7 +1630,6 @@ updated: 2026-11-23
 code:
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/docs/OBLIGATIONS.md
-  - propositions-projects.code-workspace
   - plugins/propositions/catalog/obligations.yaml
 tests:
   - tests/test_plugin_payload_tracked.py

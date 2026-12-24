@@ -267,7 +267,7 @@ _LOC_V16_RE = re.compile(
 # ---------------------------------------------------------------------------
 
 _INPUT_MACRO_RE = re.compile(r"\\(?:input|include)\s*\{([^}]+)\}")
-_NONSTD_INPUT_RE = re.compile(r"\\(?:subimport|subfile|import)\s*\{")
+_NONSTD_INPUT_RE = re.compile(r"\\(?:subimport|subfile|import)\*?\s*\{")
 # Verbatim-like environments whose body must not be scanned for input macros.
 _VERBATIM_ENVS = ("verbatim", "Verbatim", "BVerbatim", "lstlisting", "minted", "comment", "filecontents")
 _VERB_BEGIN_RE = re.compile(r"\\begin\{((?:" + "|".join(_VERBATIM_ENVS) + r")\*?)\}")
@@ -323,26 +323,37 @@ def _group_end(text: str, start: int) -> int | None:
     return None
 
 
-_LITERAL_RE = re.compile(r"\\(verb|lstinline|url|path|nolinkurl|href)(?![^\W\d_])")
+_LITERAL_RE = re.compile(r"\\(verb|Verb|lstinline|mintinline|string|url|path|nolinkurl|href)(?![^\W\d_])")
+_TOKEN_RE = re.compile(r"[ \t]*(\\(?:[^\W\d_]+|.)|[^%\\])")
 
 
 def _mask_literal_text(line: str) -> str:
-    """The line with what ``\\verb``, ``\\lstinline``, ``\\url``, ``\\path``,
-    ``\\nolinkurl`` and ``\\href`` quote on it replaced by spaces: a command or a
-    ``%`` written there is text. What does not close on the line is left as it is."""
+    """The line with what ``\\verb``, ``\\Verb``, ``\\lstinline``, ``\\mintinline``,
+    ``\\url``, ``\\path``, ``\\nolinkurl`` and ``\\href`` quote on it, and the command
+    or character after ``\\string``, replaced by spaces: a command or a ``%`` written
+    there is text. What does not close on the line is left as it is."""
     out, pos = line, 0
     while m := next((m for m in _commands(_LITERAL_RE, out) if m.start() >= pos), None):
         name, at, pos = m.group(1), m.end(), m.end()
-        if name in ("lstinline", "href") and out[at:at + 1] == "[":
+        if name == "string":
+            token = _TOKEN_RE.match(out, at)
+            if token:
+                out = out[:at] + " " * (token.end() - at) + out[token.end():]
+                pos = token.end()
+            continue
+        if name in ("verb", "Verb") and out[at:at + 1] == "*":
+            at += 1
+        if name in ("Verb", "lstinline", "mintinline", "href") and out[at:at + 1] == "[":
             at = _group_end(out, at) or at
-        if name in ("verb", "lstinline"):
-            if name == "verb" and out[at:at + 1] == "*":
-                at += 1
+        if name == "mintinline":
+            at = _group_end(out, at) or at  # the language
+        if name in ("verb", "Verb", "lstinline", "mintinline"):
             mark = out[at:at + 1]
             if not mark or mark.isalpha() or mark.isspace():
                 continue
-            stop = _group_end(out, at) if name == "lstinline" and mark == "{" else None
+            stop = _group_end(out, at) if name != "verb" and mark == "{" else None
             stop = stop or out.find(mark, at + 1) + 1
+            at = m.end()  # the options and the language go too
         else:
             at += len(out[at:]) - len(out[at:].lstrip(" \t"))
             stop = out.find("}", at + 1) + 1 if out[at:at + 1] == "{" else 0

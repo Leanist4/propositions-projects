@@ -183,6 +183,70 @@
     "main.tex",
     "a.tex"
    ]
+  },
+  {
+   "name": "a marker quoted by mintinline between bars",
+   "main": "\\mintinline{latex}|\\begin{comment}|\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by mintinline in braces",
+   "main": "\\mintinline[breaklines]{latex}{\\begin{comment}} then\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by Verb",
+   "main": "\\Verb|\\begin{comment}| and \\Verb*!\\begin{comment}!\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by Verb in braces, with options",
+   "main": "\\Verb[fontsize=\\small]{\\begin{comment}}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a command after string",
+   "main": "\\string\\begin{comment} and \\string \\input{gone}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a character after string",
+   "main": "\\string\\\\ \\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a comment after string",
+   "main": "\\string% \\input{gone}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a Verb that does not close on its line",
+   "main": "\\Verb|x \\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
   }
  ]
 }
