@@ -39,6 +39,13 @@ history and the issues they name.
   has no claim type for an interpretation, so its method sections have to be read. The command is in the
   source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so no skill runs
   it.
+- `refresh-prop-locations.py` finds the delimiter lines of a proposition whose text differs from the
+  manuscript only in a comment or a label it leaves out, in white space or in its line breaks. Such a
+  location was written without them, also when the stored one had been right (#156).
+- The obligations table names a check, `placement:hypothesis` and `placement:interpretation`, for the
+  two obligations of discussion and method sections, which were gaps (#60). For a ledger with the
+  default profile the obligation of method sections is an entry of its own, a gap that needs a
+  reading (#222).
 
 ### Changed
 
@@ -56,11 +63,6 @@ history and the issues they name.
 - `prop-fix` takes a fifth kind of input, the body paragraphs of one sentence that the author lists,
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
-
-- The obligations table names a check, `placement:hypothesis` and `placement:interpretation`, for the
-  two obligations of discussion and method sections, which were gaps (#60). For a ledger with the
-  default profile the obligation of method sections is an entry of its own, a gap that needs a
-  reading (#222).
 
 ## [0.24.5] - 2026-12-22
 
