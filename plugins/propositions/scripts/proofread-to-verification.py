@@ -37,7 +37,8 @@ import sys
 from pathlib import Path
 
 MARK_TO_STATUS = {"x": "supported", "X": "supported", "~": "partial", "-": "not_attempted"}
-_LINE_RE = re.compile(r"^\s*-\s*\[(?P<mark>.*?)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
+# `[ ]` ends the mark whatever follows it: a line not walked yet may carry a note in brackets.
+_LINE_RE = re.compile(r"^\s*-\s*\[(?! \](?!\s*\*\*))(?P<mark>.*?)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
 TAIPEI = datetime.timezone(datetime.timedelta(hours=8))
 
 

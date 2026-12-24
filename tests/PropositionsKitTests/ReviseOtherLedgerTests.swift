@@ -42,7 +42,7 @@ struct ReviseOtherLedgerTests {
         let (box, file) = try ledgers()
         let before = try Data(contentsOf: file)
         for (argument, why) in [("old=supp/supp.jsonl#s2", "is retired"), ("old=supp/supp.jsonl#zz", "is no proposition of that ledger"),
-                                ("old=supp/none.jsonl#s1", "is in a ledger that cannot be read"),
+                                ("old=supp/none.jsonl#s1", "is in a ledger that is not there, is no regular file or cannot be opened"),
                                 ("old=main.jsonl#b", "names this ledger: write the id alone")] {
             let result = run(Self.retire(argument) + ["--write"], in: box)
             #expect(result.exitCode == 2)
@@ -51,6 +51,24 @@ struct ReviseOtherLedgerTests {
         #expect(run(Self.retire("old=/abs/supp.jsonl#s1"), in: box).exitCode == 2)
         #expect(run(Self.retire("old=#s1"), in: box).exitCode == 2)
         #expect(try Data(contentsOf: file) == before)
+    }
+
+    // spec-example: revise / why another ledger could not be used
+    @Test func `The message says whether the other ledger is missing or cannot be parsed`() throws {
+        let (box, _) = try ledgers()
+        _ = try box.write("// a comment\n{oops\n", to: "supp/broken.jsonl")
+        try Data([0x7B, 0xFF, 0x7D, 0x0A]).write(to: box.url.appendingPathComponent("supp/bytes.jsonl"))
+        let locked = try box.write("{}\n", to: "supp/locked.jsonl")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        for (ledger, why) in [("supp/none.jsonl", "is in a ledger that is not there, is no regular file or cannot be opened"),
+                              ("supp", "is in a ledger that is not there, is no regular file or cannot be opened"),
+                              ("supp/locked.jsonl", "is in a ledger that is not there, is no regular file or cannot be opened"),
+                              ("supp/broken.jsonl", "is in a ledger that cannot be parsed (invalid JSON on line 2 of that ledger)"),
+                              ("supp/bytes.jsonl", "is in a ledger that cannot be parsed (line 1 of that ledger is not UTF-8)")] {
+            let result = run(Self.retire("old=\(ledger)#s1"), in: box)
+            #expect(result.exitCode == 2)
+            #expect(result.stderr.first?.hasSuffix(why) == true, "\(result.stderr)")
+        }
     }
 
     @Test func `Check reads the other ledger, from the original's directory when given a copy`() throws {
@@ -123,6 +141,100 @@ struct ReviseOtherLedgerTests {
         let result = run(["check", "--jsonl", "main.jsonl"], in: box)
         #expect(result.exitCode == 1)
         #expect(result.stdout.first?.contains("neither an id nor") == true)
+    }
+
+    // spec-example: revise / a stale replacement is repaired
+    @Test func `A stale replacement is repaired, and nothing else of the retirement changes`() throws {
+        let (box, file) = try ledgers()
+        #expect(run(Self.retire("old=supp/supp.jsonl#s1") + ["--write"], in: box).exitCode == 0)
+        // The supplement retires s1 later, and holds s3 instead.
+        _ = try box.write(#"{"id": "s1", "text": "Moved.", "location": "supp.tex:L1", "retired": {"since": "2026-11-24", "mechanism": "removed", "match": "exact", "reason": "y"}}"#
+            + "\n" + Rows.row("s3", "supp.tex:L1", "Moved again.") + "\n", to: "supp/supp.jsonl")
+        #expect(run(["check", "--jsonl", "main.jsonl"], in: box).exitCode == 1)
+        let before = try String(contentsOf: file, encoding: .utf8)
+        let repoint = ["repoint", "--jsonl", "main.jsonl", "--repoint", "old=supp/supp.jsonl#s3"]
+        let dry = run(repoint, in: box)
+        #expect(dry == CommandResult(stdout: ["repoint old: supp/supp.jsonl#s1 -> supp/supp.jsonl#s3"], exitCode: 1))
+        #expect(try String(contentsOf: file, encoding: .utf8) == before)
+        #expect(run(repoint + ["--write"], in: box)
+            == CommandResult(stdout: ["repoint old: supp/supp.jsonl#s1 -> supp/supp.jsonl#s3", "written: main.jsonl"], exitCode: 0))
+        #expect(try String(contentsOf: file, encoding: .utf8) == before.replacingOccurrences(of: #""id": "s1"}]}}"#, with: #""id": "s3"}]}}"#))
+        #expect(run(["check", "--jsonl", "main.jsonl"], in: box).exitCode == 0)
+        #expect(run(repoint, in: box) == CommandResult(stdout: ["nothing to change"], exitCode: 0))
+    }
+
+    @Test func `Repoint reads the other ledger from the directory of the original when given a copy`() throws {
+        let (box, _) = try ledgers()
+        #expect(run(Self.retire("old=b") + ["--write"], in: box).exitCode == 0)
+        _ = try box.write(try String(contentsOf: box.url.appendingPathComponent("main.jsonl"), encoding: .utf8), to: "stage/main.jsonl")
+        let repoint = ["repoint", "--jsonl", "stage/main.jsonl", "--repoint", "old=supp/supp.jsonl#s1"]
+        #expect(run(repoint, in: box).exitCode == 2)
+        #expect(run(repoint + ["--ledger-dir", "."], in: box).exitCode == 1)
+    }
+
+    // spec-example: revise / a proposition that replaces another is retired in two steps
+    @Test func `A proposition that replaces another is retired in two steps`() throws {
+        let (box, file) = try ledgers()
+        #expect(run(Self.retire("old=b") + ["--write"], in: box).exitCode == 0)
+        let before = try Data(contentsOf: file)
+        let refused = run(Self.retire("b=c") + ["--write"], in: box)
+        #expect(refused.exitCode == 2 && refused.stderr.first?.hasSuffix("change what replaces it with revise repoint first") == true, "\(refused)")
+        #expect(try Data(contentsOf: file) == before)
+        #expect(run(["repoint", "--jsonl", "main.jsonl", "--repoint", "old=c", "--write"], in: box).exitCode == 0)
+        #expect(run(Self.retire("b=c") + ["--write"], in: box).exitCode == 0)
+        #expect(run(["check", "--jsonl", "main.jsonl"], in: box).exitCode == 0)
+    }
+
+    // spec-example: revise / what repoint refuses
+    @Test(arguments: [
+        ("b=a", "b is not retired; use revise retire"),
+        ("zz=a", "no proposition zz"),
+        ("old=supp/supp.jsonl#s2", "supp/supp.jsonl#s2, named to replace old, is retired"),
+        ("old=old", "old cannot replace itself"),
+        ("old=gone2", "gone2, named to replace old, is retired"),
+        ("list=a", "the retired block of list is not an object; correct it by hand"),
+        ("old=", "--repoint old= has an empty id after `=`; write the bare id for a deletion"),
+    ])
+    func `What repoint refuses`(argument: String, message: String) throws {
+        let (box, file) = try ledgers()
+        #expect(run(Self.retire("old=b") + ["--retire", "gone2", "--write"], in: box).exitCode == 0)
+        try (try Data(contentsOf: file) + Data((#"{"id": "list", "text": "x", "location": "main.tex:L2", "retired": [1]}"# + "\n").utf8)).write(to: file)
+        let before = try Data(contentsOf: file)
+        let result = run(["repoint", "--jsonl", "main.jsonl", "--repoint", argument, "--write"], in: box)
+        #expect(result == CommandResult(stderr: ["error: \(message)"], exitCode: 2))
+        #expect(try Data(contentsOf: file) == before)
+    }
+
+    @Test func `Repoint writes a list where there was none, or no list, and takes a deletion back`() throws {
+        let (box, file) = try ledgers()
+        let retired = { (list: String) in
+            #"{"id": "old", "text": "Gone.", "location": "main.tex:L2", "retired": {"since": "2026-11-23", "mechanism": "removed", "match": "exact", "reason": "x"\#(list), "ref": "r"}, "note": 1}"# + "\n"
+        }
+        for (list, shown) in [("", "not recorded"), (#", "replaced_by": "b""#, "not a list"), (#", "replaced_by": []"#, "deleted"),
+                              (#", "replaced_by": ["b", 7]"#, "b, not an item")] {
+            _ = try box.write(Rows.row("b", "main.tex:L2", "Second.") + "\n" + retired(list), to: "main.jsonl")
+            let result = run(["repoint", "--jsonl", "main.jsonl", "--repoint", "old=b", "--write"], in: box)
+            #expect(result.exitCode == 0)
+            #expect(result.stdout.first == "repoint old: \(shown) -> b")
+            let value = try JSONValue.parse(String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")[1])
+            #expect(value["retired"]?["replaced_by"] == .array([.string("b")]) && value["note"] != nil && value["retired"]?["ref"]?.string == "r")
+        }
+        let deleted = run(["repoint", "--jsonl", "main.jsonl", "--repoint", "old"], in: box)
+        #expect(deleted.stdout == ["repoint old: b -> deleted"])
+        #expect(run(["repoint", "--jsonl", "main.jsonl"], in: box).stderr == ["error: name at least one retired proposition with --repoint"])
+    }
+
+    // spec-example: revise / another ledger that is too large
+    @Test func `Another ledger past the size limit is not read`() throws {
+        let (box, _) = try ledgers()
+        let large = box.url.appendingPathComponent("supp/large.jsonl")
+        #expect(FileManager.default.createFile(atPath: large.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: large)
+        try handle.truncate(atOffset: UInt64(ReviseLedger.OtherLedgers.maximumBytes) + 1)  // a sparse file
+        try handle.close()
+        let result = run(Self.retire("old=supp/large.jsonl#s1"), in: box)
+        #expect(result.exitCode == 2)
+        #expect(result.stderr.first?.hasSuffix("is in a ledger larger than 64 MiB, which is not read") == true, "\(result.stderr)")
     }
 
     // spec-example: revise / a citation is not carried into another ledger

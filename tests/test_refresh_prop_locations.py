@@ -608,7 +608,7 @@ def test_delimiter_inside_a_comment_is_not_taken(tmp_path: Path):
     jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
     result = _run(jsonl, tex_path)
     assert result.returncode == 0, result.stderr
-    assert _read_props(jsonl)[0]["location"] == "main.tex:L3", result.stderr
+    assert _read_props(jsonl)[0]["location"] == "main.tex:L1-L4", result.stderr
 
 
 def test_delimiter_that_closes_other_text_is_not_taken(tmp_path: Path):
@@ -792,3 +792,177 @@ def test_braced_verb_argument_ends_at_its_brace(tmp_path: Path):
     # spec-example: location-refresh / a braced \verb argument ends at its brace
     lines = ["Use \\verb{x} \\[", "x=1.", "\\]"]
     _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
+
+
+def _location_of(tmp_path: Path, lines: list[str], own: list[str], stored: str) -> str:
+    prop = _prop("51", "\n".join(own), stored)
+    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 0, result.stderr
+    return _read_props(jsonl)[0]["location"]
+
+
+SAME_BUT_FOR_WHAT_IS_NOT_PRINTED = [
+    # a comment, or a label, that the text leaves out
+    (["\\[", "x=1,", "% note", "y=2.", "\\]"], ["\\[", "x=1,", "y=2.", "\\]"]),
+    (["\\begin{equation}", "\\label{eq}", "x=1.", "\\end{equation}"], ["\\begin{equation}", "x=1.", "\\end{equation}"]),
+    (["\\begin{equation}\\label{eq}", "x=1.", "\\end{equation}"], ["\\begin{equation}", "x=1.", "\\end{equation}"]),
+    (["\\begin{align*} \\label{a}\\label{b} % two", "x=1.", "\\label{c}\\end{align*}"], ["\\begin{align*}", "x=1.", "\\end{align*}"]),
+    # other runs of white space
+    (["Let", "\\[", " x =  1,", " y=2.", "\\]"], ["Let", "\\[", " x = 1,", " y=2.", "\\]"]),
+    (["\\begin{theorem}", "", "x =  1.", "", "\\end{theorem}"], ["\\begin{theorem}", "", "x = 1.", "", "\\end{theorem}"]),
+    # the text on one line, or wrapped in another way
+    (["Let", "\\[", " x=1,", " \\qquad y=2.", "\\]"], ["Let \\[ x=1, \\qquad y=2. \\]"]),
+    (["Let", "\\[", "x=1,", "y=2.", "\\]"], ["Let \\[ x=1, y=2.", "\\]"]),
+    (["\\[", "x=1,", "y=2.", "\\] % end"], ["\\[ x=1, y=2. \\]"]),
+    (["$$", "x=1,", "% note", "y=2.", "$$"], ["$$", "x=1,", "y=2.", "$$"]),
+    # other text on the line of a delimiter
+    (["So \\[", "x=1.", "\\] and then"], ["\\[ x=1. \\]"]),
+]
+
+
+@pytest.mark.parametrize("stored", ["", "short", "long", "drifted"])
+@pytest.mark.parametrize("lines, own", SAME_BUT_FOR_WHAT_IS_NOT_PRINTED)
+def test_the_location_covers_a_text_that_differs_in_what_is_not_printed(tmp_path: Path, lines, own, stored):
+    # spec-example: location-refresh / the text differs from the manuscript only in what is not printed
+    last = 2 + len(lines)
+    location = {"": f"L3-L{last}", "short": "L4", "long": f"L2-L{last + 1}", "drifted": f"L1-L{last - 2}"}[stored]
+    got = _location_of(tmp_path, ["Before.", "% start"] + lines + ["% end", "After."], own, "main.tex:" + location)
+    assert got == f"main.tex:L3-L{last}"
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored, expected",
+    [
+        # past the text's own closing line
+        (["\\[", "x=1,", "% note", "y=2.", "\\]", "\\["], ["\\[", "x=1,", "y=2.", "\\]"], "L1-L6", "L1-L5"),
+        (["\\[", "x =  1.", "\\]", "\\[", "\\]"], ["\\[", "x = 1.", "\\]"], "L1-L5", "L1-L3"),
+        # the closing line of the list around it
+        (["\\begin{itemize}", "\\item a", "\\begin{itemize}", "\\item b", "\\end{itemize}", "\\end{itemize}"],
+         ["\\begin{itemize}", "\\item b", "\\end{itemize}"], "L3-L6", "L3-L5"),
+        (["\\begin{itemize}", "\\item a", "\\begin{itemize}", "\\item b =  1", "\\end{itemize}", "\\end{itemize}"],
+         ["\\item b = 1", "\\end{itemize}"], "L4-L6", "L4-L5"),
+        (["\\begin{center}", "\\begin{center}", "a =  1", "\\end{center}", "\\end{center}"],
+         ["\\begin{center}", "a = 1", "\\end{center}"], "L1-L5", "L2-L4"),
+        # the text has no closing line of its own
+        (["Let", "\\[", " x =  1.", "\\]"], ["Let", "\\[", " x = 1."], "L1-L4", "L1-L3"),
+        # a delimiter that belongs to the text before
+        (["$$", "a", "$$", "b =  1", "After."], ["$$", "b = 1", "$$"], "L3-L4", "L4"),
+        # a blank line the text does not have, or other text, in between
+        (["x =  1.", "", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
+        (["x =  1.", "Other.", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
+        # a delimiter that is only in a comment or in literal text
+        (["\\[ x =  1.", "% \\]"], ["\\[ x = 1.", "\\]"], "L1-L2", "L1"),
+        (["$$", "a", "$$", "b =  1", "$$"], ["$$", "b = 1", "$$"], "L3-L5", "L4"),
+        # past the end of the file
+        (["\\[", "x =  1.", "\\]"], ["\\[", "x = 1.", "\\]"], "L1-L9", "L1-L3"),
+    ],
+)
+def test_a_line_that_is_not_of_the_text_is_not_covered(tmp_path: Path, lines, own, stored, expected):
+    # spec-example: location-refresh / a line that is not of the text is not covered
+    assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{expected}"
+
+
+@pytest.mark.parametrize("literal", ["\\string\\[", "\\string \\[", "\\string%", "\\string\\\\\\string\\["])
+def test_a_delimiter_after_string_is_not_one(tmp_path: Path, literal):
+    # spec-example: location-refresh / a delimiter after \string is not one
+    lines = ["\\["] + ([literal, "\\["] if literal.endswith("%") else [literal]) + ["x=1.", "\\]"]
+    prop = _prop("50", "\\[\nx=1.\n\\]", f"main.tex:L{len(lines) - 1}")
+    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 0, result.stderr
+    assert _read_props(jsonl)[0]["location"] == f"main.tex:L{len(lines) - 1}", result.stderr
+
+
+def test_a_dollar_after_string_does_not_change_the_count(tmp_path: Path):
+    # spec-example: location-refresh / a dollar after \string does not change the count
+    lines = ["Type \\string$ here."] + DISPLAY
+    _unchanged_case(tmp_path, lines, DISPLAY, "main.tex:L2-L5")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [["Print \\char`$ and \\string\\"], ["Text $p \\string % c", "\\"], ["Text $p \\string"], ["Text $p \\string%"]],
+)
+def test_a_line_end_after_string_still_counts_toward_a_blank_line(tmp_path: Path, before):
+    # spec-example: location-refresh / a line end after \string still counts toward a blank line
+    lines = before + [""] + DISPLAY
+    first = len(before) + 2
+    _unchanged_case(tmp_path, lines, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        ["Where $\\text{a % {", "b}$ holds."],
+        ["$$ \\text{a % }", "$b$$c$} $$"],
+        ["$$ \\text{a \\% } $$"],
+        ["$$ \\hbox{\\url{http://x/a%20b}} $$"],
+        ["$$ \\hbox{\\verb|%}|} $$"],
+        ["$$ \\parbox{2cm % }", "}{$a$$b$} $$"],
+        ["$$ \\makebox[2cm % ]", "]{$a$$b$} $$"],
+    ],
+)
+def test_a_comment_in_a_text_box_is_a_comment(tmp_path: Path, before):
+    # spec-example: location-refresh / a comment in a text box is a comment
+    first = len(before) + 1
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        ["\\begin%", "{verbatim} $$ \\end{verbatim}"],
+        ["See \\href% note", "  {http://x/$$}{x}."],
+        ["$$ \\parbox% a", "[t]% b", "{2cm}% c", "{$a$$b$} $$"],
+        ["$$ \\text%", "{$a$$b$} $$"],
+        ["\\begin% one", "% two", "{verbatim} $$ \\end{verbatim}"],
+        ["See \\lstinline% c", "!$$! here."],
+    ],
+)
+def test_a_comment_between_a_control_word_and_its_argument_is_skipped(tmp_path: Path, before):
+    # spec-example: location-refresh / a comment between a control word and its argument is skipped
+    first = len(before) + 1
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize("command", ["\\verb", "\\url", "\\path"])
+def test_a_percent_sign_after_a_literal_command_is_a_character(tmp_path: Path, command):
+    # spec-example: location-refresh / a percent sign after a literal command is a character
+    lines = [f"See {command}%x% \\[", "x=1.", "\\]"]
+    _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
+
+
+def test_a_comment_before_a_blank_line_is_not_skipped(tmp_path: Path):
+    # spec-example: location-refresh / a comment before a blank line is not skipped
+    lines = ["\\begin% c", "", "{verbatim}", "", "Let", "\\[", "x=1.", "\\]"]
+    _unchanged_case(tmp_path, lines, ["Let", "\\[", "x=1.", "\\]"], "main.tex:L5-L8")
+
+
+@pytest.mark.parametrize(
+    "open_, inner, close, own",
+    [
+        ("\\[ \\parbox{9cm}{", ["We have", "\\begin{align*}", "x &= 1", "\\end{align*}"], "} \\]", slice(0, 4)),
+        ("$$ \\fbox{\\parbox{9cm}{", ["We have", "\\[", "x=1.", "\\]"], "}} $$", slice(0, 4)),
+        ("$$ \\parbox{9cm}{", ["We have", "$$", "x=1.", "$$"], "} $$", slice(0, 4)),
+        ("$ \\text{", ["\\begin{tabular}{c}", "a", "\\end{tabular}"], "} $", slice(0, 3)),
+    ],
+)
+def test_a_delimiter_inside_a_text_box_is_live(tmp_path: Path, open_, inner, close, own):
+    # spec-example: location-refresh / a delimiter inside a text box is live
+    lines = [open_] + inner + [close] + DISPLAY
+    _unchanged_case(tmp_path, lines, inner[own], f"main.tex:L2-L{1 + len(inner)}")
+    _unchanged_case(tmp_path, lines, DISPLAY, f"main.tex:L{len(inner) + 3}-L{len(inner) + 6}")
+
+
+@pytest.mark.parametrize(
+    "box",
+    ["\\fbox{%s}", "\\makebox{%s}", "\\makebox[2cm][l]{%s}", "\\framebox[2cm]{%s}", "\\parbox{2cm}{%s}",
+     "\\parbox[t][3cm][c]{2cm}{%s}", "\\parbox\\linewidth{%s}", "\\parbox[t]\\linewidth {%s}",
+     "\\fbox{\\parbox{2cm}{a {b} %s}}", "\\textup{%s}", "\\textsc{%s}", "\\textsl{%s}", "\\textmd{%s}",
+     "\\shortintertext{%s}"],
+)
+def test_formulas_in_any_text_box_do_not_close_a_display(tmp_path: Path, box):
+    # spec-example: location-refresh / formulas in any text box do not close a display
+    lines = ["$$ " + box % "$a$$b$" + " $$"] + DISPLAY
+    _unchanged_case(tmp_path, lines, DISPLAY, "main.tex:L2-L5")

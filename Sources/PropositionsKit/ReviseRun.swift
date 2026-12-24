@@ -46,9 +46,28 @@ public enum ReviseRun {
             return refuse("ledger not found, or not a regular file that can be read: \(CiteOrder.visible(jsonl))")
         }
         do {
-            let (new, out) = try ReviseLedger.retire(snapshot.data, retirements: try retirements.map(ReviseLedger.retirement),
+            let (new, out) = try ReviseLedger.retire(snapshot.data, retirements: try retirements.map { try ReviseLedger.retirement($0) },
                                                      since: since, mechanism: mechanism, match: match, reason: reason, ref: ref,
                                                      others: others(jsonl, ledgerDir: ledgerDir, workingDirectory))
+            return finish(out, new: new, snapshot: snapshot, jsonl: jsonl, write: write, directory: workingDirectory)
+        } catch let failure as Revise.Failure {
+            return refuse(failure.message)
+        } catch {
+            return refuse("the ledger could not be read")
+        }
+    }
+
+    /// Exit codes: 0 written, or nothing to change; 1 a dry run that would change the ledger; 2 an
+    /// argument is wrong, an id does not name one retired proposition, a replacement is not a live
+    /// proposition, or the ledger cannot be read.
+    public static func repoint(jsonl: String, retirements: [String], ledgerDir: String? = nil, write: Bool, workingDirectory: URL) -> CommandResult {
+        guard !retirements.isEmpty else { return refuse("name at least one retired proposition with --repoint") }
+        guard let snapshot = readLedger(jsonl, workingDirectory) else {
+            return refuse("ledger not found, or not a regular file that can be read: \(CiteOrder.visible(jsonl))")
+        }
+        do {
+            let items = try retirements.map { try ReviseLedger.retirement($0, option: "--repoint") }
+            let (new, out) = try ReviseLedger.repoint(snapshot.data, retirements: items, others: others(jsonl, ledgerDir: ledgerDir, workingDirectory))
             return finish(out, new: new, snapshot: snapshot, jsonl: jsonl, write: write, directory: workingDirectory)
         } catch let failure as Revise.Failure {
             return refuse(failure.message)

@@ -383,3 +383,9 @@ def test_final_line_of_a_run_with_errors_is_the_error_count(tmp_path):
     assert r.returncode == 1
     assert r.stdout.rstrip().splitlines()[-1] == "=== 1 ERROR(s) ==="
 
+
+# spec-example: tschema-check / a path with a NUL character
+def test_a_path_with_a_nul_is_a_source_that_cannot_be_read(tmp_path):
+    r = run(tmp_path, [claim(source_locator={"type": "email", "ref": "x", "path": "sources/meeting.srt\0.none"})])
+    assert r.returncode == 1 and "Traceback" not in r.stderr
+    assert found(r) == {"[T4]"}

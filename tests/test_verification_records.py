@@ -387,6 +387,14 @@ def test_a_mark_that_is_not_one_of_the_four_stops_the_run(tmp_path):
     assert r.returncode == 0 and len(r.stdout.splitlines()) == 1
 
 
+# spec-example: verification-records / a line not walked yet that carries a note
+def test_a_line_not_walked_yet_is_skipped_whatever_follows_its_mark(tmp_path):
+    walked = line("x", ID_B, "Second, define the operator T.")
+    noted = line(" ", ID_A, "First claim holds for all n.").replace("[ ]", "[ ] [see the appendix]")
+    r = run_convert(tmp_path, noted + walked)
+    assert r.returncode == 0 and len(r.stdout.splitlines()) == 1, r.stderr
+
+
 # spec-example: verification-records / a date the converter refuses
 def test_the_converter_takes_only_a_calendar_date(tmp_path):
     walked = line("x", ID_B, "Second, define the operator T.")
@@ -408,3 +416,14 @@ def test_other_scripts_stop_at_a_ledger_line_that_is_no_object(tmp_path):
         r = subprocess.run([sys.executable, str(scripts / name), *arguments], capture_output=True, text=True)
         assert r.returncode == 2 and "Traceback" not in r.stderr, name
         assert "line 4 is not a JSON object" in r.stderr, (name, r.stderr)
+
+
+# spec-example: verification-records / an entry of the old single-file ledger that is no object
+def test_an_entry_of_the_old_single_file_ledger_that_is_no_object_exits_2(tmp_path):
+    (tmp_path / "main.tex").write_text("First claim holds for all n.\n")
+    for value in (5, None, "id", ["id"]):
+        (tmp_path / "main.json").write_text(json.dumps({"propositions": [LEDGER[0], value]}))
+        r = subprocess.run([sys.executable, str(VALIDATE.parent / "validate-propositions.py"), "--json", str(tmp_path / "main.json"),
+                            "--tex", str(tmp_path / "main.tex")], capture_output=True, text=True)
+        assert r.returncode == 2 and "Traceback" not in r.stderr, value
+        assert "prop at index 1 is not a JSON object" in r.stderr, r.stderr

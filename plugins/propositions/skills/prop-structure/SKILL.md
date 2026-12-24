@@ -42,6 +42,9 @@ for f in "$EXPLAIN" "$LINKS"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; 
 
 Establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says.
 
+Each Bash call is a new shell: begin every call below with the lines that "The lines that begin
+every call" of `scripts-and-paths.md` names.
+
 If `LEDGER/_meta.json` is missing, the manuscript has no ledger: point to
 `/propositions:prop-onboard`, then `/propositions:prop-extract`.
 
@@ -57,7 +60,8 @@ If either file is missing, say that the sidecars are missing and offer `/proposi
 nothing and stop here. Otherwise fingerprint every file this skill must leave alone:
 
 ```bash
-BEFORE=$(shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl")
+RUN=$(mktemp -d "${TMPDIR:-/tmp}/prop-structure-XXXXXX") && echo "RUN=$RUN"
+shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" > "$RUN/before.sha256"
 ```
 
 ### E2 — Find the paragraph or section
@@ -67,6 +71,7 @@ Take the paragraph id or section id if the user gave one; a heading gives a sect
 without markup:
 
 ```bash
+PHRASE='<short phrase of the sentence>'
 python3 "$EXPLAIN" --jsonl "$LEDGER/main.jsonl" --all --format json | python3 -c '
 import json, sys
 for par in json.load(sys.stdin)["paragraphs"]:
@@ -80,6 +85,7 @@ If this finds nothing, or several paragraphs and the request does not say which,
 ### E3 — Run the tool and show its output
 
 ```bash
+ID='<paragraph id or section id>'
 python3 "$EXPLAIN" --jsonl "$LEDGER/main.jsonl" --paragraph "$ID"   # or --section "$ID", or --all
 ```
 
@@ -93,6 +99,7 @@ converts or fixes the sidecars.
 For one sentence ("這句跟哪些句子有關", "what does this sentence connect to"), also run:
 
 ```bash
+POSITION='<position of the sentence>'
 python3 "$LINKS" sentence --jsonl "$LEDGER/main.jsonl" --at "$POSITION"
 ```
 
@@ -121,8 +128,8 @@ not judge it.
 ### E5 — Leave every file untouched
 
 ```bash
-AFTER=$(shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl")
-[ "$BEFORE" = "$AFTER" ] || echo "a file changed in explain mode — stop and report"
+shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" | diff "$RUN/before.sha256" - \
+  || echo "a file changed in explain mode, or the first fingerprint is gone — stop and report"
 ```
 
 This skill writes nothing: not the manuscript, not the ledger, not the sidecars.
