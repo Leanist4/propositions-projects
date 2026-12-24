@@ -58,7 +58,13 @@ tests:
 ---
 ### Requirement: Validator checks
 
-`validate-verification.py` SHALL take the sidecar path and the ledger path and SHALL report, per record line: malformed JSON or missing required keys (V1); a `prop_id` not present in the ledger (V2); a `method` or `status` outside the vocabulary (V3); a `checked_at` that is not a valid `YYYY-MM-DD` date (V4); a record whose `status` is not `not_attempted` but has no non-empty `evidence_ref` (V5). It SHALL warn on duplicate records with the same `prop_id`, `method`, and `evidence_ref` (V6). It SHALL exit 0 when there are no errors, 1 when there is at least one error, and 2 on usage or I/O errors. The validator as it stands has two limits, each held by a test: the date check is the ten-character length and Python's `date.fromisoformat`, which on Python 3.11 and later also accepts an ISO week date such as `2026-W01-1`; and a ledger line that is valid JSON but not an object exits 2, reported as a line without `id`, only when it is a string or an array that does not contain `id`; any other such line (a number, `true`, `false`, `null`, or a string or array that contains `id`) ends the run with a traceback and exit 1.
+`validate-verification.py` SHALL take the sidecar path and the ledger path and SHALL report, per record line: malformed JSON or missing required keys (V1); a `prop_id` not present in the ledger (V2); a `method` or `status` outside the vocabulary (V3); a `checked_at` that is not a valid `YYYY-MM-DD` date (V4); a record whose `status` is not `not_attempted` but has no non-empty `evidence_ref` (V5). It SHALL warn on duplicate records with the same `prop_id`, `method`, and `evidence_ref` (V6). It SHALL exit 0 when there are no errors, 1 when there is at least one error, and 2 on usage or I/O errors. A date is four digits, two digits and two digits with hyphens between them that name a day of the calendar; no other form that Python's `date.fromisoformat` accepts, such as the ISO week date `2026-W01-1`, is one. A ledger line that is valid JSON but not an object is an input error: the run exits with 2 and says which it is.
+
+##### Example: dates and ledger lines the validator refuses
+
+- **GIVEN** a record whose `checked_at` is `2026-W01-1`, `2026-02-30`, `2026-1-01` or `2026-01-01T`, and, in other runs, a valid record and a ledger with a line `5`, `true`, `null`, `"identity"` or `["id"]`
+- **WHEN** the validator runs
+- **THEN** it reports V4 for each of the dates, and exits with 2 without a traceback for each of the ledger lines
 
 #### Scenario: Dangling proposition id
 
@@ -74,16 +80,6 @@ tests:
 
 - **WHEN** a record has `status` `not_attempted` and no `evidence_ref`
 - **THEN** the validator reports no V5 finding
-
-
-<!-- @trace
-source: add-verification-records
-updated: 2026-12-03
-code:
-  - plugins/propositions/scripts/validate-verification.py
-tests:
-  - tests/test_verification_records.py
--->
 
 ---
 ### Requirement: Cross-method disagreement report
@@ -113,12 +109,18 @@ tests:
 ---
 ### Requirement: Proofread checklist conversion
 
-`proofread-to-verification.py` SHALL read a `.proofread/<file>.md` checklist and the ledger, and SHALL emit one `method=proofread` record per checklist line of the form `- [<mark>] **P<seq>** \`<uuid>\` ... — "<text snippet>" ...`. The mapping SHALL be `[x]` or `[X]` to `supported`, `[~]` to `partial`, `[-]` to `not_attempted`; `[ ]` lines SHALL be skipped; any other mark of one character SHALL cause a non-zero exit naming the line. A line whose brackets hold no character or more than one is not read as a checklist line: the converter as it stands passes it over without a message, which a test holds. Each walked line SHALL carry a quoted text snippet after a dash (em dash, en dash or hyphen; straight or curly quotes); a walked line without one SHALL cause a non-zero exit naming the line. A line SHALL resolve only when its backticked id is a full UUID present in the ledger and that prop's whitespace-collapsed `text` starts with the snippet. A line whose backticked id is shorter than a full UUID SHALL NOT be resolved by any means. The view ordinal `P<seq>` SHALL NOT be used to resolve a line. A line with more than one candidate SHALL cause a non-zero exit naming the line with no records written. A line with no candidate, or a line with only a short id prefix, SHALL do the same by default; with `--allow-unmatched` it SHALL be skipped and listed on stderr instead. `evidence_ref` SHALL be the checklist path with the line number.
+`proofread-to-verification.py` SHALL read a `.proofread/<file>.md` checklist and the ledger, and SHALL emit one `method=proofread` record per checklist line of the form `- [<mark>] **P<seq>** \`<uuid>\` ... — "<text snippet>" ...`. The mapping SHALL be `[x]` or `[X]` to `supported`, `[~]` to `partial`, `[-]` to `not_attempted`; `[ ]` lines SHALL be skipped; any other content of the brackets, of whatever length and none included, SHALL cause a non-zero exit naming the line. Each walked line SHALL carry a quoted text snippet after a dash (em dash, en dash or hyphen; straight or curly quotes); a walked line without one SHALL cause a non-zero exit naming the line. A line SHALL resolve only when its backticked id is a full UUID present in the ledger and that prop's whitespace-collapsed `text` starts with the snippet. A line whose backticked id is shorter than a full UUID SHALL NOT be resolved by any means. The view ordinal `P<seq>` SHALL NOT be used to resolve a line. A line with more than one candidate SHALL cause a non-zero exit naming the line with no records written. A line with no candidate, or a line with only a short id prefix, SHALL do the same by default; with `--allow-unmatched` it SHALL be skipped and listed on stderr instead. `evidence_ref` SHALL be the checklist path with the line number.
 
 #### Scenario: Clean walk becomes supported
 
 - **WHEN** a checklist line is `- [x] **P012** \`019e2fbe-7c1a-7d3e-9b2f-4a5c6d7e8f90\` [claim] ... — "Suppose ..."` and it resolves to one ledger id
 - **THEN** the output contains a record with that full `prop_id`, `method` `proofread`, `status` `supported`, and `evidence_ref` pointing at that checklist line
+
+##### Example: marks that are no mark
+
+- **GIVEN** a checklist whose first line has the mark `[ok]`, `[]`, `[?]` or `[xx]` and is otherwise a walked line, and whose second line is walked with `[x]`
+- **WHEN** the converter runs
+- **THEN** it names line 1 and its mark, writes no record, and exits with a code other than 0
 
 #### Scenario: Short prefix is never resolved
 
@@ -139,12 +141,3 @@ tests:
 
 - **WHEN** a line's snippet matches no ledger prop because the text was rewritten after the checklist was generated
 - **THEN** the script exits non-zero by default, and with `--allow-unmatched` skips that line, lists it on stderr, and writes the remaining records
-
-<!-- @trace
-source: add-verification-records
-updated: 2026-12-03
-code:
-  - plugins/propositions/scripts/proofread-to-verification.py
-tests:
-  - tests/test_verification_records.py
--->
