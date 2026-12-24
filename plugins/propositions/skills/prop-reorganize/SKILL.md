@@ -8,8 +8,9 @@ description: >-
   paragraph written from a record run before one confirmation, and the whole manuscript is
   written in one commit. Use whenever a user wants to reorganize a finished draft from its revised
   outline ("重組草稿", "照改過的綱要重寫", "reorganize the draft", "rewrite the manuscript from its
-  approved outline") — even if they never name this skill. Not for writing one more paragraph into
-  a draft (/propositions:prop-write), making, revising or approving the outline
+  approved outline") — even if they never name this skill. Not for reordering a paper that has no
+  approved outline yet (/propositions:prop-outline-draft), writing one more paragraph into a draft
+  (/propositions:prop-write), making, revising or approving the outline
   (/propositions:prop-outline-draft, /propositions:prop-outline-revise, /propositions:prop-approve),
   or splitting text into propositions (/propositions:prop-extract).
 allowed-tools:

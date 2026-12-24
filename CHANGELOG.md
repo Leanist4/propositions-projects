@@ -42,6 +42,9 @@ history and the issues they name.
 
 ### Changed
 
+- The descriptions of `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize` send a
+  request to outline or reorder the paper to `prop-outline-draft`, and those of `prop-outline-draft` and
+  `prop-outline-revise` send the order of the ledger's lines to `prop-annotate` (#82).
 - `prop-audit` decides which directory the code pass reads before it runs. A manuscript with no
   analysis code is audited against an empty directory that the skill makes, and the report says so;
   before, the skill told it to point `--code-root` at any existing directory. Analysis code that is
