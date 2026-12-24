@@ -510,7 +510,7 @@ OBL_INFO_REVIEWED_ENTRIES = {
     "consistency.code-symbols-mentioned": "audit:R3",
     "completeness.bibliography-entries-cited": "audit:R2",
 }
-OBL_MECHANICAL_SOURCES = ("ledger", "structure", "records", "coverage", "order", "audit")
+OBL_MECHANICAL_SOURCES = ("ledger", "structure", "records", "coverage", "order", "placement", "audit")
 # The closed inventory of implemented checks (spec: "A check is named only when
 # it is implemented"). A change that implements a check adds its id here.
 OBL_INVENTORY = (
@@ -522,6 +522,8 @@ OBL_INVENTORY = (
     "order:ledger",
     "order:cites",
     "ledger:replaced-by",
+    "placement:hypothesis",
+    "placement:interpretation",
     *(f"audit:R{n}" for n in range(1, 4)),
     *(f"proofread:L{n}" for n in range(1, 6)),
     *(f"proofread:E{n}" for n in range(1, 8)),
@@ -1418,6 +1420,22 @@ def test_obligations_forward_citation_entry(obligations):
     entry = _obl_entry(obligations, "dependence.cites-backward")
     stated = {key: entry.get(key) for key in OBL_REVIEWED_BACKWARD}
     assert stated == OBL_REVIEWED_BACKWARD
+
+
+# spectra-scenario: article-obligations / An id outside the inventory is refused / the placement obligations
+@pytest.mark.parametrize("entry_id, applies, verified", [
+    ("placement.discussion-opens-no-hypothesis", {"section_role": ["discussion"]},
+     {"check": "placement:hypothesis", "verified_by": ["mechanical"], "on_warning": "judge"}),
+    ("placement.method-does-not-interpret", {"profile": ["empirical"], "section_role": ["method"]},
+     {"check": "placement:interpretation", "verified_by": ["mechanical"], "on_warning": "judge"}),
+    ("placement.method-does-not-interpret-default", {"profile": ["default"], "section_role": ["method"]},
+     {"check": "gap", "owner": 222, "verified_by": ["proofread", "cross_model"]}),
+])
+def test_obligations_placement_entries(obligations, entry_id, applies, verified):
+    entry = {key: value for key, value in _obl_entry(obligations, entry_id).items() if key != "criterion"}
+    assert entry == {
+        "id": entry_id, "class": "obligation", "group": "placement", "unit": "proposition", "applies": applies, **verified,
+    }
 
 
 OBL_REVIEWED_ROWS = [
