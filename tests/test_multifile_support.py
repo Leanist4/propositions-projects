@@ -116,6 +116,28 @@ def test_input_tree_resolution_document_order(tmp_path):
     assert rel == ["main.tex", "parts/part1.tex", "parts/part2-theory.tex"]
 
 
+INPUT_TREE_CASES = json.loads((Path(__file__).parent / "fixtures" / "input-tree-cases.json").read_text())["cases"]
+
+
+# spec-example: multifile-manuscript-support / environment markers and the inputs after them
+# `ReadingOrderTests.swift` reads the same file: both readers have to give the same tree (#94).
+@pytest.mark.parametrize("case", INPUT_TREE_CASES, ids=[c["name"] for c in INPUT_TREE_CASES])
+def test_environment_markers_and_the_inputs_after_them(tmp_path, case):
+    main = tmp_path / "main.tex"
+    main.write_text(case["main"])
+    for name in ("a.tex", "b.tex"):
+        (tmp_path / name).write_text("A sentence.\n")
+    assert [p.name for p in parser.resolve_input_tree(main)] == case["tree"]
+
+
+# spec-example: multifile-manuscript-support / an import macro that is not followed is named
+@pytest.mark.parametrize("macro", ["\\subfile{x}", "\\import{d}{x}", "\\import*{d}{x}", "\\subimport{d}{x}", "\\subimport*{d}{x}"])
+def test_an_import_macro_that_is_not_followed_is_named(tmp_path, capsys, macro):
+    (tmp_path / "main.tex").write_text("One.\n" + macro + "\n")
+    parser.resolve_input_tree(tmp_path / "main.tex")
+    assert "main.tex:2" in capsys.readouterr().err
+
+
 def test_missing_input_target_aborts(tmp_path):
     main = tmp_path / "main.tex"
     main.write_text("\\input{parts/part5-missing}\n")

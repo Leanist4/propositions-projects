@@ -54,7 +54,8 @@ struct TreeSource {
 /// number that tool counted, and a file name is the name it wrote. So lines end where that tool
 /// ends them (line feed, carriage return, or the two together), and the prefix `main.tex`
 /// always means the main file. The tree itself is read by this type's own rules, not by the
-/// Python `resolve_input_tree` (issue 94 lists where the two differ); for a manuscript on
+/// Python `resolve_input_tree` (the specification `multifile-manuscript-support` lists where the two
+/// differ, and both are tested on `tests/fixtures/input-tree-cases.json`); for a manuscript on
 /// which they differ, the order here is the order of this tree.
 public struct ReadingOrder: Sendable {
     public static let maxDepth = 3
@@ -247,8 +248,9 @@ enum LatexLine {
         return lines
     }
 
-    /// The line with each `\verb|…|` and `\lstinline|…|` on it, delimiters included, and the braced
-    /// argument of `\url`, `\path`, `\nolinkurl` and `\href`, replaced by spaces: a command written
+    /// The line with each `\verb|…|`, `\Verb|…|`, `\lstinline|…|` and `\mintinline{…}|…|` on it,
+    /// delimiters included, the braced argument of `\url`, `\path`, `\nolinkurl` and `\href`, and the
+    /// command or character after `\string`, replaced by spaces: a command written
     /// there as an example (`\verb|\input{x}|`) is not read, nor is a `%` there a comment. A span
     /// that does not close on the line is left as it is.
     static func maskingLiteralText(_ line: String) -> String {
@@ -263,13 +265,27 @@ enum LatexLine {
             let name = String(chars[(index + 1)..<end])
             var at = end
             switch name {
-            case "verb", "lstinline":
-                if name == "verb", at < chars.count, chars[at] == "*" { at += 1 }
-                if name == "lstinline", at < chars.count, chars[at] == "[", let options = LatexText.group(chars, at: at) {
+            case "string":
+                while at < chars.count, chars[at] == " " || chars[at] == "\t" { at += 1 }
+                index = end
+                guard at < chars.count, chars[at] != "%" else { continue }
+                var stop = at + 1
+                if chars[at] == "\\" {
+                    guard stop < chars.count else { continue }
+                    if chars[stop].isLetter { while stop < chars.count, chars[stop].isLetter { stop += 1 } } else { stop += 1 }
+                }
+                blank(end..<stop)
+                index = stop
+            case "verb", "Verb", "lstinline", "mintinline":
+                if name == "verb" || name == "Verb", at < chars.count, chars[at] == "*" { at += 1 }
+                if name != "verb", at < chars.count, chars[at] == "[", let options = LatexText.group(chars, at: at) {
                     at = options.end
                 }
+                if name == "mintinline", at < chars.count, chars[at] == "{", let language = LatexText.group(chars, at: at) {
+                    at = language.end
+                }
                 guard at < chars.count, !chars[at].isLetter, !chars[at].isWhitespace else { index = end; continue }
-                if name == "lstinline", chars[at] == "{", let group = LatexText.group(chars, at: at) {
+                if name != "verb", chars[at] == "{", let group = LatexText.group(chars, at: at) {
                     blank(end..<group.end)
                     index = group.end
                     continue

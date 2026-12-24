@@ -259,6 +259,28 @@ struct ReadingOrderTests {
         #expect(ReadingOrder.following(root + "/loop").hasSuffix("/loop"))
     }
 
+    struct TreeCases: Decodable {
+        struct Case: Decodable, CustomTestStringConvertible {
+            let name: String, main: String, tree: [String]
+            var testDescription: String { name }
+        }
+        let cases: [Case]
+        static let all: [Case] = {
+            let url = repositoryRoot.appendingPathComponent("tests/fixtures/input-tree-cases.json")
+            return ((try? JSONDecoder().decode(TreeCases.self, from: Data(contentsOf: url))) ?? TreeCases(cases: [])).cases
+        }()
+    }
+
+    /// `test_multifile_support.py` reads the same file: both readers have to give the same tree (#94).
+    @Test(arguments: TreeCases.all) func `The two readers give the same tree`(example: TreeCases.Case) throws {
+        let manuscript = try Manuscript(["main.tex": example.main, "a.tex": lines(2), "b.tex": lines(2)])
+        #expect(try manuscript.order().files == example.tree)
+    }
+
+    @Test func `The file of the shared cases is read`() {
+        #expect(TreeCases.all.count >= 23)
+    }
+
     // spec-example: citation-order / an environment ends only at its own end
     @Test func `An environment ends only at its own end`() throws {
         let manuscript = try Manuscript([

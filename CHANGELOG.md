@@ -96,6 +96,13 @@ history and the issues they name.
 - Two sentences of `tschema-check` say what the validator and the skill do (#182): `drift_type` of a
   problem record takes any of the ten drift types, and the search for phrases of failed verification
   leaves out `%` comments in a `.tex` file only.
+- The ledger validator and `refresh-prop-locations.py` read the `\input` tree by the rules of the Swift
+  commands (#94). They passed over the inputs after a commented-out `%\begin{comment}` and after a
+  `%`, a `\begin{comment}` or the like that `\verb`, `\Verb`, `\mintinline`, `\string` or `\url` only quotes, those beside an environment
+  that begins and ends on one line, and those beside an import macro; so the propositions of those files
+  counted as outside the manuscript. For a manuscript with such a line, a file that was not read before
+  can now give findings, a missing file stops the run with exit code 2, and the check of the sections no
+  proposition covers names more sections.
 
 ### Changed
 
