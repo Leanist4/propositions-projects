@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 MARK_TO_STATUS = {"x": "supported", "X": "supported", "~": "partial", "-": "not_attempted"}
-_LINE_RE = re.compile(r"^\s*-\s*\[(?P<mark>[^\]]*)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
+_LINE_RE = re.compile(r"^\s*-\s*\[(?P<mark>.*?)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
 TAIPEI = datetime.timezone(datetime.timedelta(hours=8))
 
 
@@ -124,7 +124,8 @@ def convert(text: str, checklist_ref: str, ledger, checked_at: str,
             continue
         status = MARK_TO_STATUS.get(m.group("mark"))
         if status is None:
-            problems.append(f"L{lineno}: unknown checklist mark [{m.group('mark')}]")
+            shown = "".join(c if c.isprintable() else f"\\x{ord(c):02x}" for c in m.group("mark"))
+            problems.append(f"L{lineno}: unknown checklist mark [{shown}]")
             continue
         prefix = m.group("prefix").lower()
         matches, why = _resolve(line, prefix, ledger)

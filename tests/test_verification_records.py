@@ -365,14 +365,46 @@ def test_a_ledger_line_that_is_no_object_exits_2(tmp_path):
         ledger.write_text(base + value + "\n")
         r = run_validate(sidecar, ledger)
         assert r.returncode == 2 and "Traceback" not in r.stderr, value
-        assert "prop at index 3 is not a JSON object" in r.stderr, value
+        assert "JSONL line 4 is not a JSON object" in r.stderr, value
+
+
+def run_convert(tmp_path, checklist, *more):
+    (tmp_path / "c.md").write_text(checklist)
+    _, ledger = write(tmp_path, [])
+    return subprocess.run([sys.executable, str(CONVERT), "--checklist", str(tmp_path / "c.md"), "--ledger", str(ledger), *more],
+                          capture_output=True, text=True)
 
 
 # spec-example: verification-records / marks that are no mark
-def test_a_mark_that_is_not_one_of_the_four_stops_the_run():
-    for mark in ("ok", "", "?", "xx", "  "):
-        records, problems, skipped = convert(line(mark, ID_A, "First claim holds for all n.")
-                                             + line("x", ID_B, "Second, define the operator T."))
-        assert records == [] and skipped == [] and problems == [f"L1: unknown checklist mark [{mark}]"], mark
-    _, problems, _ = convert(line(" ", ID_A, "First claim holds for all n."))
-    assert problems == []
+def test_a_mark_that_is_not_one_of_the_four_stops_the_run(tmp_path):
+    walked = line("x", ID_B, "Second, define the operator T.")
+    for mark, shown in (("ok", "ok"), ("", ""), ("?", "?"), ("xx", "xx"), ("  ", "  "), ("done by hand", "done by hand"),
+                        ("[x]", "[x]"), ("x]", "x]"), ("\x1b[31m", "\\x1b[31m")):
+        r = run_convert(tmp_path, line(mark, ID_A, "First claim holds for all n.") + walked)
+        assert r.returncode == 1 and r.stdout == "", mark
+        assert f"L1: unknown checklist mark [{shown}]" in r.stderr and "L2" not in r.stderr, mark
+    r = run_convert(tmp_path, line(" ", ID_A, "First claim holds for all n.") + walked)
+    assert r.returncode == 0 and len(r.stdout.splitlines()) == 1
+
+
+# spec-example: verification-records / a date the converter refuses
+def test_the_converter_takes_only_a_calendar_date(tmp_path):
+    walked = line("x", ID_B, "Second, define the operator T.")
+    for value in ("2026-W01-1", "2026-02-30", "20260925"):
+        r = run_convert(tmp_path, walked, "--checked-at", value)
+        assert r.returncode == 2 and r.stdout == "" and value in r.stderr, value
+
+
+# spec-example: verification-records / a line that is no object, read by another script
+def test_other_scripts_stop_at_a_ledger_line_that_is_no_object(tmp_path):
+    (tmp_path / "main.tex").write_text("First claim holds for all n.\n")
+    (tmp_path / "main.jsonl").write_text("// a comment\n\n" + json.dumps(LEDGER[0]) + "\n5\n")
+    (tmp_path / "structure.json").write_text("{}")
+    (tmp_path / "discourse.jsonl").write_text("")
+    scripts, ledger = VALIDATE.parent, str(tmp_path / "main.jsonl")
+    for name, arguments in (("validate-propositions.py", ["--jsonl", ledger, "--tex", str(tmp_path / "main.tex")]),
+                            ("validate-structure.py", ["--jsonl", ledger]),
+                            ("structure-state.py", ["--jsonl", ledger, "--at", LEDGER[0]["id"]])):
+        r = subprocess.run([sys.executable, str(scripts / name), *arguments], capture_output=True, text=True)
+        assert r.returncode == 2 and "Traceback" not in r.stderr, name
+        assert "line 4 is not a JSON object" in r.stderr, (name, r.stderr)
