@@ -192,6 +192,7 @@ The umbrella narrative doc (philosophy + lifecycle + concrete state of the sourc
 - **Schema 升級走 spec 流程**:不要 ad-hoc 加 enum 值;先改 `docs/SCHEMA.md` 確定新 canonical set,再更 validator + tests
 - **Test 覆蓋每條 rule**:R1-R13 各自有獨立 fixture;改 normalize_for_match 等 shared helper 必跑全 R-rule test suite
 - **新程式一律寫 Swift**:工具的目標是像 Akashic-Library 一樣完全用 Swift;既有 Python 只修不長,要加功能先移植那個模組。哪裡放什麼、例外與既有檔清單見 [`.claude/rules/swift-is-the-implementation-language.md`](.claude/rules/swift-is-the-implementation-language.md)
+- **封存 Spectra change 之前,先記下每個 task 的檔**:`spectra task done --change <change> <task> --file <檔>`,一個檔一個 `--file`(只列實作與測試,不列 `openspec/`);封存跑完之前不要刪 `.spectra/touched/<change>.json`(`.agents/skills/spectra-archive` 的第 5 步要刪它,這裡不照做)。沒有這份紀錄時,`spectra archive` 把當時 `git status` 列出的檔寫進規格的 trace 註記,實作已經 commit 的話,那些都不是實作的檔(#67)
 
 ## Test suite
 

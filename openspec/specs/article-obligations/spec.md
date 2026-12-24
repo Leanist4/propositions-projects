@@ -42,9 +42,12 @@ The article obligations table states, one entry at a time, what a manuscript's l
 
 <!-- @trace
 source: idd-47-fix5
-updated: 2026-11-13
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -93,9 +96,12 @@ The table SHALL hold the precondition `index.profile-fits-manuscript`, which sta
 
 <!-- @trace
 source: idd-47-fix5
-updated: 2026-11-13
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -125,9 +131,12 @@ Every obligation entry SHALL name one of the eight groups in `group`. A precondi
 
 <!-- @trace
 source: add-article-obligations
-updated: 2026-11-12
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 <!-- @trace
@@ -135,7 +144,6 @@ source: idd-139-motivation-group
 updated: 2026-11-23
 code:
   - CLAUDE.md
-  - propositions-projects.code-workspace
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -153,7 +161,6 @@ code:
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -165,7 +172,6 @@ code:
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
   - plugins/propositions/skills/prop-construct/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
@@ -251,9 +257,12 @@ Every entry whose `check` is one of `proofread:E1` to `proofread:E7`, and each o
 
 <!-- @trace
 source: idd-47-fix8
-updated: 2026-11-13
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -313,7 +322,6 @@ source: idd-49-write
 updated: 2026-11-21
 code:
   - plugins/propositions/catalog/obligations.yaml
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/Version.swift
   - tests/PropositionsKitTests/WriteParagraphTests.swift
   - CLAUDE.md
@@ -330,7 +338,6 @@ code:
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
   - plugins/propositions/skills/prop-construct/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
@@ -366,9 +373,12 @@ Every id in the inventory SHALL be the `check` of at least one entry. For each o
 
 <!-- @trace
 source: add-article-obligations
-updated: 2026-11-12
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -447,9 +457,12 @@ The criterion of each of the four states the condition that its warning reports,
 
 <!-- @trace
 source: idd-47-fix6
-updated: 2026-11-13
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -530,9 +543,12 @@ No executable check: these are definitions, and no program computes an outcome i
 
 <!-- @trace
 source: idd-47-fix6
-updated: 2026-11-13
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 ---
@@ -588,7 +604,6 @@ code:
   - tests/fixtures/retired-python/derive-paragraphs/a-row-with-white-space-outside-json-s-before-the-object.json
   - tests/fixtures/retired-python/derive-paragraphs/a-structure-sidecar-that-starts-with-a-byte-order-mark.json
   - tests/PropositionsKitTests/RetiredPython.swift
-  - propositions-projects.code-workspace
   - tests/fixtures/retired-python/derive-paragraphs/no-location.json
   - docs/SCHEMA.md
   - tests/fixtures/retired-python/derive-paragraphs/a-section-start-splits-a-paragraph.json
@@ -703,9 +718,12 @@ No executable check for this list beyond what the guard requirement names. A sea
 
 <!-- @trace
 source: idd-47-fix7
-updated: 2026-11-13
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
 
 <!-- @trace
@@ -713,7 +731,6 @@ source: idd-139-motivation-group
 updated: 2026-11-23
 code:
   - CLAUDE.md
-  - propositions-projects.code-workspace
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -776,7 +793,10 @@ The guard is written in Python while the vocabularies it reads are defined in th
 
 <!-- @trace
 source: idd-47-fix8
-updated: 2026-11-13
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/docs/OBLIGATIONS.md
+tests:
+  - tests/test_plugin_payload_tracked.py
 -->
