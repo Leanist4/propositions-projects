@@ -24,6 +24,23 @@ public enum InputTreeError: Error, Equatable, CustomStringConvertible {
     }
 }
 
+/// Where the files of an input tree come from. A check of files that were read before gives what
+/// it read (issue 131); for every other file, and by default, that is the disk.
+struct TreeSource {
+    /// One name for a file however it is spelled, which the tree is keyed by.
+    var place: (URL) -> URL = { $0.resolvingSymlinksInPath().standardizedFileURL }
+    /// Whether a place holds a file.
+    var exists: (URL) -> Bool = { url in
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && !isDirectory.boolValue
+    }
+    var read: (URL) -> String? = { try? String(contentsOf: $0, encoding: .utf8) }
+    /// The path a file is named by: links followed, letters as they are written (issue 154).
+    var named: (String) -> String = { ReadingOrder.following($0) }
+
+    static var disk: TreeSource { TreeSource() }
+}
+
 /// Where each file of a manuscript sits in reading order.
 ///
 /// A position is a list of numbers. Line L of the main file is `[L]`. Line c of the file that
@@ -55,17 +72,14 @@ public struct ReadingOrder: Sendable {
     public let skippedImports: [String]
 
     public init(mainFile: URL) throws {
-        try self.init(mainFile: mainFile, read: { try? String(contentsOf: $0, encoding: .utf8) })
+        try self.init(mainFile: mainFile, source: .disk)
     }
 
-    /// The tree read through `read`, which gives the text of a file of the tree (issue 131: a
-    /// check reads the bytes it was handed, not the file again). A file is still looked up on disk
-    /// to find out whether it exists.
-    public init(mainFile: URL, read: (URL) -> String?) throws {
-        let main = mainFile.resolvingSymlinksInPath().standardizedFileURL
+    init(mainFile: URL, source: TreeSource) throws {
+        let main = source.place(mainFile)
         let root = main.deletingLastPathComponent()
         // The same directory in the letters it was given in: the names of the files are taken from here.
-        let written = URL(fileURLWithPath: ReadingOrder.following(mainFile.path)).deletingLastPathComponent()
+        let written = URL(fileURLWithPath: source.named(mainFile.path)).deletingLastPathComponent()
         // Paths are compared as `String`s, and `String` equality is canonical equivalence, so
         // `é.tex` written as one code point or as `e` plus a combining accent is one key. That is
         // deliberate (issue 105): APFS, in both its variants, and HFS+ treat the two names as one
@@ -80,7 +94,7 @@ public struct ReadingOrder: Sendable {
             if stack.count > ReadingOrder.maxDepth {
                 throw InputTreeError.tooDeep(file: name, limit: ReadingOrder.maxDepth)
             }
-            guard let text = read(url) else {
+            guard let text = source.read(url) else {
                 throw InputTreeError.unreadable(file: name)
             }
             var environment: String?  // the verbatim-like environment the scan is inside, if any
@@ -93,11 +107,8 @@ public struct ReadingOrder: Sendable {
                         throw InputTreeError.absolute(target: target, in: name, line: lineNumber)
                     }
                     let relative = target.hasSuffix(".tex") ? target : target + ".tex"
-                    let child = root.appendingPathComponent(relative).resolvingSymlinksInPath().standardizedFileURL
-                    var isDirectory: ObjCBool = false
-                    guard FileManager.default.fileExists(atPath: child.path, isDirectory: &isDirectory),
-                          !isDirectory.boolValue
-                    else {
+                    let child = source.place(root.appendingPathComponent(relative))
+                    guard source.exists(child) else {
                         throw InputTreeError.missing(target: relative, in: name, line: lineNumber)
                     }
                     let chain = stack + [url]
@@ -106,7 +117,7 @@ public struct ReadingOrder: Sendable {
                     }
                     if seen.contains(child.path) { continue }  // counted where it is first included
                     seen.insert(child.path)
-                    let key = ReadingOrder.relativePath(of: URL(fileURLWithPath: ReadingOrder.following(written.path + "/" + relative)), from: written)
+                    let key = ReadingOrder.relativePath(of: URL(fileURLWithPath: source.named(written.path + "/" + relative)), from: written)
                     let childPrefix = prefix + [lineNumber, offset + 1]
                     prefixes[key] = childPrefix
                     files.append(key)

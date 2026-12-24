@@ -30,7 +30,6 @@ The list is printed as Python's `json.dumps` prints it with one space of indenta
 source: idd-77-fix2
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/Paragraphs.swift
   - tests/PropositionsKitTests/ParagraphsTests.swift
 -->
@@ -111,7 +110,6 @@ code:
   - tests/fixtures/retired-python/derive-paragraphs/a-row-with-white-space-outside-json-s-before-the-object.json
   - tests/fixtures/retired-python/derive-paragraphs/a-structure-sidecar-that-starts-with-a-byte-order-mark.json
   - tests/PropositionsKitTests/RetiredPython.swift
-  - propositions-projects.code-workspace
   - tests/fixtures/retired-python/derive-paragraphs/no-location.json
   - docs/SCHEMA.md
   - tests/fixtures/retired-python/derive-paragraphs/a-section-start-splits-a-paragraph.json

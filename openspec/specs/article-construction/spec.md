@@ -84,7 +84,6 @@ code:
   - tests/fixtures/retired-python/derive-paragraphs/a-row-with-white-space-outside-json-s-before-the-object.json
   - tests/fixtures/retired-python/derive-paragraphs/a-structure-sidecar-that-starts-with-a-byte-order-mark.json
   - tests/PropositionsKitTests/RetiredPython.swift
-  - propositions-projects.code-workspace
   - tests/fixtures/retired-python/derive-paragraphs/no-location.json
   - docs/SCHEMA.md
   - tests/fixtures/retired-python/derive-paragraphs/a-section-start-splits-a-paragraph.json
@@ -198,9 +197,12 @@ In next mode the skill SHALL run `validate-structure.py --partial` and `structur
 
 <!-- @trace
 source: add-next-mode-move-hint
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/scripts/structure-state.py
+  - plugins/propositions/skills/prop-next/SKILL.md
+tests:
+  - tests/test_structure_links.py
 -->
 
 ---
@@ -262,9 +264,13 @@ Before proposing candidates, the skill SHALL read the move of the last propositi
 
 <!-- @trace
 source: add-next-mode-move-hint
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/catalog/links.csv
+  - plugins/propositions/scripts/structure-links.py
+  - plugins/propositions/skills/prop-next/SKILL.md
+tests:
+  - tests/test_structure_links.py
 -->
 
 ---
@@ -291,9 +297,12 @@ When the last proposition has no move, when the catalog holds no `next` path fro
 
 <!-- @trace
 source: add-next-mode-move-hint
-updated: 2026-11-06
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/scripts/structure-links.py
+  - plugins/propositions/skills/prop-next/SKILL.md
+tests:
+  - tests/test_structure_links.py
 -->
 
 ---
@@ -318,7 +327,6 @@ No executable check: the mode is instructions that a model follows; the commands
 source: idd-49-skill-mode
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - .claude-plugin/marketplace.json
   - CLAUDE.md
   - plugins/propositions/.claude-plugin/plugin.json
@@ -347,7 +355,6 @@ source: idd-51-skill-mode
 updated: 2026-11-21
 code:
   - plugins/propositions/hooks/cli.lock
-  - propositions-projects.code-workspace
   - .claude-plugin/marketplace.json
   - plugins/propositions/agents/outline-point-reader.md
   - plugins/propositions/.claude-plugin/plugin.json
@@ -374,7 +381,6 @@ source: idd-115-skill-mode
 updated: 2026-11-21
 code:
   - .claude-plugin/marketplace.json
-  - propositions-projects.code-workspace
   - plugins/propositions/hooks/cli.lock
   - plugins/propositions/skills/prop-construct/SKILL.md
   - CLAUDE.md
@@ -401,9 +407,19 @@ No executable check: the modes are instructions that a model follows; the comman
 
 <!-- @trace
 source: idd-120-skills
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-write/SKILL.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 <!-- @trace
@@ -415,7 +431,6 @@ code:
   - plugins/propositions/skills/prop-extract/SKILL.md
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/ReviseRun.swift
@@ -439,7 +454,6 @@ source: idd-139-motivation-group
 updated: 2026-11-23
 code:
   - CLAUDE.md
-  - propositions-projects.code-workspace
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -457,7 +471,6 @@ code:
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -469,7 +482,6 @@ code:
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
   - plugins/propositions/skills/prop-construct/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
@@ -481,7 +493,6 @@ updated: 2026-11-23
 code:
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/docs/OBLIGATIONS.md
-  - propositions-projects.code-workspace
   - plugins/propositions/catalog/obligations.yaml
 tests:
   - tests/test_plugin_payload_tracked.py

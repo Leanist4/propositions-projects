@@ -89,4 +89,19 @@ struct LetterCaseTests {
         let prepared = tests.run(WriteParagraphTests.prepare, in: box)
         #expect(prepared.exitCode == 0 && prepared.stdout.first == "the new paragraph goes after line 1 of Part.tex", "\(prepared)")
     }
+
+    // spec-example: write / the first new proposition is located in another letter case
+    @Test(arguments: [("Part.tex:L3", 0), ("part.tex:L3", 0), ("part.tex:L1", 1), ("other.tex:L3", 1)])
+    func `A paragraph from an outline record takes either spelling of its file`(location: String, code: Int32) throws {
+        let (tests, box) = try rewriting()
+        let outlined = WriteFromOutlineTests()
+        try outlined.outline(in: box)
+        try tests.edit(box, "paper/propositions/main.jsonl") { $0 + row("p", "part.tex:L1", "Part.") + "\n" }
+        #expect(tests.run(WriteParagraphTests.prepare + ["--outline", "paper/outline", "--outline-paragraph", "p-1"], in: box).exitCode == 0)
+        try tests.edit(box, "stage/manuscript/Part.tex") { $0 + "\nThe effect was large.\n" }
+        try tests.edit(box, "stage/ledger/main.jsonl") { $0 + WriteParagraphTests.newProposition.replacingOccurrences(of: "main.tex:L32", with: location) + "\n" }
+        try tests.edit(box, "stage/ledger/discourse.jsonl") { $0 + #"{"prop_id": "019a3c5e-7a00-7000-8000-00000000000d"}"# + "\n" }
+        let check = tests.run(["check", "--stage", "stage"], in: box)
+        #expect(check.exitCode == code && check.stdout.contains { $0.contains("does not start in the new lines") } == (code == 1), "\(check)")
+    }
 }
