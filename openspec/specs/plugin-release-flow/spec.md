@@ -46,6 +46,15 @@ The document SHALL have the maintainer ask the remote for the tag after the push
 - **THEN** it names `scripts/release-signed.sh`, `Sources/PropositionsKit/Version.swift`, the tag form `propositions-cli-v<X.Y.Z>` and the statement `Pinned entry-point contract unchanged`
 
 ---
+
+<!-- @trace
+source: idd-46-fix2
+updated: 2026-11-19
+code:
+  - propositions-projects.code-workspace
+-->
+
+---
 ### Requirement: Downstream pin bumps are deliberate and documented
 
 Consumers that pin this repository by tag (e.g. CI workflows checking out the audit chain) SHALL be bumped deliberately: each release's notes SHALL state whether the pinned entry-point contract (root `scripts/` paths, report format, exit codes) changed, so downstream maintainers can decide when to move their pin.
