@@ -55,6 +55,44 @@ struct FlowCommandTests {
         if !name.hasPrefix("help") { #expect(result.stdout.isEmpty) }
     }
 
+    // spec-example: flow-check / what flow check prints
+    @Test func `flow check reports the format problems and writes nothing`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        let clean = box.run(["check", "."])
+        #expect(clean.exitCode == 0 && clean.stderr.isEmpty)
+        #expect(clean.stdout == ["flow check: version 3, 3 positions, no problem in the format of FLOW.md and SOURCES.md"])
+
+        let flow = box.url.appendingPathComponent("FLOW.md"), sources = box.url.appendingPathComponent("SOURCES.md")
+        let good = try String(contentsOf: flow, encoding: .utf8)
+        try box.write(good + "### K9\n- K3b.1 | claim | A ferry.\n- K3.99 | remark | A ferry.\n", to: "FLOW.md")
+        let before = try [Data(contentsOf: flow), Data(contentsOf: sources)]
+        let names = try FileManager.default.contentsOfDirectory(atPath: box.url.path).sorted()
+        let bad = box.run(["check", "."])
+        let next = good.components(separatedBy: "\n").count
+        #expect(bad == CommandResult(stdout: [
+            "FLOW.md:\(next): not a line of the format",
+            "FLOW.md:\(next + 1): K3b.1 is not a position id",
+            "FLOW.md:\(next + 2): remark is not one of the nine roles",
+            "flow check: 3 problem(s) in the format",
+        ], exitCode: 1))
+        #expect(try [Data(contentsOf: flow), Data(contentsOf: sources)] == before)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: box.url.path).sorted() == names)
+        // The commands that need a flow in the format still refuse the same lines, on standard error.
+        #expect(box.run(["renumber", "."]).stderr == bad.stdout.dropLast().map { "flow renumber: \($0)" })
+    }
+
+    // spec-example: flow-check / a directory flow check cannot read
+    @Test func `flow check exits with 2 when a file cannot be read`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        try FileManager.default.removeItem(at: box.url.appendingPathComponent("SOURCES.md"))
+        #expect(box.run(["check", "."]) == CommandResult(stderr: ["flow check: cannot read SOURCES.md"], exitCode: 2))
+        #expect(box.run(["check"]).exitCode == 2)
+        let help = box.run(["check", "--help"])
+        #expect(help.exitCode == 0 && help.stdout.joined().contains("REMOVED.md"))
+    }
+
     @Test func `A directory without FLOW.md is a file that cannot be read`() throws {
         let box = try FlowBox()
         for command in ["renumber", "renumber-check", "id"] {

@@ -169,7 +169,7 @@ public enum WriteParagraph {
                 rewritePlan?.parts = given
             }
         }
-        let key = rewrite != nil ? nil : last?.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) }
+        let key = rewrite != nil ? nil : last.flatMap { order.name(of: $0.file) }.flatMap { $0 == "main.tex" ? nil : $0 }
         let fileName = key ?? "main.tex"
         var tree: [(name: String, relative: String, url: URL)] = []
         for (index, name) in order.files.enumerated() {
@@ -228,7 +228,7 @@ public enum WriteParagraph {
             unreadNotes = WriteFromOutline.unreadNotes(Outline(sections: text[0], paragraphs: text[1], approvals: text[2]), only: plan?.section)
         }
         let notes = unreadNotes + retired.compactMap { item -> String? in
-            let name = item.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) } ?? "main.tex"
+            let name = order.name(of: item.file) ?? item.file ?? "main.tex"
             guard rewrite == nil, name == fileName, item.line > end else { return nil }
             return "[warn] a retired proposition is located at \(CiteOrder.visible(name)):L\(item.line), after the new paragraph: its location will no longer name its old lines"
         }
@@ -558,7 +558,9 @@ public enum WriteParagraph {
                 let rows = (try? ReviseLedger.lines(payload.staged["ledger"]!)) ?? []
                 let live = rows.filter { WriteFromOutline.same($0.id, first) && !$0.isRetired }
                 let all = rows.filter { WriteFromOutline.same($0.id, first) }
-                let file = live.first?.location.map { ($0.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) }) ?? "main.tex" }
+                // The file by the name the tree gives it: a location may write it in another letter case (issue 154).
+                let order = try? ReadingOrder(mainFile: URL(fileURLWithPath: manifest.stagedMain))
+                let file = live.first?.location.map { order?.name(of: $0.file) ?? $0.file.map(ReadingOrder.normalise) ?? "main.tex" }
                 let start = live.first?.location?.start ?? 0
                 if live.count != 1 || all.count != 1 {
                     report.problems.append("the first proposition added, \(CiteOrder.visible(first)), is not exactly one live proposition of the staged ledger")
@@ -599,15 +601,34 @@ public enum WriteParagraph {
         return report
     }
 
-    /// The text of a staged file of the tree, from the bytes `load` read; any other file from disk.
-    static func stagedReader(_ manifest: Manifest, _ payload: Payload) -> (URL) -> String? {
-        func key(_ path: String) -> String { URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path }
-        var bytes: [String: Data] = [key(manifest.stagedMain): payload.staged["manuscript"]!]
-        for file in manifest.rewriteFiles ?? [] { if let data = payload.rewriteStaged[file.original] { bytes[key(file.staged)] = data } }
-        return { url in
-            if let data = bytes[url.resolvingSymlinksInPath().standardizedFileURL.path] { return String(data: data, encoding: .utf8) }
-            return try? String(contentsOf: url, encoding: .utf8)
+    /// The staged tree as `load` read it: a staged file is the file at the path the manifest gives it,
+    /// whatever stands at that path now, and its text is the bytes `commit` writes. Any other file is
+    /// looked up on disk, only to name it.
+    static func stagedSource(_ manifest: Manifest, _ payload: Payload) -> TreeSource {
+        /// The path as it is written, without asking the disk.
+        func written(_ url: URL) -> String { "/" + ReadingOrder.normalise(url.path) }
+        let main = URL(fileURLWithPath: manifest.stagedMain)
+        var bytes = [written(main): payload.staged["manuscript"]!]
+        for file in manifest.rewriteFiles ?? [] {
+            if let data = payload.rewriteStaged[file.original] { bytes[written(URL(fileURLWithPath: file.staged))] = data }
         }
+        let root = written(main.deletingLastPathComponent())
+        let disk = TreeSource.disk
+        return TreeSource(place: { url in
+            if bytes[written(url)] != nil { return URL(fileURLWithPath: written(url)) }
+            // Another spelling of a file of the stage is brought back under the root as it is written.
+            let real = disk.place(url).path, realRoot = disk.place(URL(fileURLWithPath: root)).path + "/"
+            return URL(fileURLWithPath: real.hasPrefix(realRoot) ? root + "/" + real.dropFirst(realRoot.count) : real)
+        }, exists: { bytes[written($0)] != nil || disk.exists($0) }, read: { url in
+            if let data = bytes[written(url)] { return String(data: data, encoding: .utf8) }
+            return disk.read(url)
+        }, named: { path in
+            // No link is followed at the path of a staged file.
+            let plain = "/" + ReadingOrder.normalise(path)
+            if bytes[plain] != nil { return plain }
+            let real = disk.named(path), realRoot = disk.named(root) + "/"
+            return real.hasPrefix(realRoot) ? root + "/" + real.dropFirst(realRoot.count) : real
+        })
     }
 
     /// The check of a rewrite: every file of the tree may change (and has to be UTF-8); the ledger
@@ -628,9 +649,9 @@ public enum WriteParagraph {
             + (manifest.rewriteFiles ?? []).map { $0.staged.hasPrefix(stagedRoot) ? String($0.staged.dropFirst(stagedRoot.count)) : $0.staged })
         // Every check below reads the staged bytes `load` read once, the bytes `commit` writes
         // (issue 131); a file prepare did not copy is read from disk only to name it.
-        let read = stagedReader(manifest, payload)
-        if let order = try? ReadingOrder(mainFile: URL(fileURLWithPath: manifest.stagedMain), read: read) {
-            for name in order.files where !prepared.contains(name) {
+        let source = stagedSource(manifest, payload)
+        if let order = try? ReadingOrder(mainFile: URL(fileURLWithPath: manifest.stagedMain), source: source) {
+            for name in order.files where !prepared.contains(where: { order.isOneFile($0, name) }) {
                 report.problems.append("the staged manuscript includes \(CiteOrder.visible(name)), which prepare did not copy: a rewrite cannot add a file to the input tree")
             }
         } else {
@@ -646,7 +667,7 @@ public enum WriteParagraph {
         }
         let ledger = WriteRewrite.ledger(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!)
         report.problems += ledger.problems
-        report.problems += WriteRewrite.otherLedgers(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!,
+        report.problems += WriteRewrite.replacements(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!,
                                                      ledger: URL(fileURLWithPath: manifest.originals["ledger"]!),
                                                      staged: URL(fileURLWithPath: manifest.staged["ledger"]!))
         report.newPropositions = ledger.added.count
@@ -663,12 +684,12 @@ public enum WriteParagraph {
             report.problems += map.problems
             report.newRecords = map.records.count
             mapped = map.records.map(\.1)
-            report.problems += WriteRewrite.commitments(records: map.records, outline: outline, stagedMain: URL(fileURLWithPath: manifest.stagedMain), read: read,
+            report.problems += WriteRewrite.commitments(records: map.records, outline: outline, stagedMain: URL(fileURLWithPath: manifest.stagedMain), source: source,
                                                          ledger: payload.staged["ledger"]!, discourse: payload.staged["discourse"]!)
         } else {
             report.problems.append(payload.outlineProblem ?? "the outline cannot be read")
         }
-        report.problems += WriteRewrite.locations(stagedMain: URL(fileURLWithPath: manifest.stagedMain), read: read,
+        report.problems += WriteRewrite.locations(stagedMain: URL(fileURLWithPath: manifest.stagedMain), source: source,
                                                    ledger: payload.staged["ledger"]!, mapped: mapped)
         let changed = (payload.staged["manuscript"]! != payload.originals["manuscript"]!.data ? 1 : 0)
             + payload.rewriteStaged.filter { payload.rewriteOriginals[$0.key]?.data != $0.value }.count

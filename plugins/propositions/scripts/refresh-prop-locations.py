@@ -219,6 +219,23 @@ def _skip_group(text: str, i: int) -> int:
     return n
 
 
+def _skip_argument(text: str, i: int, close: str) -> int:
+    """End of the argument that opens at `i` and closes with `close`, `}` or `]`,
+    outside braces, comments left out; `i` when it never closes."""
+    depth, j, n = 0, i + 1, len(text)
+    while j < n:
+        c = text[j]
+        if c == "%":
+            end = text.find("\n", j)
+            j = n if end < 0 else end
+            continue
+        if c == close and depth == 0:
+            return j + 1
+        depth += (c == "{") - (c == "}")
+        j += 2 if c == "\\" else 1
+    return i
+
+
 def _skip_delimited(text: str, i: int) -> int:
     """End of a literal argument starting at `i`: a braced group, or up to the
     next copy of the delimiter on the same line."""
@@ -233,19 +250,46 @@ def _skip_delimited(text: str, i: int) -> int:
     return j + 1
 
 
-def _skip_spaces(text: str, i: int) -> int:
+def _skip_spaces(text: str, i: int, comments: bool = True) -> int:
     """TeX skips spaces after a control word before reading its argument, and
-    one line end with the spaces after it, unless the next line is blank."""
+    one line end with the spaces after it, unless the next line is blank. A
+    comment goes with its line end, and any number of them may follow; without
+    `comments`, a `%` is a character, as it is after `\\verb` or `\\url`."""
     n = len(text)
-    while i < n and text[i] in " \t":
-        i += 1
-    if i < n and text[i] == "\n":
-        j = i + 1
+    while True:
+        while i < n and text[i] in " \t":
+            i += 1
+        comment = comments and i < n and text[i] == "%"
+        end = text.find("\n", i) if comment else i
+        if not (0 <= end < n and text[end] == "\n"):
+            return i
+        j = end + 1
         while j < n and text[j] in " \t":
             j += 1
-        if j < n and text[j] != "\n":
-            return j
-    return i
+        if j >= n or text[j] == "\n":
+            return i
+        i = j
+        if not comment and not (comments and text[i] == "%"):
+            return i
+
+
+def _skip_token(text: str, i: int) -> int:
+    """End of the token that starts at `i`, after comments: a control sequence,
+    or one character."""
+    n = len(text)
+    while i < n and text[i] == "%":
+        end = text.find("\n", i)
+        i = n if end < 0 else _skip_spaces(text, end)
+    if i >= n or text[i] == "\n":
+        return i
+    if text[i] != "\\":
+        return i + 1
+    j = i + 1
+    while j < n and text[j].isascii() and text[j].isalpha():
+        j += 1
+    if j == i + 1 and text[j:j + 1] != "\n":  # a line end is left to the scan
+        j = min(i + 2, n)
+    return j
 
 
 def _skip_bracket(text: str, i: int) -> int:
@@ -268,8 +312,26 @@ def _skip_bracket(text: str, i: int) -> int:
 
 
 _TEXT_BOXES = frozenset(
-    {"text", "mbox", "hbox", "textrm", "textit", "textbf", "textsf", "texttt", "textnormal", "intertext"}
+    {"text", "mbox", "hbox", "textrm", "textit", "textbf", "textsf", "texttt", "textnormal", "intertext",
+     "fbox", "makebox", "framebox", "parbox", "textup", "textsc", "textsl", "textmd", "shortintertext"}
 )
+
+
+_LENGTH = re.compile(r"\\[A-Za-z]+")
+
+
+def _box_argument(text: str, name: str, i: int) -> int:
+    """Where the text of the box `name` starts, `i` being the place after the
+    command: past the optional arguments of a box that takes them, and past the
+    width of `\\parbox`, a braced one or a length such as `\\linewidth`."""
+    if name in ("makebox", "framebox", "parbox"):
+        while text[i:i + 1] == "[" and (end := _skip_argument(text, i, "]")) > i:
+            i = _skip_spaces(text, end)
+    if name == "parbox" and text[i:i + 1] == "{":
+        i = _skip_spaces(text, _skip_argument(text, i, "}"))
+    elif name == "parbox" and (length := _LENGTH.match(text, i)):
+        i = _skip_spaces(text, length.end())
+    return i
 
 
 def _scan_tex(tex_lines: list[str]) -> _TexScan:
@@ -278,7 +340,9 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
     Comments, control symbols (`\\\\`, `\\$`), the literal arguments of `\\verb`,
     `\\lstinline`, `\\url`, `\\path` and the first of `\\href`, verbatim-like
     environments up to their exact `\\end{…}`, and math mode (`$`, `$$`, `\\[…\\]`,
-    `\\(…\\)`; a blank line ends it). One pass replaces the regex masking of
+    `\\(…\\)`; a blank line ends it). The text of a box in a formula is read by the
+    same rules from text mode on, and the mode around it returns with its closing
+    brace (issue 159). One pass replaces the regex masking of
     verify round 5, whose order of rules kept missing nested cases (round 6).
     """
     text = "\n".join(tex_lines)
@@ -291,6 +355,8 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
     controls: set[int] = set()
     roles: dict[int, str] = {}
     mode = "text"  # text | inline | display | bracket | paren
+    boxes: list[tuple[int, str]] = []  # open text boxes: brace depth inside, mode around
+    depth = 0
     i = 0
     while i < n:
         c = text[i]
@@ -316,8 +382,11 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
             name = text[i + 1:k]
             controls.add(i)
             live[i:k] = b"\x01" * (k - i)
-            a = _skip_spaces(text, k) if word else k
-            if name == "verb":
+            literal = name in ("verb", "url", "path")
+            a = _skip_spaces(text, k, comments=not literal) if word else k
+            if name == "string":
+                k = _skip_token(text, a)  # typesets the next token (issue 157)
+            elif name == "verb":
                 a += 1 if text[a:a + 1] == "*" else 0
                 k = _skip_delimited(text, a)
             elif name == "lstinline":
@@ -330,8 +399,11 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
                 if text[a:a + 1] == "[":
                     a = _skip_spaces(text, _skip_bracket(text, a))
                 k = _skip_group(text, a) if text[a:a + 1] == "{" else k
-            elif name in _TEXT_BOXES and mode != "text" and text[a:a + 1] == "{":
-                k = _skip_group(text, a)  # text inside math: its `$` is not a delimiter
+            elif name in _TEXT_BOXES and mode != "text":
+                a = _box_argument(text, name, a)
+                if text[a:a + 1] == "{":
+                    boxes.append((depth, mode))
+                    mode, depth, k = "text", 0, a + 1
             elif name == "begin":
                 m = _ENV_ARG.match(text, a)
                 if m and m.group(1).rstrip("*") in _VERBATIM_ENVS:
@@ -354,6 +426,13 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
             i = k
             continue
         live[i] = 1
+        if boxes and c == "{":
+            depth += 1
+        elif boxes and c == "}":
+            if depth:
+                depth -= 1
+            else:
+                depth, mode = boxes.pop()
         if c == "$":
             double = text[i + 1:i + 2] == "$"
             if mode == "text" and double:
@@ -473,6 +552,86 @@ def widen_to_text(
         ):
             return first, last
     return span
+
+
+_LABEL = re.compile(r"\\label\{[^{}]*\}")
+_LAST_TOKEN = re.compile(r"(?:\$\$|\\[A-Za-z]+\*?(?:\{[^{}]*\})*|\\[^A-Za-z])\Z")
+
+
+def _squash(lines: list[str]) -> tuple[str, list[tuple[int, int]]]:
+    """`lines` without comments, labels and white space, and for each character
+    left the index of its line and its column. Blank lines between two of them
+    are one newline: a paragraph break is not a difference in white space."""
+    chars: list[str] = []
+    places: list[tuple[int, int]] = []
+    gap = False
+    for i, line in enumerate(lines):
+        if not line.strip():
+            gap = bool(chars)
+            continue
+        code = _LABEL.sub(lambda m: " " * len(m[0]), _code(line))
+        for col, char in enumerate(code):
+            if char.isspace():
+                continue
+            if gap:
+                chars.append("\n")
+                places.append((i, col))
+                gap = False
+            chars.append(char)
+            places.append((i, col))
+    return "".join(chars), places
+
+
+def _reach(tex_lines: list[str], line_no: int, step: int, normalize_fn) -> int:
+    """The farthest line from `line_no`, in steps of `step`, that a proposition
+    located there can also cover: past lines that normalize to nothing without
+    their label, up to and including the first other line."""
+    reached = line_no
+    for _ in range(MAX_SPAN):
+        if not 1 <= reached + step <= len(tex_lines):
+            break
+        reached += step
+        if normalize_fn(_LABEL.sub("", _code(tex_lines[reached - 1])) + "\n").strip():
+            break
+    return reached
+
+
+def cover_text(span: tuple[int, int], text: str, tex_lines: list[str], normalize_fn) -> tuple[int, int]:
+    """Grow `span` to the lines that hold the whole text of the proposition,
+    delimiters included, when they differ from it only in comments, labels, white
+    space and line breaks (issue 156).
+
+    `widen_to_text` compares lines as they are written, so such a text keeps the
+    locator's span, which leaves out its lone delimiter lines. A side that grows
+    has to reach a real delimiter, as there. No such lines keep the span.
+    """
+    own, _ = _squash(text.split("\n"))
+    start, end = span
+    if not own or own in _squash(tex_lines[start - 1:end])[0]:
+        return span
+    low = _reach(tex_lines, start, -1, normalize_fn)
+    high = _reach(tex_lines, end, 1, normalize_fn)
+    around, places = _squash(tex_lines[low - 1:high])
+    token = _LAST_TOKEN.search(own)
+    last_token = token.start() if token else len(own) - 1
+    best = span
+    at = around.find(own)
+    while at >= 0:
+        (first, col), (last, _) = places[at], places[at + len(own) - 1]
+        first, last = first + low, last + low
+        close_line, close_col = places[at + last_token]
+        scan = _scan_for(tex_lines)
+        if (
+            first <= start
+            and last >= end
+            and last - first < MAX_SPAN
+            and (first == start or _delimiter_is_live(scan, first, col, own[:2] if own.startswith("$$") else own[0], "open"))
+            and (last == end or _delimiter_is_live(scan, close_line + low, close_col, own[last_token:], "close"))
+            and (best == span or first > best[0])
+        ):
+            best = first, last
+        at = around.find(own, at + 1)
+    return best
 
 
 def read_tex_lines(path: Path) -> tuple[str, list[str]]:
@@ -612,7 +771,9 @@ def _refresh_jsonl(
             new_lines.append(p)
             continue
 
-        actual_start, actual_end = widen_to_text(span, text, tex_lines, normalize)
+        actual_start, actual_end = cover_text(
+            widen_to_text(span, text, tex_lines, normalize), text, tex_lines, normalize
+        )
         new_loc = (
             f"{loc_prefix}:L{actual_start}-L{actual_end}"
             if actual_end > actual_start

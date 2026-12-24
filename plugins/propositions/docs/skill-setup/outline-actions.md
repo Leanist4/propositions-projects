@@ -397,11 +397,13 @@ The command prints one of three `ok` lines, or none.
      proposes for the ledger, by the same rule: `propositions/` beside the main file, or, when
      the main file is in a directory that holds one version of the manuscript and is replaced by
      the next (`05xx-2026`, `v2`), beside the outermost such directory below the root of the
-     repository. A date in the name of
+     outermost repository; a version directory that is a submodule counts. A date in the name of
      the paper's own directory (`20260502_A`) makes it no version directory. For
      `manuscript/<paper>/05xx-2026/main_new.tex` that is `manuscript/<paper>/propositions/`.
      When the ledger or the outline of another manuscript is there already, say so and do not
-     propose it: the author names a directory.
+     propose it: the author names a directory. One that names a file of this paper in
+     another version directory, or a file that is not there any more, may be this manuscript's own:
+     ask before calling it another's.
      Say that the outline belongs in the ledger's directory, so that if a ledger is created
      somewhere else later the three files move there. A ledger's directory in a repository
      that does not hold the manuscript (a submodule that holds only ledgers) cannot hold the

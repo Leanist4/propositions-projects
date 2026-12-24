@@ -230,10 +230,50 @@ tests:
 
 The description of each skill SHALL state the request of its row in the table of the requirement "The plugin ships one skill for each request" and SHALL list the words a user says for that request, among them the mode or operation word the skill had under its retired name where there was one (for example "explain", "next sentence", "reorganize", "onboard", "revision"). A description SHALL NOT contain a retired skill name.
 
+Planning the paper and putting the lines of its ledger in reading order are two requests with similar words. The descriptions of these five skills and no others SHALL send a request to plan or reorder the paper, each in its words of the table below, to `/propositions:prop-outline-draft`: `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize`. The descriptions of `prop-outline-draft` and `prop-outline-revise` SHALL send the order of the ledger's lines to `/propositions:prop-annotate`. These sentences SHALL stand within the first 1,536 characters of the description, the part that the skill listing of Claude Code shows.
+
 #### Scenario: A mode word reaches its skill
 
 - **WHEN** the description of `propositions:prop-structure` is read
 - **THEN** it contains the word "explain" and does not contain `prop-construct`
+
+#### Scenario: Reordering the paper is not reordering its ledger
+
+- **WHEN** a user asks to reorder the paper, or says that the lines of the ledger are not in reading order
+- **THEN** the description of the skill that does not answer the request names the one that does
+
+##### Example: which description names which skill
+
+- **GIVEN** the part of each description that the skill listing shows
+- **WHEN** it is read
+- **THEN** it holds:
+
+| Skill | Request it sends away | Named skill |
+|---|---|---|
+| `prop-annotate` | outlining the paper or reordering its sections and paragraphs | `/propositions:prop-outline-draft` |
+| `prop-next` | planning the sections and paragraphs of the paper | `/propositions:prop-outline-draft` |
+| `prop-status` | outlining the paper or reordering it | `/propositions:prop-outline-draft` |
+| `prop-all` | outlining the paper or reordering it | `/propositions:prop-outline-draft` |
+| `prop-reorganize` | reordering a paper that has no approved outline yet | `/propositions:prop-outline-draft` |
+| `prop-outline-draft` | putting the lines of its ledger in reading order | `/propositions:prop-annotate` |
+| `prop-outline-revise` | putting the lines of the ledger in reading order | `/propositions:prop-annotate` |
+
+<!-- @trace
+source: idd-82-fix1
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+  - plugins/propositions/skills/prop-next/SKILL.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+  - tests/PropositionsKitTests/OutlineSkillsTests.swift
+-->
+
+---
 
 <!-- @trace
 source: idd-165-prop-skills-by-action
@@ -261,4 +301,80 @@ tests:
   - tests/PropositionsKitTests/ConstructionSkillsTests.swift
   - tests/PropositionsKitTests/SkillDivisionCase.swift
   - tests/PropositionsKitTests/SkillDivisionTests.swift
+-->
+
+---
+### Requirement: A command block of a skill runs in a new shell
+
+Each Bash call of Claude Code is a new shell, so a variable that one call sets is gone in the next. A command block in a SKILL.md of the plugin `propositions`, or in the shared file `docs/skill-setup/article-state.md`, SHALL take each shell variable it uses, apart from those that Claude Code or the system sets, from one of these sources, and the skill SHALL say which lines begin every call:
+
+- the block itself, at a place before the use, where a value that the author, the request or an earlier step gives is written out in the place of a placeholder in single quotes (`ID='<paragraph id>'`);
+- the lines that begin every call of the skill, in this order: `LEDGER` and `MAIN`, written out; the skill's own block that sets the plugin root and the script paths; the values that earlier calls printed; and the placeholders of earlier blocks. Each value is written between single quotes;
+- a line `NAME=<value>` that an earlier block printed. A block that makes a directory with `mktemp` SHALL print its path in this form. A skill that runs steps of other skills SHALL NOT print a name that those steps print.
+
+The shared file `docs/skill-setup/outline-actions.md` has its own section on the lines that begin every call and is not covered here.
+
+A skill that checks at its end that files are as they were SHALL keep the earlier fingerprint in a file of a scratch directory outside the repository, and SHALL compare the present fingerprint with that file. When either fingerprint cannot be read, the comparison SHALL report it, and SHALL NOT pass.
+
+#### Scenario: A block uses a value of an earlier call
+
+- **WHEN** a skill makes its stage directory in one Bash call and writes to it in a later one
+- **THEN** the first call prints `STAGE=<path>`, and the later call begins with that line
+
+#### Scenario: A skill runs steps of another skill
+
+- **WHEN** `propositions:prop-write` or `propositions:prop-reorganize` runs steps of `propositions:prop-extract` or `propositions:prop-annotate`
+- **THEN** its own stage directory is printed as `WRITE_STAGE`, a name that neither of them prints
+
+#### Scenario: The opening lines use the paths
+
+- **WHEN** the block of `propositions:prop-sync` or `propositions:prop-validate` that names the files of the ledger runs after `LEDGER` and `MAIN`
+- **THEN** it names the files in those paths
+
+##### Example: what the opening lines set
+
+- **GIVEN** `LEDGER='/a b/it'\''s'` and `MAIN='/a b/main.tex'`
+- **WHEN** the lines run after them
+- **THEN** `JSONL` is `/a b/it's/main.jsonl`, `TEX` is `/a b/main.tex` and `META` is `/a b/it's/_meta.json`
+
+#### Scenario: The comparison is run in a later call
+
+- **WHEN** `propositions:prop-next`, `propositions:prop-structure` or `propositions:prop-annotate` compares the fingerprint of the files with the one taken at its start
+- **THEN** the comparison reads the earlier fingerprint from the file, in a shell that never saw the first call
+
+##### Example: what the comparison prints
+
+- **GIVEN** a manuscript and its ledger with sidecars, a fingerprint taken in one shell, and the comparison run in another
+- **WHEN** the files are as follows
+- **THEN** the comparison prints:
+
+| State before the comparison | Printed |
+|---|---|
+| nothing changed | nothing |
+| a line was added to `main.jsonl` | the message that tells to stop and report |
+| the scratch directory is gone | the message that tells to stop and report |
+| the scratch directory and `main.jsonl` are gone | the message that tells to stop and report |
+
+<!-- @trace
+source: idd-79-fix1
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - plugins/propositions/docs/skill-setup/README.md
+  - plugins/propositions/docs/skill-setup/article-state.md
+  - plugins/propositions/docs/skill-setup/scripts-and-paths.md
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+  - plugins/propositions/skills/prop-audit/SKILL.md
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - plugins/propositions/skills/prop-next/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+  - plugins/propositions/skills/prop-structure/SKILL.md
+  - plugins/propositions/skills/prop-sync/SKILL.md
+  - plugins/propositions/skills/prop-validate/SKILL.md
+  - plugins/propositions/skills/prop-write/SKILL.md
+  - tests/PropositionsKitTests/CheckingSkillsTests.swift
+  - tests/PropositionsKitTests/ConstructionSkillsTests.swift
+  - tests/PropositionsKitTests/SkillShellTests.swift
 -->

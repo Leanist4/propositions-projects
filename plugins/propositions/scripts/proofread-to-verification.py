@@ -37,7 +37,8 @@ import sys
 from pathlib import Path
 
 MARK_TO_STATUS = {"x": "supported", "X": "supported", "~": "partial", "-": "not_attempted"}
-_LINE_RE = re.compile(r"^\s*-\s*\[(?P<mark>.)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
+# `[ ]` ends the mark whatever follows it: a line not walked yet may carry a note in brackets.
+_LINE_RE = re.compile(r"^\s*-\s*\[(?! \](?!\s*\*\*))(?P<mark>.*?)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
 TAIPEI = datetime.timezone(datetime.timedelta(hours=8))
 
 
@@ -59,7 +60,7 @@ def _load_validator():
 
 def _is_date(value) -> bool:
     """Same rule as validate-verification.py's V4: exactly YYYY-MM-DD."""
-    if not (isinstance(value, str) and len(value) == 10):
+    if not (isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value)):
         return False
     try:
         datetime.date.fromisoformat(value)
@@ -124,7 +125,8 @@ def convert(text: str, checklist_ref: str, ledger, checked_at: str,
             continue
         status = MARK_TO_STATUS.get(m.group("mark"))
         if status is None:
-            problems.append(f"L{lineno}: unknown checklist mark [{m.group('mark')}]")
+            shown = "".join(c if c.isprintable() else f"\\x{ord(c):02x}" for c in m.group("mark"))
+            problems.append(f"L{lineno}: unknown checklist mark [{shown}]")
             continue
         prefix = m.group("prefix").lower()
         matches, why = _resolve(line, prefix, ledger)

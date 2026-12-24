@@ -31,11 +31,15 @@ separate so an extraction failure never pollutes a clean scaffold).
 2. **Pick the ledger placement layer.** Default: a *stable* place, by the rule the outline skills
    follow too: `propositions/` beside the main file, or, when the main file is in a directory
    that holds one version of the manuscript and is replaced by the next (`05xx-2026`, `v2`),
-   beside the outermost such directory below the root of the repository. A date in the name of
+   beside the outermost such directory below the root of the outermost repository; a version
+   directory that is a submodule counts. A date in the name of
    the paper's own directory (`20260502_A`) makes it no version directory. For
    `manuscript/<paper>/05xx-2026/main_new.tex` that is `manuscript/<paper>/propositions/`.
    When the ledger or the outline of another manuscript is there already, say so and do not
-   propose it: the user names a directory.
+   propose it: the user names a directory. One that names a file of this paper in
+   another version directory, or a file that is not there any more, may be this manuscript's own:
+   ask before calling it another's. A ledger that is this manuscript's own stays
+   where it is, and `/propositions:prop-sync` brings it to the new version.
    Before proposing, look for the files of an outline (`outline-sections.jsonl`,
    `outline-paragraphs.jsonl`) in the repository of the main file and, when that is a submodule, in
    the outermost repository. A `file` in their records is a path from the root of the repository that
@@ -53,10 +57,13 @@ separate so an extraction failure never pollutes a clean scaffold).
    §Profiles (v1.7+)); a mathematical manuscript keeps `default`.
 4. **Refuse to overwrite.** If the chosen layer already contains `main.jsonl` or
    `_meta.json`, abort and point at `/propositions:prop-validate`, `/propositions:prop-sync` or `/propositions:prop-extract` instead.
-   Any other file of the listing that is there already is kept: the scaffold does not write it.
+   A `README.md` that is there already is kept: the scaffold does not write it. A `SCHEMA.md` or
+   `EXTRACTION-PROMPT.md` that is there and differs from the copy to be made is replaced, since the
+   new `_meta.json` names the schema version of that copy; when git does not hold the old file as
+   it is, abort and tell the user to move it first.
 5. **Dry-run listing.** Print every file that would be created with its target path:
    `README.md`, `SCHEMA.md`, `EXTRACTION-PROMPT.md`, `_meta.json`, `main.jsonl`, `_smoke_tests/README.md`.
-   Mark each one that is there already as kept.
+   Mark each one that is there already as kept or replaced.
    Include the chosen profile in the listing. Then **AskUserQuestion**: apply / abort. On
    abort, write nothing.
 6. **Scaffold on confirm.**
