@@ -608,7 +608,7 @@ def test_delimiter_inside_a_comment_is_not_taken(tmp_path: Path):
     jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
     result = _run(jsonl, tex_path)
     assert result.returncode == 0, result.stderr
-    assert _read_props(jsonl)[0]["location"] == "main.tex:L3", result.stderr
+    assert _read_props(jsonl)[0]["location"] == "main.tex:L1-L4", result.stderr
 
 
 def test_delimiter_that_closes_other_text_is_not_taken(tmp_path: Path):
@@ -794,47 +794,70 @@ def test_braced_verb_argument_ends_at_its_brace(tmp_path: Path):
     _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
 
 
-@pytest.mark.parametrize(
-    "lines, own",
-    [
-        # a comment, or a label, inside the display that the text leaves out
-        (["\\[", "x=1,", "% note", "y=2.", "\\]"], ["\\[", "x=1,", "y=2.", "\\]"]),
-        (["\\begin{equation}", "\\label{eq}", "x=1.", "\\end{equation}"], ["\\begin{equation}", "x=1.", "\\end{equation}"]),
-        # other runs of white space
-        (["Let", "\\[", " x =  1,", " y=2.", "\\]"], ["Let", "\\[", " x = 1,", " y=2.", "\\]"]),
-        # the text on one line, or wrapped in another way
-        (["Let", "\\[", " x=1,", " \\qquad y=2.", "\\]"], ["Let \\[ x=1, \\qquad y=2. \\]"]),
-        (["Let", "\\[", "x=1,", "y=2.", "\\]"], ["Let \\[ x=1, y=2.", "\\]"]),
-        (["\\[", "x=1,", "y=2.", "\\] % end"], ["\\[ x=1, y=2. \\]"]),
-        (["$$", "x=1,", "% note", "y=2.", "$$"], ["$$", "x=1,", "y=2.", "$$"]),
-    ],
-)
-def test_a_stored_location_that_covers_the_text_is_not_shortened(tmp_path: Path, lines, own):
-    # spec-example: location-refresh / a stored location that covers the text is not shortened
-    before = ["Before.", ""]
-    _unchanged_case(tmp_path, before + lines + ["", "After."], own, f"main.tex:L3-L{2 + len(lines)}")
+def _location_of(tmp_path: Path, lines: list[str], own: list[str], stored: str) -> str:
+    prop = _prop("51", "\n".join(own), stored)
+    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 0, result.stderr
+    return _read_props(jsonl)[0]["location"]
+
+
+SAME_BUT_FOR_WHAT_IS_NOT_PRINTED = [
+    # a comment, or a label, that the text leaves out
+    (["\\[", "x=1,", "% note", "y=2.", "\\]"], ["\\[", "x=1,", "y=2.", "\\]"]),
+    (["\\begin{equation}", "\\label{eq}", "x=1.", "\\end{equation}"], ["\\begin{equation}", "x=1.", "\\end{equation}"]),
+    (["\\begin{equation}\\label{eq}", "x=1.", "\\end{equation}"], ["\\begin{equation}", "x=1.", "\\end{equation}"]),
+    (["\\begin{align*} \\label{a}\\label{b} % two", "x=1.", "\\label{c}\\end{align*}"], ["\\begin{align*}", "x=1.", "\\end{align*}"]),
+    # other runs of white space
+    (["Let", "\\[", " x =  1,", " y=2.", "\\]"], ["Let", "\\[", " x = 1,", " y=2.", "\\]"]),
+    (["\\begin{theorem}", "", "x =  1.", "", "\\end{theorem}"], ["\\begin{theorem}", "", "x = 1.", "", "\\end{theorem}"]),
+    # the text on one line, or wrapped in another way
+    (["Let", "\\[", " x=1,", " \\qquad y=2.", "\\]"], ["Let \\[ x=1, \\qquad y=2. \\]"]),
+    (["Let", "\\[", "x=1,", "y=2.", "\\]"], ["Let \\[ x=1, y=2.", "\\]"]),
+    (["\\[", "x=1,", "y=2.", "\\] % end"], ["\\[ x=1, y=2. \\]"]),
+    (["$$", "x=1,", "% note", "y=2.", "$$"], ["$$", "x=1,", "y=2.", "$$"]),
+    # other text on the line of a delimiter
+    (["So \\[", "x=1.", "\\] and then"], ["\\[ x=1. \\]"]),
+]
+
+
+@pytest.mark.parametrize("stored", ["", "short", "long", "drifted"])
+@pytest.mark.parametrize("lines, own", SAME_BUT_FOR_WHAT_IS_NOT_PRINTED)
+def test_the_location_covers_a_text_that_differs_in_what_is_not_printed(tmp_path: Path, lines, own, stored):
+    # spec-example: location-refresh / the text differs from the manuscript only in what is not printed
+    last = 2 + len(lines)
+    location = {"": f"L3-L{last}", "short": "L4", "long": f"L2-L{last + 1}", "drifted": f"L1-L{last - 2}"}[stored]
+    got = _location_of(tmp_path, ["Before.", "% start"] + lines + ["% end", "After."], own, "main.tex:" + location)
+    assert got == f"main.tex:L3-L{last}"
 
 
 @pytest.mark.parametrize(
     "lines, own, stored, expected",
     [
         # past the text's own closing line
-        (["\\[", "x=1,", "% note", "y=2.", "\\]", "\\["], ["\\[", "x=1,", "y=2.", "\\]"], "L1-L6", "L2-L4"),
+        (["\\[", "x=1,", "% note", "y=2.", "\\]", "\\["], ["\\[", "x=1,", "y=2.", "\\]"], "L1-L6", "L1-L5"),
+        (["\\[", "x =  1.", "\\]", "\\[", "\\]"], ["\\[", "x = 1.", "\\]"], "L1-L5", "L1-L3"),
+        # the closing line of the list around it
+        (["\\begin{itemize}", "\\item a", "\\begin{itemize}", "\\item b", "\\end{itemize}", "\\end{itemize}"],
+         ["\\begin{itemize}", "\\item b", "\\end{itemize}"], "L3-L6", "L3-L5"),
+        (["\\begin{itemize}", "\\item a", "\\begin{itemize}", "\\item b =  1", "\\end{itemize}", "\\end{itemize}"],
+         ["\\item b = 1", "\\end{itemize}"], "L4-L6", "L4-L5"),
+        (["\\begin{center}", "\\begin{center}", "a =  1", "\\end{center}", "\\end{center}"],
+         ["\\begin{center}", "a = 1", "\\end{center}"], "L1-L5", "L2-L4"),
         # the text has no closing line of its own
         (["Let", "\\[", " x =  1.", "\\]"], ["Let", "\\[", " x = 1."], "L1-L4", "L1-L3"),
         # a delimiter that belongs to the text before
         (["$$", "a", "$$", "b =  1", "After."], ["$$", "b = 1", "$$"], "L3-L4", "L4"),
-        # a blank line, or other text, in between
+        # a blank line the text does not have, or other text, in between
         (["x =  1.", "", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
         (["x =  1.", "Other.", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
-        # a closing line that is only in a comment
+        # a delimiter that is only in a comment or in literal text
         (["\\[ x =  1.", "% \\]"], ["\\[ x = 1.", "\\]"], "L1-L2", "L1"),
+        (["$$", "a", "$$", "b =  1", "$$"], ["$$", "b = 1", "$$"], "L3-L5", "L4"),
+        # past the end of the file
+        (["\\[", "x =  1.", "\\]"], ["\\[", "x = 1.", "\\]"], "L1-L9", "L1-L3"),
     ],
 )
-def test_a_stored_location_that_covers_other_text_is_corrected(tmp_path: Path, lines, own, stored, expected):
-    # spec-example: location-refresh / a stored location that covers other text is corrected
-    prop = _prop("51", "\n".join(own), stored)
-    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
-    result = _run(jsonl, tex_path)
-    assert result.returncode == 0, result.stderr
-    assert _read_props(jsonl)[0]["location"] == f"main.tex:{expected}", result.stderr
+def test_a_line_that_is_not_of_the_text_is_not_covered(tmp_path: Path, lines, own, stored, expected):
+    # spec-example: location-refresh / a line that is not of the text is not covered
+    assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{expected}"

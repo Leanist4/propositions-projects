@@ -36,9 +36,9 @@ history and the issues they name.
 
 ### Fixed
 
-- `refresh-prop-locations.py` no longer shortens a location that already covers the proposition's own
-  closing or opening delimiter line when the text differs from the manuscript only in a comment, a
-  label, white space or its line breaks (#156).
+- `refresh-prop-locations.py` finds the delimiter lines of a proposition whose text differs from the
+  manuscript only in a comment or a label it leaves out, in white space or in its line breaks. Such a
+  location was written without them, also when the stored one had been right (#156).
 
 ## [0.24.5] - 2026-12-22
 
