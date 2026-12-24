@@ -32,15 +32,32 @@ history and the issues they name.
   says which lines begin every call, and a stage directory is printed when it is made. The checks at
   the end of `prop-next`, `prop-structure` and `prop-annotate` that no file changed compare with a
   fingerprint kept in a file; before, two empty variables could compare as equal. `prop-audit` no longer reads its manuscript directory from `$1`, which is always empty (#79).
+- `propositions placement --jsonl <ledger>` warns about a hypothesis opened in a discussion section
+  and an interpretation in a method section (#60). It reads the section roles, the commitments a
+  proposition opens and its `claim_type`. A warning does not fail the command. What cannot be read is
+  listed as not checked, by id, and the command then exits with 1: a ledger with the default profile
+  has no claim type for an interpretation, so its method sections have to be read. The command is in the
+  source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so no skill runs
+  it.
 
 ### Changed
 
+- `prop-audit` decides which directory the code pass reads before it runs. A manuscript with no
+  analysis code is audited against an empty directory that the skill makes, and the report says so;
+  before, the skill told it to point `--code-root` at any existing directory. Analysis code that is
+  not in `.py` files is reported as not checked, and a name that it defines is no longer filed as a
+  finding (#64).
 - A sentence that `prop-fix` or `prop-clarify` adds goes into a paragraph that is already there, and
   a paragraph of its own needs a reason shown with the change. `prop-write` does not write a paragraph
   of one sentence by default (#219).
 - `prop-fix` takes a fifth kind of input, the body paragraphs of one sentence that the author lists,
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
+
+- The obligations table names a check, `placement:hypothesis` and `placement:interpretation`, for the
+  two obligations of discussion and method sections, which were gaps (#60). For a ledger with the
+  default profile the obligation of method sections is an entry of its own, a gap that needs a
+  reading (#222).
 
 ## [0.24.5] - 2026-12-22
 
