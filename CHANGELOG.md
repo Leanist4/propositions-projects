@@ -36,11 +36,11 @@ history and the issues they name.
 
 ### Fixed
 
-- `cite-order`, `ledger-order`, `paragraphs` and `write prepare` say so when a location names a file of the input
-  tree in another spelling (`Chapter.tex` for `chapter.tex`, or a symbolic link), and give the tree's
-  own (#154). The location still has to be corrected. An included file is known by the name the
-  `\input` writes, as in the ledger validator: `\input{Chapter}` for a file `chapter.tex` used to leave
-  no location that both accept. In the source at 0.9.0, which is not released.
+- An included file is known by the name the `\input` writes, as in the ledger validator (#154). With
+  `\input{Chapter}` and a file `chapter.tex` the validator took `Chapter.tex` in a location and the
+  commands took `chapter.tex`, so no location suited both. The commands now take either on a volume
+  that ignores letter case, and `revise relocate` writes the one the validator takes. In the source
+  at 0.9.0, which is not released.
 
 ## [0.24.5] - 2026-12-22
 

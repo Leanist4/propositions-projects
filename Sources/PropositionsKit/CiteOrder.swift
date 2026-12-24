@@ -40,7 +40,7 @@ public enum CiteOrder {
             }
             guard let position = order.position(file: location.file, line: location.start) else {
                 unreadable.append(
-                    "line \(proposition.ledgerLine): the location of \(proposition.id) names \(location.file ?? order.mainName), which the input tree does not hold\(order.spellingNote(location.file))")
+                    "line \(proposition.ledgerLine): the location of \(proposition.id) names \(location.file ?? order.mainName), which the input tree does not hold")
                 continue
             }
             if positions[proposition.id] == nil {

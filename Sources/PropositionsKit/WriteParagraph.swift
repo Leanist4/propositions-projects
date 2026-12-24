@@ -132,7 +132,7 @@ public enum WriteParagraph {
             guard let id = line.id, let location = line.location else { continue }
             if line.isRetired { retired.append((location.file, location.start)); continue }
             guard let position = order.position(file: location.file, line: location.start) else {
-                throw Failure(message: "the location of \(CiteOrder.visible(id)) is not in the input tree\(order.spellingNote(location.file))")
+                throw Failure(message: "the location of \(CiteOrder.visible(id)) is not in the input tree")
             }
             if last == nil || ReadingOrder.precedes(last!.position, position) {
                 last = (position, location.file, location.start, id)
@@ -169,7 +169,7 @@ public enum WriteParagraph {
                 rewritePlan?.parts = given
             }
         }
-        let key = rewrite != nil ? nil : last?.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) }
+        let key = rewrite != nil ? nil : last.flatMap { order.name(of: $0.file) }.flatMap { $0 == "main.tex" ? nil : $0 }
         let fileName = key ?? "main.tex"
         var tree: [(name: String, relative: String, url: URL)] = []
         for (index, name) in order.files.enumerated() {
@@ -228,7 +228,7 @@ public enum WriteParagraph {
             unreadNotes = WriteFromOutline.unreadNotes(Outline(sections: text[0], paragraphs: text[1], approvals: text[2]), only: plan?.section)
         }
         let notes = unreadNotes + retired.compactMap { item -> String? in
-            let name = item.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) } ?? "main.tex"
+            let name = order.name(of: item.file) ?? item.file ?? "main.tex"
             guard rewrite == nil, name == fileName, item.line > end else { return nil }
             return "[warn] a retired proposition is located at \(CiteOrder.visible(name)):L\(item.line), after the new paragraph: its location will no longer name its old lines"
         }
@@ -630,7 +630,7 @@ public enum WriteParagraph {
         // (issue 131); a file prepare did not copy is read from disk only to name it.
         let read = stagedReader(manifest, payload)
         if let order = try? ReadingOrder(mainFile: URL(fileURLWithPath: manifest.stagedMain), read: read) {
-            for name in order.files where !prepared.contains(name) {
+            for name in order.files where !prepared.contains(where: { order.isOneFile($0, name) }) {
                 report.problems.append("the staged manuscript includes \(CiteOrder.visible(name)), which prepare did not copy: a rewrite cannot add a file to the input tree")
             }
         } else {

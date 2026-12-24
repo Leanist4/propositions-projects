@@ -149,7 +149,7 @@ struct ParagraphsTests {
     @Test(arguments: [
         ("sections/unused.tex:L1", "not in the manuscript's input tree"),
         ("sections/none.tex:L1", "not in the manuscript's input tree"),
-        ("sections/alias.tex:L1", "not in the manuscript's input tree; it is the file the tree has as sections/a.tex"),
+        ("sections/alias.tex:L1", "not in the manuscript's input tree"),
         ("/abs/a.tex:L1", "not in the manuscript's input tree"),
         ("/main.tex:L1", "not in the manuscript's input tree"),
         ("/sections/a.tex:L1", "not in the manuscript's input tree"),
