@@ -61,6 +61,9 @@ public enum PropositionsCLI {
                                                  rewrite: prepare.rewrite,
                                                  workingDirectory: workingDirectory)
             }
+            if let placeholders = command as? PlaceholdersOptions {
+                return PlaceholdersRun.run(tex: placeholders.tex, workingDirectory: workingDirectory)
+            }
             if let phrasing = command as? PhrasingOptions {
                 return PhrasingRun.run(tex: phrasing.tex, article: phrasing.article, workingDirectory: workingDirectory)
             }
@@ -122,6 +125,7 @@ public enum PropositionsCLI {
         if words.first == "paragraphs" { return Root.helpMessage(for: ParagraphsOptions.self) }
         if words.first == "single-sentence-paragraphs" { return Root.helpMessage(for: SingleSentenceParagraphsOptions.self) }
         if words.first == "placement" { return Root.helpMessage(for: PlacementOptions.self) }
+        if words.first == "placeholders" { return Root.helpMessage(for: PlaceholdersOptions.self) }
         if words.first == "write" {
             switch words.dropFirst().first {
             case "prepare": return Root.helpMessage(for: WritePrepareOptions.self)
@@ -175,7 +179,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, FlowOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -330,6 +334,23 @@ struct PhrasingOptions: ParsableCommand {
 
     @Option(help: "The article file, article.json.")
     var article: String
+}
+
+struct PlaceholdersOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "placeholders",
+        abstract: "List every {PENDING: …} that a manuscript still holds.",
+        discussion: """
+            Reads every file of the main file's input tree. Only what is surely a comment does not \
+            count, and each placeholder in one is listed as not counted. A placeholder can run over \
+            a line break, not over an empty line.
+            Exit codes: 0 no placeholder; 1 a placeholder, or a command that names a file which is \
+            not read (\\input without a brace, \\InputIfFileExists, \\subimport, \\subfile, \
+            \\import); 2 the input tree cannot be read.
+            """)
+
+    @Option(help: "The manuscript's main file.")
+    var tex: String
 }
 
 struct WriteOptions: ParsableCommand {

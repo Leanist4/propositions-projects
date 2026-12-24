@@ -510,7 +510,7 @@ OBL_INFO_REVIEWED_ENTRIES = {
     "consistency.code-symbols-mentioned": "audit:R3",
     "completeness.bibliography-entries-cited": "audit:R2",
 }
-OBL_MECHANICAL_SOURCES = ("ledger", "structure", "records", "coverage", "order", "placement", "audit")
+OBL_MECHANICAL_SOURCES = ("ledger", "structure", "records", "coverage", "order", "placement", "placeholder", "audit")
 # The closed inventory of implemented checks (spec: "A check is named only when
 # it is implemented"). A change that implements a check adds its id here.
 OBL_INVENTORY = (
@@ -524,6 +524,7 @@ OBL_INVENTORY = (
     "ledger:replaced-by",
     "placement:hypothesis",
     "placement:interpretation",
+    "placeholder:left",
     *(f"audit:R{n}" for n in range(1, 4)),
     *(f"proofread:L{n}" for n in range(1, 6)),
     *(f"proofread:E{n}" for n in range(1, 8)),
@@ -552,7 +553,7 @@ OBL_PINNED_GAPS = {
     "truth.cited-work-agrees": ("obligation", 50),
     "motivation.called-for-by-prefix": ("obligation", 141),
 }
-OBL_REQUIRED_OWNERS = (50, 55, 62, 66, 70, 81, 141)
+OBL_REQUIRED_OWNERS = (50, 55, 62, 66, 70, 141)
 # The entries whose check has to consult a source outside the manuscript's
 # repository. The mark is a key of its own, not a value of verified_by: two of
 # the four are decided by a reading, and the mark has to outlive the gap.
@@ -1435,6 +1436,15 @@ def test_obligations_placement_entries(obligations, entry_id, applies, verified)
     entry = {key: value for key, value in _obl_entry(obligations, entry_id).items() if key != "criterion"}
     assert entry == {
         "id": entry_id, "class": "obligation", "group": "placement", "unit": "proposition", "applies": applies, **verified,
+    }
+
+
+# spectra-scenario: article-obligations / An id outside the inventory is refused / the placeholder obligation
+def test_obligations_placeholder_entry(obligations):
+    entry = {key: value for key, value in _obl_entry(obligations, "completeness.no-placeholder").items() if key != "criterion"}
+    assert entry == {
+        "id": "completeness.no-placeholder", "class": "obligation", "group": "completeness", "unit": "article",
+        "check": "placeholder:left", "verified_by": ["mechanical"], "on_warning": "judge",
     }
 
 
