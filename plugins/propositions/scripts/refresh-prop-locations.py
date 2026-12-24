@@ -219,6 +219,29 @@ def _skip_group(text: str, i: int) -> int:
     return n
 
 
+def _skip_text_group(text: str, i: int) -> int:
+    """End of the braced group that opens at `i` and is read as TeX text: as
+    `_skip_group`, but a comment ends at its line end and its braces do not count."""
+    depth, j, n = 0, i, len(text)
+    while j < n:
+        c = text[j]
+        if c == "\\":
+            j += 2
+            continue
+        if c == "%":
+            end = text.find("\n", j)
+            j = n if end < 0 else end
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return j + 1
+        j += 1
+    return n
+
+
 def _skip_delimited(text: str, i: int) -> int:
     """End of a literal argument starting at `i`: a braced group, or up to the
     next copy of the delimiter on the same line."""
@@ -233,19 +256,27 @@ def _skip_delimited(text: str, i: int) -> int:
     return j + 1
 
 
-def _skip_spaces(text: str, i: int) -> int:
+def _skip_spaces(text: str, i: int, comments: bool = True) -> int:
     """TeX skips spaces after a control word before reading its argument, and
-    one line end with the spaces after it, unless the next line is blank."""
+    one line end with the spaces after it, unless the next line is blank. A
+    comment goes with its line end, and any number of them may follow; without
+    `comments`, a `%` is a character, as it is after `\\verb` or `\\url`."""
     n = len(text)
-    while i < n and text[i] in " \t":
-        i += 1
-    if i < n and text[i] == "\n":
-        j = i + 1
+    while True:
+        while i < n and text[i] in " \t":
+            i += 1
+        comment = comments and i < n and text[i] == "%"
+        end = text.find("\n", i) if comment else i
+        if not (0 <= end < n and text[end] == "\n"):
+            return i
+        j = end + 1
         while j < n and text[j] in " \t":
             j += 1
-        if j < n and text[j] != "\n":
-            return j
-    return i
+        if j >= n or text[j] == "\n":
+            return i
+        i = j
+        if not comment and not (comments and text[i] == "%"):
+            return i
 
 
 def _skip_bracket(text: str, i: int) -> int:
@@ -268,8 +299,21 @@ def _skip_bracket(text: str, i: int) -> int:
 
 
 _TEXT_BOXES = frozenset(
-    {"text", "mbox", "hbox", "textrm", "textit", "textbf", "textsf", "texttt", "textnormal", "intertext"}
+    {"text", "mbox", "hbox", "textrm", "textit", "textbf", "textsf", "texttt", "textnormal", "intertext",
+     "fbox", "makebox", "framebox", "parbox", "textup", "textsc", "textsl", "textmd", "shortintertext"}
 )
+
+
+def _box_argument(text: str, name: str, i: int) -> int:
+    """Where the text of the box `name` starts, `i` being the place after the
+    command: past the optional arguments of a box that takes them, and past the
+    width of `\\parbox`."""
+    if name in ("makebox", "framebox", "parbox"):
+        while text[i:i + 1] == "[":
+            i = _skip_spaces(text, _skip_bracket(text, i))
+    if name == "parbox" and text[i:i + 1] == "{":
+        i = _skip_spaces(text, _skip_group(text, i))
+    return i
 
 
 def _scan_tex(tex_lines: list[str]) -> _TexScan:
@@ -316,13 +360,14 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
             name = text[i + 1:k]
             controls.add(i)
             live[i:k] = b"\x01" * (k - i)
-            a = _skip_spaces(text, k) if word else k
+            literal = name in ("verb", "lstinline", "url", "path")
+            a = _skip_spaces(text, k, comments=not literal) if word else k
             if name == "verb":
                 a += 1 if text[a:a + 1] == "*" else 0
                 k = _skip_delimited(text, a)
             elif name == "lstinline":
                 if text[a:a + 1] == "[":
-                    a = _skip_spaces(text, _skip_bracket(text, a))
+                    a = _skip_spaces(text, _skip_bracket(text, a), comments=False)
                 k = _skip_delimited(text, a)
             elif name in ("url", "path"):
                 k = _skip_delimited(text, a)
@@ -330,8 +375,10 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
                 if text[a:a + 1] == "[":
                     a = _skip_spaces(text, _skip_bracket(text, a))
                 k = _skip_group(text, a) if text[a:a + 1] == "{" else k
-            elif name in _TEXT_BOXES and mode != "text" and text[a:a + 1] == "{":
-                k = _skip_group(text, a)  # text inside math: its `$` is not a delimiter
+            elif name in _TEXT_BOXES and mode != "text":
+                a = _box_argument(text, name, a)
+                if text[a:a + 1] == "{":
+                    k = _skip_text_group(text, a)  # text inside math: its `$` is not a delimiter
             elif name == "begin":
                 m = _ENV_ARG.match(text, a)
                 if m and m.group(1).rstrip("*") in _VERBATIM_ENVS:

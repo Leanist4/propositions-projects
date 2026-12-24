@@ -792,3 +792,51 @@ def test_braced_verb_argument_ends_at_its_brace(tmp_path: Path):
     # spec-example: location-refresh / a braced \verb argument ends at its brace
     lines = ["Use \\verb{x} \\[", "x=1.", "\\]"]
     _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        ["Where $\\text{a % {", "b}$ holds."],
+        ["$$ \\text{a % }", "$b$$c$} $$"],
+        ["$$ \\text{a \\% } $$"],
+    ],
+)
+def test_a_comment_in_a_text_box_is_a_comment(tmp_path: Path, before):
+    # spec-example: location-refresh / a comment in a text box is a comment
+    first = len(before) + 1
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        ["\\begin%", "{verbatim} $$ \\end{verbatim}"],
+        ["See \\href% note", "  {http://x/$$}{x}."],
+        ["$$ \\parbox% a", "[t]% b", "{2cm}% c", "{$a$$b$} $$"],
+        ["$$ \\text%", "{$a$$b$} $$"],
+        ["\\begin% one", "% two", "{verbatim} $$ \\end{verbatim}"],
+    ],
+)
+def test_a_comment_between_a_control_word_and_its_argument_is_skipped(tmp_path: Path, before):
+    # spec-example: location-refresh / a comment between a control word and its argument is skipped
+    first = len(before) + 1
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize("before", ["See \\verb%$$% here.", "See \\url%x$$% here.", "See \\path%$$% here."])
+def test_a_percent_sign_after_a_literal_command_is_a_character(tmp_path: Path, before):
+    # spec-example: location-refresh / a percent sign after a literal command is a character
+    _unchanged_case(tmp_path, [before] + DISPLAY, DISPLAY, "main.tex:L2-L5")
+
+
+@pytest.mark.parametrize(
+    "box",
+    ["\\fbox{%s}", "\\makebox{%s}", "\\makebox[2cm][l]{%s}", "\\framebox[2cm]{%s}", "\\parbox{2cm}{%s}",
+     "\\parbox[t][3cm][c]{2cm}{%s}", "\\textup{%s}", "\\textsc{%s}", "\\textsl{%s}", "\\textmd{%s}",
+     "\\shortintertext{%s}"],
+)
+def test_formulas_in_any_text_box_do_not_close_a_display(tmp_path: Path, box):
+    # spec-example: location-refresh / formulas in any text box do not close a display
+    lines = ["$$ " + box % "$a$$b$" + " $$"] + DISPLAY
+    _unchanged_case(tmp_path, lines, DISPLAY, "main.tex:L2-L5")

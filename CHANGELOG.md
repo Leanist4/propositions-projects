@@ -34,6 +34,13 @@ history and the issues they name.
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
 
+### Fixed
+
+- `refresh-prop-locations.py` reads a comment inside a text box of a formula, and one between a command
+  and its argument, as a comment, and knows nine more text boxes (`\fbox`, `\makebox`, `\framebox`,
+  `\parbox`, `\textup`, `\textsc`, `\textsl`, `\textmd`, `\shortintertext`) (#159). Propositions
+  after such text no longer lose their closing line.
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace
