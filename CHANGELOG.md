@@ -34,6 +34,11 @@ history and the issues they name.
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
 
+### Fixed
+
+- `refresh-prop-locations.py` no longer takes the token after `\string` for a delimiter: a line that
+  ends with `\string\[` typesets the two characters and opens no display (#157).
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace

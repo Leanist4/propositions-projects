@@ -792,3 +792,20 @@ def test_braced_verb_argument_ends_at_its_brace(tmp_path: Path):
     # spec-example: location-refresh / a braced \verb argument ends at its brace
     lines = ["Use \\verb{x} \\[", "x=1.", "\\]"]
     _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
+
+
+@pytest.mark.parametrize("literal", ["\\string\\[", "\\string \\[", "\\string%", "\\string\\\\\\string\\["])
+def test_a_delimiter_after_string_is_not_one(tmp_path: Path, literal):
+    # spec-example: location-refresh / a delimiter after \string is not one
+    lines = ["\\["] + ([literal, "\\["] if literal.endswith("%") else [literal]) + ["x=1.", "\\]"]
+    prop = _prop("50", "\\[\nx=1.\n\\]", f"main.tex:L{len(lines) - 1}")
+    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 0, result.stderr
+    assert _read_props(jsonl)[0]["location"] == f"main.tex:L{len(lines) - 1}", result.stderr
+
+
+def test_a_dollar_after_string_does_not_change_the_count(tmp_path: Path):
+    # spec-example: location-refresh / a dollar after \string does not change the count
+    lines = ["Type \\string$ here."] + DISPLAY
+    _unchanged_case(tmp_path, lines, DISPLAY, "main.tex:L2-L5")
