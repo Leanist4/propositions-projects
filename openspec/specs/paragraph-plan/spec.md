@@ -215,6 +215,7 @@ The list holds `id` and `first_prop` only, as the structure sidecar's format has
 | -------- | ---------------- |
 | `sections/unused.tex:L1` | the file is not in the manuscript's input tree |
 | `sections/none.tex:L1` | the file is not in the manuscript's input tree |
+| `sections/alias.tex:L1`, a symbolic link to `sections/a.tex`, which the tree reads | the file is not in the manuscript's input tree |
 | `/abs/a.tex:L1` | the file is not in the manuscript's input tree |
 | `/main.tex:L1` | the file is not in the manuscript's input tree |
 | `/sections/a.tex:L1`, where the tree reads `sections/a.tex` | the file is not in the manuscript's input tree |
@@ -224,6 +225,23 @@ The list holds `id` and `first_prop` only, as the structure sidecar's format has
 - **WHEN** the command runs
 - **THEN** it exits with 2, prints nothing on standard output and one line that starts with `error: ` on standard error
 
+---
+
+<!-- @trace
+source: idd-154-other-spelling
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/LedgerOrder.swift
+  - Sources/PropositionsKit/Paragraphs.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/LedgerOrderTests.swift
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
 
 <!-- @trace
 source: idd-77-fix1

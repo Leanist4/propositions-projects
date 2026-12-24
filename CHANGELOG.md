@@ -83,6 +83,11 @@ history and the issues they name.
 - The checks of a rewrite judge a staged file by the bytes they read, which `write commit` writes,
   also when the file was replaced by a symbolic link in between (#135). In the source at 0.9.0,
   which is not released.
+- An included file is known by the name the `\input` writes, as in the ledger validator (#154). With
+  `\input{Chapter}` and a file `chapter.tex` the validator took `Chapter.tex` in a location and the
+  commands took `chapter.tex`, so no location suited both. The commands now take either on a volume
+  that ignores letter case, and `revise relocate` writes the one the validator takes. In the source
+  at 0.9.0, which is not released.
 
 ### Changed
 

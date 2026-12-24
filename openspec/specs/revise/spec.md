@@ -22,7 +22,7 @@ A text is first looked for as it is written, Unicode scalar by scalar (a letter 
 
 A text that the ledger validator matches only after its normalisation (of math, macros or comments) is missing here. The command does not decide what to do with a missing proposition: retiring it is another operation.
 
-The command SHALL print one line for each proposition that is moved (`moved <id>: <old> -> <new>`), rewrapped (`rewrapped <id>: <old> -> <new>`), ambiguous (`ambiguous <id>: <old>; its text stands at <place>, <place>`) or missing (`missing <id>: <old>`), in the order of the ledger, then the count of each kind. A new location is written `<file>:L<a>` or `<file>:L<a>-L<b>`, with `main.tex` for the main file, as the location refresh writes it.
+The command SHALL print one line for each proposition that is moved (`moved <id>: <old> -> <new>`), rewrapped (`rewrapped <id>: <old> -> <new>`), ambiguous (`ambiguous <id>: <old>; its text stands at <place>, <place>`) or missing (`missing <id>: <old>`), in the order of the ledger, then the count of each kind. A new location is written `<file>:L<a>` or `<file>:L<a>-L<b>`, with `main.tex` for the main file, as the location refresh writes it. A `location` that names a file of the tree in another letter case names that file (the capability `citation-order`), and is written again with the tree's name, as a moved one.
 
 With `--write` the command SHALL write again only the lines of the moved and rewrapped propositions: a new `location`, and for a rewrapped one a new `text` that is the manuscript's text at that place, line breaks included. Such a line is written as the Python tools write a ledger line (`json.dumps(…, ensure_ascii=False)`): a key written twice keeps its first place and its last value, and a number keeps the way it was written. Every other line keeps its bytes, a last line without a line feed included, and a line written again keeps the line ending it had. The ledger is replaced as `propositions ledger-order` replaces it (the capability `ledger-order`); as there, two programs that write the same ledger at the same moment are not kept apart. A location names the main file by `main.tex` or by no file at all, whatever the main file is called, as everywhere in this plugin.
 
@@ -38,6 +38,12 @@ It exits with 0 when every proposition is in place, or when `--write` wrote ever
 - **GIVEN** a main file that reads `sections/a`, and a ledger with: two propositions whose text stands at line 1 of the main file, one located `main.tex:L1` and one `L1`; one located at line 2 whose text now stands at line 4; one located at line 9 whose text now stands at line 1 of `sections/a`; one whose text stands at lines 5 and 6 with another line break; one located in the main file whose text stands twice in `sections/a`; one whose text stands nowhere; a retired proposition; and a comment line
 - **WHEN** `propositions revise relocate` runs without `--write`
 - **THEN** it prints `moved m: main.tex:L2 -> main.tex:L4`, `moved f: main.tex:L9 -> sections/a.tex:L1`, `rewrapped w: main.tex:L5 -> main.tex:L5-L6`, `ambiguous t: main.tex:L3; its text stands at sections/a.tex:L2, sections/a.tex:L3`, `missing x: main.tex:L7` and `2 in place, 2 moved, 1 rewrapped, 1 ambiguous, 1 missing`, exits with 1, and the ledger is unchanged
+
+##### Example: a location in another letter case is written as the tree has it
+
+- **GIVEN** a volume that ignores letter case, a main file that holds `\input{Chapter}`, a file `chapter.tex` with one text on line 1 and another on both line 3 and line 5, and propositions with these texts at `chapter.tex:L1` and `chapter.tex:L5`
+- **WHEN** `revise relocate --write` runs, and then `revise relocate`
+- **THEN** the locations are `Chapter.tex:L1` and `Chapter.tex:L5`, and the second run finds both in place
 
 ##### Example: only the moved and rewrapped lines are written again
 
@@ -174,6 +180,12 @@ It prints a line for each citation it drops (`drop <citing>: …`), each it redi
 
 - **WHEN** a live proposition cites a retired one that is replaced
 - **THEN** it cites the replacements that come before it instead
+
+##### Example: a citation follows a replacement in another letter case
+
+- **GIVEN** the same manuscript, `old`, retired and replaced by `new` at line 3 of the included file, and `before` at line 1 and `after` at line 5 of it, which both cite `old`; the ledger writes the file as `Chapter.tex` or `chapter.tex`, for `new` and for the citing propositions alike or not
+- **WHEN** `revise redirect --write` runs
+- **THEN** it exits with 0, drops the citation of `before` because `new` does not come before it, and `after` cites `new`; no line says that a proposition has no place
 
 ##### Example: the citations of a retired proposition follow its replacements
 

@@ -169,7 +169,7 @@ public enum WriteParagraph {
                 rewritePlan?.parts = given
             }
         }
-        let key = rewrite != nil ? nil : last?.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) }
+        let key = rewrite != nil ? nil : last.flatMap { order.name(of: $0.file) }.flatMap { $0 == "main.tex" ? nil : $0 }
         let fileName = key ?? "main.tex"
         var tree: [(name: String, relative: String, url: URL)] = []
         for (index, name) in order.files.enumerated() {
@@ -228,7 +228,7 @@ public enum WriteParagraph {
             unreadNotes = WriteFromOutline.unreadNotes(Outline(sections: text[0], paragraphs: text[1], approvals: text[2]), only: plan?.section)
         }
         let notes = unreadNotes + retired.compactMap { item -> String? in
-            let name = item.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) } ?? "main.tex"
+            let name = order.name(of: item.file) ?? item.file ?? "main.tex"
             guard rewrite == nil, name == fileName, item.line > end else { return nil }
             return "[warn] a retired proposition is located at \(CiteOrder.visible(name)):L\(item.line), after the new paragraph: its location will no longer name its old lines"
         }
@@ -558,7 +558,9 @@ public enum WriteParagraph {
                 let rows = (try? ReviseLedger.lines(payload.staged["ledger"]!)) ?? []
                 let live = rows.filter { WriteFromOutline.same($0.id, first) && !$0.isRetired }
                 let all = rows.filter { WriteFromOutline.same($0.id, first) }
-                let file = live.first?.location.map { ($0.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) }) ?? "main.tex" }
+                // The file by the name the tree gives it: a location may write it in another letter case (issue 154).
+                let order = try? ReadingOrder(mainFile: URL(fileURLWithPath: manifest.stagedMain))
+                let file = live.first?.location.map { order?.name(of: $0.file) ?? $0.file.map(ReadingOrder.normalise) ?? "main.tex" }
                 let start = live.first?.location?.start ?? 0
                 if live.count != 1 || all.count != 1 {
                     report.problems.append("the first proposition added, \(CiteOrder.visible(first)), is not exactly one live proposition of the staged ledger")
@@ -620,6 +622,12 @@ public enum WriteParagraph {
         }, exists: { bytes[written($0)] != nil || disk.exists($0) }, read: { url in
             if let data = bytes[written(url)] { return String(data: data, encoding: .utf8) }
             return disk.read(url)
+        }, named: { path in
+            // No link is followed at the path of a staged file.
+            let plain = "/" + ReadingOrder.normalise(path)
+            if bytes[plain] != nil { return plain }
+            let real = disk.named(path), realRoot = disk.named(root) + "/"
+            return real.hasPrefix(realRoot) ? root + "/" + real.dropFirst(realRoot.count) : real
         })
     }
 
@@ -643,7 +651,7 @@ public enum WriteParagraph {
         // (issue 131); a file prepare did not copy is read from disk only to name it.
         let source = stagedSource(manifest, payload)
         if let order = try? ReadingOrder(mainFile: URL(fileURLWithPath: manifest.stagedMain), source: source) {
-            for name in order.files where !prepared.contains(name) {
+            for name in order.files where !prepared.contains(where: { order.isOneFile($0, name) }) {
                 report.problems.append("the staged manuscript includes \(CiteOrder.visible(name)), which prepare did not copy: a rewrite cannot add a file to the input tree")
             }
         } else {

@@ -35,6 +35,8 @@ struct TreeSource {
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && !isDirectory.boolValue
     }
     var read: (URL) -> String? = { try? String(contentsOf: $0, encoding: .utf8) }
+    /// The path a file is named by: links followed, letters as they are written (issue 154).
+    var named: (String) -> String = { ReadingOrder.following($0) }
 
     static var disk: TreeSource { TreeSource() }
 }
@@ -60,6 +62,8 @@ public struct ReadingOrder: Sendable {
     /// The prefix of every position in an included file, keyed by its path relative to the
     /// directory of the main file (`../shared/defs.tex` for a file outside it).
     private let prefixes: [String: [Int]]
+    /// The directory of the main file.
+    private let root: URL
     /// The name of the main file, without its directory.
     public let mainName: String
     /// Files in the order they are first included, the main file first.
@@ -74,6 +78,8 @@ public struct ReadingOrder: Sendable {
     init(mainFile: URL, source: TreeSource) throws {
         let main = source.place(mainFile)
         let root = main.deletingLastPathComponent()
+        // The same directory in the letters it was given in: the names of the files are taken from here.
+        let written = URL(fileURLWithPath: source.named(mainFile.path)).deletingLastPathComponent()
         // Paths are compared as `String`s, and `String` equality is canonical equivalence, so
         // `é.tex` written as one code point or as `e` plus a combining accent is one key. That is
         // deliberate (issue 105): APFS, in both its variants, and HFS+ treat the two names as one
@@ -111,7 +117,7 @@ public struct ReadingOrder: Sendable {
                     }
                     if seen.contains(child.path) { continue }  // counted where it is first included
                     seen.insert(child.path)
-                    let key = ReadingOrder.relativePath(of: child, from: root)
+                    let key = ReadingOrder.relativePath(of: URL(fileURLWithPath: source.named(written.path + "/" + relative)), from: written)
                     let childPrefix = prefix + [lineNumber, offset + 1]
                     prefixes[key] = childPrefix
                     files.append(key)
@@ -122,6 +128,7 @@ public struct ReadingOrder: Sendable {
 
         try visit(main, name: main.lastPathComponent, prefix: [], stack: [])
         self.prefixes = prefixes
+        self.root = root
         self.mainName = main.lastPathComponent
         self.files = files
         self.skippedImports = skipped
@@ -135,18 +142,61 @@ public struct ReadingOrder: Sendable {
     /// itself called `main.tex`, beside a main file of another name, can therefore not be named
     /// by a location. A file written from the root of the file system is in no tree.
     public func position(file: String?, line: Int) -> [Int]? {
-        guard let file else { return [line] }
+        guard let name = name(of: file) else { return nil }
+        return name == "main.tex" ? [line] : prefixes[name].map { $0 + [line] }
+    }
+
+    /// The tree's name for the file a location names, `main.tex` for the main file, or `nil` when no file
+    /// of the tree is meant. A name that differs from the tree's in letter case only names the same file
+    /// where the disk says so (issue 154): on a volume that ignores letter case, and on no other.
+    func name(of file: String?) -> String? {
+        guard let file, file != "main.tex" else { return "main.tex" }
         if file.hasPrefix("/") { return nil }
         let key = ReadingOrder.normalise(file)
-        if key == "main.tex" { return [line] }
-        if let prefix = prefixes[key] { return prefix + [line] }
-        return nil
+        if key == "main.tex" || prefixes[key] != nil { return key }
+        // An included `main.tex` cannot be named by a location, in whatever letter case.
+        return files.dropFirst().first { $0 != "main.tex" && isOneFile($0, key) }
+    }
+
+    /// Whether two names, relative to the directory of the main file, differ in letter case at most and
+    /// lead to one file.
+    func isOneFile(_ a: String, _ b: String) -> Bool {
+        guard a.compare(b, options: .caseInsensitive) == .orderedSame else { return false }
+        return a == b || (Self.identity(root.appendingPathComponent(a)).map { $0 == Self.identity(root.appendingPathComponent(b)) } ?? false)
+    }
+
+    /// The device and the number of a file, links followed.
+    private static func identity(_ url: URL) -> [UInt64]? {
+        var info = stat()
+        guard stat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        return [UInt64(bitPattern: Int64(info.st_dev)), UInt64(info.st_ino)]
     }
 
     /// Whether position `a` comes strictly before position `b`.
     public static func precedes(_ a: [Int], _ b: [Int]) -> Bool {
         for (x, y) in zip(a, b) where x != y { return x < y }
         return a.count < b.count
+    }
+
+    /// The path with every symbolic link on it followed and every other part as it is written, which is
+    /// what `Path.resolve` of the Python tools gives. `resolvingSymlinksInPath` also writes each part in
+    /// the letter case it has on disk, so its name for a file is not theirs (issue 154).
+    static func following(_ path: String) -> String {
+        func parts(_ path: String) -> [String] { path.unicodeScalars.split(separator: "/").map { String($0) } }
+        var rest = Array(parts(path).reversed())
+        var out: [String] = []
+        var links = 0
+        while let part = rest.popLast() {
+            if part == "." { continue }
+            if part == ".." { _ = out.popLast(); continue }
+            let here = "/" + (out + [part]).joined(separator: "/")
+            // A path with more links than this is a loop, which the check that the file exists has refused.
+            guard links < 100, let target = try? FileManager.default.destinationOfSymbolicLink(atPath: here) else { out.append(part); continue }
+            links += 1
+            if target.unicodeScalars.first == "/" { out = [] }
+            rest += parts(target).reversed()
+        }
+        return "/" + out.joined(separator: "/")
     }
 
     /// The path of `url` relative to the directory `root`, with `..` where it leaves it.

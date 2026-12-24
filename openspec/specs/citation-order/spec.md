@@ -36,7 +36,7 @@ The `tschema-check` executable SHALL make the checks of the specification `tsche
 
 The check SHALL take a proposition's position from the first line of its `location`, never from its line in the ledger. For a manuscript of several files, the text of an included file SHALL come after the line that includes it and before the next line of the including file, at every level of nesting; when one line holds several includes, the files they name come in the order the includes are written; a file included more than once counts where it is first included.
 
-What the check agrees with is the tool that writes `location` (`refresh-prop-locations.py`): a line number in a ledger is the number that tool counted, and a file name is the name it wrote. A `location` that writes no file is in the main file, and so is one that writes `main.tex`. No other name means the main file: the main file's own name, when it is not `main.tex`, is a name that tool neither writes nor reads, and the check reports a location that writes it as naming a file the tree does not hold. `main.tex` means the main file whatever the main file is called, because that tool writes this prefix for every proposition of the main file; an included file that is itself called `main.tex`, beside a main file of another name, can therefore not be named by a location (a known limit). An included file is named by its path from the directory of the main file, with `..` where it leaves that directory. A `location` whose file begins with `/` names a file no tree holds.
+What the check agrees with is the tool that writes `location` (`refresh-prop-locations.py`): a line number in a ledger is the number that tool counted, and a file name is the name it wrote. A `location` that writes no file is in the main file, and so is one that writes `main.tex`. No other name means the main file: the main file's own name, when it is not `main.tex`, is a name that tool neither writes nor reads, and the check reports a location that writes it as naming a file the tree does not hold. `main.tex` means the main file whatever the main file is called, because that tool writes this prefix for every proposition of the main file; an included file that is itself called `main.tex`, beside a main file of another name, can therefore not be named by a location (a known limit). An included file is named by its path from the directory of the main file, with `..` where it leaves that directory. The path is the one the `\input` writes, with each symbolic link on it replaced by what it leads to and every other part in the letters it is written in, as the tool that writes `location` has it: on a volume that ignores letter case the file may have another case on disk. A file included under two spellings that differ in letter case only is one file, read once and named as it is first written. A `location` whose file differs from the tree's name in letter case only names that file when both names lead to one file on the disk, which they do on a volume that ignores letter case; every command that places a location reads it so. The ledger validator takes the tree's name only. `main.tex` in another letter case is not matched this way, neither for the main file nor for an included file of that name. A `location` whose file begins with `/` names a file no tree holds.
 
 The input tree is read by these rules: `\input` and `\include` written with braces, paths taken from the directory of the main file, `.tex` added when the name does not end in it, a file reached through a symbolic link counted as the file the link leads to. A line ends at a line feed, at a carriage return, or at the two together, and at no other character: a form feed does not end a line, as it does not for the tool that writes `location`. A command inside a `%` comment is ignored, and so is a command inside one of the environments `verbatim`, `Verbatim`, `BVerbatim`, `lstlisting`, `minted`, `comment` and `filecontents`, starred or not. Such an environment ends only at its own `\end`, and the starred form is another environment than the unstarred one; a marker of one that is itself inside a comment begins nothing; a `%` inside one starts no comment; and what stands before or after one on the same line is read like any other text. A command is read only where its backslash is not the second half of a `\\` before it: `\\input{x}` is a line break and the word "input", and includes nothing. The macros `\subimport`, `\subfile` and `\import`, starred or not, are not followed: the check goes on, and names each line that holds one on standard error with the line `[warn] non-standard import macro skipped at <file>:<line> (\subimport/\subfile/\import unsupported)`; an `\input` on the same line is still followed. An include of an absolute path, of a file that does not exist (an empty name included), a cyclic include and nesting deeper than three levels SHALL stop the check with an error.
 
@@ -52,6 +52,18 @@ The check reads only what these rules state. An `\input` inside a macro definiti
 - **GIVEN** a main file whose line 10 is `\input{parts/a}` and a proposition `P1` at `parts/a.tex:L50`, a proposition `P2` at `L12` and a proposition `P3` at `L8`
 - **WHEN** reading order is computed
 - **THEN** the order is `P3`, `P1`, `P2`
+
+##### Example: an included file is known by the name the input macro writes
+
+- **GIVEN** a volume that ignores letter case, the files `chapter.tex`, `parts/x.tex` and `real.tex`, `parts/y.tex`, the symbolic links `alias.tex` to `real.tex` and `Link` to `parts`, and a main file with the lines `\input{Chapter}`, `\input{chapter}`, `\input{Parts/./X}`, `\input{alias}` and `\input{Link/Y}`
+- **WHEN** the input tree is read
+- **THEN** its files are `main.tex`, `Chapter.tex`, `Parts/X.tex`, `real.tex` and `parts/Y.tex`
+
+##### Example: a location in another letter case
+
+- **GIVEN** the same volume, a main file that holds `\input{Chapter}`, the file `chapter.tex`, a symbolic link `alias.tex` to it, and a file `other.tex` that is not included
+- **WHEN** propositions are located at line 2 of `Chapter.tex`, `chapter.tex`, `alias.tex`, `other.tex` and `MAIN.tex`
+- **THEN** the first two have the same place, and the check reports each of the other three as naming a file the input tree does not hold
 
 ##### Example: a commented include is not followed
 
@@ -119,6 +131,23 @@ The check reads only what these rules state. An `\input` inside a macro definiti
 - **WHEN** the input tree is read
 - **THEN** line 1 includes nothing, line 2 includes `a.tex`, and the check does not stop
 
+---
+
+<!-- @trace
+source: idd-154-other-spelling
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/LedgerOrder.swift
+  - Sources/PropositionsKit/Paragraphs.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/LedgerOrderTests.swift
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
 
 <!-- @trace
 source: idd-69-fix2
@@ -245,6 +274,23 @@ An empty ledger line and a line that begins with `//` are skipped, as `docs/SCHE
 - **WHEN** the check runs
 - **THEN** nothing is reported as unreadable
 
+---
+
+<!-- @trace
+source: idd-154-other-spelling
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/LedgerOrder.swift
+  - Sources/PropositionsKit/Paragraphs.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/LedgerOrderTests.swift
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
 
 <!-- @trace
 source: idd-46-fix4
