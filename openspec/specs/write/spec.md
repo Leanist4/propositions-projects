@@ -71,6 +71,43 @@ code:
 -->
 
 ---
+
+<!-- @trace
+source: idd-49-write
+updated: 2026-11-21
+code:
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/Version.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+  - CLAUDE.md
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/CLI.swift
+tests:
+  - tests/test_plugin_payload_tracked.py
+-->
+
+<!-- @trace
+source: idd-49-fix1
+updated: 2026-11-21
+code:
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
+
+<!-- @trace
+source: idd-131-rewrite-reads-and-first-paragraph
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+
+tests:
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+
+-->
+
+---
 ### Requirement: The first paragraph of a draft with no proposition goes before \end{document}
 
 When the ledger has no live proposition, `propositions write prepare` SHALL place the paragraph after the last line of text before the first line of the main file that is `\end{document}` (white space around it aside). It SHALL refuse, with exit 2, a main file without such a line, and one with no line before it.

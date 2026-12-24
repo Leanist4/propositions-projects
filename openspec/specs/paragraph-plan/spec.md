@@ -242,3 +242,13 @@ code:
   - tests/PropositionsKitTests/ReadingOrderTests.swift
   - tests/PropositionsKitTests/WriteParagraphTests.swift
 -->
+
+---
+
+<!-- @trace
+source: idd-77-fix1
+updated: 2026-11-21
+code:
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - Sources/PropositionsKit/Paragraphs.swift
+-->
