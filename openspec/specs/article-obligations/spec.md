@@ -277,7 +277,7 @@ tests:
 - `coverage:text`, the extraction coverage check;
 - `order:ledger`, the dry run of `propositions ledger-order`, which reports whether the ledger's line order is the reading order;
 - `ledger:replaced-by`, the `revise check` command of the `propositions` command-line tool, which reports each `retired.replaced_by` that does not name a live proposition;
-- `order:cites`, the `cite-order` command of the `propositions` command-line tool, which warns about every citation of a proposition that comes later in reading order;
+- `order:cites`, the `cite-order` command of the `propositions` command-line tool, which warns about every citation of a proposition that comes later in reading order, except, when it is given the discourse sidecar, one made by a sentence that opens a `plan` or an `announcement`;
 - `placement:hypothesis` and `placement:interpretation`, the two findings of the `placement` command of the `propositions` command-line tool: a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`;
 - `placeholder:left`, the `placeholders` command of the `propositions` command-line tool, which lists each `{PENDING: …}` left in the manuscript;
 - `audit:R1`, `audit:R2`, `audit:R3`, the three passes of the cross-artifact audit (`propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`);
@@ -336,6 +336,20 @@ code:
   - tests/PropositionsKitTests/PlaceholdersTests.swift
 tests:
   - tests/test_plugin_payload_tracked.py
+-->
+
+
+<!-- @trace
+source: idd-93-fix1
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - Sources/PropositionsKit/Announcers.swift
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/CommandRun.swift
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - tests/PropositionsKitTests/CiteOrderTests.swift
 -->
 
 ---
