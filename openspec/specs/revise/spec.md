@@ -58,6 +58,20 @@ It exits with 0 when every proposition is in place, or when `--write` wrote ever
 - **THEN** it is, byte for byte, the string `json.dumps(json.loads(line), ensure_ascii=False)` gives for it; a number that Python would write otherwise (`1.00`, `-0`, `1E2`) keeps the way it was written
 
 ---
+
+<!-- @trace
+source: idd-56-fix1
+updated: 2026-11-21
+code:
+  - tests/PropositionsKitTests/RelocateTests.swift
+  - Sources/PropositionsKit/Revise.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - tests/PropositionsKitTests/ReviseLedgerTests.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - Sources/PropositionsKit/Relocate.swift
+-->
+
+---
 ### Requirement: A retirement records the propositions that replace it
 
 The command-line tool SHALL have a subcommand `propositions revise retire --jsonl <ledger> --retire <id>[=<id>,<id>] … --since <YYYY-MM-DD> --reason <text> [--mechanism comment_env|line_comment|removed] [--match exact|by_reading] [--ref <text>] [--write]`. Each `--retire` names a live proposition and, after `=`, the ids of the live propositions that replace it, in order (a replacement in another ledger is written `<ledger>#<id>`, as the requirement on replacements in another ledger says); the bare id says that the passage was deleted, and an empty id after `=` (`old=`, `old=b,,c`) is refused. Without `--write` it writes nothing.
@@ -182,6 +196,59 @@ It prints a line for each citation it drops (`drop <citing>: …`), each it redi
 - **GIVEN** the ledger of the retirement example after writing, in which `c` (line 3 of the manuscript) cites `old` and `a`, `d` (line 4) cites `gone2` and `old`, and `e` (line 1) cites `old`, where `old` is replaced by `b` (line 2) and `c`
 - **WHEN** `propositions revise redirect --write` runs
 - **THEN** `c` cites `b` and `a`, `d` cites `b` and `c`, `e` cites nothing, the other lines are as they were, the command prints one line for each citation dropped or redirected and `written: main.jsonl`, exits with 0, and a second dry run prints `nothing to change`
+
+---
+
+<!-- @trace
+source: idd-56-retire
+updated: 2026-11-21
+code:
+  - plugins/propositions/docs/OBLIGATIONS.md
+  - Sources/PropositionsKit/Relocate.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - tests/PropositionsKitTests/RelocateTests.swift
+  - tests/PropositionsKitTests/ReviseLedgerTests.swift
+  - plugins/propositions/catalog/obligations.yaml
+  - plugins/propositions/skills/prop-ledger/SKILL.md
+  - Sources/PropositionsKit/JSONValue.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - plugins/propositions/templates/ledger/_meta.template.json
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/Revise.swift
+  - CLAUDE.md
+  - docs/SCHEMA.md
+tests:
+  - tests/test_plugin_payload_tracked.py
+-->
+
+<!-- @trace
+source: idd-56-fix1
+updated: 2026-11-21
+code:
+  - tests/PropositionsKitTests/RelocateTests.swift
+  - Sources/PropositionsKit/Revise.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - tests/PropositionsKitTests/ReviseLedgerTests.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - Sources/PropositionsKit/Relocate.swift
+-->
+
+<!-- @trace
+source: idd-133-fix1
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReviseOtherLedger.swift
+  - Sources/PropositionsKit/ReviseLedger.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/CLI.swift
+  - plugins/propositions/templates/ledger/_meta.template.json
+  - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/ReviseRun.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+  - plugins/propositions/skills/prop-ledger/SKILL.md
+-->
 
 ---
 ### Requirement: A replacement may be a proposition of another ledger

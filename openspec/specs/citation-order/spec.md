@@ -132,6 +132,36 @@ The check reads only what these rules state. An `\input` inside a macro definiti
 - **THEN** line 1 includes nothing, line 2 includes `a.tex`, and the check does not stop
 
 ---
+
+<!-- @trace
+source: idd-154-other-spelling
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/LedgerOrder.swift
+  - Sources/PropositionsKit/Paragraphs.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/LedgerOrderTests.swift
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
+
+<!-- @trace
+source: idd-69-fix2
+updated: 2026-11-21
+code:
+  - tests/PropositionsKitTests/AuditTests.swift
+  - Sources/PropositionsKit/AuditCitations.swift
+  - Sources/PropositionsKit/AuditSymbols.swift
+  - Sources/PropositionsKit/AuditRun.swift
+  - Sources/PropositionsKit/AuditSource.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+-->
+
+---
 ### Requirement: A citation of a later proposition is reported as a warning
 
 A proposition is retired when its ledger line has a well-formed `retired` block, as `docs/SCHEMA.md` defines it and the ledger validator checks it: an object whose `since` is a calendar date written `YYYY-MM-DD`, whose `mechanism` is `comment_env`, `line_comment` or `removed`, whose `match` is `exact` or `by_reading`, and whose `reason` is a string that is not blank. Any other `retired` value retires nothing: the proposition is checked like one without it. For every proposition that is not retired, and every id in its `cites` that names a proposition of the ledger that is not retired, the check SHALL report a warning when the cited proposition's position is later than the citing one's. Each proposition is judged from its own position. Two propositions at the same position are not reported. The check SHALL NOT read `claim_type`: a forward citation that is a roadmap or a promissory note is reported like any other, and the author judges it (recognising the two mechanically is open, issue 93). Warnings SHALL NOT make the command fail: with warnings only, the exit code is 0. A citation of an id the ledger does not hold is not this check's concern and is skipped. When an id is used by more than one proposition, which is another check's concern, a citation of that id is judged against the first of them in the ledger's line order that is not retired and whose position could be read.
@@ -220,6 +250,31 @@ An empty ledger line and a line that begins with `//` are skipped, as `docs/SCHE
 - **GIVEN** a ledger whose first line is `// hand-written note`, followed by two propositions
 - **WHEN** the check runs
 - **THEN** nothing is reported as unreadable
+
+---
+
+<!-- @trace
+source: idd-154-other-spelling
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/LedgerOrder.swift
+  - Sources/PropositionsKit/Paragraphs.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/LedgerOrderTests.swift
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
+
+<!-- @trace
+source: idd-46-fix4
+updated: 2026-11-19
+code:
+  - propositions-projects.code-workspace
+-->
 
 ---
 ### Requirement: The binary is published only by the maintainer

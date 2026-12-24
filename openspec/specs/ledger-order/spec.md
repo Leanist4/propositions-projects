@@ -242,3 +242,33 @@ A location whose file is not in the tree SHALL be refused with exit 2. A locatio
 | a directory where the ledger is named | the ledger was not found |
 
 - **THEN** it exits with 2, prints nothing on standard output and one line that starts with `error: ` on standard error, the ledger has the bytes it had, and no other file is beside it
+
+---
+
+<!-- @trace
+source: idd-154-other-spelling
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/LedgerOrder.swift
+  - Sources/PropositionsKit/Paragraphs.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/LedgerOrderTests.swift
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
+
+---
+
+<!-- @trace
+source: idd-59-ledger-order
+updated: 2026-11-21
+code:
+  - Sources/PropositionsKit/CLI.swift
+  - Sources/PropositionsKit/LedgerOrder.swift
+  - CLAUDE.md
+  - tests/PropositionsKitTests/LedgerOrderTests.swift
+-->

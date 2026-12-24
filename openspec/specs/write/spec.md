@@ -54,6 +54,59 @@ The paragraph, its propositions and its records are made in the copies (the skil
 - **THEN** it exits with 2 and the original `main.tex` is as it was
 
 ---
+
+<!-- @trace
+source: idd-154-other-spelling
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CiteOrder.swift
+  - Sources/PropositionsKit/LedgerOrder.swift
+  - Sources/PropositionsKit/Paragraphs.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/LedgerOrderTests.swift
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
+
+<!-- @trace
+source: idd-49-write
+updated: 2026-11-21
+code:
+  - plugins/propositions/catalog/obligations.yaml
+  - Sources/PropositionsKit/Version.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+  - CLAUDE.md
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - Sources/PropositionsKit/CLI.swift
+tests:
+  - tests/test_plugin_payload_tracked.py
+-->
+
+<!-- @trace
+source: idd-49-fix1
+updated: 2026-11-21
+code:
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
+-->
+
+<!-- @trace
+source: idd-131-rewrite-reads-and-first-paragraph
+updated: 2026-11-23
+code:
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteRewrite.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+
+tests:
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
+
+-->
+
+---
 ### Requirement: The first paragraph of a draft with no proposition goes before \end{document}
 
 When the ledger has no live proposition, `propositions write prepare` SHALL place the paragraph after the last line of text before the first line of the main file that is `\end{document}` (white space around it aside). It SHALL refuse, with exit 2, a main file without such a line, and one with no line before it.
@@ -486,6 +539,15 @@ On a rewrite, `write check` SHALL report as a problem a staged manuscript whose 
 - **GIVEN** a manuscript whose main file is `supp.tex`, with an empty ledger, and `article.json` beside the ledger banning `extra analysis`
 - **WHEN** a paragraph that holds the phrasing is drafted and `write check` runs
 - **THEN** the report begins with `supp.tex:L`
+
+---
+
+<!-- @trace
+source: idd-118-fix1
+updated: 2026-11-22
+code:
+  - propositions-projects.code-workspace
+-->
 
 ---
 ### Requirement: The parts of a run are taken from article.json, not from write.json
