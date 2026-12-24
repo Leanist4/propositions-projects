@@ -61,6 +61,20 @@ If dirty, ask whether to commit/stash before running.
 
 ### Step 2: Run the orchestrator
 
+First decide which directory R3 reads. Look at the files of the repository, and ask the author when
+they do not settle it. The cases are these four:
+
+| The analysis code is | R3 reads |
+|---|---|
+| all in `analysis/` | that directory; no option is needed |
+| all in another directory | that directory: add `--code-root path/to/code` |
+| in more than one directory | the closest directory that holds all of it, with `--code-root` |
+| none, in any language | an empty directory made for the run (the second command below) |
+
+R3 reads only `.py` files. Scripts in another language and notebooks are analysis code too: a
+manuscript that has them is not one without code. Name those files in the report as not checked, not
+as clean.
+
 ```bash
 # R1 and R2 run on the plugin's pinned propositions binary (fetched at session start, macOS),
 # through the launcher only: an inherited PROPOSITIONS_CLI is dropped, so no other binary is used.
@@ -68,15 +82,29 @@ env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$
 # If code lives elsewhere: add --code-root path/to/code after "$MANUSCRIPT_ROOT".
 ```
 
+A manuscript with no analysis code in any language, instead of the command above:
+
+```bash
+EMPTY="$(mktemp -d)" && mkdir "$EMPTY/no-analysis-code" || exit 2
+env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$RUNNER" "$MANUSCRIPT_ROOT" --code-root "$EMPTY/no-analysis-code"; RC=$?
+rmdir "$EMPTY/no-analysis-code" "$EMPTY"
+(exit $RC)
+```
+
+Say in the report that the code pass ran on an empty directory because the manuscript has no
+analysis code. R3 still reports the names that `docs/**/*.md` writes alone in backticks and that have
+an underscore or a capital letter after the first character (`fit_model`, not `simulate` or
+`fit_model()`), as FYI when the TeX or the bibliography has the name as a label or a key. A clean
+result says that the documents hold no such name; it does not say that they refer to no code.
+
 When the pinned binary is not installed (another system than macOS, a session that could not
 fetch it), the run stops with exit 2 and names R1 and R2 as not run: report the audit as not run,
 not as clean.
 
 `run-audit.sh` runs R1+R2+R3+R4 in order, writes a merged report to
 `$MANUSCRIPT_ROOT/docs/audit/audit-YYYY-MM-DD.md`, and exits `0` clean / `1` ≥1 finding /
-`2` tool error. Note: R3 requires the `--code-root` directory to exist (default `analysis/`);
-a manuscript with no code should point `--code-root` at an existing dir or expect exit 2 from
-that pass.
+`2` tool error. The directory that R3 reads has to exist: without it nothing runs and the exit
+code is 2.
 
 ### Step 3: Review findings
 
@@ -86,6 +114,10 @@ Read `$MANUSCRIPT_ROOT/docs/audit/audit-YYYY-MM-DD.md`:
 - **Suspicious / FYI** → review; most are ignorable
 
 ### Step 4: Per-finding triage (AskUserQuestion when the batch ≥ 10)
+
+First look for the name of each Definite R3 finding in the analysis code that R3 did not read (the
+files named as not checked in Step 2). A name defined there is not a finding: list it with those
+files and file no issue for it.
 
 | Severity | Action |
 |----------|--------|
