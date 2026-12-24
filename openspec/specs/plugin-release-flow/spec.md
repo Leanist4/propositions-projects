@@ -46,9 +46,12 @@ The repository SHALL contain a release-flow document (docs/RELEASE-FLOW.md) desc
 
 <!-- @trace
 source: idd-46-fix2
-updated: 2026-11-19
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - docs/RELEASE-FLOW.md
+  - scripts/release-signed.sh
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
 -->
 
 ---

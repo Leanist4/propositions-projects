@@ -64,7 +64,27 @@ extension ReviseLedger {
         /// hard link counts too).
         let itself: Set<String>
         let itselfFiles: Set<[UInt64]>
-        private var read: [String: (live: [[UInt32]: Int], retired: [[UInt32]: Int])?] = [:]
+        private var read: [String: Other] = [:]
+
+        /// Another ledger as it was read: its ids, or why it has none to offer.
+        private enum Other {
+            case census(live: [[UInt32]: Int], retired: [[UInt32]: Int])
+            case unusable(String)
+
+            init(_ url: URL) {
+                guard let data = LedgerOrder.read(url)?.data else {
+                    self = .unusable("is in a ledger that is not there, is no regular file or cannot be opened")
+                    return
+                }
+                do {
+                    let counts = ReviseLedger.census(try ReviseLedger.lines(data, ledger: "that ledger"))
+                    self = .census(live: counts.live, retired: counts.retired)
+                } catch {
+                    let why = (error as? Revise.Failure)?.message ?? "\(error)"
+                    self = .unusable("is in a ledger that cannot be parsed (\(why))")
+                }
+            }
+        }
 
         init(directory: URL, itself: [URL]) {
             self.directory = directory
@@ -88,13 +108,12 @@ extension ReviseLedger {
             if itself.contains(place) || Self.file(url.resolvingSymlinksInPath()).map(itselfFiles.contains) == true { return "names this ledger: write the id alone" }
             let size = (try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path))?[.size] as? NSNumber
             if let size, size.int64Value > Int64(Self.maximumBytes) { return "is in a ledger larger than 64 MiB, which is not read" }
-            if read.index(forKey: place) == nil {
-                // updateValue keeps a ledger that cannot be read as a nil entry; a subscript would drop it.
-                read.updateValue(LedgerOrder.read(url).flatMap { try? ReviseLedger.lines($0.data) }.map(census), forKey: place)
+            let other = read[place] ?? Other(url)
+            read[place] = other
+            switch other {
+            case let .unusable(why): return why
+            case let .census(live, retired): return ReviseLedger.state(id, (live, retired))?.message("that ledger")
             }
-            guard let counts = read[place] ?? nil else { return "is in a ledger that cannot be read" }
-            let reason = ReviseLedger.unresolved(id, counts)
-            return reason == "is no proposition of the ledger" ? "is no proposition of that ledger" : reason
         }
     }
 }

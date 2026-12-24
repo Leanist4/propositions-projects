@@ -152,10 +152,59 @@ struct WriteRewriteTests {
         lines[28] = "Joined to the paragraph."
         let handed = lines.joined(separator: "\n")
         let reader: (URL) -> String? = { $0.lastPathComponent == "main.tex" ? handed : try? String(contentsOf: $0, encoding: .utf8) }
-        let fromDisk = WriteRewrite.locations(stagedMain: main, read: { try? String(contentsOf: $0, encoding: .utf8) }, ledger: ledger, mapped: [Self.new])
-        let fromHanded = WriteRewrite.locations(stagedMain: main, read: reader, ledger: ledger, mapped: [Self.new])
+        let fromDisk = WriteRewrite.locations(stagedMain: main, source: .disk, ledger: ledger, mapped: [Self.new])
+        let fromHanded = WriteRewrite.locations(stagedMain: main, source: TreeSource(read: reader), ledger: ledger, mapped: [Self.new])
         #expect(fromDisk.isEmpty)
         #expect(fromHanded.contains { $0.contains("does not start a paragraph") })
+    }
+
+    /// What the checks of a rewrite say after the staged files were read, before and after `swap`.
+    /// `main` and `part` are what the staged main file and the file it includes hold beside their text.
+    func problems(main: String = "", part: String = "", swap: (URL, Box) throws -> Void) throws -> (before: [String], after: [String]) {
+        let box = try setUp()
+        try edit(box, "paper/main.tex") { $0.replacingOccurrences(of: "\\end{document}", with: "\\input{part}\n\\end{document}") }
+        _ = try box.write("Part.\n", to: "paper/part.tex")
+        #expect(run(Self.prepare, in: box).exitCode == 0)
+        try rewrite(box)
+        try edit(box, "stage/manuscript/main.tex") { $0.replacingOccurrences(of: "\\end{document}", with: main + "\n\\end{document}") }
+        try edit(box, "stage/manuscript/part.tex") { $0 + part + "\n" }
+        _ = try box.write("Extra.\n", to: "stage/manuscript/extra.tex")
+        _ = try box.write("Other text.\n\\input{extra}\n", to: "elsewhere/main.tex")
+        _ = try box.write("Other text.\n\\input{extra}\n", to: "elsewhere/part.tex")
+        _ = try box.write("Extra.\n", to: "elsewhere/extra.tex")
+        let manifest = try WriteParagraph.manifest(box.url.appendingPathComponent("stage"))
+        let payload = try WriteParagraph.load(manifest)
+        let before = WriteParagraph.check(manifest, payload).problems
+        try swap(box.url.appendingPathComponent("stage/manuscript"), box)
+        return (before, WriteParagraph.check(manifest, payload).problems)
+    }
+
+    func link(_ staged: URL, to other: URL) throws {
+        try FileManager.default.removeItem(at: staged)
+        try FileManager.default.createSymbolicLink(at: staged, withDestinationURL: other)
+    }
+
+    // spec-example: write / a staged file swapped for a link after it was read
+    @Test(arguments: ["manuscript/main.tex", "manuscript/part.tex", "manuscript"]) func `A staged file swapped for a link is judged by the bytes that were read`(name: String) throws {
+        let other = name.replacingOccurrences(of: "manuscript", with: "elsewhere")
+        let clean = try problems { try link($1.url.appendingPathComponent("stage/\(name)"), to: $1.url.appendingPathComponent(other)) }
+        #expect(clean.before.isEmpty && clean.after.isEmpty, "\(clean)")
+    }
+
+    @Test func `A file the staged text adds is reported whatever the staged path has become`() throws {
+        let found = ["the staged manuscript includes extra.tex, which prepare did not copy: a rewrite cannot add a file to the input tree"]
+        let main = try problems(main: "\\input{extra}") { stage, box in
+            _ = try box.write("Other text.\n", to: "elsewhere/main.tex")
+            try link(stage.appendingPathComponent("main.tex"), to: box.url.appendingPathComponent("elsewhere/main.tex"))
+        }
+        #expect(main.before == found && main.after == found, "\(main)")
+        let part = try problems(part: "\\input{extra}") {
+            _ = try $1.write("Other text.\n", to: "elsewhere/part.tex")
+            try link($0.appendingPathComponent("part.tex"), to: $1.url.appendingPathComponent("elsewhere/part.tex"))
+        }
+        #expect(part.before == found && part.after == found, "\(part)")
+        let gone = try problems(part: "\\input{extra}") { stage, _ in try FileManager.default.removeItem(at: stage.appendingPathComponent("part.tex")) }
+        #expect(gone.before == found && gone.after == found, "\(gone)")
     }
 
     // spec-example: write / a rewrite retires a passage moved to another document
@@ -221,8 +270,9 @@ struct WriteRewriteTests {
         let check = run(["check", "--stage", "stage"], in: box)
         #expect(check.exitCode == 0, "\(check)")
         #expect(run(["commit", "--stage", "stage"], in: box).exitCode == 0)
-        #expect(try String(contentsOf: box.url.appendingPathComponent("paper/propositions/main.jsonl"), encoding: .utf8)
-            .contains(#""reason": "rewritten", "replaced_by": ["\#(Self.new)"]}}"#))
+        let ledger = try String(contentsOf: box.url.appendingPathComponent("paper/propositions/main.jsonl"), encoding: .utf8)
+        let earlier = try #require(ledger.components(separatedBy: "\n").first { $0.hasPrefix(#"{"id": "earlier""#) })
+        #expect(earlier.hasSuffix(#""reason": "rewritten", "replaced_by": ["\#(Self.new)"]}}"#), "\(earlier)")
     }
 
     // spec-example: write / an earlier retirement changed in another way
@@ -233,7 +283,7 @@ struct WriteRewriteTests {
         (#"["OLD"]"#, "7", "the replaced_by of earlier is not a list"),
         (#", "replaced_by": ["OLD"]"#, "", "the replaced_by of earlier was removed"),
         (#"["OLD"]"#, "[7]", #"the replaced_by of earlier holds a value that is neither an id nor {"ledger", "id"}"#),
-        (#"["OLD"]"#, #"[{"ledger": "none.jsonl", "id": "s1"}]"#, "earlier is replaced by none.jsonl#s1, which is in a ledger that cannot be read"),
+        (#"["OLD"]"#, #"[{"ledger": "none.jsonl", "id": "s1"}]"#, "earlier is replaced by none.jsonl#s1, which is in a ledger that is not there, is no regular file or cannot be opened"),
     ])
     func `An earlier retirement changed in another way is a problem`(old: String, new: String, problem: String) throws {
         let box = try rewriteAfterAnEarlierOne()

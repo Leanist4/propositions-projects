@@ -4,7 +4,8 @@ import Foundation
 ///
 /// Unlike a new paragraph, a rewrite may change every file of the input tree. What it may not do
 /// is lose a proposition: every line of the ledger keeps its id and everything but `location` and
-/// `cites`, and may gain `retired`; new propositions are added. The structure sidecars are rebuilt
+/// `cites`, and may gain `retired`; of a proposition retired before, only what replaces it may change
+/// (`replaced_by`, issue 136); new propositions are added. The structure sidecars are rebuilt
 /// and left to the structure validator. The paragraphs written from the outline are listed, one
 /// per line, in `outline-map.jsonl` of the staging directory, and `commit` copies them into
 /// `outline-trace.jsonl`.
@@ -255,8 +256,8 @@ public enum WriteRewrite {
 
     /// Every live proposition of the staged ledger has to be located in the staged tree, and each
     /// mapped proposition has to start a paragraph: its line follows a blank line or a sectioning line.
-    static func locations(stagedMain: URL, read: (URL) -> String?, ledger: Data, mapped: [String]) -> [String] {
-        guard let order = try? ReadingOrder(mainFile: stagedMain, read: read), let rows = try? ReviseLedger.lines(ledger) else {
+    static func locations(stagedMain: URL, source: TreeSource, ledger: Data, mapped: [String]) -> [String] {
+        guard let order = try? ReadingOrder(mainFile: stagedMain, source: source), let rows = try? ReviseLedger.lines(ledger) else {
             return ["the staged manuscript or ledger cannot be read to check locations"]
         }
         let directory = stagedMain.deletingLastPathComponent()
@@ -276,7 +277,7 @@ public enum WriteRewrite {
             guard mapped.contains(where: { WriteFromOutline.same($0, id) }) else { continue }
             let name = location.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) }
             let url = name.map { directory.appendingPathComponent($0) } ?? stagedMain
-            let lines = LatexLine.splitLines(read(url) ?? "")
+            let lines = LatexLine.splitLines(source.read(url) ?? "")
             // A paragraph starts after a blank line, or right after a sectioning line.
             let i = location.start - 1
             let starts = i < lines.count && !LedgerOrder.stripped(lines[i]).isEmpty
@@ -291,10 +292,10 @@ public enum WriteRewrite {
     /// What each written paragraph opens and discharges, against what its outline record plans
     /// (issue 116). The propositions of a paragraph are the live ones from the proposition the
     /// map names up to the one the map names next, in reading order.
-    static func commitments(records: [(String, String)], outline: Outline, stagedMain: URL, read: (URL) -> String?,
+    static func commitments(records: [(String, String)], outline: Outline, stagedMain: URL, source: TreeSource,
                             ledger: Data, discourse: Data) -> [String] {
         guard OutlineCommitments.plansAny(outline.paragraphs.compactMap(\.value)),
-              let order = try? ReadingOrder(mainFile: stagedMain, read: read), let rows = try? ReviseLedger.lines(ledger) else { return [] }
+              let order = try? ReadingOrder(mainFile: stagedMain, source: source), let rows = try? ReviseLedger.lines(ledger) else { return [] }
         var placed: [(position: [Int], id: String)] = []
         for row in rows where !row.isRetired {
             guard let id = row.id, let location = row.location, let position = order.position(file: location.file, line: location.start) else { continue }

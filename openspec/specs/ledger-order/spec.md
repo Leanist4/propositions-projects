@@ -45,7 +45,6 @@ source: idd-59-fix4
 updated: 2026-11-21
 code:
   - tests/PropositionsKitTests/LedgerOrderTests.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/LedgerOrder.swift
 -->
 
@@ -122,7 +121,6 @@ code:
   - tests/fixtures/retired-python/derive-paragraphs/a-row-with-white-space-outside-json-s-before-the-object.json
   - tests/fixtures/retired-python/derive-paragraphs/a-structure-sidecar-that-starts-with-a-byte-order-mark.json
   - tests/PropositionsKitTests/RetiredPython.swift
-  - propositions-projects.code-workspace
   - tests/fixtures/retired-python/derive-paragraphs/no-location.json
   - docs/SCHEMA.md
   - tests/fixtures/retired-python/derive-paragraphs/a-section-start-splits-a-paragraph.json
@@ -248,7 +246,6 @@ updated: 2026-11-21
 code:
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/LedgerOrder.swift
-  - propositions-projects.code-workspace
   - CLAUDE.md
   - tests/PropositionsKitTests/LedgerOrderTests.swift
 -->

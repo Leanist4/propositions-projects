@@ -57,7 +57,6 @@ It exits with 0 when every proposition is in place, or when `--write` wrote ever
 source: idd-56-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/RelocateTests.swift
   - Sources/PropositionsKit/Revise.swift
   - Sources/PropositionsKit/ReviseLedger.swift
@@ -92,7 +91,6 @@ The command SHALL refuse, with exit 2, one line on standard error that starts wi
 source: idd-56-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/RelocateTests.swift
   - Sources/PropositionsKit/Revise.swift
   - Sources/PropositionsKit/ReviseLedger.swift
@@ -114,7 +112,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -141,7 +138,6 @@ code:
 source: idd-56-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/RelocateTests.swift
   - Sources/PropositionsKit/Revise.swift
   - Sources/PropositionsKit/ReviseLedger.swift
@@ -163,7 +159,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -200,7 +195,6 @@ code:
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-ledger/SKILL.md
   - Sources/PropositionsKit/JSONValue.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/ReviseLedger.swift
   - plugins/propositions/templates/ledger/_meta.template.json
   - Sources/PropositionsKit/CLI.swift
@@ -215,7 +209,6 @@ tests:
 source: idd-56-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/RelocateTests.swift
   - Sources/PropositionsKit/Revise.swift
   - Sources/PropositionsKit/ReviseLedger.swift
@@ -237,7 +230,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -250,6 +242,8 @@ A `replaced_by` item SHALL be either a string, an id of the same ledger, or an o
 `propositions revise retire` SHALL take such a replacement written `<ledger>#<id>` after `=` (the last `#` splits the two, so an id of this ledger that holds `#` cannot be named on the command line), record it as that object, and refuse, with exit 2 and nothing written, one whose ledger cannot be read, whose id is not exactly one live line of that ledger, whose path is absolute or empty, or whose ledger is this ledger: the same path, or the same file (device and inode after symlinks are resolved, so a hard link counts, reached directly or through a symlink). `--ledger-dir <directory>` gives the directory the paths are relative to when `--jsonl` names a copy that keeps the original's file name (a copy under another name is not recognised as this ledger); without it they are relative to the ledger's own directory.
 
 `propositions revise check` SHALL read each ledger an object names, once, and report as a problem an object whose ledger cannot be read, whose id is not exactly one live line of that ledger, or whose ledger is this ledger, and an item that is neither a string nor such an object. It takes `--ledger-dir` as `retire` does, and so does `redirect`.
+
+The message about a ledger that cannot be used SHALL say why: that it is not there, is no regular file or cannot be opened, or that it cannot be parsed, with the number of the first line that is not UTF-8 or not JSON. Each command SHALL read the other ledger itself and record nothing about it: two commands that run one after the other judge the bytes each of them finds. None of them writes to it.
 
 Another ledger larger than 64 MiB SHALL NOT be read, since the path may lead to any file; a replacement in it is refused, or reported, as one in a ledger that is not read.
 
@@ -266,6 +260,16 @@ Another ledger larger than 64 MiB SHALL NOT be read, since the path may lead to 
 - **WHEN** `revise retire --retire old=b,supp/supp.jsonl#s1 --write` runs, and then `revise check`
 - **THEN** `retire` prints `retire old: replaced by b, supp/supp.jsonl#s1`, the line of `old` ends with `"replaced_by": ["b", {"ledger": "supp/supp.jsonl", "id": "s1"}]}}`, and `check` prints `1 replaced, 0 deleted, 0 without replaced_by, 0 problem(s)` and exits with 0
 
+##### Example: why another ledger could not be used
+
+| The other ledger | The message ends with |
+|---|---|
+| no file at that path | `is in a ledger that is not there, is no regular file or cannot be opened` |
+| a directory | `is in a ledger that is not there, is no regular file or cannot be opened` |
+| a file without the permission to read it | `is in a ledger that is not there, is no regular file or cannot be opened` |
+| line 1 is a comment, line 2 is `{oops` | `is in a ledger that cannot be parsed (invalid JSON on line 2 of that ledger)` |
+| line 1 holds a byte that is not UTF-8 | `is in a ledger that cannot be parsed (line 1 of that ledger is not UTF-8)` |
+
 ##### Example: another ledger that is too large
 
 - **GIVEN** a file `supp/large.jsonl` of one byte more than 64 MiB
@@ -277,6 +281,8 @@ Another ledger larger than 64 MiB SHALL NOT be read, since the path may lead to 
 - **GIVEN** the same ledgers, `old` retired with the only replacement `supp/supp.jsonl#s1`, and `c` citing `old`
 - **WHEN** `revise redirect` runs
 - **THEN** it prints `drop c: old is replaced only in another ledger (supp/supp.jsonl#s1), which a citation cannot cross` and exits with 1
+
+---
 
 
 <!-- @trace
