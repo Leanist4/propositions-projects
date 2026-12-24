@@ -207,7 +207,7 @@ tests:
 
 With `--tex`, the place of an anchor SHALL be the position of the first line of its `location` in the manuscript's reading order, read from the main file's input tree by the rules of the capability `citation-order` (the requirement "Reading order comes from each proposition's location and the input tree"): the lines of an included file come where the main file includes it. The order across files is therefore the order in which the main file's tree reads them, and not an order listed in the ledger's `_meta.json`: a list of files does not say at which line of the main file each is read, and the citation-direction check already uses the tree.
 
-A location whose file is not in the tree SHALL be refused with exit 2. A tree that cannot be read (a missing file, a cycle, a tree too deep) SHALL be refused with exit 2. The places that hold several propositions are printed as `<n> place(s) hold several propositions on the same line, check their order: <file>:<line>, <file>:<line>`, in reading order, with `main.tex` for the main file.
+A location whose file is not in the tree SHALL be refused with exit 2; when the name leads to a file of the tree all the same, the message adds the tree's own name for it, as the capability `citation-order` says. A tree that cannot be read (a missing file, a cycle, a tree too deep) SHALL be refused with exit 2. The places that hold several propositions are printed as `<n> place(s) hold several propositions on the same line, check their order: <file>:<line>, <file>:<line>`, in reading order, with `main.tex` for the main file.
 
 #### Scenario: A ledger of a manuscript of several files can be checked
 
@@ -236,6 +236,7 @@ A location whose file is not in the tree SHALL be refused with exit 2. A tree th
 | no `--tex`, and a location in `sections/a.tex` | the location names another file; pass `--tex` |
 | a location in `sections/zz.tex`, which the tree does not read | the file is not in the input tree of `main.tex` |
 | a location in a file written from the root of the file system | the file is not in the input tree |
+| a location in `sections/alias.tex`, a symbolic link to `sections/a.tex` | the file is not in the input tree of `main.tex`; it is the file the tree has as `sections/a.tex` |
 | a main file that does not exist | the main file cannot be read |
 | a ledger that does not exist | the ledger was not found |
 | a directory where the ledger is named | the ledger was not found |
@@ -243,12 +244,17 @@ A location whose file is not in the tree SHALL be refused with exit 2. A tree th
 - **THEN** it exits with 2, prints nothing on standard output and one line that starts with `error: ` on standard error, the ledger has the bytes it had, and no other file is beside it
 
 <!-- @trace
-source: idd-59-ledger-order
-updated: 2026-11-21
+source: idd-154-other-spelling
+updated: 2026-12-24
 code:
-  - Sources/PropositionsKit/CLI.swift
+  - CHANGELOG.md
+  - Sources/PropositionsKit/CiteOrder.swift
   - Sources/PropositionsKit/LedgerOrder.swift
-  - propositions-projects.code-workspace
-  - CLAUDE.md
+  - Sources/PropositionsKit/Paragraphs.swift
+  - Sources/PropositionsKit/ReadingOrder.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
   - tests/PropositionsKitTests/LedgerOrderTests.swift
+  - tests/PropositionsKitTests/ParagraphsTests.swift
+  - tests/PropositionsKitTests/ReadingOrderTests.swift
+  - tests/PropositionsKitTests/WriteParagraphTests.swift
 -->
