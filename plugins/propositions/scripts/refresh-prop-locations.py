@@ -475,6 +475,55 @@ def widen_to_text(
     return span
 
 
+_LABEL_LINE = re.compile(r"\\label\{[^{}]*\}")  # prints nothing, though normalization keeps it
+
+
+def _reaches_own_edge(
+    tex_lines: list[str], line_no: int, text: str, normalize_fn, role: str
+) -> bool:
+    """Whether manuscript line `line_no`, which normalizes to nothing, holds the
+    delimiter the prop's text begins (`role` "open") or ends ("close") with."""
+    edge = _code(tex_lines[line_no - 1]).strip()
+    own = [code for code in (_code(line).strip() for line in text.split("\n")) if code]
+    if not edge or not own or normalize_fn(edge + "\n").strip():
+        return False
+    if not (own[0].startswith(edge) if role == "open" else own[-1].endswith(edge)):
+        return False
+    col = tex_lines[line_no - 1].index(edge)
+    return _delimiter_is_live(_scan_for(tex_lines), line_no, col, edge, role)
+
+
+def keep_covering_claim(
+    span: tuple[int, int], claim: tuple[int | None, int | None], text: str, tex_lines: list[str], normalize_fn
+) -> tuple[int, int]:
+    """The stored span instead of `span`, when it already covers `span` and adds
+    only the prop's own delimiter lines (issue 156).
+
+    `widen_to_text` compares lines as they are written. A text that differs from
+    the manuscript in what normalization ignores (a comment or a label it leaves
+    out, white space, the line breaks) is located without its closing line, and
+    a location that had it would be written short. Each side the stored span
+    adds has to end on the delimiter the text itself begins or ends with, a real
+    one, and hold no blank line and nothing that normalizes to something, a
+    `\\label` on a line of its own excepted.
+    """
+    start, end = span
+    first, last = claim
+    if first is None or last is None or not (1 <= first <= start and end <= last <= len(tex_lines)):
+        return span
+    for line_no in [*range(first, start), *range(end + 1, last + 1)]:
+        line = tex_lines[line_no - 1]
+        if not line.strip():
+            return span
+        if normalize_fn(line + "\n").strip() and not _LABEL_LINE.fullmatch(_code(line).strip()):
+            return span
+    if first < start and not _reaches_own_edge(tex_lines, first, text, normalize_fn, "open"):
+        return span
+    if last > end and not _reaches_own_edge(tex_lines, last, text, normalize_fn, "close"):
+        return span
+    return first, last
+
+
 def read_tex_lines(path: Path) -> tuple[str, list[str]]:
     """(text, lines) of one manuscript file, as every `location` this tool writes counts them.
 
@@ -612,7 +661,10 @@ def _refresh_jsonl(
             new_lines.append(p)
             continue
 
-        actual_start, actual_end = widen_to_text(span, text, tex_lines, normalize)
+        widened = widen_to_text(span, text, tex_lines, normalize)
+        actual_start, actual_end = keep_covering_claim(
+            widened, (claimed_start, claimed_end), text, tex_lines, normalize
+        )
         new_loc = (
             f"{loc_prefix}:L{actual_start}-L{actual_end}"
             if actual_end > actual_start

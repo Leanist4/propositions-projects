@@ -792,3 +792,49 @@ def test_braced_verb_argument_ends_at_its_brace(tmp_path: Path):
     # spec-example: location-refresh / a braced \verb argument ends at its brace
     lines = ["Use \\verb{x} \\[", "x=1.", "\\]"]
     _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
+
+
+@pytest.mark.parametrize(
+    "lines, own",
+    [
+        # a comment, or a label, inside the display that the text leaves out
+        (["\\[", "x=1,", "% note", "y=2.", "\\]"], ["\\[", "x=1,", "y=2.", "\\]"]),
+        (["\\begin{equation}", "\\label{eq}", "x=1.", "\\end{equation}"], ["\\begin{equation}", "x=1.", "\\end{equation}"]),
+        # other runs of white space
+        (["Let", "\\[", " x =  1,", " y=2.", "\\]"], ["Let", "\\[", " x = 1,", " y=2.", "\\]"]),
+        # the text on one line, or wrapped in another way
+        (["Let", "\\[", " x=1,", " \\qquad y=2.", "\\]"], ["Let \\[ x=1, \\qquad y=2. \\]"]),
+        (["Let", "\\[", "x=1,", "y=2.", "\\]"], ["Let \\[ x=1, y=2.", "\\]"]),
+        (["\\[", "x=1,", "y=2.", "\\] % end"], ["\\[ x=1, y=2. \\]"]),
+        (["$$", "x=1,", "% note", "y=2.", "$$"], ["$$", "x=1,", "y=2.", "$$"]),
+    ],
+)
+def test_a_stored_location_that_covers_the_text_is_not_shortened(tmp_path: Path, lines, own):
+    # spec-example: location-refresh / a stored location that covers the text is not shortened
+    before = ["Before.", ""]
+    _unchanged_case(tmp_path, before + lines + ["", "After."], own, f"main.tex:L3-L{2 + len(lines)}")
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored, expected",
+    [
+        # past the text's own closing line
+        (["\\[", "x=1,", "% note", "y=2.", "\\]", "\\["], ["\\[", "x=1,", "y=2.", "\\]"], "L1-L6", "L2-L4"),
+        # the text has no closing line of its own
+        (["Let", "\\[", " x =  1.", "\\]"], ["Let", "\\[", " x = 1."], "L1-L4", "L1-L3"),
+        # a delimiter that belongs to the text before
+        (["$$", "a", "$$", "b =  1", "After."], ["$$", "b = 1", "$$"], "L3-L4", "L4"),
+        # a blank line, or other text, in between
+        (["x =  1.", "", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
+        (["x =  1.", "Other.", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
+        # a closing line that is only in a comment
+        (["\\[ x =  1.", "% \\]"], ["\\[ x = 1.", "\\]"], "L1-L2", "L1"),
+    ],
+)
+def test_a_stored_location_that_covers_other_text_is_corrected(tmp_path: Path, lines, own, stored, expected):
+    # spec-example: location-refresh / a stored location that covers other text is corrected
+    prop = _prop("51", "\n".join(own), stored)
+    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 0, result.stderr
+    assert _read_props(jsonl)[0]["location"] == f"main.tex:{expected}", result.stderr

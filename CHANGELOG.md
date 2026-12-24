@@ -34,6 +34,12 @@ history and the issues they name.
   and says for each whether it joins the paragraph beside it, joins the paragraph that leads to the
   definition or result it explains, or stays, with the reason (#219).
 
+### Fixed
+
+- `refresh-prop-locations.py` no longer shortens a location that already covers the proposition's own
+  closing or opening delimiter line when the text differs from the manuscript only in a comment, a
+  label, white space or its line breaks (#156).
+
 ## [0.24.5] - 2026-12-22
 
 The repository moved from Leanist4 to ManuscriptTools (#215), and the repository and the marketplace
