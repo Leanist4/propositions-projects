@@ -8,7 +8,7 @@ How `refresh-prop-locations.py`, which `propositions:prop-sync` runs to refresh 
 
 ### Requirement: A refreshed location covers the proposition's own delimiter lines
 
-When `refresh-prop-locations.py` locates a proposition whose text begins or ends with a line that normalizes to nothing on its own (a lone `\[`, `\]`, `$$`, `\begin{equation}`, `\end{equation*}`, `\end{align*}` and the like), the written location SHALL include the manuscript line that holds that delimiter. After the windowed locator returns a span, the script SHALL consider the windows of the manuscript that have exactly as many lines as the proposition's text has between its first and last non-blank lines, that contain the locator's span, and that extend the span only on a side whose own line normalizes to nothing, nearest the span's start first, and SHALL keep the first window whose lines, each stripped of surrounding white space, match the proposition's lines: the window's first line ends with the proposition's first line, its last line starts with the proposition's last line, and every other line, blank lines included, is equal. A line normalizes to nothing when it does so as a line that ends with a newline, so a trailing comment (`\[ % start`) does not count. Whether a matched delimiter is real is read from one left-to-right pass over the manuscript file, as TeX reads it: text from an unescaped `%` to the end of the line is a comment; `\\`, `\$` and `\%` are control symbols, and a `\` at the end of a line does not take the line end, which still counts toward a blank line; spaces after a control word, and a single line end with the spaces after it unless the next line is blank, are skipped before its argument; the arguments of `\verb` and `\lstinline` (for `\lstinline` after an optional `[…]` argument, which ends at the first `]` on its line outside braces; up to the next copy of the delimiter on that line, or a braced argument), of `\url` and `\path` (a braced argument, or up to the next copy of another delimiter on that line), the first braced argument of `\href` (after an optional `[…]`), and the body of a verbatim-like environment (`verbatim`, `Verbatim`, `BVerbatim`, `lstlisting`, `minted`, `comment`, `filecontents`, each with or without `*`, up to its exact `\end{…}`, on the same line or a later one) are literal text, and a braced argument ends at its matching `}`, escaped `\{` and `\}` not counting; outside them a `$` opens inline math unless the next character is `$`, which opens a display, a `$` in inline math closes it, a `$$` in a display closes it, a `$` inside `\[…\]` or `\(…\)` does not change the mode, in math mode the braced argument of `\text`, `\mbox`, `\hbox`, `\textrm`, `\textit`, `\textbf`, `\textsf`, `\texttt`, `\textnormal` or `\intertext` is text whose `$` does not change the mode, and a blank line ends any math mode. These are the only literal commands and environments. When a side whose own line normalizes to nothing is matched this way, the matched delimiter SHALL be live in that pass: a control sequence starts at it, or, when that line without its comment is `$$`, a display opens there (on the first side) or closes there (on the last side). When no window matches, or the proposition has more than `MAX_SPAN` lines, the span SHALL stay as the locator returned it. The line reporting an update SHALL show the stored location before the update, as it was, and the location after it.
+When `refresh-prop-locations.py` locates a proposition whose text begins or ends with a line that normalizes to nothing on its own (a lone `\[`, `\]`, `$$`, `\begin{equation}`, `\end{equation*}`, `\end{align*}` and the like), the written location SHALL include the manuscript line that holds that delimiter. After the windowed locator returns a span, the script SHALL consider the windows of the manuscript that have exactly as many lines as the proposition's text has between its first and last non-blank lines, that contain the locator's span, and that extend the span only on a side whose own line normalizes to nothing, nearest the span's start first, and SHALL keep the first window whose lines, each stripped of surrounding white space, match the proposition's lines: the window's first line ends with the proposition's first line, its last line starts with the proposition's last line, and every other line, blank lines included, is equal. A line normalizes to nothing when it does so as a line that ends with a newline, so a trailing comment (`\[ % start`) does not count. Whether a matched delimiter is real is read from one left-to-right pass over the manuscript file, as TeX reads it: text from an unescaped `%` to the end of the line is a comment; `\\`, `\$` and `\%` are control symbols, and a `\` at the end of a line does not take the line end, which still counts toward a blank line; spaces after a control word, a single line end with the spaces after it unless the next line is blank, and comments, each with its line end under the same condition, are skipped before its argument, except that after `\verb`, `\lstinline`, `\url` and `\path` a `%` is a character, as TeX reads it there; the arguments of `\verb` and `\lstinline` (for `\lstinline` after an optional `[…]` argument, which ends at the first `]` on its line outside braces; up to the next copy of the delimiter on that line, or a braced argument), of `\url` and `\path` (a braced argument, or up to the next copy of another delimiter on that line), the first braced argument of `\href` (after an optional `[…]`), and the body of a verbatim-like environment (`verbatim`, `Verbatim`, `BVerbatim`, `lstlisting`, `minted`, `comment`, `filecontents`, each with or without `*`, up to its exact `\end{…}`, on the same line or a later one) are literal text, and a braced argument ends at its matching `}`, escaped `\{` and `\}` not counting; outside them a `$` opens inline math unless the next character is `$`, which opens a display, a `$` in inline math closes it, a `$$` in a display closes it, a `$` inside `\[…\]` or `\(…\)` does not change the mode, in math mode the braced argument of `\text`, `\mbox`, `\hbox`, `\fbox`, `\makebox`, `\framebox`, `\parbox`, `\textrm`, `\textit`, `\textbf`, `\textsf`, `\texttt`, `\textnormal`, `\textup`, `\textsc`, `\textsl`, `\textmd`, `\intertext` or `\shortintertext` (after the optional `[…]` arguments of `\makebox`, `\framebox` and `\parbox`, and the width of `\parbox`) is text whose `$` does not change the mode and whose comments end at their line end, the braces in them not counting, and a blank line ends any math mode. These are the only literal commands and environments. When a side whose own line normalizes to nothing is matched this way, the matched delimiter SHALL be live in that pass: a control sequence starts at it, or, when that line without its comment is `$$`, a display opens there (on the first side) or closes there (on the last side). When no window matches, or the proposition has more than `MAX_SPAN` lines, the span SHALL stay as the locator returned it. The line reporting an update SHALL show the stored location before the update, as it was, and the location after it.
 
 #### Scenario: A proposition ending in a display-math block
 
@@ -183,85 +183,32 @@ When `refresh-prop-locations.py` locates a proposition whose text begins or ends
 - **WHEN** the script runs on it
 - **THEN** the location stays `main.tex:L2-L5`, and the run reports 0 updated
 
+##### Example: a comment in a text box is a comment
+
+- **GIVEN** a manuscript that begins with `Where $\text{a % {` and `b}$ holds.`, or with `$$ \text{a % }` and `$b$$c$} $$`, followed by the lines `Let`, `$$`, `x=1.` and `$$`, and a proposition whose text is those four lines, located there
+- **WHEN** the script runs on it
+- **THEN** the location stays as it was
+
+##### Example: a comment between a control word and its argument is skipped
+
+- **GIVEN** the same proposition after one of these beginnings: `\begin%` and `{verbatim} $$ \end{verbatim}`; `See \href% note` and `  {http://x/$$}{x}.`; `$$ \text%` and `{$a$$b$} $$`; `$$ \parbox% a`, `[t]% b`, `{2cm}% c` and `{$a$$b$} $$`; `\begin% one`, `% two` and `{verbatim} $$ \end{verbatim}`
+- **WHEN** the script runs on it
+- **THEN** the location stays as it was
+
+##### Example: a percent sign after a literal command is a character
+
+- **GIVEN** the same proposition after a line `See \verb%$$% here.`, `See \url%x$$% here.` or `See \path%$$% here.`
+- **WHEN** the script runs on it
+- **THEN** the location stays `main.tex:L2-L5`: the second `%` closes the argument, and its `$$` is literal
+
+##### Example: formulas in any text box do not close a display
+
+- **GIVEN** the same proposition after a line `$$ \fbox{$a$$b$} $$`, or the same with `\makebox`, `\makebox[2cm][l]`, `\framebox[2cm]`, `\parbox{2cm}`, `\parbox[t][3cm][c]{2cm}`, `\textup`, `\textsc`, `\textsl`, `\textmd` or `\shortintertext`
+- **WHEN** the script runs on it
+- **THEN** the location stays `main.tex:L2-L5`
+
 ##### Example: a braced \verb argument ends at its brace
 
 - **GIVEN** a `main.tex` whose lines are `Use \verb{x} \[`, `x=1.` and `\]`, and a proposition whose text is `\[`, `x=1.`, `\]` with location `main.tex:L1-L3`
 - **WHEN** the script runs on it
 - **THEN** the location stays `main.tex:L1-L3`, and the run reports 0 updated
-
-<!-- @trace
-source: idd-110-delimiter-lines
-updated: 2026-11-27
-code:
-  - .claude-plugin/marketplace.json
-  - plugins/propositions/.claude-plugin/plugin.json
-  - plugins/propositions/scripts/refresh-prop-locations.py
-tests:
-  - tests/test_refresh_prop_locations.py
--->
-<!-- @trace
-source: idd-110-fix1
-updated: 2026-11-27
-code:
-  - plugins/propositions/scripts/refresh-prop-locations.py
-tests:
-  - tests/test_refresh_prop_locations.py
--->
-<!-- @trace
-source: idd-110-fix2
-updated: 2026-11-27
-code:
-  - .claude-plugin/marketplace.json
-  - plugins/propositions/scripts/refresh-prop-locations.py
-  - plugins/propositions/.claude-plugin/plugin.json
-tests:
-  - tests/test_refresh_prop_locations.py
--->
-<!-- @trace
-source: idd-110-fix3
-updated: 2026-11-27
-code:
-  - plugins/propositions/scripts/refresh-prop-locations.py
-tests:
-  - tests/test_refresh_prop_locations.py
--->
-<!-- @trace
-source: idd-110-fix4
-updated: 2026-11-27
-code:
-  - plugins/propositions/scripts/refresh-prop-locations.py
-tests:
-  - tests/test_refresh_prop_locations.py
--->
-<!-- @trace
-source: idd-110-fix5
-updated: 2026-11-28
-code:
-  - plugins/propositions/scripts/refresh-prop-locations.py
-tests:
-  - tests/test_refresh_prop_locations.py
--->
-<!-- @trace
-source: idd-110-fix6
-updated: 2026-11-28
-code:
-  - plugins/propositions/scripts/refresh-prop-locations.py
-tests:
-  - tests/test_refresh_prop_locations.py
--->
-<!-- @trace
-source: idd-110-fix7
-updated: 2026-11-28
-code:
-  - plugins/propositions/scripts/refresh-prop-locations.py
-tests:
-  - tests/test_refresh_prop_locations.py
--->
-<!-- @trace
-source: idd-110-fix8
-updated: 2026-11-28
-code:
-  - plugins/propositions/scripts/refresh-prop-locations.py
-tests:
-  - tests/test_refresh_prop_locations.py
--->
