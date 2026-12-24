@@ -57,7 +57,6 @@ It exits with 0 when every proposition is in place, or when `--write` wrote ever
 source: idd-56-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/RelocateTests.swift
   - Sources/PropositionsKit/Revise.swift
   - Sources/PropositionsKit/ReviseLedger.swift
@@ -91,7 +90,6 @@ The command SHALL refuse, with exit 2, one line on standard error that starts wi
 source: idd-56-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/RelocateTests.swift
   - Sources/PropositionsKit/Revise.swift
   - Sources/PropositionsKit/ReviseLedger.swift
@@ -113,7 +111,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -139,7 +136,6 @@ code:
 source: idd-56-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/RelocateTests.swift
   - Sources/PropositionsKit/Revise.swift
   - Sources/PropositionsKit/ReviseLedger.swift
@@ -161,7 +157,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -197,7 +192,6 @@ code:
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-ledger/SKILL.md
   - Sources/PropositionsKit/JSONValue.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/ReviseLedger.swift
   - plugins/propositions/templates/ledger/_meta.template.json
   - Sources/PropositionsKit/CLI.swift
@@ -212,7 +206,6 @@ tests:
 source: idd-56-fix1
 updated: 2026-11-21
 code:
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/RelocateTests.swift
   - Sources/PropositionsKit/Revise.swift
   - Sources/PropositionsKit/ReviseLedger.swift
@@ -234,7 +227,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -297,7 +289,6 @@ code:
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/WriteRewrite.swift
   - Sources/PropositionsKit/ReviseRun.swift
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/WriteRewriteTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
 -->
@@ -311,7 +302,6 @@ code:
   - plugins/propositions/skills/prop-extract/SKILL.md
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/ReviseOtherLedger.swift
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - tests/PropositionsKitTests/ReviseOtherLedgerTests.swift
   - Sources/PropositionsKit/ReviseRun.swift

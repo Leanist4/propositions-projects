@@ -375,7 +375,7 @@ struct AuditSkillTests {
     /// Lines of the retired skill's three command blocks, moved as they were.
     static let commands = [
         #"RUNNER="$PLUGIN_ROOT/scripts/run-audit.sh""#,
-        #"MANUSCRIPT_ROOT="${1:-manuscript/}"      # dir holding main.tex + propositions/, not a single file"#,
+        #"MANUSCRIPT_ROOT='manuscript/'      # or the directory the request names: it holds main.tex + propositions/, not a single file"#,
         #"( cd "$MANUSCRIPT_ROOT" && git status --short )     # expect empty"#,
         #"env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$RUNNER" "$MANUSCRIPT_ROOT"   # R3 defaults --code-root to analysis/"#,
     ]
@@ -395,6 +395,71 @@ struct AuditSkillTests {
         let flat = LedgerSkill.flat(try LedgerSkill.text("prop-audit"))
         #expect(flat.contains("report the audit as not run, not as clean"))
         #expect(flat.contains("`2` tool error"))
+    }
+
+    /// The code pass needs a directory. A manuscript without analysis code gets an empty one; code in
+    /// another language than Python is not "no code" (#64).
+    // spectra-scenario: manuscript-audit / A manuscript without analysis code is audited
+    @Test func `The directory of the code pass is decided before the run`() throws {
+        let step2 = try LedgerSkill.section(try LedgerSkill.text("prop-audit"), from: "### Step 2:", to: "\n### ")
+        let cases = ["| all in `analysis/` | that directory; no option is needed |",
+                     "| all in another directory | that directory: add `--code-root path/to/code` |",
+                     "| in more than one directory | the closest directory that holds all of it, with `--code-root` |",
+                     "| none, in any language | an empty directory made for the run (the second command below) |"]
+        #expect(cases.filter { !step2.contains($0) } == [])
+        let run = try #require(step2.range(of: #"env -u PROPOSITIONS_CLI"#))
+        #expect(try #require(step2.range(of: cases[0])).lowerBound < run.lowerBound, "the directory is decided after the run")
+        for line in [#"EMPTY="$(mktemp -d)" && mkdir "$EMPTY/no-analysis-code" || exit 2"#,
+                     #"bash "$RUNNER" "$MANUSCRIPT_ROOT" --code-root "$EMPTY/no-analysis-code"; RC=$?"#,
+                     #"rmdir "$EMPTY/no-analysis-code" "$EMPTY""#, "(exit $RC)"] {
+            #expect(step2.contains(line), "Step 2 does not have \(line)")
+        }
+        let flat = LedgerSkill.flat(step2)
+        #expect(flat.contains("ask the author"))
+        #expect(flat.contains("the code pass ran on an empty directory because the manuscript has no analysis code"))
+        #expect(flat.contains("does not say that they refer to no code"), "exit code 0 is said to mean more than it does")
+        #expect(!step2.contains("at an existing dir"), "any existing directory would be compared with the documents")
+    }
+
+    // spectra-scenario: manuscript-audit / The analysis code is not all in Python
+    @Test func `A name that unread code defines is no finding`() throws {
+        let text = try LedgerSkill.text("prop-audit")
+        let step2 = LedgerSkill.flat(try LedgerSkill.section(text, from: "### Step 2:", to: "\n### "))
+        #expect(step2.contains("R3 reads only `.py` files") && step2.contains("not checked, not as clean"))
+        let step4 = LedgerSkill.flat(try LedgerSkill.section(text, from: "### Step 4:", to: "\n## "))
+        #expect(step4.contains("look for the name of each Definite R3 finding in the analysis code that R3 did not read"))
+        #expect(step4.contains("file no issue for it"))
+    }
+
+    // spectra-scenario: manuscript-audit / A manuscript without analysis code is audited / the code pass on an empty directory
+    @Test(.enabled(if: ParityTests.interpreter != nil), arguments: [
+        (nil, "", 0, []), ("note.md", "main_thm", 1, ["main_thm FYI"]), ("note.md", "fit_model", 1, ["fit_model definite"]),
+        ("note.md", "simulate", 0, []), ("note.md", "fit_model()", 0, []), ("legacy/note.md", "fit_model", 0, []),
+    ] as [(String?, String, Int32, [String])])
+    func `The code pass on an empty directory`(document: String?, name: String, exitCode: Int32, expected: [String]) throws {
+        let box = FileManager.default.temporaryDirectory.appendingPathComponent("code-pass-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: box) }
+        let manuscript = box.appendingPathComponent("manuscript"), code = box.appendingPathComponent("code")
+        for directory in [manuscript.appendingPathComponent("docs/legacy"), code] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        try #"\begin{lemma}\label{main_thm}\end{lemma}"#.write(to: manuscript.appendingPathComponent("main.tex"), atomically: true, encoding: .utf8)
+        if let document {
+            try "See `\(name)`.\n".write(to: manuscript.appendingPathComponent("docs/\(document)"), atomically: true, encoding: .utf8)
+        }
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: try #require(ParityTests.interpreter))
+        process.arguments = ["plugins/propositions/scripts/audit-code-manuscript.py", "--manuscript-root", manuscript.path,
+                             "--code-root", code.path, "--report-format", "json"]
+        process.currentDirectoryURL = repositoryRoot
+        process.standardOutput = output
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == exitCode)
+        let report = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let findings = try #require(report["findings"] as? [[String: Any]])
+        #expect(findings.map { "\($0["match"] ?? "") \($0["severity"] ?? "")" } == expected)
     }
 
     @Test func `Definite and Likely findings get an issue, and items to be fixed go to the fix skill`() throws {

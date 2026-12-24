@@ -209,9 +209,13 @@ No string in a section record or a paragraph record, the name of a key included,
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -276,9 +280,14 @@ A section record that carries `dropped` is not part of the article. It stays in 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -392,9 +401,14 @@ An outline is one article. When a manuscript is cut into several articles, each 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -488,9 +502,13 @@ The file a locator names is allowed to be outside the manuscript, such as a note
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -522,9 +540,15 @@ An entry of `sections` SHALL be an object with two keys: `section`, a copy of a 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -648,9 +672,13 @@ The status SHALL be decided by the command `propositions outline status`, whose 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -780,9 +808,12 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -849,9 +880,14 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/agents/outline-checker.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -984,16 +1020,29 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
 source: idd-117-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1072,9 +1121,12 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -1095,16 +1147,27 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
 source: idd-117-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ### Requirement: Text from the manuscript and the author never becomes part of a command
@@ -1156,9 +1219,11 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -1190,9 +1255,14 @@ The skill does not call these commands yet: the binary the plugin fetches is the
 
 <!-- @trace
 source: idd-78-fix3
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
@@ -1208,7 +1278,6 @@ code:
   - CLAUDE.md
   - plugins/propositions/hooks/fetch-cli.sh
   - plugins/propositions/hooks/cli.lock
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/FetchHookTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -1243,7 +1312,6 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
   - CLAUDE.md
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/WriteParagraph.swift
@@ -1252,9 +1320,13 @@ code:
 
 <!-- @trace
 source: idd-120-fix2
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
 -->
 
 ---
@@ -1287,9 +1359,13 @@ An outline plans commitments when a record that is not dropped carries either ke
 
 <!-- @trace
 source: idd-116-planned-commitments
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
 -->
 
 ---
@@ -1345,9 +1421,13 @@ With `--jsonl <ledger>` and `--tex <main file>` (which go together), it SHALL al
 
 <!-- @trace
 source: idd-119-section-lengths
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
 -->
 
 ---
@@ -1386,9 +1466,13 @@ A section record MAY carry `unread`, a list of one or more objects, each with a 
 
 <!-- @trace
 source: idd-117-unread-includes
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
 -->
 
 ---
@@ -1415,9 +1499,12 @@ When the `article.json` of the outline directory has `destinations`, `propositio
 
 <!-- @trace
 source: idd-120-destinations
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 ---
@@ -1450,9 +1537,11 @@ A paragraph SHALL be counted once however many trace records name its propositio
 
 <!-- @trace
 source: idd-119-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
 -->
 
 ---
@@ -1475,9 +1564,11 @@ code:
 
 <!-- @trace
 source: idd-120-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 ---
@@ -1497,7 +1588,6 @@ source: idd-139-motivation-group
 updated: 2026-11-23
 code:
   - CLAUDE.md
-  - propositions-projects.code-workspace
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -1515,7 +1605,6 @@ code:
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -1527,7 +1616,6 @@ code:
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
   - plugins/propositions/skills/prop-construct/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
@@ -1539,7 +1627,6 @@ updated: 2026-11-23
 code:
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/docs/OBLIGATIONS.md
-  - propositions-projects.code-workspace
   - plugins/propositions/catalog/obligations.yaml
 tests:
   - tests/test_plugin_payload_tracked.py

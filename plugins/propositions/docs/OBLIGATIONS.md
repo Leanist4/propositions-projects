@@ -49,8 +49,12 @@ This entry is an obligation of the group `dependence`. It is decided for each
 proposition that cites at least one other. Its check is `order:cites`, which
 warns about every citation of a proposition that comes later in reading order.
 The check is mechanical, and a warning from it has to be judged before the
-entry passes: a roadmap and a promissory note may point forward, and the check
-does not tell them apart from other forward citations.
+entry passes: a roadmap and a promissory note may point forward. The check tells
+them apart only when it is given the discourse sidecar (`--discourse`, a version
+after 0.8.1 of the command, which no skill passes yet): it then lists the forward
+citations of a sentence that opens a `plan` or an `announcement` apart from the
+warnings. A sentence of the abstract opens no commitment, so its forward
+citations stay warnings.
 
 ### Units
 
@@ -344,6 +348,8 @@ findings, or leaves records, about units under an id of its own.
 | `order:ledger` | The dry run of `propositions ledger-order` | The batched path of the annotate skill (`propositions:prop-annotate`) |
 | `ledger:replaced-by` | `propositions revise check`, a command of the Swift package at the root of the repository, which reports each `retired.replaced_by` (schema v1.8) that does not name a live proposition, of the ledger or, for an item `{"ledger", "id"}` (v1.9), of the ledger it names | `docs/SCHEMA.md`, `retired` |
 | `order:cites` | `propositions cite-order`, a command of the Swift package at the root of the repository. A plugin session fetches the binary on macOS; where the pinned binary is not there the check does not run, and the entry is unverified | The spec `citation-order` |
+| `placement:hypothesis`, `placement:interpretation` | `propositions placement`, a command of the Swift package at the root of the repository, which reports a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified. In a ledger with the default profile no claim type says that a sentence interprets a result: the command lists the propositions of method sections as not checked, and an entry of their own, a gap owned by issue #222, asks for a reading | The spec `section-placement` |
+| `placeholder:left` | `propositions placeholders`, a command of the Swift package at the root of the repository, which lists each `{PENDING: …}` in the files of the manuscript's input tree; a command that names a file it does not read makes the check incomplete. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified | The spec `placeholders` |
 | `audit:R1`, `R2`, `R3` | `propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`, in that order. `audit:R2` stands for both rules of the citation audit, which it labels R2 and R2-bis | `rules/manuscript-consistency-audit.md` |
 | `proofread:L1` to `L5`, `proofread:E1` to `E7` | The per-proposition walk of the proofread skill | The proofread skill |
 
@@ -617,8 +623,13 @@ Four things keep every article from being sound today, and each has an owner.
 The rules that turn what the checks report into outcomes, the pass condition
 among them, are not written either. Issue #71.
 
-One limit will remain for some manuscripts once checks report what they
-examine: the audit's code pass needs a directory of analysis code. Issue #64.
+On a manuscript that has no analysis code the audit's code pass runs on an
+empty directory, so that it has a result there too. The pass knows a code
+symbol by its form: a name alone in backticks, with an underscore or a capital
+letter after the first character. A clean result does not say that the
+documents refer to no code. The pass reads only `.py` files: for a manuscript
+with analysis code in other files those entries are unverified.
+
 The commands of the `propositions` command-line tool are released for macOS
 only; where the pinned binary is not there, the checks that need it do not run,
 and the entries they verify are unverified.
