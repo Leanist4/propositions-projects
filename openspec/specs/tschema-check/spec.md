@@ -74,7 +74,7 @@ code:
 ---
 ### Requirement: Evidence containment in the external source
 
-For every claim record without a T1 finding whose `source_locator` has a `path`, the validator SHALL report T4 (error) when `evidence` is not a substring of that source file under the same normalization. When the source file ends in `.srt`, timing lines and the digits-only cue number directly above each timing line SHALL be removed before matching, so evidence spanning two cues matches while a spoken number on its own subtitle line is kept. Paths SHALL resolve relative to the `tschema.jsonl` file; an absolute `path`, a `path` containing `..`, or one that resolves outside that directory SHALL be rejected (T1 for the first two, T4 for the last). A missing, non-regular, or over-50-MB source file, and a `path` that holds a NUL character, SHALL be reported as T4. A claim naming a source `path` with no `evidence` SHALL be reported as T4, and `evidence` shorter than 4 characters after normalization SHALL be reported as T4. When `source_locator` has no `path`, T4 SHALL NOT apply and the claim SHALL be counted as not machine-checked in the summary.
+For every claim record without a T1 finding whose `source_locator` has a `path`, the validator SHALL report T4 (error) when `evidence` is not a substring of that source file under the same normalization. When the source file ends in `.srt`, timing lines and the digits-only cue number directly above each timing line SHALL be removed before matching, so evidence spanning two cues matches while a spoken number on its own subtitle line is kept. Paths SHALL resolve relative to the `tschema.jsonl` file; an absolute `path`, a `path` containing `..`, or one that resolves outside that directory SHALL be rejected (T1 for the first two, T4 for the last). A missing, non-regular, or over-50-MB source file, a `path` that leads into a loop of symbolic links, and a `path` that holds a NUL character, SHALL be reported as T4. A claim naming a source `path` with no `evidence` SHALL be reported as T4, and `evidence` shorter than 4 characters after normalization SHALL be reported as T4. When `source_locator` has no `path`, T4 SHALL NOT apply and the claim SHALL be counted as not machine-checked in the summary.
 
 #### Scenario: Quote spans two subtitle cues
 
@@ -91,6 +91,11 @@ For every claim record without a T1 finding whose `source_locator` has a `path`,
 - **WHEN** an `attested` claim has a `source_locator` without `path`
 - **THEN** the summary counts it under "not machine-checked" for its source type
 
+#### Scenario: A loop of symbolic links
+
+- **WHEN** a `path` names a symbolic link that leads back to itself
+- **THEN** the validator reports T4 and exits with 1
+
 #### Scenario: A path the system would cut short
 
 - **WHEN** a `path` holds a NUL character after the name of a file that exists
@@ -101,8 +106,6 @@ For every claim record without a T1 finding whose `source_locator` has a `path`,
 - **GIVEN** a claim whose `path` is `sources/meeting.srt`, a NUL character and `.none`, and the file `sources/meeting.srt`, which holds the claim's evidence
 - **WHEN** the validator runs
 - **THEN** it reports T4 and exits with 1
-
----
 
 <!-- @trace
 source: migrate-tschema-check
@@ -200,6 +203,8 @@ These are the differences, and the list is closed:
 5. The words of the help and of a message about a wrong argument differ, and an option of the Swift command cannot be shortened. `--version` and `--help` are answered only when they are the whole command line; beside another argument the Swift command exits with 2.
 6. A value nested more than 512 deep, or a number whose exponent has more than 15 digits, is not JSON for the Swift command.
 7. Each follows the version of Unicode it was built with, so a character added to Unicode later than one of them can be normalized, or written in a message, in two ways.
+8. On a disk that ignores the case of letters, the Swift command takes a path in the case the disk has, and the Python validator in the case that is written. When one of the two, `--records` or a symbolic link that names the records' directory (as an absolute link does), writes that directory in another case than the disk has, and the other does not write it in the same way, the Swift command reads the source and the Python validator reports T4.
+9. An argument that begins with `-` and is a negative number, as in `--document -5`, or holds a space, is the name of a file for the Python validator; the Swift command exits with 2. Both take `--document=-5`. A trailing `--` after the two files changes nothing for the Swift command; the Python validator exits with 2.
 
 #### Scenario: A change to one validator
 
@@ -230,4 +235,13 @@ These are the differences, and the list is closed:
 - **WHEN** the Swift command runs
 - **THEN** it prints nothing on standard output, says `✗ cannot read input: none.jsonl` on standard error, and exits with 2
 
----
+##### Example: arguments the two validators read differently
+
+- **GIVEN** a directory with a record file `tschema.jsonl` whose one claim holds, and its checked document under the names `minutes.md`, `-5` and `-a b`
+
+| Arguments after `--records tschema.jsonl` | Exit code of the Swift command | Exit code of the Python validator |
+|---|---|---|
+| `--document -5` | 2 | 0 |
+| `--document "-a b"` | 2 | 0 |
+| `--document=-5` | 0 | 0 |
+| `--document minutes.md --` | 0 | 2 |
