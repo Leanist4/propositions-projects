@@ -31,6 +31,12 @@ jobs:
           sw_vers
           swift --version
           python3 --version
+      # Three tests compare the structure validator with the Python one, which reads vocabulary.yaml with
+      # PyYAML. It goes into the runner's own python3, the one the tests start; the runner is thrown away afterwards.
+      - name: Install PyYAML for the tests that run the Python tools
+        run: |
+          python3 -m pip install --break-system-packages --only-binary :all: PyYAML==6.0.5
+          python3 -c 'import yaml; print(yaml.__version__)'
       - name: Build the package and its tests
         run: swift build --build-tests
       - name: Run the tests
