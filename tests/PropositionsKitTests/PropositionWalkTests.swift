@@ -75,6 +75,30 @@ struct PropositionWalkTests {
         #expect(step1.contains("`proofread-to-verification.py` reads the text in the same way"))
     }
 
+    // spec-example: proposition-walk / a finding beside a layer that could not be checked
+    @Test func `A finding is marked also when another layer could not be checked`() throws {
+        let modeB = LedgerSkill.flat(try LedgerSkill.section(try Self.step3(), from: "**Mode B.**", to: "**First pass, prop by prop.**"))
+        let open = try #require(modeB.range(of: "leave the line `[ ]` and write the reason"))
+        #expect(modeB[open.upperBound...].contains("When another layer of the same prop has a finding, mark the line `[~]` instead and write both"))
+    }
+
+    // spec-example: proposition-walk / the second checklist is not converted
+    @Test func `The second checklist is named with the output, taken by prop-fix and not converted`() throws {
+        let second = "`.proofread/ledger/<file>.md`"
+        let output = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-proofread"),
+                                                              from: "1. **The per-proposition semantic walk**", to: "\n2. "))
+        #expect(output.contains(second) && output.contains("is not converted to verdicts"), "\(output)")
+        #expect(LedgerSkill.flat(try Self.step3()).contains("Do not convert its checklist to verification records"))
+        let source = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-fix"), from: "\n1. Findings of the per-proposition walk", to: "\n2. "))
+        #expect(source.contains(second), "\(source)")
+
+        let document = try String(contentsOf: repositoryRoot.appending(path: "plugins/propositions/docs/VERIFICATION.md"), encoding: .utf8)
+        let conversion = LedgerSkill.flat(try LedgerSkill.section(document, from: "\n### proofread\n", to: "\n### "))
+        #expect(conversion.contains(second) && conversion.contains("do not convert it"), "\(conversion)")
+        let supported = LedgerSkill.flat(try LedgerSkill.section(document, from: "\n### What proofread's `supported` means", to: "\n## "))
+        #expect(supported.contains("After the empirical walk, `supported` means that the proposition passed the layers E1 to E10"), "\(supported)")
+    }
+
     // spec-example: proposition-walk / the classes with a test
     @Test func `L5 has one test for each evidence class of the schema`() throws {
         let schema = try String(contentsOf: repositoryRoot.appending(path: "docs/SCHEMA.md"), encoding: .utf8)

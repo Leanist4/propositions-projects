@@ -137,9 +137,10 @@ evidence class is consistent, and the location is right. It checks the ledger
 entry and the argument's chain. **It is not a formal proof.** A disagreement
 between `proofread` and `lean` is worth reading for exactly this reason.
 
-**The empirical walk** (Mode B, `proofread:E1` to `E10`). The proposition agrees
-with the data and models it rests on: its numbers are those the artifact gives
-when it is run again (E1), and the data can give them at all (E2); the figure it
+**The empirical walk** (Mode B, `proofread:E1` to `E10`). After the empirical
+walk, `supported` means that the proposition passed the layers E1 to E10. It
+agrees with the data and models it rests on: its numbers are those the artifact
+gives when it is run again (E1), and the data can give them at all (E2); the figure it
 cites shows what it says (E3) and is drawn from a model or data, not from numbers
 typed in (E4); the comparison it states was estimated (E5), and it claims no more
 than its test returned (E6); the sample is the one the model used (E7); each
@@ -346,6 +347,15 @@ python3 plugins/propositions/scripts/proofread-to-verification.py \
   --ledger manuscript/propositions/main.jsonl \
   --checker "your name" >> manuscript/propositions/verification.jsonl
 ```
+
+An empirical section has a second checklist, `.proofread/ledger/<file>.md`, for
+the layers L1, L2, L3 and L5 and the location: do not convert it with this
+script. Its record would carry the same `prop_id` and `method` as the one of the
+empirical walk and would not say which walk it came from. Of such records only
+the latest counts, so an open finding of the empirical walk would drop out. What
+the second walk finds stays in the § Findings table of its checklist.
+`propositions records proofread --reading ledger`, described below, writes the
+walk into `covers`; its records keep the two walks apart.
 
 Checklist marks map to `[x]` (or `[X]`) → `supported`, `[~]` → `partial`, `[-]`
 → `not_attempted`; unwalked `[ ]` lines are skipped, and any other mark aborts

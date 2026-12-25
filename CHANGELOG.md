@@ -478,7 +478,9 @@ history and the issues they name.
 - `prop-proofread`: the walk of an empirical manuscript reads all ten layers. It has two passes: E6, E8 and E10
   are read across propositions, and no line is marked before that. `[x]` in Mode B now stands for E1 to E10 and
   the location. The layer L5 has a test for each evidence class. The obligations table counts E8, E9 and E10 as
-  checks (#57).
+  checks (#57). The layers L1, L2, L3 and L5 of an empirical section are read in a second walk with a checklist of
+  its own, `.proofread/ledger/<file>.md`; `prop-fix` takes its findings too, and it is not converted to
+  verification records.
 - The description of `prop-proofread` fits in the 1,536 characters that the skill listing shows, so the
   sentences that send a request to `prop-fix`, `prop-clarify` and the `flow` skills are read there. The
   phrases a user says are the same (#232).
