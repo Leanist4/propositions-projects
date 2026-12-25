@@ -67,7 +67,7 @@ struct FlowRound5FixTests {
     // MARK: - X3
 
     static let sentBackRow = ["the two values, and the four conditions hold",
-                              "another value of `FLOW.md`, and the four conditions still hold; when the flow is read again to be shown again, the third condition does not hold",
+                              "another value of `FLOW.md`, and the four conditions still hold; when the flow is read again to be shown again, a new entry of `DECISIONS.md` carries a line `Read again in:` whose report is not in `readers/`, so the third condition does not hold",
                               "no: says that approval was asked for in this run and which condition does not hold, not shown again"]
     static let thirdRow = ["the two values, and the four conditions hold", "another value of `FLOW.md`, and the third condition no longer holds", "no: says which condition, not shown again"]
     static let secondRow = ["the two values, and the four conditions hold", "the same two values, and the second condition no longer holds", "no: says which condition, not shown again"]
@@ -90,7 +90,7 @@ struct FlowRound5FixTests {
         #expect(Self.says(approve, "otherwise, when either differs from what was shown, it shows the flow again and asks again, unless the version is found incomplete when the flow is read again to be shown again, when it shows nothing and asks nothing again"),
                 "the guarantee of flow-approve still shows the flow again when the version is found incomplete")
         let computed = try SecondReading.specExample("flow-skills", "what is computed again before recording")
-        #expect(computed.count == 4 && !computed.contains(Self.sentBackRow) && !computed.contains(Self.thirdRow) && !computed.contains(Self.secondRow),
+        #expect(computed.count == 3 && !computed.contains(Self.sentBackRow) && !computed.contains(Self.thirdRow) && !computed.contains(Self.secondRow),
                 "the rows of a condition that no longer holds still stand under the scenario of findings shown again: \(computed)")
         let moved = try SecondReading.specExample("flow-skills", "a condition that no longer holds after the showing")
         #expect(moved == [Self.sentBackRow, Self.thirdRow, Self.secondRow], "\(moved)")
@@ -113,7 +113,7 @@ struct FlowRound5FixTests {
         #expect(Self.says(format, "at that position that the change answers; the clause for the point of an idea that the corrections change does the same for each finding of severity HIGH of that report at <idea id> point that the change answers"),
                 "docs/FLOW.md writes the clause of Read as: for corrections only for positions")
         let last = try SecondReading.lastSection()
-        #expect(Self.says(last, "and neither is a finding whose question no such clause quotes. The same holds of a point: a finding at <idea id> point whose point was changed after the reading for another reason is not answered by that change"),
+        #expect(Self.says(last, "A finding whose position or point was changed after the reading for another reason is not answered by that change, and neither is a finding whose question no such clause quotes"),
                 "the last section of docs/FLOW.md leaves a point changed for another reason unsaid")
         let revise = try SecondReading.skill("flow-revise")
         let stepFive = try LedgerSkill.section(revise, from: "### 5. Record the author's words first", to: "\n### ")

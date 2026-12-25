@@ -523,7 +523,7 @@ tests:
 
 What this specification calls annotation mode, next mode, write mode, reorganize mode and explain mode SHALL each be a skill of its own: `propositions:prop-annotate`, `propositions:prop-next`, `propositions:prop-write`, `propositions:prop-reorganize` and `propositions:prop-structure`, in that order. No skill SHALL offer two of them. In a requirement of this specification about one mode, "the skill" is the skill of that mode.
 
-`propositions:prop-annotate` SHALL take its moves-only path, which changes only `move` and `type`, when the sidecars exist, their tree is in place, and moves and types are the only thing they lack, at any length; otherwise it SHALL do everything that is missing by one full annotation, in batches when the ledger holds 100 or more propositions that are not retired or is not in reading order, and in one pass otherwise. The batch steps SHALL NOT be a skill of their own.
+`propositions:prop-annotate` SHALL take its moves-only path, which changes only `move` and `type`, when the sidecars exist, their tree is in place, and moves and types are the only thing they lack, at any length; otherwise it SHALL do everything that is missing by one full annotation, in batches when the ledger holds 100 or more propositions that are not retired or is not in reading order, and in one pass otherwise. The tree is in place when `validate-structure.py --partial` reports no error of a rule other than S9 on the sidecars, S9 being the rule on the moves and types that this path writes, and `structure-metrics.py` counts no head that is `pending`; the skill SHALL run both before it takes the moves-only path. The batch steps SHALL NOT be a skill of their own.
 
 #### Scenario: A request names one skill
 
@@ -574,7 +574,7 @@ Sidecars whose tree is in place and that lack only moves and types take the move
 
 #### Scenario: Sidecars that lack only moves take the moves-only path
 
-- **WHEN** `propositions:prop-annotate` runs on a ledger of 40 propositions whose sidecars hold the tree and lack only moves and types
+- **WHEN** `propositions:prop-annotate` runs on a ledger of 40 propositions whose sidecars lack only moves and types, the tree being in place
 - **THEN** it takes the moves-only path, labels moves and types, and leaves the tree alone
 
 ##### Example: the path of sidecars that exist
@@ -586,6 +586,7 @@ Sidecars whose tree is in place and that lack only moves and types take the move
 | none | 150 propositions | one full annotation, in batches |
 | none | 40 propositions in reading order | one full annotation, in one pass |
 | the tree lacks a section; moves are missing | 40 propositions in reading order | one full annotation, in one pass |
+| a head is still `pending`; moves are missing | 40 propositions in reading order | one full annotation, in one pass |
 
 
 <!-- @trace

@@ -1,0 +1,4 @@
+- [x] 1. The format document: the order, the notes of an appendix, the two tables
+- [x] 2. `flow-draft`, `flow-revise`, `flow-status`, `flow-reader`
+- [x] 3. The README and the skill table
+- [x] 4. The specifications, their tests and the change log
