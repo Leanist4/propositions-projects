@@ -185,7 +185,8 @@ def _read_source(path: Path, base_dir: Path, cache: dict) -> str | None:
             if not resolved.is_file() or resolved.stat().st_size > MAX_SOURCE_BYTES:
                 raise OSError("not a regular file within the size limit")
             text = resolved.read_text(encoding="utf-8-sig")
-        except (OSError, ValueError):  # ValueError: not UTF-8, or a NUL in the path
+        # ValueError: not UTF-8, or a NUL in the path. RuntimeError: a loop of links, before Python 3.13.
+        except (OSError, ValueError, RuntimeError):
             cache[path] = None
         else:
             if path.suffix.lower() == ".srt":

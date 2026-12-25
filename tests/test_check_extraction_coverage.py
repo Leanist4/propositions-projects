@@ -247,12 +247,28 @@ def test_prose_after_addcontentsline_is_still_checked(tmp_path):
 @pytest.mark.parametrize("line", [
     "\\addcontentsline{toc}{section} The effect was small.",
     "\\addcontentslinewidth{toc}{section}{The effect was small.}",
+    "\\addcontentsline{toc}{section}{The effect was small.",
+    "% \\addcontentsline{toc}{section}{Old\nThe effect was small.",
+    "\\addcontentsline{toc}{section}{A title \\\\} The effect was small.",
 ])
 def test_an_incomplete_or_different_command_is_not_excluded(tmp_path, line):
     tex_path, jsonl = write_case(tmp_path, tex_with({7: line}), [])
-    result = run(tex_path, "7-7", jsonl)
+    result = run(tex_path, f"7-{7 + line.count(chr(10))}", jsonl)
     assert "The effect was small" in result.stdout
     assert result.returncode == 1
+
+
+def test_a_step_heading_may_follow_the_proof_line_a_comment_or_an_empty_line(tmp_path):
+    lines = {
+        5: "\\begin{proof}[Proof of \\ref{a}]\\label{p}", 6: "  % a note", 7: "\\emph{First step.}", 8: "Text.", 9: "",
+        10: "% a note", 11: "\\emph{Second step.}", 12: "\\end{proof}",
+    }
+    tex_path, jsonl = write_case(tmp_path, tex_with(lines), [])
+    result = run(tex_path, "5-12", jsonl)
+    assert [e["start_line"] for e in report(result)["excluded"]] == [7, 11]
+    text = subprocess.run([sys.executable, str(SCRIPT), "--tex", str(tex_path), "--lines", "5-12", "--jsonl", str(jsonl)],
+                          capture_output=True, text=True).stdout
+    assert "  excluded step heading L11-L11: \\emph{Second step.}\n" in text
 
 
 def test_step_heading_of_a_proof_is_excluded_and_listed(tmp_path):
@@ -264,8 +280,8 @@ def test_step_heading_of_a_proof_is_excluded_and_listed(tmp_path):
     data = report(run(tex_path, "5-10", jsonl))
     assert data["uncovered"] == []
     assert data["excluded"] == [
-        {"kind": "step heading", "start_line": 6, "end_line": 6},
-        {"kind": "step heading", "start_line": 8, "end_line": 8},
+        {"kind": "step heading", "start_line": 6, "end_line": 6, "text": "\\emph{Linearization before normalization.}"},
+        {"kind": "step heading", "start_line": 8, "end_line": 8, "text": "\\textit{Trace:}"},
     ]
 
 
@@ -276,7 +292,12 @@ def test_step_heading_of_a_proof_is_excluded_and_listed(tmp_path):
     {5: "\\begin{proof}", 6: "\\emph{No mark at its end}", 9: "\\end{proof}"},
     {5: "\\begin{proof}", 6: "\\emph{A step.} The effect was small.", 9: "\\end{proof}"},
     {5: "% \\begin{proof}", 6: "\\emph{A commented proof.}"},
-], ids=["outside", "after", "mid-sentence", "no end mark", "text after it", "commented proof"])
+    {5: "\\begin{proof}", 6: "The maps are uniformly", 7: "% a note", 8: "\\emph{equicontinuous.}", 9: "\\end{proof}"},
+    {5: "\\begin{proof}", 6: "\\begin{equation}x=1\\end{equation}", 7: "\\end{equation}", 8: "\\emph{for every compact set.}", 9: "\\end{proof}"},
+    {5: "\\begin{proof}", 6: "\\begin{claim}", 7: "\\textit{Every compact subset is closed.}", 8: "\\end{claim}", 9: "\\end{proof}"},
+    {5: "\\begin{proof}", 6: "", 7: "\\emph{A heading that never closes.", 9: "\\end{proof}"},
+], ids=["outside", "after", "mid-sentence", "no end mark", "text after it", "commented proof", "after a comment",
+        "after a display", "the statement of a claim", "never closed"])
 def test_other_emphasis_is_still_reported(tmp_path, lines):
     tex_path, jsonl = write_case(tmp_path, tex_with(lines), [])
     data = report(run(tex_path, "5-9", jsonl))
