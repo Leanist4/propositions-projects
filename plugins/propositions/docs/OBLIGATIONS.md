@@ -57,7 +57,9 @@ warnings when it can tell them from the rest:
 - The abstract: the forward citations made by its propositions, when the section
   list of `structure.json` can be read (`section_role`, under
   [Applicability](#applicability)). The command takes that file from the ledger's
-  directory, or from `--structure`.
+  directory, or from `--structure`. It takes the abstract from that list alone, so
+  after a change of the ledger these lines are only as right as `structure.json`:
+  run its validator first, and judge them again when it reports S1.
 - A roadmap and a promissory note: the forward citations of a sentence that opens
   a `plan` or an `announcement`, when the command is given the discourse sidecar
   (`--discourse`), which no skill passes yet.
@@ -474,7 +476,8 @@ A warning, in this document, is what a check reports about a unit without
 reporting it as an error, whatever the script itself calls it: a warning, an
 FYI, information. The level says how the script treats what it reports, not
 whether the criterion is violated. Some checks only warn, and what they warn
-of is that the criterion does not hold.
+of is that the criterion does not hold. The lines `ANNOUNCED` and `ABSTRACT` of
+`order:cites` are no warnings: they list what the criterion allows.
 
 `on_warning` records what the maintainer decided a warning does to the entry:
 

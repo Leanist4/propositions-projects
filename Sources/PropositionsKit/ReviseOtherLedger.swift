@@ -60,11 +60,35 @@ extension ReviseLedger {
         static let maximumBytes = 64 * 1024 * 1024
         /// The directory the paths are relative to: that of the ledger, or the one given for a copy.
         let directory: URL
+        let itself: Itself
+        private var read: [String: Other] = [:]
+
         /// The places that are this ledger itself, by path and by file (device and inode, so that a
         /// hard link counts too).
-        let itself: Set<String>
-        let itselfFiles: Set<[UInt64]>
-        private var read: [String: Other] = [:]
+        struct Itself {
+            var places: Set<String> = []
+            var files: Set<[UInt64]> = []
+
+            init() {}
+
+            init(_ urls: [URL]) {
+                for url in urls {
+                    add(url)
+                    if let file = OtherLedgers.file(url.resolvingSymlinksInPath()) { files.insert(file) }
+                }
+            }
+
+            /// Adds the path itself and the place it leads to now.
+            mutating func add(_ url: URL) { places.formUnion([OtherLedgers.named(url), OtherLedgers.place(url)]) }
+
+            /// Adds the file `read` came from.
+            mutating func add(_ read: LedgerOrder.Snapshot) { files.insert([UInt64(bitPattern: Int64(read.device)), UInt64(read.inode)]) }
+
+            func holds(_ url: URL) -> Bool {
+                places.contains(OtherLedgers.named(url)) || places.contains(OtherLedgers.place(url))
+                    || OtherLedgers.file(url.resolvingSymlinksInPath()).map(files.contains) == true
+            }
+        }
 
         /// Another ledger as it was read: its ids, or why it has none to offer.
         private enum Other {
@@ -86,11 +110,13 @@ extension ReviseLedger {
             }
         }
 
-        init(directory: URL, itself: [URL]) {
+        init(directory: URL, itself: Itself) {
             self.directory = directory
-            self.itself = Set(itself.map(OtherLedgers.place))
-            self.itselfFiles = Set(itself.compactMap { OtherLedgers.file($0.resolvingSymlinksInPath()) })
+            self.itself = itself
         }
+
+        /// The path itself, not what a link at it leads to; links above it are followed.
+        static func named(_ url: URL) -> String { place(url.deletingLastPathComponent()) + "/" + url.lastPathComponent }
 
         static func place(_ url: URL) -> String { url.resolvingSymlinksInPath().standardizedFileURL.path }
 
@@ -105,7 +131,7 @@ extension ReviseLedger {
         func why(_ path: String, _ id: String) -> String? {
             let url = directory.appendingPathComponent(path)
             let place = Self.place(url)
-            if itself.contains(place) || Self.file(url.resolvingSymlinksInPath()).map(itselfFiles.contains) == true { return "names this ledger: write the id alone" }
+            if itself.holds(url) { return "names this ledger: write the id alone" }
             let size = (try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path))?[.size] as? NSNumber
             if let size, size.int64Value > Int64(Self.maximumBytes) { return "is in a ledger larger than 64 MiB, which is not read" }
             let other = read[place] ?? Other(url)
