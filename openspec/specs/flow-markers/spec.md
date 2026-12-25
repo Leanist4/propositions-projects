@@ -8,17 +8,18 @@ A manuscript written from a flow carries a marker before the text of each positi
 
 ### Requirement: A command checks the markers of a manuscript against its flow
 
-`propositions flow markers <directory> --tex <main file>` SHALL read `FLOW.md` and `SOURCES.md` of the directory with the reader of the other flow commands, and the manuscript from its main file on, with every file that `\input` or `\include` names, in reading order; it SHALL write nothing. It SHALL take the markers and the text of a marker as the section "The manuscript written from a flow" of the format document defines them. A line of a verbatim-like environment is printed text, so that no marker and no heading stands there, and a line of a `comment` environment is not text. Spaces after a marker on its line are allowed. A comment line whose first word is `flow:`, with or without a space before it, and that is of neither form is a marker problem.
+`propositions flow markers <directory> --tex <main file>` SHALL read `FLOW.md` and `SOURCES.md` of the directory with the reader of the other flow commands, and the manuscript from its main file on, with every file that `\input` or `\include` names, in reading order; it SHALL write nothing. It SHALL take the markers and the text of a marker as the section "The manuscript written from a flow" of the format document defines them. A line of one of the environments `verbatim`, `Verbatim`, `BVerbatim`, `lstlisting` and `minted`, with or without a star, is printed text, so that no marker and no heading stands there; a line of a `comment` or `filecontents` environment, its first line included, is not text. The command knows no other environment that prints its lines as they are, such as `alltt`. A line that TeX passes over is neither text nor a marker: a line that stands whole between `\iffalse` or `\if0` and its `\fi` or `\else`, a line after the line of `\endinput` or of `\end{document}` in its file, and every line of a file that such a line names. An `\iffalse` that nothing in its file closes hides nothing. Spaces after a marker on its line are allowed, and a byte-order mark before the first line of a file is no part of that line. A comment line that is a marker problem by the format document ends the text of the marker before it, so that the text after it is outside. A file that the manuscript names more than once SHALL be read once, where it is first named.
 
 It SHALL print one line for each of these, in this order, and then one line with the counts:
 
 | Line | When |
 | ---- | ---- |
-| `marker \| <file>:<line> \| <problem>` | a line of neither form; an id that `FLOW.md` lacks; an id that an earlier marker names, with the place of that marker |
+| `marker \| <file>:<line> \| <problem>` | a line of neither form; an id that `FLOW.md` lacks; an id that an earlier marker names, with the place of that marker, or that the same marker names twice |
 | `order \| <position id> \| <file>:<line> \| follows <position id>` | a position whose marker is set aside so that the others stand in the order of `FLOW.md`; `follows none` for the first marker |
+| `order \| another choice of markers would set aside as few positions` | another choice sets aside as few positions |
 | `no marker \| <position id>` | with `--ideas`, a position that stands under one of those ideas and that no marker names |
 | `outside \| <file>:<first line>-<last line> \| <first words>` | a run of lines of text that lies in the text of no marker, with only blank and comment lines between them |
-| `not read \| <file>:<line> \| <why>` | a line with `\import`, `\subimport` or `\subfile`, whose file the command does not read |
+| `not read \| <file>:<line> \| <why>` | a command that names a file the command does not read, by the rule of `propositions placeholders`: `\input` or `\include` of a file that the input tree lacks, as `\input` without braces is, `\InputIfFileExists`, and the commands of the packages `import` and `subfiles`; or the start of one of the environments above that has no end in its file, after which no marker is looked for |
 
 `--ideas` SHALL take one idea id, or the first and the last with a hyphen between them. The command SHALL exit with 0 when it prints no line but those of the kind `outside`, with 1 when it prints another or the manuscript holds no marker, and with 2 when a file cannot be read, the flow is not in the format, the main file is not a LaTeX file or an argument is wrong; the message then stands on standard error and nothing on standard output.
 
@@ -41,9 +42,15 @@ It SHALL print one line for each of these, in this order, and then one line with
 | `% flow: K4.1, K4.2` | a marker of two positions |
 | `% flow: end` | the end of a text |
 | `%flow:K3.4` | a marker problem |
+| `% flow：K3.4`, with a full-width colon | a marker problem |
+| `% Flow: K3.4` | a marker problem: the word is written `flow` |
+| `% flow : K3.4` | a marker problem: white space before the colon |
+| `% flow K3.4` | a marker problem: no colon |
+| `%% flow: K3.4` | a marker problem: two `%` signs |
 | `% flow: K4.1,K4.2` | a marker problem: a comma and a space separate two ids |
 | `% flow: K3b.4` | a marker problem: not a position id |
 | `% the flow: a plan` | a comment |
+| `% flow of the argument` | a comment |
 | `\section*{Results}` | a heading, which ends the text before it |
 | `The ferry. % flow: K3.4` | text: a marker stands alone on its line |
 
@@ -51,7 +58,13 @@ It SHALL print one line for each of these, in this order, and then one line with
 
 - **GIVEN** a manuscript with two lines of text before its first marker, the markers `K3.4` on line 4, `%flow: K3.5` on line 6, `K4.2, K9.9` on line 8 and `K3.4` again on line 12, and a heading with text on lines 10 and 11
 - **WHEN** the command runs with `--ideas K3`
-- **THEN** it reports line 6 as of neither form, `K9.9` as an id `FLOW.md` lacks, the second marker of `K3.4` with the place of the first, `K3.5` as without a marker and the two runs outside, and exits with 1
+- **THEN** it reports line 6 as of neither form, `K9.9` as an id `FLOW.md` lacks, the second marker of `K3.4` with the place of the first, `K3.5` as without a marker and three runs outside, line 7 among them because the marker problem on line 6 ends the text before it, and exits with 1
+
+##### Example: a file and lines that are not read
+
+- **GIVEN** a main file with the marker of `K3.4` and its text, `\input parts/two` without braces on line 3, the marker of `K4.2` between `\iffalse` on line 4 and `\fi` on line 6, and the marker of `K5.1` after `\end{document}` on line 7
+- **WHEN** the command runs
+- **THEN** it says of line 3 that `\input{parts/two}` names a file the command does not read, counts one marker, that of `K3.4`, lists nothing of lines 4 to 6 and 8 as outside, and exits with 1
 
 ##### Example: arguments the command refuses
 
