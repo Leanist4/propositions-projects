@@ -14,9 +14,11 @@ Solves three problems that LaTeX-heavy academic manuscripts run into:
 
 ## Install
 
-This repo is a **self-hosted marketplace** (`manuscript-tools`) with a `plugins/` monorepo layout. It publishes three plugins: the core `propositions` plugin (validator + audit chain + manuscript-QA skills), `tschema-check` (source-fidelity review of a document against the external material it was written from — R1 generalized from the manuscript itself to an outside source), and `flow` (the flow of an article, below). Domain packs get their own `plugins/<domain>/` directory only when domain-specific content actually lands — never as an empty placeholder.
+This repo is a **self-hosted marketplace** (`manuscript-tools`) with a `plugins/` monorepo layout. It publishes four plugins: the core `propositions` plugin (validator + audit chain + manuscript-QA skills), `tschema-check` (source-fidelity review of a document against the external material it was written from — R1 generalized from the manuscript itself to an outside source), `flow` (the flow of an article, below), and `cite-check` (the citations of a manuscript against the cited works, below). Domain packs get their own `plugins/<domain>/` directory only when domain-specific content actually lands — never as an empty placeholder.
 
-The `flow` plugin (`plugins/flow/`) works on the flow of an article: its plan written as the sequence of steps a reader takes, the ideas in reading order, each with one point and the positions that carry it. Its four skills lay out a flow (`flow:flow-draft`), make its next version from the author's comments (`flow:flow-revise`), record the author's approval (`flow:flow-approve`) and say which version a flow is at and what it still lacks (`flow:flow-status`). Judging a flow — a reading from the top by a reader who has not seen it, and a check of every sentence — is not one of them: it is done by `propositions:prop-proofread`, which the `flow` plugin depends on. The plugin ships no executable code, so its skills check the files of a flow by reading them, and each says in its output that no command checked it. It is installed from this marketplace like the other two, after `propositions`; the format of a flow is in `plugins/flow/docs/FLOW.md`, and which skill answers which request in `plugins/flow/docs/SKILLS.md`.
+The `flow` plugin (`plugins/flow/`) works on the flow of an article: its plan written as the sequence of steps a reader takes, the ideas in reading order, each with one point and the positions that carry it. Its four skills lay out a flow (`flow:flow-draft`), make its next version from the author's comments (`flow:flow-revise`), record the author's approval (`flow:flow-approve`) and say which version a flow is at and what it still lacks (`flow:flow-status`). Judging a flow — a reading from the top by a reader who has not seen it, and a check of every sentence — is not one of them: it is done by `propositions:prop-proofread`, which the `flow` plugin depends on. The plugin ships no executable code, so its skills check the files of a flow by reading them, and each says in its output that no command checked it. It is installed from this marketplace like the others, after `propositions`; the format of a flow is in `plugins/flow/docs/FLOW.md`, and which skill answers which request in `plugins/flow/docs/SKILLS.md`.
+
+The `cite-check` plugin (`plugins/cite-check/`) checks the citations of a LaTeX manuscript before it is submitted or posted as a preprint, and needs no ledger. Its one skill, `cite-check:cite-check`, reads the full text of each cited work and lists the entries that differ from the work, the works that were withdrawn, retracted or corrected, the citations the work does not bear out, the works readers cannot get, and the entries and citations that do not match. `propositions:prop-audit` compares the keys and labels only and reads none of the works. The records of a check are described in `plugins/cite-check/docs/RECORDS.md`. The plugin is not released yet, so its version is 0.0.0, and the command it uses, the executable `cite-check` of the Swift package, is in no release either: `plugins/cite-check/README.md` says how to install it from a checkout, and what the skill does without it.
 
 ```bash
 # Add the marketplace from GitHub
@@ -30,6 +32,9 @@ claude plugin install tschema-check@manuscript-tools
 
 # The flow of an article (depends on propositions)
 claude plugin install flow@manuscript-tools
+
+# The citations of a manuscript against the cited works
+claude plugin install cite-check@manuscript-tools
 ```
 
 ## Migration notes
@@ -143,7 +148,7 @@ See `docs/locke-project.md` in `PsychQuantHsu/psychophysical_representations` fo
 ```
 manuscript-tools/
 ├── .claude-plugin/
-│   └── marketplace.json     # marketplace catalog (propositions, tschema-check, flow)
+│   └── marketplace.json     # marketplace catalog (propositions, tschema-check, flow, cite-check)
 ├── plugins/
 │   ├── propositions/        # the published plugin — everything below ships to installers
 │   │   ├── .claude-plugin/plugin.json
@@ -204,14 +209,20 @@ manuscript-tools/
 │   │   ├── skills/tschema-check/SKILL.md
 │   │   ├── scripts/validate-tschema.py
 │   │   └── docs/SCHEMA.md
-│   └── flow/                # the flow of an article; depends on propositions, holds no executable code
+│   ├── flow/                # the flow of an article; depends on propositions, holds no executable code
+│   │   ├── .claude-plugin/plugin.json
+│   │   ├── README.md
+│   │   ├── skills/          # flow-draft, flow-revise, flow-approve, flow-status
+│   │   ├── docs/
+│   │   │   ├── FLOW.md      # the format of a flow
+│   │   │   └── SKILLS.md    # which skill answers each request about a flow
+│   │   └── templates/flow/  # a small fictional flow in that format
+│   └── cite-check/          # the citations of a manuscript against the cited works (#220); not released, needs no ledger
 │       ├── .claude-plugin/plugin.json
 │       ├── README.md
-│       ├── skills/          # flow-draft, flow-revise, flow-approve, flow-status
-│       ├── docs/
-│       │   ├── FLOW.md      # the format of a flow
-│       │   └── SKILLS.md    # which skill answers each request about a flow
-│       └── templates/flow/  # a small fictional flow in that format
+│       ├── skills/cite-check/SKILL.md
+│       ├── agents/          # source-reader.md, verdict-challenger.md; their only tools are Read and Grep
+│       └── docs/RECORDS.md  # the format of the records, and what the command checks in them
 ├── CHANGELOG.md             # changes by version; the skills that replace the old names
 ├── CLAUDE.md                # repo-level instructions
 ├── README.md                # this file
