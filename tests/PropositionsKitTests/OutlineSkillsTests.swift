@@ -394,7 +394,8 @@ struct OutlineSkillTests {
         let draft = try ConstructionSkill.tools("prop-outline-draft")
         #expect(!draft.contains("Agent") && draft.contains("Write"), "prop-outline-draft: \(draft)")
         let revise = try ConstructionSkill.tools("prop-outline-revise")
-        #expect(!revise.contains("Agent") && !revise.contains("Write") && revise.contains("Edit"), "prop-outline-revise: \(revise)")
+        // Write is for the file of changes in the stage directory (issue 281).
+        #expect(!revise.contains("Agent") && revise.contains("Write") && revise.contains("Edit"), "prop-outline-revise: \(revise)")
         let approve = try ConstructionSkill.tools("prop-approve")
         #expect(approve.contains("Agent") && approve.contains("Write") && !approve.contains("Edit"), "prop-approve: \(approve)")
     }

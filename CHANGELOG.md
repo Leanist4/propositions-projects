@@ -11,6 +11,13 @@ history and the issues they name.
 
 ### Added
 
+- The outline skills write the records of an outline with the plugin's tool where it is installed and is
+  version 0.9.0 or later (#281). `propositions outline edit` takes a file of plain text that says which
+  sections, paragraphs, points and groups of choices to add, change, move or remove, with the text as it
+  is: the tool writes the escapes of JSON, so a `\"` or a `\\` can no longer lose its backslash without
+  a word. It checks the outline with the changes before it writes, keeps copies of the files as they were,
+  and leaves every other line as it is; `--new` makes the files of derive and draft. In the source at
+  0.9.0, which is not released; elsewhere the skills write the lines as before.
 - The reorganized manuscript can be read before its outline is approved (#134). `propositions write
   prepare --rewrite --preview` makes the copies from an outline that passes `outline check`; `write
   check` lists the live propositions whose text is not in them, and `write commit` refuses them.

@@ -49,8 +49,8 @@ action" says for that case, and write nothing.
 
 ## The plugin's tool
 
-The shared file runs three of its checks with the plugin's command-line tool where that is
-installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+The shared file writes the records and runs three of its checks with the plugin's command-line tool
+where that is installed ("Writing a record", "The plugin's tool"). The call of the launcher names the plugin's
 data directory, which only this text receives. Put these two lines before the shared file's lines in
 every Bash call that uses `CLI`:
 

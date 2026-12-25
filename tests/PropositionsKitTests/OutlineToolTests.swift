@@ -127,14 +127,14 @@ struct OutlineToolTests {
     // spec-example: article-outline / the tool that is too old or not there
     @Test func `The tool that is too old or not there`() throws {
         guard OutlineActionCommands.available else { return }
-        let text = try LedgerSkill.section(try OutlineSkill.sharedText(), from: "\n### The plugin's tool, for three of the checks", to: "\n## ")
+        let text = try LedgerSkill.section(try OutlineSkill.sharedText(), from: "\n### The plugin's tool\n", to: "\n## ")
         let block = try #require(SkillShellTests.blocks(text).first?.code)
         let box = try Box()
         for (launcher, used) in [("echo 0.8.1", false), ("echo 0.9.0", true), ("echo 0.10.2", true), ("echo 1.0.0", true),
                                  ("echo 'propositions: NOT RUN (not installed)'; exit 3", false), ("echo 'propositions: NOT RUN (v0.9.0)'", false), ("exit 0", false)] {
             _ = try box.write(launcher + "\n", to: "launcher.sh")
             let out = OutlineActionCommands.run("CLI=(bash launcher.sh)\n" + block, in: box.url).out
-            #expect((out == ["ok the tool does the three checks"]) == used && out.count == 1, "\(launcher) → \(out)")
+            #expect((out == ["ok the tool is used"]) == used && out.count == 1, "\(launcher) → \(out)")
         }
         #expect(OutlineActionCommands.run(block, in: box.url).out.first?.hasPrefix("the tool is not used") == true)
     }
@@ -147,7 +147,7 @@ struct OutlineToolTests {
             #expect(blocks.contains { $0.contains(#"CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")"#) && $0.contains(#"PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}""#) }, "\(skill)")
         }
         let calls = SkillShellTests.blocks(try OutlineSkill.sharedText()).flatMap { $0.code.split(separator: "\n") }
-            .filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\"${CLI[@]}\" outline") }
+            .filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\"${CLI[@]}\" outline") && !$0.contains("outline edit") }
         #expect(calls.count == 3)
         let box = try Box()
         _ = try Self.write([Self.section], [Self.paragraph("p-1")], to: box)

@@ -1300,7 +1300,11 @@ Three checks are done by the plugin's command-line tool where it is installed
 outline check`), the locators (`outline locators`) and what stands as approved
 (`outline status`). Where it is not, the skill does the same three with the
 commands described below, which look at less of the format; for an outline that
-the tool accepts, both give the same answers (issue #102). The rest of this
+the tool accepts, both give the same answers (issue #102). The tool also writes
+the records there: derive, draft and revise state the changes as plain text, and
+`propositions outline edit` writes the JSON, after it made sure that the outline
+with the changes passes the check and kept copies of the files as they were
+(issue #281). The backslashes of the table below cannot then be lost. The rest of this
 section describes those commands and the ones the tool does not replace.
 
 The skill's checks are commands that call `jq`, `realpath` and `git`. A check
@@ -1395,7 +1399,8 @@ instead of twice, not all of them.
 | A backslash before `"`, `\` or `/`, as in `\"o` or a LaTeX line break | The text without that backslash | no |
 
 In a `starts` the third case shows up when the locator is resolved, because the
-words no longer occur in the file. In a `says` or a `text` nothing catches it.
+words no longer occur in the file. In a `says` or a `text` nothing catches it,
+which is why the tool writes the records where it is installed.
 
 The write check also confirms, in both files, that `moved_to` is a non-empty
 string on a record that carries `dropped`, and in the section file that `part`
