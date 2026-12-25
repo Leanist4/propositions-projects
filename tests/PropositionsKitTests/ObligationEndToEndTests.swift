@@ -19,7 +19,12 @@ import Testing
         #expect(found.of("index.cites-resolve", 1) == "not_applicable" && found.of("index.cites-resolve", 4) == "passed")
         #expect(found.of("support.cites-imply", 4) == "passed" && found.of("support.cites-imply", 5) == "unverified")
         #expect(found.why("support.cites-imply", 5) == "no proofread record that counts supports proofread:L4; no cross_model record that counts supports proofread:L4")
-        #expect(found.of("consistency.no-contradiction") == "unverified" && found.why("consistency.no-contradiction") == "no check yet (#61)")
+        // A reading of docs/READINGS.md: 5 was compared as it was before, and so 2 and 4 were compared with an earlier version of it.
+        #expect((1...5).map { found.of("consistency.no-contradiction", $0) } == ["passed", "unverified", "passed", "unverified", "unverified"])
+        #expect(found.why("consistency.no-contradiction", 4)
+            == "no proofread record that counts supports proofread:contradiction; no cross_model record that counts supports proofread:contradiction")
+        #expect(found.of("index.profile-fits-manuscript", 4) == "not_applicable" && found.of("index.data-claims-carry-data-class", 4) == "passed")
+        #expect(found.of("truth.references-exist") == "unverified" && found.why("truth.references-exist") == "no check yet (#50)")
         #expect(found.exitCode == 1 && found.json["sound"] == .bool(false) && found.json["preconditions_hold"] == .bool(false))
 
         let text = run.command()
@@ -43,6 +48,54 @@ import Testing
         let sound = run.command(table: "table.yaml")
         #expect(sound.exitCode == 0 && sound.stdout.last == "the article is sound", "\(sound)")
         #expect(sound.stdout.count == 4, "\(sound.stdout)")
+    }
+
+    /// The two readings of a contradiction, from the records alone, and then one side of it corrected.
+    @Test func `A contradiction fails both sides until one is corrected and read again`() throws {
+        let entry = "consistency.no-contradiction"
+        var article = Case()
+        try article.readEverything()
+        // The first reader finds that 4 and 5 conflict; the second does not.
+        for (index, record) in article.records.enumerated() where record["covers"] as? [String] == ["proofread:contradiction"] && record["method"] as? String == "proofread" {
+            let n = [Case.id(4): 5, Case.id(5): 4][record["prop_id"] as! String]
+            if let n { article.records[index]["status"] = "refuted"; article.records[index]["concerns"] = [Case.id(n)]
+                article.records[index]["inputs"] = try article.inputs(9 - n, compared: [n], files: ["../main.tex": "manuscript"]) }
+        }
+        let found = try article.write().check(["records"]).outcomes()
+        #expect((1...5).map { found.of(entry, $0) } == ["passed", "passed", "passed", "failed", "failed"])
+        #expect(found.why(entry, 4).hasPrefix("the proofread reading of proofread:contradiction is refuted: records line "))
+        #expect(found.of("truth.not-refuted", 4) == "failed", "a verdict against a proposition counts there too")
+
+        // 5 is corrected: no verdict on it, on 4 or on 2 is about the present version.
+        article.rows[4]["asserts"] = ["Practice may lower the threshold."]
+        let corrected = try article.write().check(["records"]).outcomes()
+        #expect((1...5).map { corrected.of(entry, $0) } == ["passed", "unverified", "passed", "unverified", "unverified"])
+        #expect(corrected.of("truth.not-refuted", 4) == "unverified", "the verdict against it is of an earlier version, and nothing replaced it")
+        for n in [2, 4, 5] { article.records += try article.reading("proofread:contradiction", on: n) }
+        let again = try article.write().check(["records"]).outcomes()
+        #expect((1...5).allSatisfy { again.of(entry, $0) == "passed" }, "\(again.why(entry, 4))")
+        #expect(again.of("truth.not-refuted", 4) == "passed")
+    }
+
+    // spec-example: obligation-readings / a contradiction that was corrected
+    /// The correction takes the other side out of the group, so the new reading has no place for it.
+    @Test func `A corrected contradiction is answered by the record that names the earlier one`() throws {
+        let entry = "consistency.no-contradiction", check = "proofread:contradiction", main = ["../main.tex": "manuscript"]
+        var article = Case()
+        var old = Case.record("proofread", "refuted", on: 4, model: "one", covers: [check], inputs: try article.inputs(4, compared: [5], files: main))
+        old["concerns"] = [Case.id(5)]
+        article.rows[4]["cites"] = [Case.id(2)]
+        for isNamed in [false, true] {
+            article.records = [old]
+            for (method, model) in [("proofread", "one"), ("cross_model", "two")] {
+                var record = Case.record(method, "supported", on: 4, model: model, covers: [check], inputs: try article.inputs(4, compared: [3], files: main), date: "2026-12-21")
+                record["concerns"] = [Case.id(3)]
+                if isNamed, method == "proofread" { record["supersedes"] = [CanonicalJSON.digest(try JSONValue.parse(Case.json(old)))] }
+                article.records.append(record)
+            }
+            let found = try article.write().check(["records"]).outcomes()
+            #expect(found.of(entry, 4) == (isNamed ? "passed" : "unverified") && found.of("truth.not-refuted", 4) == (isNamed ? "passed" : "unverified"), "\(found.why(entry, 4))")
+        }
     }
 
     /// A report is of the bytes it judged.

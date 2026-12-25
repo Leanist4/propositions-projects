@@ -609,4 +609,95 @@ import Testing
         // Beside a citation that was read, what the rule could not read of the article is no reason.
         #expect(try labels(#"\cite{smith}, as \cite , says"#).of(entry) == "passed")
     }
+
+    /// The readings of docs/READINGS.md, each with what its section lists under `inputs`.
+    // spec-example: obligation-outcomes / what a reading has to name
+    @Test func `A reading for the table passes when it names everything that it read`() throws {
+        let contradiction = "proofread:contradiction", structure = "proofread:structure", profile = "proofread:profile"
+        let dataClass = "proofread:data-class", interpretation = "proofread:interpretation"
+        let entries = [contradiction: "consistency.no-contradiction", structure: "index.structure-faithful", profile: "index.profile-fits-manuscript",
+                       dataClass: "index.data-claims-carry-data-class", interpretation: "placement.method-does-not-interpret-default"]
+        #expect(Set(entries.keys) == Set(Reading.ofTheTable))
+        /// The outcome with both records, and the reason when the first one leaves out one input.
+        func check(_ check: String, on n: Int, without ref: String? = nil, _ edit: (inout Case) throws -> Void = { _ in }) throws -> (String?, String) {
+            let found = try outcomes([]) { article in
+                if [profile, interpretation].contains(check) { article.meta = ["schema_version": "1.10"] }
+                try edit(&article)
+                article.records = try article.reading(check, on: n)
+                if let ref {
+                    let inputs = article.records[0]["inputs"] as! [Object]
+                    article.records[0]["inputs"] = inputs.filter { $0["ref"] as? String != ref }
+                    #expect((article.records[0]["inputs"] as! [Object]).count == inputs.count - 1, "\(ref)")
+                }
+            }
+            return (found.of(entries[check]!, n), found.why(entries[check]!, n))
+        }
+        for (name, n) in [(contradiction, 4), (structure, 4), (profile, 4), (dataClass, 4), (interpretation, 3)] {
+            #expect(try check(name, on: n) == ("passed", ""), "\(name)")
+        }
+        let directory = Case.directory
+        let left: [(String, Int, String, String)] = [
+            (contradiction, 4, Case.id(5), "\(Case.id(5)) among what it read, which is in a comparison group with the proposition"),
+            (contradiction, 4, "../main.tex", "manuscript/main.tex, a file of the manuscript, among what it read"),
+            (structure, 4, "structure.json", "\(directory)/structure.json, the structure file, among what it read"),
+            (structure, 4, "discourse.jsonl", "\(directory)/discourse.jsonl, the discourse file, among what it read"),
+            (structure, 4, "../main.tex", "manuscript/main.tex, a file of the manuscript, among what it read"),
+            (profile, 4, "_meta.json", "\(directory)/_meta.json, the ledger's metadata, among what it read"),
+            (profile, 4, "../main.tex", "manuscript/main.tex, a file of the manuscript, among what it read"),
+            (dataClass, 4, "../main.tex", "manuscript/main.tex, a file of the manuscript, among what it read"),
+            (interpretation, 3, "structure.json", "\(directory)/structure.json, the structure file, among what it read"),
+            (interpretation, 3, "../main.tex", "manuscript/main.tex, a file of the manuscript, among what it read"),
+        ]
+        for (name, n, ref, words) in left {
+            #expect(try check(name, on: n, without: ref) == ("unverified", "the proofread record on line 1 does not name \(words)"), "\(name) \(ref)")
+        }
+        // A ledger without metadata has the default profile, and there is no such file to name.
+        #expect(try check(profile, on: 4) { $0.meta = nil }.0 == "passed")
+        // Every file of the manuscript has to be named, not only the main one.
+        let part = try check(dataClass, on: 4) { article in
+            article.tex = article.tex.replacingOccurrences(of: "\\section{Results}", with: "\\input{part}\n\\section{Results}")
+            article.files["manuscript/part.tex"] = "More.\n"
+        }
+        #expect(part == ("unverified", ["proofread", "cross_model"].enumerated().map {
+            "the \($1) record on line \($0 + 1) does not name manuscript/part.tex, a file of the manuscript, among what it read"
+        }.joined(separator: "; ")))
+    }
+
+    /// `supported` says that a proposition was compared with all it shares something with.
+    // spec-example: obligation-outcomes / a contradiction that was not looked for everywhere
+    @Test func `A favourable reading of contradictions needs the whole of each comparison group`() throws {
+        let entry = "consistency.no-contradiction"
+        func why(on n: Int = 4, _ edit: @escaping (inout Case) throws -> Void) throws -> [String] {
+            let found = try outcomes([]) { try edit(&$0); $0.records = try $0.reading("proofread:contradiction", on: n) }
+            #expect(found.of(entry, n) == (found.why(entry, n).isEmpty ? "passed" : "unverified"))
+            return found.why(entry, n).components(separatedBy: "; the cross_model ")
+        }
+        #expect(try why { _ in } == [""])
+        // A proposition that is new and shares an object with it: the records are of the present version, and lack it.
+        let new = Case.row(6, "New.", "L15", type: "claim", evidence: "derived")
+        #expect(try why { article in
+            article.rows[3]["mathematical_objects"] = ["t"]
+            article.rows.append(new.merging(["mathematical_objects": ["t"]]) { $1 })
+        }.first == "the proofread record on line 1 does not name \(Case.id(6)) among what it read, which is in a comparison group with the proposition")
+        // So does one of a group that the command leaves out for its size.
+        #expect(try why { article in
+            for n in 0..<25 {
+                var row = new
+                row["id"] = "p\(n)"
+                row["mathematical_objects"] = ["s"]
+                article.rows.append(row)
+            }
+            article.rows[3]["mathematical_objects"] = ["s"]
+        }.first == "the proofread record on line 1 does not name p0 among what it read, which is in a comparison group with the proposition")
+        // It is in no group, or a field of it cannot be read.
+        #expect(try why { $0.rows[1]["cites"] = []; $0.rows[3]["cites"] = []; $0.rows[4]["cites"] = [Case.id(2)] }.first
+            == "the proofread record on line 1 cannot show what the proposition was compared with: it shares no object, no citation and no artifact with another proposition")
+        #expect(try why { $0.rows[3]["introduces"] = "t" }.first
+            == "the proofread record on line 1 cannot show what the proposition was compared with: not read: its introduces is not a list of strings")
+        // What asserts nothing can be denied by nothing.
+        #expect(try why(on: 3) { article in
+            article.rows[2]["claim_type"] = "connective"
+            article.rows[2]["asserts"] = nil
+        } == [""])
+    }
 }

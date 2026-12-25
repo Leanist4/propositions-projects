@@ -93,6 +93,16 @@ import Testing
         for route in ObligationChecks.routes { #expect(table.entries.contains { $0.id == route.entry && $0.check == route.check }, "\(route.entry)") }
     }
 
+    /// A layer of the empirical walk needs an artifact, and each reading of docs/READINGS.md the files of the manuscript.
+    @Test func `The command knows what each reading has to name`() {
+        for check in Reading.everyLayer.sorted() {
+            let asked = ObligationChecks.toName(check)
+            #expect(asked.artifact == Reading.empirical.checks.contains(check), "\(check)")
+            #expect(asked.files.contains { $0 == .tree } == Reading.ofTheTable.contains(check), "\(check)")
+            #expect(asked.cited == (check == "proofread:L4") && asked.compared == (check == "proofread:contradiction"), "\(check)")
+        }
+    }
+
     /// The names of the rules are those that the commands write.
     @Test func `Every rule that the command looks for is in the report of its command`() throws {
         let run = try ObligationCase().write().check()

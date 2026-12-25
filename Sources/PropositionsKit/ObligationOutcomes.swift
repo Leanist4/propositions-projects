@@ -335,13 +335,24 @@ extension ObligationOutcomes {
         private func problem(_ record: VerificationRecord, _ check: String, _ row: ObligationArticle.Row, _ outcome: VerificationCheck.Outcome,
                              _ methods: [String]) -> String? {
             guard outcome.currency[record.line] == .current else { return "does not show that it read the present version" }
-            // What the check compares the proposition with has to be among what was read: else a change of it is not seen.
-            if check == "proofread:L4" {
-                let read = Set(record.inputs.filter { $0.kind == "cited_proposition" }.map { JSONKey($0.ref) })
-                let cited = (row.value["cites"]?.array ?? []).map(\.pythonText)
-                if let missing = cited.first(where: { !read.contains(JSONKey($0)) }) { return "does not name the cited \(CiteOrder.visible(missing)) among what it read" }
+            if let missing = missing(record, ObligationChecks.toName(check), row) { return missing }
+            if methods.contains("proofread"), methods.contains("cross_model") {
+                if record.model == nil { return "does not name its model" }
+                if sameModel.contains(record.line) { return "is by the model of the first reading" }
             }
-            if Reading.empirical.checks.contains(check) {
+            return nil
+        }
+
+        /// What the record does not name among its inputs although the check asks for it, or nil.
+        private func missing(_ record: VerificationRecord, _ asked: ObligationChecks.ToName, _ row: ObligationArticle.Row) -> String? {
+            func first(_ ids: [String], notNamedAs kind: String) -> String? {
+                let read = Set(record.inputs.filter { $0.kind == kind }.map { JSONKey($0.ref) })
+                return ids.first { !read.contains(JSONKey($0)) }.map(CiteOrder.visible)
+            }
+            if asked.cited, let id = first((row.value["cites"]?.array ?? []).map(\.pythonText), notNamedAs: "cited_proposition") {
+                return "does not name the cited \(id) among what it read"
+            }
+            if asked.artifact {
                 let read = record.inputs.filter { $0.kind == "artifact" }.map(\.ref)
                 if read.isEmpty { return "names no artifact among what it read" }
                 for artifact in row.value["artifacts"]?.array ?? [] {
@@ -349,9 +360,22 @@ extension ObligationOutcomes {
                     if !read.contains(where: { article.isInput($0, artifact: path) }) { return "does not name the artifact \(CiteOrder.visible(path)) among what it read" }
                 }
             }
-            if methods.contains("proofread"), methods.contains("cross_model") {
-                if record.model == nil { return "does not name its model" }
-                if sameModel.contains(record.line) { return "is by the model of the first reading" }
+            if asked.compared {
+                switch article.comparison(of: row) {
+                case .nothing: break
+                case let .unknown(why): return "cannot show what the proposition was compared with: \(CiteOrder.visible(why))"
+                case let .with(ids):
+                    if let id = first(ids, notNamedAs: "proposition") {
+                        return "does not name \(id) among what it read, which is in a comparison group with the proposition"
+                    }
+                }
+            }
+            for need in asked.files {
+                let (files, what) = article.files(need), kind = need == .tree ? "manuscript" : "sidecar"
+                if files.isEmpty, need != .meta { return "is about \(what), and there is none" }
+                // The record is current, so a digest that is there is that of the file now.
+                let read = Set(record.inputs.filter { $0.kind == kind }.map(\.sha256))
+                if let file = files.first(where: { !read.contains($0.sha256) }) { return "does not name \(CiteOrder.visible(file.shown)), \(what), among what it read" }
             }
             return nil
         }

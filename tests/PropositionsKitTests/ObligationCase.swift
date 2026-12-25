@@ -74,15 +74,20 @@ struct ObligationCase {
         String(decoding: try! JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .withoutEscapingSlashes, .fragmentsAllowed]), as: UTF8.self)
     }
 
+    /// The files that stand beside the ledger, by their names.
+    var sidecars: [String: String] {
+        var all = ["structure.json": ObligationCase.json(structure), "discourse.jsonl": discourse.map { ObligationCase.json($0) + "\n" }.joined()]
+        if let meta { all["_meta.json"] = ObligationCase.json(meta) }
+        return all
+    }
+
     /// The article on the disk.
     func write() throws -> ObligationRun {
         var all = files
         let place = ObligationCase.directory
         all["manuscript/main.tex"] = tex
         all[place + "/main.jsonl"] = rows.map { ObligationCase.json($0) + "\n" }.joined() + rawLedger
-        if let meta { all[place + "/_meta.json"] = ObligationCase.json(meta) }
-        all[place + "/structure.json"] = ObligationCase.json(structure)
-        all[place + "/discourse.jsonl"] = discourse.map { ObligationCase.json($0) + "\n" }.joined()
+        for (name, text) in sidecars { all[place + "/" + name] = text }
         all[place + "/verification.jsonl"] = records.map { ObligationCase.json($0) + "\n" }.joined()
         all["r/.keep"] = ""
         return ObligationRun(box: try Manuscript(all))
@@ -91,16 +96,22 @@ struct ObligationCase {
     // MARK: Records
 
     /// What a record says it read, with the digests of now: the propositions, and files by their kind.
-    func inputs(_ own: Int, cited: [Int] = [], files named: [String: String] = [:]) throws -> [Object] {
+    func inputs(_ own: Int, cited: [Int] = [], compared: [Int] = [], files named: [String: String] = [:]) throws -> [Object] {
         func digest(_ n: Int) throws -> String {
             CanonicalJSON.digest(ofRow: try JSONValue.parse(ObligationCase.json(try #require(rows.first { $0["id"] as? String == ObligationCase.id(n) }))))
         }
-        return try [["kind": "proposition", "ref": ObligationCase.id(own), "sha256": digest(own)]]
-            + cited.map { ["kind": "cited_proposition", "ref": ObligationCase.id($0), "sha256": try digest($0)] }
-            + named.sorted { $0.key < $1.key }.map { path, kind in
-                let text = path == "../main.tex" ? tex : files[path.replacingOccurrences(of: "../../", with: "")]!
-                return ["kind": kind, "ref": path, "sha256": CheckReport.digest(Data(text.utf8))]
-            }
+        var all: [Object] = []
+        func add(_ kind: String, _ n: Int) throws { all.append(["kind": kind, "ref": ObligationCase.id(n), "sha256": try digest(n)]) }
+        try add("proposition", own)
+        for n in compared { try add("proposition", n) }
+        for n in cited { try add("cited_proposition", n) }
+        for path in named.keys.sorted() {
+            var content: String? = sidecars[path] ?? files[path.replacingOccurrences(of: "../../", with: "")]
+            if path == "../main.tex" { content = tex }
+            let text = try #require(content, "\(path)")
+            all.append(["kind": named[path]!, "ref": path, "sha256": CheckReport.digest(Data(text.utf8))])
+        }
+        return all
     }
 
     static func record(_ method: String, _ status: String, on n: Int, model: String? = nil, covers: [String]? = nil, judges: (String, String)? = nil,
@@ -115,6 +126,28 @@ struct ObligationCase {
 
     static let layers = Reading.derivation.checks, empirical = Reading.empirical.checks
 
+    /// The favourable records of a reading of docs/READINGS.md on a proposition, and of the second one by another
+    /// model, with what that document asks them to name.
+    func reading(_ check: String, on n: Int) throws -> [Object] {
+        let text = ["../main.tex": "manuscript"], compared = check == "proofread:contradiction" ? ObligationCase.compared[n]! : []
+        let sidecars: [String] = switch check {
+        case "proofread:structure": ["structure.json", "discourse.jsonl"]
+        case "proofread:profile": meta == nil ? [] : ["_meta.json"]
+        case "proofread:interpretation": ["structure.json"]
+        default: []
+        }
+        let inputs = try inputs(n, compared: compared, files: sidecars.reduce(into: text) { $0[$1] = "sidecar" })
+        return [("proofread", "one"), ("cross_model", "two")].map { method, model in
+            var record = ObligationCase.record(method, "supported", on: n, model: model, covers: [check], inputs: inputs)
+            if !compared.isEmpty { record["concerns"] = compared.map(ObligationCase.id) }
+            return record
+        }
+    }
+
+    /// The propositions with which each one is in a comparison group: those it cites and those that cite it, or
+    /// one that both cite.
+    static let compared = [1: [2], 2: [1, 5], 3: [4], 4: [3, 5], 5: [2, 4]]
+
     /// A reading and a second one by another model that support every proposition, and the bibliography command
     /// judged by a person.
     mutating func readEverything() throws {
@@ -126,6 +159,9 @@ struct ObligationCase {
         for (method, model) in [("proofread", "one"), ("cross_model", "two")] {
             records.append(ObligationCase.record(method, "supported", on: 4, model: model, covers: ObligationCase.empirical,
                                                  inputs: try inputs(4, files: ["../../code/fit.py": "artifact"])))
+        }
+        for check in Reading.ofTheTable {
+            for n in 1...5 { records += try reading(check, on: n) }
         }
         records.append(ObligationCase.record("human", "supported", on: 1, judges: ("coverage:text", ObligationCase.bibliography),
                                              inputs: try inputs(1, files: ["../main.tex": "manuscript"])))

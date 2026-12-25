@@ -110,18 +110,23 @@ The distinction matters when reading a result. "Every rule of the ledger
 validator passes" says that the index is right. It says nothing yet about the
 article.
 
-One precondition has no check yet, and everything that reads the sidecars
-depends on it: that the structure sidecars record what each proposition does in
-the manuscript. The commitments a proposition opens and the role of its section
-are annotations, and nothing compares them with the text. A proposition whose
-hypothesis was never annotated opens nothing, so the entries about commitments
-do not apply to it. Until a check exists (issue #66), the outcomes of the
-obligations that apply by those annotations are not to be trusted.
+Two preconditions decide which obligations are asked at all, and no script can
+check them. The first is that the structure sidecars record what each
+proposition does in the manuscript. The commitments a proposition opens and the
+role of its section are annotations. A proposition whose hypothesis was never
+annotated opens nothing, so the entries about commitments do not apply to it.
+Until a reading has compared the annotations with the text (issue #66), the
+outcomes of the obligations that apply by them are not to be trusted.
 
-A second precondition without a check concerns the ledger itself: that its
-profile fits the manuscript. The entries on numbers, samples and figures apply
-only in a ledger with the empirical profile, and nothing compares the declared
-profile with what the manuscript reports. Issue #70 owns it.
+The second concerns the ledger itself: that its profile fits the manuscript. The
+entries on numbers, samples and figures apply only in a ledger with the
+empirical profile. The profile belongs to the whole ledger, and a verification
+record is about one proposition, so the entry is decided for each proposition of
+a ledger with the default profile: that it reports no number and no result from
+the manuscript's own data (issue #70). The ledger fits when that holds for every
+one of them. The other direction is not asked: an empirical ledger whose
+manuscript reports no data leaves no number unread. Both readings are described in
+[`READINGS.md`](READINGS.md).
 
 For this rule the manuscript includes the repository's documents and analysis
 code that the audit's code pass compares: a finding of that pass is corrected
@@ -339,9 +344,9 @@ proposition of an empirical ledger. That precondition asks nothing of a
 sentence that reports no number and no result from the manuscript's own data:
 one that only reports another work's result, which is `external`, or one that
 only interprets a result. A sentence that reports both a result of its own and
-another work's is asked, because of its own result. It is a gap (issue #70):
-the layer L5 states a test for `derived` and for `verified` and none for the
-four (issue #57).
+another work's is asked, because of its own result. A reading of its own decides
+it ([`READINGS.md`](READINGS.md)): the layer L5 states a test for `derived` and for
+`verified` and none for the four (issue #57).
 
 Three points say what counts as reporting a result from the manuscript's own
 data.
@@ -399,10 +404,12 @@ findings, or leaves records, about units under an id of its own.
 | `order:ledger` | The dry run of `propositions ledger-order` | The batched path of the annotate skill (`propositions:prop-annotate`) |
 | `ledger:replaced-by` | `propositions revise check`, a command of the Swift package at the root of the repository, which reports each `retired.replaced_by` (schema v1.8) that does not name a live proposition, of the ledger or, for an item `{"ledger", "id"}` (v1.9), of the ledger it names | `docs/SCHEMA.md`, `retired` |
 | `order:cites` | `propositions cite-order`, a command of the Swift package at the root of the repository, which warns about each citation of a proposition that comes later, except those it lists apart (see [An entry](#an-entry)). A plugin session fetches the binary on macOS; where the pinned binary is not there the check does not run, and the entry is unverified | The spec `citation-order` |
-| `placement:hypothesis`, `placement:interpretation` | `propositions placement`, a command of the Swift package at the root of the repository, which reports a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified. In a ledger with the default profile no claim type says that a sentence interprets a result: the command lists the propositions of method sections as not checked, and an entry of their own, a gap owned by issue #222, asks for a reading | The spec `section-placement` |
+| `placement:hypothesis`, `placement:interpretation` | `propositions placement`, a command of the Swift package at the root of the repository, which reports a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified. In a ledger with the default profile no claim type says that a sentence interprets a result: the command lists the propositions of method sections as not checked, and an entry of their own names the reading `proofread:interpretation` | The spec `section-placement` |
 | `placeholder:left` | `propositions placeholders`, a command of the Swift package at the root of the repository, which lists each `{PENDING: …}` in the files of the manuscript's input tree; a command that names a file it does not read makes the check incomplete. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified | The spec `placeholders` |
 | `audit:R1`, `R2`, `R3` | `propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`, in that order; `propositions audit code` makes the check of the last, in the source of the next binary. `audit:R2` stands for both rules of the citation audit, which it labels R2 and R2-bis | `rules/manuscript-consistency-audit.md` |
 | `proofread:L1` to `L5`, `proofread:E1` to `E7` | The per-proposition walk of the proofread skill | The proofread skill |
+| `proofread:contradiction` | The reading of contradictions of the proofread skill, which leaves a verification record for each proposition, as the four below do. It starts from the groups that `propositions comparison-groups` lists, a command in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the reading is not made, and the entry is unverified | [`READINGS.md`](READINGS.md) |
+| `proofread:structure`, `proofread:profile`, `proofread:data-class`, `proofread:interpretation` | The other readings of the proofread skill: the sidecars against the text, the manuscript's own data in a ledger of either profile, and a method section in a ledger with the default profile | The same |
 
 ### What is not in the inventory
 
@@ -435,6 +442,8 @@ findings, or leaves records, about units under an id of its own.
   them that no longer counts for that reason and that nothing replaced, and which
   second reading is by the model of the first. They settle no entry by
   themselves: the outcome rules use them to say which records count.
+- `propositions comparison-groups`. It lists what is worth reading for a
+  contradiction and judges nothing; the check is the reading.
 - The proofread layers E8, E9 and E10. The layer table of the proofread skill
   defines them, but its per-proposition walk does not list them, so a verdict
   does not show that they were read. Each has an entry that is a gap.
@@ -534,7 +543,7 @@ judgment does to the outcome are said under
 
 Otherwise `verified_by` lists verification methods from
 `docs/VERIFICATION.md`, and the entry needs every one of them. An entry that
-lists `proofread` also lists `cross_model`: each proofread layer is read by a
+lists `proofread` also lists `cross_model`: each proofread layer and reading is done by a
 language model, and a judgment by a language model needs a second reading by
 another model. A prover, a certificate, a computer-algebra system and a human
 review are the methods of those names.
@@ -732,16 +741,34 @@ Under an entry that lists methods, the verdicts count by the rule in
   is one on all that its reading covers, so it fails each of those entries.
 - `passed`: each of the methods has a `supported` record that shows the version it
   read and that this is the present one, and the `cross_model` record is by
-  another model than the `proofread` record; both name their model. For
-  `proofread:L4` the record also names each cited proposition among its `inputs`,
-  and for the empirical layers at least one artifact and every file that the
-  proposition's `artifacts` name.
+  another model than the `proofread` record; both name their model. Both name among
+  their `inputs` what the check compares the proposition with, since a change of it
+  would go unseen otherwise: for `proofread:L4` each cited proposition, for the
+  empirical layers at least one artifact and every file that the proposition's
+  `artifacts` name, and for the readings of [`READINGS.md`](READINGS.md) every file
+  of the manuscript and what the table below lists.
 - `unverified`: everything else. A verdict against the proposition that is about an
   earlier version is part of it. It fails nothing, and the entry does not pass
   until a later record of the same method and the same `covers` lists everything it
   lists, each as it is now, or names it in `supersedes`. The validator prints such a
   verdict as `set-aside`, and the entry on verdicts is `unverified` for the
   proposition too.
+
+| Check | Named among the `inputs`, besides the proposition and the manuscript |
+|---|---|
+| `proofread:contradiction` | Each proposition that is in a comparison group with it |
+| `proofread:structure` | The structure file and the discourse file |
+| `proofread:profile` | `_meta.json`, when the ledger has one |
+| `proofread:data-class` | Nothing more |
+| `proofread:interpretation` | The structure file, which gives the section its role |
+
+The command forms the comparison groups itself, from the ledger as it is now and
+without a limit on their size; no report of `propositions comparison-groups` is
+needed. A proposition that was added to a group after the reading is therefore
+missing in the record, and the entry is `unverified` until the group is read again.
+So is a proposition that is in no group, or that has a field the groups are formed
+from and that cannot be read: nothing says what it was compared with. One that
+asserts nothing needs no comparison.
 
 ### Why nothing passes yet
 
@@ -845,7 +872,8 @@ is like, and the entry then stays unverified. The rule R9 does not run on a
 manuscript without a labelled theorem-like environment. The check on the profile
 does not run when the ledger has no `_meta.json`; `propositions:prop-onboard`
 writes one. The rules R7, R11 and R12 do not run under a schema version below
-1.2.
+1.2. A reading cannot settle one either: that of contradictions, for a proposition
+that shares no object, no citation and no artifact with another one.
 
 On a manuscript that has no analysis code the audit's code pass runs on an
 empty directory, so that it has a result there too. The pass knows a code
@@ -863,8 +891,8 @@ only in a ledger with the empirical profile: no entry compares the numbers of
 a manuscript whose ledger has the default profile with an artifact. A
 manuscript that reports data is expected to have the empirical profile;
 whether it has is asked by the precondition that the profile fits the
-manuscript, a gap owned by issue #70. The maintainer accepted this scope on
-2026-11-13.
+manuscript, which a reading decides (issue #70). The maintainer accepted this
+scope on 2026-11-13.
 
 ## Changing the table
 

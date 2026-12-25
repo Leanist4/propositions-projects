@@ -60,6 +60,19 @@ struct ObligationArticle {
     /// Why a sidecar cannot name a proposition, or nil when the ids are usable.
     private let badIDs: String?
     private let sidecar: SectionPlacement.Discourse
+    /// By the id of each proposition that is asked: what a reading for contradictions has to compare it with.
+    /// Nil when the ids of the ledger are not usable.
+    private let comparisons: [JSONKey: Comparison]?
+
+    /// What a proposition has to be compared with before a reading can say that it contradicts none.
+    enum Comparison: Equatable {
+        /// These propositions, by their ids.
+        case with([String])
+        /// It asserts nothing that another one could deny.
+        case nothing
+        /// What it has to be compared with is not known.
+        case unknown(String)
+    }
 
     struct Paths {
         let jsonl: String
@@ -114,10 +127,13 @@ struct ObligationArticle {
         sidecar = SectionPlacement.discourse(discourse?.1)
         var propositions: [SectionPlacement.Proposition] = []
         do {
-            propositions = try SectionPlacement.propositions(ledger: ledgerText).filter(\.isLive)
+            let all = try SectionPlacement.propositions(ledger: ledgerText)
+            propositions = all.filter(\.isLive)
             badIDs = nil
+            comparisons = ObligationArticle.comparisons(all)
         } catch {
             badIDs = "the ids of the ledger are not usable: \((error as? SectionPlacement.Failure)?.message ?? "\(error)")"
+            comparisons = nil
         }
         roles = Result {
             guard let structure else { throw SectionPlacement.Failure(message: "there is no structure file") }
@@ -192,6 +208,47 @@ struct ObligationArticle {
 
     /// Every file of the article that is there.
     var files: [File] { [ledger, meta, structure, discourse, records].compactMap { $0 } + tree.map(\.file) }
+
+    /// The files of one kind that are there, and what each is.
+    func files(_ need: ObligationChecks.Need) -> ([File], String) {
+        switch need {
+        case .ledger: ([ledger], "the ledger")
+        case .meta: ([meta].compactMap { $0 }, "the ledger's metadata")
+        case .structure: ([structure].compactMap { $0 }, "the structure file")
+        case .discourse: ([discourse].compactMap { $0 }, "the discourse file")
+        case .records: ([records].compactMap { $0 }, "the verification records")
+        case .main: ([tree[0].file], "the main file")
+        case .tree: (tree.map(\.file), "a file of the manuscript")
+        }
+    }
+
+    // MARK: - What a contradiction is looked for with
+
+    /// The groups of `propositions comparison-groups` without a limit on their size: a member of a large group
+    /// has to have been compared with all of it, whatever limit the reading was prepared with.
+    private static func comparisons(_ propositions: [SectionPlacement.Proposition]) -> [JSONKey: Comparison] {
+        let found = ComparisonGroups.find(propositions, largest: .max)
+        var partners: [Int: Set<Int>] = [:], unknown: [JSONKey: String] = [:]
+        for group in found.listed { for member in group.members { partners[member, default: []].formUnion(group.members) } }
+        for skipped in found.rule.skipped { unknown[JSONKey(skipped.unit)] = skipped.reason }
+        // Without a field that cannot be read, a group that the proposition belongs to may be missing.
+        for finding in found.rule.findings { unknown[JSONKey(finding.unit)] = finding.message }
+        var comparisons: [JSONKey: Comparison] = [:]
+        for (place, unit) in found.units.enumerated() {
+            let key = JSONKey(unit)
+            if let why = unknown[key] {
+                comparisons[key] = .unknown(why)
+            } else {
+                comparisons[key] = partners[place].map { .with($0.subtracting([place]).sorted().map { propositions[$0].id }) } ?? .nothing
+            }
+        }
+        return comparisons
+    }
+
+    func comparison(of row: Row) -> Comparison {
+        guard let comparisons else { return .unknown(badIDs ?? "the ids of the ledger are not usable") }
+        return comparisons[JSONKey(row.name)] ?? .unknown("it is no proposition of the ledger")
+    }
 
     // MARK: - Applicability
 
