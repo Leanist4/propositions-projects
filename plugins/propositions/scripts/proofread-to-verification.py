@@ -11,10 +11,11 @@ emits one `method=proofread` record per walked line, as JSONL on stdout:
 
 Identity comes only from the full proposition id in backticks (the proofread
 skill writes it), and that proposition's text must still start with the quoted
-snippet, so a verdict on rewritten text is not recorded as current. A short id
-prefix is never resolved: every content-based fallback (ordinal, prefix plus
-snippet, prefix plus whole text) was shown to hand a verdict to another
-proposition after the ledger changed. A walked line without a snippet, an
+snippet (each run of white space is one space in both), so a verdict on
+rewritten text is not recorded as current. A short id prefix is never
+resolved: every content-based fallback (ordinal, prefix plus snippet, prefix
+plus whole text) was shown to hand a verdict to another proposition after the
+ledger changed. A walked line without a snippet, an
 unknown mark, or an unresolvable line aborts: nothing is written and the exit
 code is 1 — attaching a verdict to the wrong proposition is worse than
 missing one.
@@ -119,7 +120,9 @@ def convert(text: str, checklist_ref: str, ledger, checked_at: str,
     ``ledger`` is the list of ledger props (``id`` and ``text`` are read).
     """
     records, problems, skipped = [], [], []
-    for lineno, line in enumerate(text.splitlines(), 1):
+    # Not `splitlines()`: it also ends a line at characters such as U+2028, which a snippet
+    # may hold and which `_collapse` reads as white space. A file is read with "\n" line ends.
+    for lineno, line in enumerate(text.split("\n"), 1):
         m = _LINE_RE.match(line)
         if not m or m.group("mark") == " ":
             continue

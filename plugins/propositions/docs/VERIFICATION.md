@@ -140,6 +140,13 @@ proofread skill writes. That proposition's text must still start with the quoted
 snippet (straight or curly quotes, after the dash), so a verdict made on text
 that has since been rewritten is not recorded as current.
 
+In the comparison each run of white space, line breaks included, is one space, in the
+text and in the snippet. It makes no difference whether the snippet was cut before
+its white space was joined or after, so a checklist written before the skill had this
+rule still converts, as long as each entry is one line. An entry that a line break in the
+text cut in two has no closing quote on its first line, and once walked it aborts the
+run: write its two halves as one line.
+
 A short id prefix (older checklists) is never resolved, with or without a
 matching text: UUIDv7 ids minted in one extraction batch share their leading
 characters, and every content-based way of picking among them — the `P{seq}`

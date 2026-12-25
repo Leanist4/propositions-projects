@@ -103,6 +103,12 @@ history and the issues they name.
   counted as outside the manuscript. For a manuscript with such a line, a file that was not read before
   can now give findings, a missing file stops the run with exit code 2, and the check of the sections no
   proposition covers names more sections.
+- `prop-proofread`: a proposition whose text holds a line break stays on one line of the checklist, where
+  each run of white space becomes one space before the 80 characters are counted.
+  `proofread-to-verification.py` no longer ends a checklist line at a character that is white space and no
+  line end, such as U+2028; older checklists convert as before. The layer E6 compares each proposition
+  with its own test, also when its claim is made only once. When `readers/` of a flow is a symbolic link,
+  no agent is dispatched and no report is saved, and the author is told (#213).
 
 ### Changed
 

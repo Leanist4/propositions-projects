@@ -290,6 +290,45 @@ def test_ambiguous_or_unidentifiable_line_writes_nothing(tmp_path):
     assert r.returncode == 1 and r.stdout == "" and "L1" in r.stderr
 
 
+# spec-example: verification-records / white space in the text and on the line
+def test_white_space_in_the_text_and_in_the_snippet_is_one_space():
+    text = "Let  the series\nconverge\r\n\tto the limit\u2028of the\x0cfirst kind, for every value of\u00a0the parameter, and stay bounded."
+    whole = " ".join(text.split())
+    assert len(whole) > 80 and whole != text
+    ledger = [{"id": ID_A, "text": text}]
+    snippets = {
+        "white space joined, then cut": whole[:80] + "…",
+        "cut, then white space joined": " ".join(text[:80].split()) + "…",
+        "cut, only line breaks replaced": text[:80].replace("\r\n", " ").replace("\n", " ") + "…",
+        "cut inside a word": whole[:21] + "…",
+        "cut at a space": whole[:16] + "…",
+        "whole": whole,
+    }
+    for name, snippet in snippets.items():
+        records, problems, _ = convert(line("x", ID_A, snippet), ledger=ledger)
+        assert problems == [] and [r["prop_id"] for r in records] == [ID_A], name
+    # Another text is still another text: only white space is evened out.
+    records, problems, _ = convert(line("x", ID_A, whole[:80].replace("the series", "theseries") + "…"), ledger=ledger)
+    assert records == [] and problems
+
+
+# spec-example: verification-records / a character that is white space and no line end
+def test_a_checklist_line_ends_only_at_a_line_end():
+    ledger = [{"id": ID_A, "text": "First\u2028claim holds."}, LEDGER[1]]
+    for char in ("\u2028", "\u2029", "\x0b", "\x0c", "\x85"):
+        text = line("x", ID_A, f"First{char}claim holds.") + line("x", ID_B, "Second, define…")
+        records, problems, _ = convert(text, ledger=ledger)
+        assert problems == [], repr(char)
+        assert [(r["prop_id"], r["evidence_ref"]) for r in records] == [(ID_A, "c.md:L1"), (ID_B, "c.md:L2")], repr(char)
+
+
+# spec-example: verification-records / a line broken inside its quoted text
+def test_a_walked_line_broken_inside_its_snippet_aborts():
+    ledger = [{"id": ID_A, "text": "First\nclaim holds."}]
+    records, problems, _ = convert(line("x", ID_A, "First\nclaim holds."), ledger=ledger, allow_unmatched=True)
+    assert records == [] and len(problems) == 1 and problems[0].startswith("L1: has no quoted text snippet")
+
+
 def test_unknown_id_aborts():
     records, problems, _ = convert(line("x", "deadbeef-0000-7000-8000-000000000000", "First claim..."))
     assert records == [] and problems

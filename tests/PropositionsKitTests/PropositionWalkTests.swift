@@ -56,6 +56,25 @@ struct PropositionWalkTests {
         #expect(flat.contains("leave the line `[ ]` and write the reason"))
     }
 
+    // spec-example: proposition-walk / claims that are made once
+    @Test func `E6 compares each proposition with its own test, also a claim made once`() throws {
+        let modeB = try LedgerSkill.section(try Self.step3(), from: "**Mode B.**", to: "\nA Mode B walk reads none")
+        let item = LedgerSkill.flat(try LedgerSkill.section(modeB, from: "\n- E6 — ", to: "\n- E8"))
+        #expect(item.contains("also when no other place makes the claim: it says no more than the test it rests on returned."))
+        #expect(item.contains("states as established an effect whose `p` is above the level the paper sets"))
+        #expect(item.contains("reads such a result as showing that there is no effect"))
+        #expect(item.contains("A prop that rests on no test claims nothing that only a test could show. A finding goes to that prop."))
+        #expect(item.contains("the first comparison is made for every prop"))
+    }
+
+    // spec-example: proposition-walk / a line break in the text
+    @Test func `A checklist line holds the text with its white space joined before it is cut`() throws {
+        let step1 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-proofread"), from: "### Step 1:", to: "\n### "))
+        #expect(step1.contains("each run of white space in it, line breaks included, becomes one space"))
+        #expect(step1.contains("Only then count the 80 characters"))
+        #expect(step1.contains("`proofread-to-verification.py` reads the text in the same way"))
+    }
+
     // spec-example: proposition-walk / the classes with a test
     @Test func `L5 has one test for each evidence class of the schema`() throws {
         let schema = try String(contentsOf: repositoryRoot.appending(path: "docs/SCHEMA.md"), encoding: .utf8)
