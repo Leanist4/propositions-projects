@@ -117,6 +117,9 @@ public enum PropositionsCLI {
             if let check = command as? FlowRenumberCheckOptions {
                 return FlowRun.check(directory: check.directory, workingDirectory: workingDirectory)
             }
+            if let markers = command as? FlowMarkersOptions {
+                return FlowRun.markers(directory: markers.directory, tex: markers.tex, ideas: markers.ideas, workingDirectory: workingDirectory)
+            }
             if let id = command as? FlowIDOptions {
                 return FlowRun.id(directory: id.directory, id: id.id, fromVersion: id.fromVersion, workingDirectory: workingDirectory)
             }
@@ -831,8 +834,8 @@ struct OutlineLocatorsOptions: ParsableCommand {
 struct FlowOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "flow",
-        abstract: "Check the format of a flow, renumber its position ids, and find a position under an earlier id.",
-        subcommands: [FlowCheckOptions.self, FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self])
+        abstract: "Check the format of a flow and the markers of its manuscript, renumber its position ids, and find a position under an earlier id.",
+        subcommands: [FlowCheckOptions.self, FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self, FlowMarkersOptions.self])
 }
 
 struct FlowCheckOptions: ParsableCommand {
@@ -952,4 +955,44 @@ struct FlowIDOptions: ParsableCommand {
 
     @Option(help: "The version whose records name the id.")
     var fromVersion: Int?
+}
+
+struct FlowMarkersOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "markers",
+        abstract: "Check the markers that link a LaTeX manuscript to the positions of its flow.",
+        discussion: """
+            Reads FLOW.md of the directory and the manuscript from its main file on, with every file \
+            it names by \\input or \\include, in reading order. A marker is a comment line before the \
+            text of a position: % flow: <position id>, with several ids separated by a comma and a \
+            space, or % flow: end. Prints one line for each of these:
+            marker: a comment line that begins with the word flow, in any letter case, and then has a \
+            colon or a position id, and is of neither form, or a marker that names an id FLOW.md lacks \
+            or another marker named before;
+            order: a position whose marker stands out of the order of FLOW.md. A marker is taken as a \
+            whole, and the positions listed are the fewest that, set aside, leave the others in order; \
+            the command says when another choice would be as small;
+            no marker: with --ideas, a position of those ideas that no marker names;
+            outside: a run of lines of text that lies in the text of no marker, such as an abstract or \
+            a heading. These are listed and are no problem;
+            not read: a command that names a file this command does not read, such as \\subfile{two} or \
+            \\input without braces, or an environment such as verbatim that has no end in its file.
+            Lines that TeX passes over hold no marker and no text: those of a comment environment, those \
+            between \\iffalse and its \\fi, and those after \\endinput or \\end{document}. A file is read \
+            once, where it is first named.
+            It does not judge whether a text says what its position says, and it writes nothing.
+            Exit codes: 0 nothing but lines outside; 1 any other line, or the manuscript holds no \
+            marker; 2 a file or the directory cannot be read, FLOW.md or SOURCES.md is not in the \
+            format, the directory holds a file under a name that begins with a period and has \
+            .renumber- in it, or an argument is wrong.
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
+
+    @Option(help: "The main LaTeX file of the manuscript.")
+    var tex: String
+
+    @Option(help: "The ideas whose positions must each have a marker: one idea id, or the first and the last, such as K1-K9.")
+    var ideas: String?
 }

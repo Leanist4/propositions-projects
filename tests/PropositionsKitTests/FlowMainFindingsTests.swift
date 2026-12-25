@@ -75,7 +75,7 @@ struct FlowMainFindingsTests {
             let words = String(body[..<(body.firstIndex(of: ":") ?? body.endIndex)])
             #expect(FlowPlugin.plain(form).contains(FlowPlugin.plain(words)), "the report of flow-status does not begin a line with '\(words)'")
         }
-        #expect(FlowPlugin.missing(["version 1 as flow:flow-draft writes it included, where the words of each condition end"],
+        #expect(FlowPlugin.missing(["version 1 as flow:flow-draft writes it and the content of it that is not yet settled included, a flow in an earlier format, where the words of each condition end"],
                                    in: try Self.requirement("flow-file", "The format is written in one document")).isEmpty)
     }
 
@@ -111,7 +111,10 @@ struct FlowMainFindingsTests {
         #expect(FlowPlugin.missing(["`flow:flow-approve` SHALL stop, ask for no approval, record none, and say which is lacking"],
                                    in: try Self.requirement("flow-skills", Self.approvalRequirement)).isEmpty)
         let rows = try SecondReading.specExample("flow-skills", "directories whose version cannot be read")
-        #expect(rows.map { $0.last ?? "" } == ["no skill", "no skill"], "\(rows)")
+        #expect(rows.map { $0.last ?? "" } == ["no skill"], "\(rows)")
+        // #179, point 19: each of the two directories stands under the scenario whose condition it meets.
+        let line = try SecondReading.specExample("flow-skills", "a first line that is not a version line")
+        #expect(line.map { $0.last ?? "" } == ["no skill"], "\(line)")
     }
 
     // MARK: - B5
@@ -174,7 +177,8 @@ struct FlowMainFindingsTests {
         let computed = try SecondReading.specExample("flow-skills", "what is computed again before recording")
         // Round 5 (F8): a fifth row, a run sent back after the showing that finds the version incomplete.
         // Round 5 fix (X3): that row and the two after it moved under a scenario of their own.
-        #expect(computed.map { $0.last ?? "" } == ["yes", "no: shown again", "no: shown again", "no: shown again"], "\(computed)")
+        // #179, point 8: the row in which nothing changed has a scenario of its own.
+        #expect(computed.map { $0.last ?? "" } == ["no: shown again", "no: shown again", "no: shown again"], "\(computed)")
         let notShown = try SecondReading.specExample("flow-skills", "a condition that no longer holds after the showing")
         #expect(notShown.map { $0.last ?? "" } == ["no: says that approval was asked for in this run and which condition does not hold, not shown again",
                                                    "no: says which condition, not shown again", "no: says which condition, not shown again"], "\(notShown)")
@@ -215,7 +219,7 @@ struct FlowMainFindingsTests {
         ], in: decisions).isEmpty, "the decisions section lacks the unique heading or the item")
         #expect(!FlowPlugin.plain(decisions).contains(FlowPlugin.plain("When the conversation gives no time and DECISIONS.md already holds an entry with the same date and version")),
                 "the count is still limited to headings without a time")
-        #expect(FlowPlugin.missing(["an item of the entry of DECISIONS.md that records the change, found by the heading of the entry and the position id, names the report"],
+        #expect(FlowPlugin.missing(["an item of the entry of DECISIONS.md that records the change, found by the heading of the entry and the position id, or for a point the idea id and the word point, names the report"],
                                    in: try SecondReading.lastSection()).isEmpty)
         let revise = try SecondReading.skill("flow-revise")
         #expect(FlowPlugin.missing(["When DECISIONS.md already holds an entry with the same date, the same time of day when one is given, and the same version",
@@ -259,7 +263,7 @@ struct FlowMainFindingsTests {
         let rule = try Self.requirement("article-construction", "Each construction request is its own skill")
         #expect(FlowPlugin.missing(["SHALL take its moves-only path", "otherwise it SHALL do everything that is missing by one full annotation"], in: rule).isEmpty)
         let rows = try SecondReading.specExample("article-construction", "the path of sidecars that exist")
-        #expect(rows.map { $0.last ?? "" } == ["the moves-only path", "the moves-only path", "one full annotation, in batches", "one full annotation, in one pass", "one full annotation, in one pass"], "\(rows)")
+        #expect(rows.map { $0.last ?? "" } == ["the moves-only path", "the moves-only path", "one full annotation, in batches", "one full annotation, in one pass", "one full annotation, in one pass", "one full annotation, in one pass"], "\(rows)")
         let state = try Self.file("plugins/propositions/docs/skill-setup/article-state.md")
         #expect(FlowPlugin.missing(["so it is an upper bound of the number of propositions",
                                     "count the propositions that are not retired (records without a \"retired\" key) before choosing the batched path, so that the threshold of 100 is exact"], in: state).isEmpty)

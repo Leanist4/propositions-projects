@@ -36,21 +36,20 @@ struct FlowRound5Tests {
         let revise = try SecondReading.skill("flow-revise")
         let stepThree = try LedgerSkill.section(revise, from: "### 3. A new version", to: "\n### ")
         #expect(Self.absent([
-            "When the same words also ask for a change and no entry of this run records those words, the part of them that settles the conflict or withdraws the request is recorded at once in an entry of the current version, as for words that ask for no change",
-            "Only the settling or withdrawing words are recorded this way: the request for a change is recorded only as its own branch says, so that a comment the author did not agree to record stays unrecorded",
+            "When the same words also ask for a change, follow the section \"Words that both settle and ask\" of the format document: the change takes the branch of this list that fits it",
+            "when no entry of this run records them, an entry of the current version is written for the settlement or the withdrawal alone",
         ], stepThree).isEmpty, "step 3 of flow-revise does not record a settlement that no entry records")
         let format = try SecondReading.formatText()
         #expect(Self.absent([
-            "When the same words also ask for a change and no entry of the run that reads them records them, the part of them that settles the conflict or withdraws the request is recorded at once in an entry of the current version, as for words that ask for no change",
-            "Only the settling or withdrawing words are recorded so: the request for a change is recorded only as flow:flow-revise records a request of its kind, so that a comment the author did not agree to record stays unrecorded",
+            "The settlement or the withdrawal is always recorded, in an entry of the current version. When an entry of the run records the words, that entry carries the lines Supersedes:. When none does, an entry is written for them, as for words that ask for no change, with Applied: none",
         ], format).isEmpty, "docs/FLOW.md does not record a settlement that no entry records")
         let rule = try Self.requirement("flow-skills", Self.revisionRequirement)
         #expect(Self.absent([
-            "When the same words also ask for a change and no entry of the run records those words, the part of them that settles the conflict or withdraws the request SHALL be recorded at once in an entry of the current version, as for words that ask for no change",
-            "only the settling or withdrawing words SHALL be recorded so, and the request for a change SHALL be recorded only as the branch of flow:flow-revise that fits it says, so that a comment the author did not agree to record stays unrecorded",
+            "When the same words also ask for a change, the request SHALL take the branch it would take alone",
+            "When no entry of the run records those words, an entry of the current version SHALL be written for the settlement or the withdrawal alone",
         ], rule).isEmpty, "the revision requirement does not record a settlement that no entry records")
         let rows = try SecondReading.specExample("flow-skills", "what a version accepts")
-        #expect(rows.last == Self.unrecordedRow, "the last row of what a version accepts is \(rows.last ?? [])")
+        #expect(rows.dropLast().last == Self.unrecordedRow, "the row before the last of what a version accepts is \(rows.last ?? [])")
         #expect(FlowPlugin.tables(revise).flatMap { $0 }.contains(Self.unrecordedRow), "flow-revise lacks the row of a settlement that no entry records")
     }
 
@@ -80,7 +79,7 @@ struct FlowRound5Tests {
         #expect(Self.says(format, "the item of a position includes the clause of Read as: that names that position, and the item of a point the clause of Read as: that names that point"),
                 "docs/FLOW.md does not give the item of a point its clause of Read as:")
         let last = try SecondReading.lastSection()
-        #expect(Self.says(last, "The first case holds of a point as of a position: a finding at <idea id> point is answered by a change when the point was changed after the reading in answer to it, that is, when an item of the entry that records the change, found by the heading of the entry, the idea id and the word point, names the report and quotes the question of that finding in the clause of Read as: for that point"),
+        #expect(Self.says(last, "the position or the point it names was changed after the reading in answer to it, that is, an item of the entry of DECISIONS.md that records the change, found by the heading of the entry and the position id, or for a point the idea id and the word point, names the report and quotes the question of that finding in the clause of Read as: for that position or point"),
                 "the last section does not answer a finding at a point")
         let rule = try Self.requirement("flow-file", Self.decisionsRequirement)
         #expect(Self.says(rule, "and the item of a position SHALL include the clause of Read as: that names that position, and the item of a point the clause of Read as: that names that point"),
@@ -155,7 +154,7 @@ struct FlowRound5Tests {
     // MARK: - F8
 
     static let askedRow = ["the two values, and the four conditions hold",
-                           "another value of `FLOW.md`, and the four conditions still hold; when the flow is read again to be shown again, the third condition does not hold",
+                           "another value of `FLOW.md`, and the four conditions still hold; when the flow is read again to be shown again, a new entry of `DECISIONS.md` carries a line `Read again in:` whose report is not in `readers/`, so the third condition does not hold",
                            "no: says that approval was asked for in this run and which condition does not hold, not shown again"]
 
     /// F8: a run that step 8 sent back to step 2 asked for approval; when step 3 then finds the
@@ -178,7 +177,7 @@ struct FlowRound5Tests {
         // Round 5 fix (X3): the row moved, with the two after it, under a scenario of its own.
         let rows = try SecondReading.specExample("flow-skills", "what is computed again before recording")
         let moved = try SecondReading.specExample("flow-skills", "a condition that no longer holds after the showing")
-        #expect(rows.count == 4 && !rows.contains(Self.askedRow) && moved.count == 3 && moved.first == Self.askedRow,
+        #expect(rows.count == 3 && !rows.contains(Self.askedRow) && moved.count == 3 && moved.first == Self.askedRow,
                 "the row of a run sent back is not the first of a condition that no longer holds: \(moved)")
     }
 }

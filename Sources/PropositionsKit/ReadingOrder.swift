@@ -151,6 +151,12 @@ public struct ReadingOrder: Sendable {
         return name == "main.tex" ? [line] : prefixes[name].map { $0 + [line] }
     }
 
+    /// The position of a line of the file at `index` in `files`. Unlike a location, an index names every
+    /// file, an included one that is itself called `main.tex` too.
+    func position(ofFileAt index: Int, line: Int) -> [Int] {
+        index == 0 ? [line] : (prefixes[files[index]] ?? []) + [line]
+    }
+
     /// The tree's name for the file a location names, `main.tex` for the main file, or `nil` when no file
     /// of the tree is meant. A name that differs from the tree's in letter case only names the same file
     /// where the disk says so (issue 154): on a volume that ignores letter case, and on no other.
