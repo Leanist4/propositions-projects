@@ -155,4 +155,29 @@ struct OutlineLengthTests {
         _ = try box.write(record("p-1", "1") + "\n" + record("p-2", "2") + "\n", to: "paper/outline/outline-trace.jsonl")
         #expect(run(arguments, in: box).stdout[0] == one)
     }
+
+    /// The first line of the report for a paragraph of `part.tex` that two records name, the second by a
+    /// proposition located in `other`.
+    func reportOfOneParagraph(alsoAt other: String, link: Bool) throws -> String? {
+        let box = try WriteParagraphTests().setUp()
+        _ = try box.write("One two. Three four.\n", to: "paper/part.tex")
+        if link { try FileManager.default.createSymbolicLink(atPath: box.url.appendingPathComponent("paper/" + other).path, withDestinationPath: "part.tex") }
+        let rows = [("a", "part.tex"), ("b", other)].map { #"{"id": "\#($0.0)", "text": "One two.", "location": "\#($0.1):L1", "cites": []}"# }
+        _ = try box.write(rows.joined(separator: "\n") + "\n", to: "paper/propositions/main.jsonl")
+        _ = try box.write(Self.section("s-a") + "\n", to: "paper/outline/outline-sections.jsonl")
+        _ = try box.write(Self.paragraph("p-1", "s-a") + "\n" + Self.paragraph("p-2", "s-a") + "\n", to: "paper/outline/outline-paragraphs.jsonl")
+        let trace = [("p-1", "a"), ("p-2", "b")].map { #"{"outline": "\#($0.0)", "first_prop": "\#($0.1)", "section": "s-a", "approval_line": 1}"# }
+        _ = try box.write(trace.joined(separator: "\n") + "\n", to: "paper/outline/outline-trace.jsonl")
+        return run(["paper/outline", "--jsonl", "paper/propositions/main.jsonl", "--tex", "paper/main.tex"], in: box).stdout.first
+    }
+
+    // spec-example: article-outline / one paragraph whose file two locations write in two ways
+    @Test func `A paragraph also located through a link to its file is counted once`() throws {
+        #expect(try reportOfOneParagraph(alsoAt: "alias.tex", link: true) == "\"s-a\"\tmain\ttarget -\twritten 4\t1 of 2 record(s)")
+    }
+
+    // spec-example: article-outline / one paragraph whose file two locations write in two ways
+    @Test(.enabled(if: ReadingOrderTests.ignoresCase)) func `A paragraph also located in another letter case is counted once`() throws {
+        #expect(try reportOfOneParagraph(alsoAt: "Part.tex", link: false) == "\"s-a\"\tmain\ttarget -\twritten 4\t1 of 2 record(s)")
+    }
 }

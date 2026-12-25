@@ -2,7 +2,7 @@
 
 ### Requirement: Two live propositions do not take the same words
 
-`propositions overlap --jsonl <ledger> --tex <main file>` SHALL report each two propositions without `retired` whose texts share at least one character of one file of the main file's input tree, with the lines and the words they share, and exit with 1. A text SHALL be looked for as it is written, and where that finds nothing, with every run of white space read as one space; not in a comment, and not as part of a longer word. A text whose place in the manuscript is found only after mathematics or macros are normalised SHALL be named in a warning and compared with nothing.
+`propositions overlap --jsonl <ledger> --tex <main file>` SHALL report each two propositions without `retired` whose texts share at least one character of one file of the main file's input tree, with the lines and the words they share, and exit with 1. A text SHALL be looked for with every run of white space read as one space, also where the same words stand elsewhere exactly as written; not in a comment, and not as part of a longer word. A text whose place in the manuscript is found only after mathematics or macros are normalised SHALL be named in a warning and compared with nothing.
 
 A text that stands in several places SHALL be placed where its lines lie within its `location`. When none or several do, the proposition SHALL be named in a warning, with the places, and compared with nothing; a warning alone exits with 0.
 
