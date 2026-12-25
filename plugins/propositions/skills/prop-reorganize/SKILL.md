@@ -112,8 +112,10 @@ to R6 there, and R8 for the new propositions) on the staged ledger and the stage
 
 - In its retire step, the replacements of a proposition that is not found again are the new
   propositions of the paragraph whose record names, in `from`, the passage the proposition stood
-  in. A proposition in a passage no record names is retired with no replacement: its text was
-  dropped. Say which propositions are retired and with what.
+  in, other than its topic sentence and its linking sentences (`commentary` with the move
+  `transition`): these make no claim, so no citation may be moved to one. When only those are new, it has no
+  replacement. A proposition in a passage no record names is retired with no replacement: its text
+  was dropped. Say which propositions are retired and with what.
 - Run its commands on the staged paths (`--jsonl <staged ledger> --tex <staged main file>`), never
   on the ledger.
 - When the passage moved to another document (the second of the two runs), its replacements are

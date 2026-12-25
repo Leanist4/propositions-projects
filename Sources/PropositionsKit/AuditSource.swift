@@ -50,6 +50,8 @@ public enum Audit {
         /// The text TeX prints as it is written: `\verb`, `\lstinline`, and verbatim-like
         /// environments that print their body.
         let displayed: [Piece]
+        /// The options of a verbatim-like environment, as source: a caption can hold a citation.
+        let options: [Piece]
 
         func line(of offset: Int) -> Int {
             var low = 0, high = lineStarts.count - 1
@@ -134,10 +136,10 @@ public enum Audit {
             let text = Array(lines.joined(separator: "\n"))
             var starts = [0]
             for (offset, ch) in text.enumerated() where ch == "\n" { starts.append(offset + 1) }
-            let (code, displayed) = LatexText.tokenize(text)
+            let (code, displayed, options) = LatexText.tokenize(text)
             sources.append(Source(
                 shown: shown(url, root: root, rootShown: rootShown), url: url, key: index == 0 ? nil : key,
-                lines: lines, text: text, lineStarts: starts, code: code, displayed: displayed))
+                lines: lines, text: text, lineStarts: starts, code: code, displayed: displayed, options: options))
         }
         let notes = order.skippedImports.map {
             "[warn] non-standard import macro skipped at \(CiteOrder.visible($0)) (\\subimport/\\subfile/\\import unsupported)"
@@ -169,10 +171,12 @@ enum LatexText {
     /// and not a character a command, a key or a path is made of.
     static let opaque: Character = "\u{FFFC}"
 
-    /// Splits a file's text into what TeX reads as source and what it prints as it is written.
-    static func tokenize(_ text: [Character]) -> (code: Audit.Piece, displayed: [Audit.Piece]) {
+    /// Splits a file's text into what TeX reads as source and what it prints as it is written. The
+    /// options of an environment whose body is printed are in neither, and are given on their own.
+    static func tokenize(_ text: [Character]) -> (code: Audit.Piece, displayed: [Audit.Piece], options: [Audit.Piece]) {
         var code = Audit.Piece()
         var displayed: [Audit.Piece] = []
+        var options: [Audit.Piece] = []
         let count = text.count
         func show(_ range: Range<Int>) {
             var piece = Audit.Piece()
@@ -221,13 +225,23 @@ enum LatexText {
                 guard let printed = literalEnvironments[base] else { break }
                 var body = after
                 if ["lstlisting", "minted", "Verbatim", "BVerbatim"].contains(base) {
-                    if body < count, text[body] == "[", let group = group(text, at: body) { body = group.end }
+                    // White space before the bracket: the body is left as it is, and the options are read.
+                    var open = body
+                    while open < count, text[open] == " " || text[open] == "\t" { open += 1 }
+                    if open < count, text[open] == "[", let group = group(text, at: open) {
+                        var piece = tokenize(Array(text[group.range])).code
+                        piece.offsets = piece.offsets.map { $0 + group.range.lowerBound }
+                        options.append(piece)
+                        if open == body { body = group.end }
+                    }
                 }
                 if base == "minted" {
                     let next = skipSpace(text, from: body)
                     if next < count, text[next] == "{", let group = group(text, at: next) { body = group.end }
                 }
-                let close = endOfEnvironment(text, environment, from: body, ownLine: base == "comment") ?? (count, count)
+                // A comment that closes on no line of its own ends at the first end there is.
+                let close = endOfEnvironment(text, environment, from: body, ownLine: base == "comment")
+                    ?? endOfEnvironment(text, environment, from: body, ownLine: false) ?? (count, count)
                 hide(at: index)
                 if printed { show(body..<close.0) }
                 index = close.1
@@ -277,7 +291,7 @@ enum LatexText {
             code.take(text, index..<end)
             index = end
         }
-        return (code, displayed)
+        return (code, displayed, options)
     }
 
     /// The name in `{…}` after `\begin`, and the index after its closing brace. White space and a
@@ -314,8 +328,8 @@ enum LatexText {
         return nil
     }
 
-    /// The group that opens at `start` (`{`, `[` or `(`): the range of its content, and the index
-    /// after it. Braces nest; `[…]` and `(…)` close at their own delimiter only outside braces. A
+    /// The group that opens at `start` (`{`, `[`, `(` or `<`): the range of its content, and the index
+    /// after it. Braces nest; the others close at their own delimiter only outside braces. A
     /// backslash keeps the character after it from counting.
     static func group(_ chars: [Character], at start: Int) -> (range: Range<Int>, end: Int)? {
         guard start < chars.count else { return nil }
@@ -325,6 +339,7 @@ enum LatexText {
         case "{": close = "}"
         case "[": close = "]"
         case "(": close = ")"
+        case "<": close = ">"
         default: return nil
         }
         var braces = 0

@@ -37,7 +37,7 @@ layer of the walk waits for #62; figures, tables, quotations and notation are wr
 
 ## Impact
 
-- Affected specs: `article-outline`, `article-construction`, `article-obligations`.
+- Affected specs: `article-outline`, `article-construction`, `article-obligations`, `skill-division`.
 - Affected code: `OutlineCheck.swift`; the write check in `outline-actions.md`.
 - Left: the format check of the three keys by the pinned tool comes with 0.9.0. The entry
   `motivation.called-for-by-prefix` stays a gap of #141.
