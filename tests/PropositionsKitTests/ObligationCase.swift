@@ -158,7 +158,7 @@ struct ObligationCase {
         }
         for (method, model) in [("proofread", "one"), ("cross_model", "two")] {
             records.append(ObligationCase.record(method, "supported", on: 4, model: model, covers: ObligationCase.empirical,
-                                                 inputs: try inputs(4, files: ["../../code/fit.py": "artifact"])))
+                                                 inputs: try inputs(4, files: ["../../code/fit.py": "artifact", "../main.tex": "manuscript"])))
         }
         for check in Reading.ofTheTable {
             for n in 1...5 { records += try reading(check, on: n) }

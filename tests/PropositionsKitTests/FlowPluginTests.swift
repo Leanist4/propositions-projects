@@ -980,6 +980,19 @@ struct FlowPluginTreeTests {
         #expect(absent.isEmpty, "the section Judging a flow of prop-proofread lacks \(absent)")
     }
 
+    // spec-example: flow-skills / a readers folder that is a link
+    @Test func `prop-proofread does not write through a readers folder that is a link`() throws {
+        let common = try LedgerSkill.section(try Self.judging(), from: "## Judging a flow", to: "\n### The sequential reading")
+        let absent = FlowPlugin.missing([
+            "Before an agent is dispatched, and again before a report is saved, look whether readers/ is itself a symbolic link",
+            "Dispatch nothing and save nothing, and leave the link as it is",
+            "tell the author that readers/ of this flow is a symbolic link and where it points",
+            "the reading or the check can be run once readers/ is a directory of the flow",
+            "show the author what the agent returned as well",
+        ], in: common)
+        #expect(absent.isEmpty, "the common part of Judging a flow lacks \(absent)")
+    }
+
     /// The scopes of a report name, as the format document gives them, in the sequential reading.
     @Test func `The sequential reading of prop-proofread names the three scopes`() throws {
         let reading = try LedgerSkill.section(try Self.judging(), from: "### The sequential reading", to: "\n### ")

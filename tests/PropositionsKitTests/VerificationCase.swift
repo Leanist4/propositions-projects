@@ -36,7 +36,7 @@ struct VerificationCase {
     }
 
     static let derivation = #""covers": ["proofread:L1", "proofread:L2", "proofread:L3", "proofread:L4", "proofread:L5"]"#
-    static let empirical = #""covers": [\#((1...7).map { "\"proofread:E\($0)\"" }.joined(separator: ", "))]"#
+    static let empirical = #""covers": [\#((1...10).map { "\"proofread:E\($0)\"" }.joined(separator: ", "))]"#
 
     func validate(_ more: [String] = []) -> CommandResult {
         PropositionsCLI.run(["validate", "verification", "--records", "paper/ledger/verification.jsonl", "--ledger", "paper/ledger/main.jsonl"] + more,

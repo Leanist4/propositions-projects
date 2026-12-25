@@ -144,6 +144,16 @@ struct VerificationParityTests {
         "<!-- x -->\n" + line("x", VerificationCase.a, "First claim \" (holds"),
     ]
 
+    /// Lines that hold an entry after a character that ends no line.
+    static let secondEntries: [String] = {
+        let second = line("~", VerificationCase.b, "Second, define…")
+        let joined = ["\u{0B}", "\u{0C}", "\u{1C}", "\u{1D}", "\u{1E}", "\u{85}", "\u{2028}", "\u{2029}"].map { (char: String) -> String in line("x") + char + second }
+        let open = line(" ", VerificationCase.b, "Second, define…")
+        let others: [String] = [line(" ") + "\u{2028}" + second, "## Results\u{2028}" + second, line("x") + "\u{2028}" + open, line("x") + "\u{1F}" + second,
+                                line("x") + "\u{2028}  " + line("?", VerificationCase.b, "Second"), "\u{2028}" + second]
+        return joined + others
+    }()
+
     static func generatedChecklists(_ count: Int) -> [String] {
         var dice = Dice(state: 21)
         let quotes = ["First claim holds…", "First claim", "Second, define", "Third remark on notation.", "Third  remark\t on", "Other", " ", "…"]
@@ -163,7 +173,7 @@ struct VerificationParityTests {
     func `The converters print the same`(more: [String]) throws {
         // The third proposition twice, so that a line can match two.
         let twice = VerificationCase.ledger + [VerificationCase.ledger[2]]
-        let boxes = try (Self.checklists + Self.generatedChecklists(200)).enumerated().map { index, text in
+        let boxes = try (Self.checklists + Self.secondEntries + Self.generatedChecklists(200)).enumerated().map { index, text in
             try Manuscript([".proofread/main.md": text, "main.jsonl": (index % 5 == 0 ? twice : VerificationCase.ledger).joined(separator: "\n")])
         }
         let arguments = ["--checklist", "./.proofread//main.md", "--ledger", "main.jsonl", "--checked-at", "2026-09-25"] + more
@@ -176,6 +186,25 @@ struct VerificationParityTests {
             #expect(Int(swift.exitCode) == python[index].code)
         }
         #expect(python.contains { $0.code == 0 && !$0.out.isEmpty } && python.contains { $0.code == 1 })
+    }
+
+    // spec-example: verification-records / the checklist of the second walk
+    @Test func `The checklist of the second walk is refused in the same words`() throws {
+        let line = Self.line("x"), rows = VerificationCase.ledger.joined(separator: "\n")
+        let files: [String: String] = [".proofread/ledger/main.md": line, ".proofread/ledger/bad.md": Self.line("?"), ".proofread/ledger.md": line,
+                                       ".proofread/ledger/old.md": Self.line("x", VerificationCase.a, "Other"), "ledger/main.md": line, "main.jsonl": rows]
+        let box = try Manuscript(files)
+        let cases: [(String, Int)] = [(".proofread/ledger/main.md", 2), ("ledger/../.proofread//ledger/main.md", 2), (".proofread/ledger/bad.md", 1),
+                                      (".proofread/ledger/old.md", 2), (".proofread/ledger.md", 0), ("ledger/main.md", 0)]
+        for (path, code) in cases {
+            let arguments = ["--checklist", path, "--ledger", "main.jsonl", "--checked-at", "2026-09-25", "--allow-unmatched"]
+            let python = try Self.python("proofread-to-verification.py", arguments, in: [box.root.path])[0]
+            let swift = PropositionsCLI.run(["records", "proofread"] + arguments, workingDirectory: box.root)
+            #expect(python.code == code && Int(swift.exitCode) == code, "\(path)")
+            #expect(Self.text(swift.stdout) == python.out && Self.text(swift.stderr) == python.err, "\(path): \(python.err)")
+        }
+        let named = PropositionsCLI.run(["records", "proofread", "--checklist", ".proofread/ledger/main.md", "--ledger", "main.jsonl", "--reading", "ledger"], workingDirectory: box.root)
+        #expect(named.exitCode == 0 && named.stdout.count == 1)
     }
 
     // spec-example: verification-records / dates the converters refuse

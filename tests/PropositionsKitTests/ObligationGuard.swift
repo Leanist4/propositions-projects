@@ -25,7 +25,7 @@ enum ObligationGuard {
         case checkNamedByNoEntry, unconstrainedIsNoList, unconstrainedKeys, unconstrainedField, unconstrainedValue, unconstrainedReason
         case valuePlacedTwice, valueNotPlaced
         // What the maintainer reviewed.
-        case reviewedEntryMissing, reviewedEntryChanged, announcementRule, cycleEntry, sectionPlanEntries, unwalkedLayers, unwalkedLayerIsNoGap
+        case reviewedEntryMissing, reviewedEntryChanged, announcementRule, cycleEntry, sectionPlanEntries
         case ownerNamedByNoEntry, externalSourceMissing, externalSourceNotNamed
         // The two documents.
         case documentCopiesTheTable, documentLacksOutcome, documentLacksIssue, documentLacksWord, documentLacksStatement, verificationDocumentLacksPhrase
@@ -78,7 +78,7 @@ enum ObligationGuard {
     ]
     private static let auditChecks: [String] = numbered("audit:R", 1...3)
     private static let derivationLayers: [String] = numbered("proofread:L", 1...5)
-    static let empiricalLayers: [String] = numbered("proofread:E", 1...7)
+    static let empiricalLayers: [String] = numbered("proofread:E", 1...10)
     private static let readings: [String] = [
         "proofread:contradiction", "proofread:structure", "proofread:profile", "proofread:data-class", "proofread:interpretation",
     ]
@@ -87,10 +87,6 @@ enum ObligationGuard {
     /// reaches propositions the walk cannot check (an `external` one, or one with no artifact), which then stay unverified.
     static let empiricalApplies = json(#"{"profile": ["empirical"], "evidence_class": ["measured", "tested", "descriptive", "not_computable"]}"#)
 
-    /// The three proofread layers that are defined but not walked, by entry. The data file has no field for the layer,
-    /// so the guard pins which entry stands for which.
-    static let unwalkedLayers = ["consistency.variable-roles": "E8", "truth.composite-holds-per-component": "E9", "support.exposures-separable": "E10"]
-    static let unwalkedLayersOwner = 57
     static let requiredOwners = [50, 55, 141]
 
     /// `info` is the one setting that sets a warning aside without a judgment, so it is allowed only on the entries the
@@ -127,6 +123,11 @@ enum ObligationGuard {
         rows["index.profile-fits-manuscript"] = row(precondition, #""applies": {"profile": ["default"]}, "check": "proofread:profile", "#, read)
         rows["index.data-claims-carry-data-class"] = row(precondition, #""applies": {"profile": ["empirical"]}, "check": "proofread:data-class", "#, read)
         rows["placement.method-does-not-interpret-default"] = row(obligation("placement"), #""applies": {"profile": ["default"], "section_role": ["method"]}, "check": "proofread:interpretation", "#, read)
+        // The layers that the walk reads across propositions or for composites: which entry stands for which.
+        let data: String = #""applies": {"profile": ["empirical"], "evidence_class": ["measured", "tested", "descriptive", "not_computable"]}, "#
+        rows["consistency.variable-roles"] = row(obligation("consistency"), data, #""check": "proofread:E8", "#, read)
+        rows["truth.composite-holds-per-component"] = row(obligation("truth"), data, #""check": "proofread:E9", "#, read)
+        rows["support.exposures-separable"] = row(obligation("support"), data, #""check": "proofread:E10", "#, read)
         // The two gaps that the specification pins by name. The entry on cited works is decided for every proposition:
         // only the empirical profile has an evidence class for support outside the paper, so `applies` would leave
         // the propositions of a default ledger out.
@@ -272,7 +273,7 @@ enum ObligationGuard {
         if !isGap, !inventory.contains(check) { list.add(.checkUnknown, "check \(PythonText.repr(entry["check"])) is neither gap nor an id of the inventory") }
         if isGap, owner(entry) == nil { list.add(.gapWithoutOwner, "a gap needs an owner, the number of the issue that will supply the check") }
         if !isGap, entry["owner"] != nil { list.add(.ownerWithoutGap, "owner is allowed only when check is gap") }
-        if empiricalLayers.contains(check) || owner(entry) == unwalkedLayersOwner {
+        if empiricalLayers.contains(check) {
             func sorted(_ value: JSONValue?) -> [String: [String]] {
                 var lists: [String: [String]] = [:]
                 for item in value?.members ?? [] {
@@ -384,20 +385,6 @@ enum ObligationGuard {
             list.add(.sectionPlanEntries, "the entries whose check is structure:S5 include an obligation and a precondition")
         }
 
-        let unwalked = entries.filter { owner($0) == unwalkedLayersOwner }
-        if Set(unwalked.map { PythonText.repr($0["id"]) }) != Set(unwalkedLayers.keys.map { "'\($0)'" }) {
-            let inOrder = unwalkedLayers.sorted { (one, other) -> Bool in
-                one.value.count == other.value.count ? one.value < other.value : one.value.count < other.value.count
-            }
-            let expected: [String] = inOrder.map { (id, layer) -> String in "\(id) (\(layer))" }
-            list.add(.unwalkedLayers, "the entries owned by issue \(unwalkedLayersOwner) are not exactly: \(expected.joined(separator: ", "))")
-        }
-        for entry in unwalked {
-            let methods = (entry["verified_by"]?.array ?? []).compactMap(\.string)
-            if entry["check"]?.string != "gap" || !methods.contains("proofread") || !methods.contains("cross_model") {
-                list.add(.unwalkedLayerIsNoGap, "entry \(PythonText.repr(entry["id"])): an entry owned by issue \(unwalkedLayersOwner) is a gap verified by proofread and cross_model")
-            }
-        }
         for number in requiredOwners where !entries.contains(where: { owner($0) == number }) { list.add(.ownerNamedByNoEntry, "owner \(number) is named by no entry") }
         let marked = entries.filter { $0["external_source"] != nil }.map { PythonText.repr($0["id"]) }
         for id in externalSourceEntries where !marked.contains("'\(id)'") {
@@ -415,10 +402,9 @@ enum ObligationGuard {
     static let documentIssues = ["#21", "#50", "#62", "#63", "#68", "#71"]
     /// The key the document has to explain besides the ones its own table lists.
     static let documentWords = ["`external_source`"]
-    /// Four statements the document has to make, each by the phrases that carry it. A layer name or the word "owner"
-    /// somewhere in the text does not make them.
+    /// Three statements the document has to make, each by the phrases that carry it. The word "owner" somewhere in
+    /// the text does not make the first.
     static let documentStatements: [(String, [String])] = [
-        ("why the layers E8, E9 and E10 are gaps", ["layers E8, E9 and E10", "walk does not list them"]),
         ("that a gap is owned by the issue in its `owner`", ["Its `owner` is the issue that will supply the check"]),
         ("how the code pass runs without analysis code", ["no analysis code the audit's code pass runs on an empty directory"]),
         ("what the code pass does not read", ["reads only `.py` files", "analysis code in other files those entries are unverified"]),

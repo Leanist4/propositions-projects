@@ -137,15 +137,25 @@ evidence class is consistent, and the location is right. It checks the ledger
 entry and the argument's chain. **It is not a formal proof.** A disagreement
 between `proofread` and `lean` is worth reading for exactly this reason.
 
-**The empirical walk** (Mode B, `proofread:E1` to `E7`). The proposition agrees
-with the data and models it rests on: its numbers are those the artifact gives
-when it is run again (E1), and the data can give them at all (E2); the figure it
+**The empirical walk** (Mode B, `proofread:E1` to `E10`). After the empirical
+walk, `supported` means that the proposition passed the layers E1 to E10. It
+agrees with the data and models it rests on: its numbers are those the artifact
+gives when it is run again (E1), and the data can give them at all (E2); the figure it
 cites shows what it says (E3) and is drawn from a model or data, not from numbers
 typed in (E4); the comparison it states was estimated (E5), and it claims no more
-than its test returned (E6); and the sample is the one the model used (E7). A
-layer with nothing to look at in the proposition is clean for it. The location is
-right as well. The per-proposition walk does not list the layers E8, E9 and E10
-(see `docs/OBLIGATIONS.md`), so no record covers them. It does not say that the
+than its test returned (E6); the sample is the one the model used (E7); each
+variable it names plays roles that fit together across the article (E8); what it
+claims of a composite group holds for each component it names (E9), in direction
+and by the claim's own criterion of support; and exposures it treats as separate
+are not nested or collinear (E10). The location is right as well. The walk reads
+the propositions of the classes `measured`, `tested`, `descriptive` and
+`not_computable`; one of any other class is marked `[-]`, which makes a
+`not_attempted`. A layer with nothing to look at in a proposition that is read is
+clean for it. E6, E8 and E10 are read across propositions, and the record names
+only its own among its inputs, so a later change of another proposition does not
+make it outdated. Its inputs therefore have to name every file of the manuscript,
+with `--input manuscript=<path>` for each: without them the obligations table does
+not count the record for these three layers. The walk does not say that the
 ledger states the sentence rightly: that is asked by a second walk of the same
 section, whose records cover L1, L2, L3 and L5.
 
@@ -343,6 +353,18 @@ python3 plugins/propositions/scripts/proofread-to-verification.py \
   --checker "your name" >> manuscript/propositions/verification.jsonl
 ```
 
+An empirical section has a second checklist, `.proofread/ledger/<file>.md`, for
+the layers L1, L2, L3 and L5 and the location: do not convert it with this
+script. Its record would carry the same `prop_id` and `method` as the one of the
+empirical walk and would not say which walk it came from. Of such records only
+the latest counts, so an open finding of the empirical walk would drop out. What
+the second walk finds stays in the § Findings table of its checklist. The script
+refuses a checklist under `.proofread/ledger/`, with exit code 2, and so does
+`propositions records proofread`, described below, when nothing names the walk.
+With `--reading ledger` that command writes the walk into `covers`, and
+`propositions validate verification` then keeps the two walks apart;
+`validate-verification.py` does not read `covers`, and takes the latest record.
+
 Checklist marks map to `[x]` (or `[X]`) → `supported`, `[~]` → `partial`, `[-]`
 → `not_attempted`; unwalked `[ ]` lines are skipped, and any other mark aborts
 the run. `evidence_ref` is the checklist path and line. `--checked-at` defaults
@@ -353,6 +375,14 @@ Identity comes only from the **full** proposition id in backticks, which the
 proofread skill writes. That proposition's text must still start with the quoted
 snippet (straight or curly quotes, after the dash), so a verdict made on text
 that has since been rewritten is not recorded as current.
+
+In the comparison each run of white space, line breaks included, is one space, in the
+text and in the snippet. It makes no difference whether the snippet was cut before
+its white space was joined or after, so a checklist written before the skill had this
+rule still converts, as long as each entry is one line. An entry that a line break in the
+text cut in two has no closing quote on its first line, and once walked it aborts the
+run: write its two halves as one line. The opposite aborts the run too: a second entry on
+a line, after a character such as U+2028 that ends no line, would give no record.
 
 A short id prefix (older checklists) is never resolved, with or without a
 matching text: UUIDv7 ids minted in one extraction batch share their leading
@@ -376,11 +406,17 @@ records. With them it fills in the newer fields:
 
 | Option | Field |
 |---|---|
-| `--reading derivation`, `empirical` or `ledger` | `covers`: L1 to L5, E1 to E7, or L1, L2, L3 and L5. Also `inputs`: the proposition, and in the first and the last the propositions it cites |
+| `--reading derivation`, `empirical` or `ledger` | `covers`: L1 to L5, E1 to E10, or L1, L2, L3 and L5. The empirical walk is taken only from lines that carry its note `[E6: …]`. Also `inputs`: the proposition, and in the first and the last the propositions it cites |
 | `--input manuscript=<path>`, `artifact=<path>`, `sidecar=<path>` | `inputs`: a file that was read for every proposition; repeat it for each file |
 | `--artifact-root <directory>` | `inputs`: in an empirical walk, the files in the `artifacts` of each proposition, whose paths are written from that directory |
 | `--read-at <date>` | `read_at` |
 | `--model <name>`, `--run <id>` | `reader` |
+
+A checklist of an empirical walk made before the walk read E8, E9 and E10 has no
+`[E6: …]` notes. `--reading empirical`, or a note that says so, is refused for a
+walked line without one, because its mark says nothing about those three layers:
+walk the section again. Without `--reading` such a checklist converts as before,
+and its records name no layer.
 
 The digests are those of the files at the conversion. To show that they are what
 was read, the checklist can carry a note, on one line, that was written when it

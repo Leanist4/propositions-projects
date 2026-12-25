@@ -217,10 +217,11 @@ For an entry that lists methods, the verdicts that count are those of these meth
 3. `passed`: for each of the methods there is a `supported` record that settles the check, and when both `proofread` and `cross_model` are listed, one of each by two different models.
 4. `unverified` otherwise, with the reason for each method.
 
-A `supported` record settles a check when each of its `inputs` is as it was read, the proposition among them; when, for `proofread:L4`, each id in the proposition's `cites` is among them as `cited_proposition`; when, for `proofread:E1` to `proofread:E7`, at least one `artifact` is among them and so is each file that the proposition's `artifacts` name (the path of the input ends in the path of the artifact, because the ledger does not say from which directory it writes these); when, for a reading of the specification `obligation-readings`, the inputs in the table below are among them; and when, under an entry that lists both methods, it names its model and is not a `cross_model` record by the model of a first reading.
+A `supported` record settles a check when each of its `inputs` is as it was read, the proposition among them; when, for `proofread:L4`, each id in the proposition's `cites` is among them as `cited_proposition`; when, for `proofread:E1` to `proofread:E10`, at least one `artifact` is among them and so is each file that the proposition's `artifacts` name (the path of the input ends in the path of the artifact, because the ledger does not say from which directory it writes these); when, for `proofread:E6`, `proofread:E8`, `proofread:E10` and a reading of the specification `obligation-readings`, the inputs in the table below are among them; and when, under an entry that lists both methods, it names its model and is not a `cross_model` record by the model of a first reading.
 
 | Check | Among the inputs, besides the proposition |
 | ----- | ---------------------------------------- |
+| `proofread:E6`, `proofread:E8`, `proofread:E10` | the artifacts, as above; every file of the input tree, as `manuscript` |
 | `proofread:contradiction` | each proposition that is in a comparison group with it, as `proposition`; every file of the input tree, as `manuscript` |
 | `proofread:structure` | the structure file and the discourse file, as `sidecar`; every file of the input tree |
 | `proofread:profile` | `_meta.json`, when the ledger has one, as `sidecar`; every file of the input tree |
@@ -244,7 +245,7 @@ An entry verified by methods has no unit but its propositions. A verdict on a re
 
 ##### Example: a refutation of an earlier version
 
-- **GIVEN** a `proofread` record that covers E1 to E7, is `refuted` and lists a script that has changed since, and later a `proofread` and a `cross_model` record, both `supported`, by two models, on the same checks
+- **GIVEN** a `proofread` record that covers E1 to E10, is `refuted` and lists a script that has changed since, and later a `proofread` and a `cross_model` record, both `supported`, by two models, on the same checks
 - **WHEN** the later two list another file; list the script as it is now; or list another file, and the first of them names the refuted record in `supersedes`
 - **THEN** the entry whose check is `proofread:E1` is `unverified`, `passed` and `passed`, and so is the entry whose check is `records:not-refuted`; it is `failed` in none of the three, because the refutation is not about the present version
 
@@ -256,9 +257,15 @@ An entry verified by methods has no unit but its propositions. A verdict on a re
 
 ##### Example: an artifact that a reading left out
 
-- **GIVEN** a proposition whose `artifacts` name `code/fit.py` and `table.csv`, and two favourable readings of E1 to E7 that list the script alone
+- **GIVEN** a proposition whose `artifacts` name `code/fit.py` and `table.csv`, and two favourable readings of E1 to E10 that list the script alone
 - **WHEN** the command runs
 - **THEN** the entry whose check is `proofread:E1` is `unverified`, and the reason names `table.csv`; without `table.csv` among the artifacts it is `passed`
+
+##### Example: a layer that is read across the manuscript
+
+- **GIVEN** a `proofread` and a `cross_model` record by two models that support E1 to E10 of a proposition
+- **WHEN** both list the script it rests on; or both list the script and the one file of the manuscript
+- **THEN** the entries whose checks are `proofread:E6`, `proofread:E8` and `proofread:E10` are `unverified`, with the file of the manuscript in the reason, and then `passed`; the entry whose check is `proofread:E1` is `passed` both times
 
 ##### Example: a contradiction that was not looked for everywhere
 

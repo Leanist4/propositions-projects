@@ -54,7 +54,7 @@ struct ProofreadRecordsTests {
     // spec-example: verification-records / the records of an empirical walk
     @Test func `An empirical walk lists the artifacts of each proposition`() throws {
         let row = Case.ledger[0].dropLast() + #", "artifacts": [{"path": "output/model.rds", "kind": "model"}]}"#
-        let checklist = VerificationParityTests.line("x", tail: " (asserts: 1) [E6: compared]") + "\n" + VerificationParityTests.line("x", Case.b, "Second")
+        let checklist = VerificationParityTests.line("x", tail: " (asserts: 1) [E6: compared]") + "\n" + VerificationParityTests.line("~", Case.b, "Second", tail: " [E6: not restated]")
         let box = try box(checklist, ledger: [String(row), Case.ledger[1]], files: ["output/model.rds": "m"])
         let result = convert(box, ["--reading", "empirical", "--artifact-root", "."]), records = try records(result)
         #expect(result.stderr.last?.hasSuffix("the digests are those of the files as they are now: artifact ../../output/model.rds") == true)
@@ -66,6 +66,24 @@ struct ProofreadRecordsTests {
         let wrong = convert(box, ["--reading", "derivation"])
         #expect(wrong.exitCode == 1 && wrong.stdout.isEmpty && wrong.stderr.first?.contains("L1: has the note [E6: …] of an empirical walk") == true)
         #expect(try self.records(convert(try self.box(), ["--reading", "ledger"]))[0]["covers"]?.array?.count == 4)
+    }
+
+    // spec-example: verification-records / a checklist of the walk of seven layers
+    @Test func `A walked line without the note of the empirical walk is not taken for one`() throws {
+        let words = "✗ .proofread/main.md L1: has no note [E6: …], which the walk of E1 to E10 writes on each line it reads; walk the line again"
+        for mark in ["x", "~"] {
+            let line = VerificationParityTests.line(mark) + "\n", note = #"<!-- proofread-record: {"reading": "empirical"} -->"# + "\n"
+            for (text, more, number) in [(line, ["--reading", "empirical"], 1), (note + line, [], 2)] as [(String, [String], Int)] {
+                let result = convert(try box(text), more)
+                #expect(result.exitCode == 1 && result.stdout.isEmpty, "\(result)")
+                #expect(result.stderr == [words.replacingOccurrences(of: "L1:", with: "L\(number):"), "✗ no records written"])
+            }
+            let unnamed = convert(try box(line), [])
+            #expect(unnamed.exitCode == 0, "without a reading the record says of no layer that it was read")
+        }
+        // A line out of scope was not read, and has no note.
+        let left = convert(try box(VerificationParityTests.line("-") + "\n"), ["--reading", "empirical"])
+        #expect(left.exitCode == 0 && left.stdout.count == 1)
     }
 
     // spec-example: verification-records / a checklist that says what was read

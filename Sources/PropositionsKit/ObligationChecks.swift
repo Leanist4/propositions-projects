@@ -98,6 +98,10 @@ enum ObligationChecks {
     /// `docs/READINGS.md`, with the inputs that it lists.
     private static let toName: [String: ToName] = [
         "proofread:L4": ToName(cited: true),
+        // The three layers that are read across the manuscript, where a change elsewhere can break the finding.
+        "proofread:E6": ToName(artifact: true, files: [.tree]),
+        "proofread:E8": ToName(artifact: true, files: [.tree]),
+        "proofread:E10": ToName(artifact: true, files: [.tree]),
         "proofread:contradiction": ToName(compared: true, files: [.tree]),
         "proofread:structure": ToName(files: [.structure, .discourse, .tree]),
         "proofread:profile": ToName(files: [.meta, .tree]),

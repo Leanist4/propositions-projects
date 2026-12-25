@@ -87,13 +87,27 @@ struct ProofreadJudgesOnlyTests {
     /// cut does not reach the listing, so each procedure's request starts before it.
     @Test func `The request of each procedure is within the part of the description the listing shows`() throws {
         let description = try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["description"])
-        let late = ["per-proposition semantic walk", "where does a reader stall", "check this outline", "審綱要",
+        let late = ["per-proposition semantic walk", "proofread this derivation", "read §3 and check it's coherent",
+                    "where does a reader stall", "check this outline", "examine the outline before I read it", "審綱要",
                     "read this flow", "找沒看過的人讀這份 flow", "check every sentence of the flow", "逐句檢查這份 flow",
                     "does the manuscript still say what the flow says"].filter { phrase in
             guard let found = description.range(of: phrase) else { return true }
             return description.distance(from: description.startIndex, to: found.upperBound) > 1536
         }
         #expect(late.isEmpty, "the description of prop-proofread lacks, or starts after character 1,536, \(late)")
+    }
+
+    /// The listing shows no more than that, so the whole description fits in it, with the
+    /// sentences that send a request to another skill.
+    // spec-example: skill-division / what the description of prop-proofread sends away
+    @Test func `The whole description of prop-proofread is shown and sends away what is not its own`() throws {
+        let description = LedgerSkill.flat(try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["description"]))
+        #expect(description.utf16.count <= 1536, "\(description.utf16.count) characters")
+        for sentence in ["Fixing the findings is /propositions:prop-fix",
+                         "rewriting one passage the author points at is /propositions:prop-clarify",
+                         "laying out, revising, approving or reporting on a flow is /flow:flow-draft, /flow:flow-revise, /flow:flow-approve or /flow:flow-status"] {
+            #expect(description.contains(sentence), "the description lacks '\(sentence)'")
+        }
     }
 
     /// The sweep is the "Proactive" use of the retired clarity skill without its rewrite: it lists.
@@ -107,11 +121,11 @@ struct ProofreadJudgesOnlyTests {
         #expect(!sweep.contains(CheckingSkill.rewriting), "the sweep reads the rewriting method")
     }
 
-    /// The rule that E2, E5, E7 and E8 belong to the authors went to prop-fix with the routes; the
+    /// The rule that E2, E5, E7, E8, E9 and E10 belong to the authors went to prop-fix with the routes; the
     /// walk still says that it reports them without deciding.
     @Test func `Findings that change what the paper claims are reported, not decided`() throws {
         let flat = LedgerSkill.flat(try LedgerSkill.text("prop-proofread"))
-        #expect(flat.contains("The walk reports findings on E2, E5, E7 and E8 without deciding them"))
+        #expect(flat.contains("The walk reports findings on E2, E5, E7, E8, E9 and E10 without deciding them"))
     }
 
     @Test func `The gate and the extraction it points to are the new skills`() throws {
@@ -135,7 +149,7 @@ struct ProofreadJudgesOnlyTests {
     /// Mode A walks six layers; the Mode B walk has its own list. The clean mark names both.
     @Test func `A clean mark means all six layers in Mode A`() throws {
         let step3 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-proofread"), from: "### Step 3:", to: "### Step 4:"))
-        #expect(step3.contains("CLEAN on all six layers in Mode A, or on every layer of the Mode B walk"), "\(step3)")
+        #expect(step3.contains("CLEAN on all six layers in Mode A; in Mode B, CLEAN on E1 to E10 and location"), "\(step3)")
     }
 
     /// Daily micro-edits are the sync rule's, with the skills that validate and that bring a
@@ -215,7 +229,9 @@ struct FixSkillTests {
         "Mode B routes differently, because most findings are **not** ledger edits:",
         "- E7 → disclose the analytic N; do not quietly change the stated cohort.",
         "- E8 → resolve what the variable *is* before touching any sentence that uses it.",
-        "**Discipline**: E2, E5, E7 and E8 change what the paper claims. Those belong to the authors.",
+        "- E9 → restate the claim for the components for which it holds, or report each component with its",
+        "- E10 → the authors choose which of the two exposures stays, or report the two as one. No sentence",
+        "**Discipline**: E2, E5, E7, E8, E9 and E10 change what the paper claims. Those belong to the authors.",
         "Produce the evidence and the options; do not decide.",
         "Commit with a cross-link to the `.proofread` ledger entry.",
     ]

@@ -326,9 +326,10 @@ the precondition on the sidecars described under [Two classes](#two-classes).
 The empirical layers of the proofread skill apply with two keys:
 `profile: [empirical]` and
 `evidence_class: [measured, tested, descriptive, not_computable]`. Those four
-classes mark a claim made about data. The skill says that its layers E1 to E8
-do not apply to an `external` proposition, which has no artifact to re-run;
-the table gives the entries for E9 and E10 the same limit. `not_computable`
+classes mark a claim made about data. The empirical walk of the skill reads the
+propositions of these four classes and marks any other `[-]`, an `external` one
+for instance, which has no artifact to re-run.
+`not_computable`
 is one of the four because it marks a quantity the data cannot produce, and
 the entry for E2 is the one that fails it. Without the `profile` key, a
 proposition of a ledger with the default profile that leaves `evidence_class`
@@ -345,8 +346,9 @@ sentence that reports no number and no result from the manuscript's own data:
 one that only reports another work's result, which is `external`, or one that
 only interprets a result. A sentence that reports both a result of its own and
 another work's is asked, because of its own result. A reading of its own decides
-it ([`READINGS.md`](READINGS.md)): the layer L5 states a test for `derived` and for
-`verified` and none for the four (issue #57).
+it ([`READINGS.md`](READINGS.md)): the layer L5 asks
+whether the class a proposition carries fits its text, and the reading goes
+through the text for results whose class is none of the four.
 
 Three points say what counts as reporting a result from the manuscript's own
 data.
@@ -407,7 +409,7 @@ findings, or leaves records, about units under an id of its own.
 | `placement:hypothesis`, `placement:interpretation` | `propositions placement`, a command of the Swift package at the root of the repository, which reports a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified. In a ledger with the default profile no claim type says that a sentence interprets a result: the command lists the propositions of method sections as not checked, and an entry of their own names the reading `proofread:interpretation` | The spec `section-placement` |
 | `placeholder:left` | `propositions placeholders`, a command of the Swift package at the root of the repository, which lists each `{PENDING: …}` in the files of the manuscript's input tree; a command that names a file it does not read makes the check incomplete. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified | The spec `placeholders` |
 | `audit:R1`, `R2`, `R3` | `propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`, in that order; `propositions audit code` makes the check of the last, in the source of the next binary. `audit:R2` stands for both rules of the citation audit, which it labels R2 and R2-bis | `rules/manuscript-consistency-audit.md` |
-| `proofread:L1` to `L5`, `proofread:E1` to `E7` | The per-proposition walk of the proofread skill | The proofread skill |
+| `proofread:L1` to `L5`, `proofread:E1` to `E10` | The per-proposition walk of the proofread skill | The proofread skill |
 | `proofread:contradiction` | The reading of contradictions of the proofread skill, which leaves a verification record for each proposition, as the four below do. It starts from the groups that `propositions comparison-groups` lists, a command in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the reading is not made, and the entry is unverified | [`READINGS.md`](READINGS.md) |
 | `proofread:structure`, `proofread:profile`, `proofread:data-class`, `proofread:interpretation` | The other readings of the proofread skill: the sidecars against the text, the manuscript's own data in a ledger of either profile, and a method section in a ledger with the default profile | The same |
 
@@ -444,9 +446,6 @@ findings, or leaves records, about units under an id of its own.
   themselves: the outcome rules use them to say which records count.
 - `propositions comparison-groups`. It lists what is worth reading for a
   contradiction and judges nothing; the check is the reading.
-- The proofread layers E8, E9 and E10. The layer table of the proofread skill
-  defines them, but its per-proposition walk does not list them, so a verdict
-  does not show that they were read. Each has an entry that is a gap.
 
 ### Gaps
 
@@ -745,8 +744,10 @@ Under an entry that lists methods, the verdicts count by the rule in
   their `inputs` what the check compares the proposition with, since a change of it
   would go unseen otherwise: for `proofread:L4` each cited proposition, for the
   empirical layers at least one artifact and every file that the proposition's
-  `artifacts` name, and for the readings of [`READINGS.md`](READINGS.md) every file
-  of the manuscript and what the table below lists.
+  `artifacts` name, for `proofread:E6`, `E8` and `E10`, which are read across the
+  manuscript, every file of the manuscript as well, and for the readings of
+  [`READINGS.md`](READINGS.md) every file of the manuscript and what the table below
+  lists.
 - `unverified`: everything else. A verdict against the proposition that is about an
   earlier version is part of it. It fails nothing, and the entry does not pass
   until a later record of the same method and the same `covers` lists everything it

@@ -298,7 +298,7 @@ The session, not the reader, compares the answer with the ledger:
 | Answer | Default profile: `proofread:profile` | Empirical profile: `proofread:data-class` |
 |---|---|---|
 | `own` | `refuted` | `supported` when the class is `measured`, `tested`, `descriptive` or `not_computable`; `refuted` when it is another one or missing |
-| `none` | `supported` | `supported`: nothing is asked of it. No check asks yet whether a data class fits such a sentence (issue #57) |
+| `none` | `supported` | `supported`: nothing is asked of it. Whether its class fits its text is what the layer L5 asks |
 | `cannot-tell` | `unresolved` | `supported` when the class is one of the four, otherwise `unresolved` |
 
 `partial` is not used: a sentence reports own data or it does not. When `_meta.json` declares a profile that

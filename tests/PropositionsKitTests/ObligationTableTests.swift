@@ -89,12 +89,14 @@ import Testing
         for route in ObligationChecks.routes { #expect(table.entries.contains { $0.id == route.entry && $0.check == route.check }, "\(route.entry)") }
     }
 
-    /// A layer of the empirical walk needs an artifact, and each reading of docs/READINGS.md the files of the manuscript.
+    /// A layer of the empirical walk needs an artifact. The three layers that it reads across the manuscript need
+    /// the files of the manuscript, and so does each reading of docs/READINGS.md.
     @Test func `The command knows what each reading has to name`() {
+        let across: Set<String> = ["proofread:E6", "proofread:E8", "proofread:E10"]
         for check in Reading.everyLayer.sorted() {
             let asked = ObligationChecks.toName(check)
             #expect(asked.artifact == Reading.empirical.checks.contains(check), "\(check)")
-            #expect(asked.files.contains { $0 == .tree } == Reading.ofTheTable.contains(check), "\(check)")
+            #expect(asked.files.contains { $0 == .tree } == (Reading.ofTheTable.contains(check) || across.contains(check)), "\(check)")
             #expect(asked.cited == (check == "proofread:L4") && asked.compared == (check == "proofread:contradiction"), "\(check)")
         }
     }

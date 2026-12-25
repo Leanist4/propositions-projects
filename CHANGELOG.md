@@ -240,7 +240,8 @@ history and the issues they name.
   where the Python version warned only of two methods that disagree. The validator also reports records whose
   inputs have changed (`stale`) and a second reading by the model of the first (`same-model`), and `--report`
   writes which units each rule examined and which it skipped. The converter fills in the new fields from its
-  options or from a note in the checklist. The obligations table names the check `records:not-refuted` for
+  options or from a note in the checklist; as an empirical walk it takes only lines with the note `[E6: …]`,
+  which a checklist of the layers E1 to E7 does not have. The obligations table names the check `records:not-refuted` for
   `truth.not-refuted`, which was a gap. Both commands are in the source at 0.9.0, which is not released, so no
   skill runs them and the Python versions stay.
 - `propositions obligations` says for each entry of the obligations table whether an article keeps it, and
@@ -390,6 +391,13 @@ history and the issues they name.
   counted as outside the manuscript. For a manuscript with such a line, a file that was not read before
   can now give findings, a missing file stops the run with exit code 2, and the check of the sections no
   proposition covers names more sections.
+- `prop-proofread`: a proposition whose text holds a line break stays on one line of the checklist, where
+  each run of white space becomes one space before the 80 characters are counted.
+  `proofread-to-verification.py` no longer ends a checklist line at a character that is white space and no
+  line end, such as U+2028; a second entry on such a line is now an error, and other older checklists
+  convert as before. The layer E6 compares each proposition
+  with its own test, also when its claim is made only once. When `readers/` of a flow is a symbolic link,
+  no agent is dispatched and no report is saved, and the author is told (#213).
 - The `propositions` plugin holds `docs/SCHEMA.md`, the schema that `prop-onboard` copies into a new ledger; an
   installed plugin had no such file, so the step could not be done (#163, #210). It is the file of the repository
   root, byte for byte, and a test compares the two. A ledger that exists still goes by its own copy.
@@ -483,6 +491,18 @@ history and the issues they name.
   section has no contract statement, a version of a plugin has no section, or an earlier version has no
   tag, and step 4 asks the remote for the tag. It also says what to do when one of them was forgotten,
   and when a `<plugin>--v<X.Y.Z>` tag is needed (#192). The manifest of `flow` names its author.
+- `prop-proofread`: the walk of an empirical manuscript reads all ten layers. It has two passes: E6, E8 and E10
+  are read across propositions, and no line is marked before that. `[x]` in Mode B now stands for E1 to E10 and
+  the location. The layer L5 has a test for each evidence class. The obligations table counts E8, E9 and E10 as
+  checks (#57). The layers L1, L2, L3 and L5 of an empirical section are read in a second walk with a checklist of
+  its own, `.proofread/ledger/<file>.md`; `prop-fix` takes its findings too, and it is not converted to
+  verification records: `proofread-to-verification.py` refuses it. The empirical walk reads the propositions of
+  the classes `measured`, `tested`, `descriptive` and `not_computable` and marks any other `[-]`. `prop-fix` has
+  a route for E9 and E10. For the obligations table, a record on E6, E8 or E10 has to name the files of the
+  manuscript.
+- The description of `prop-proofread` fits in the 1,536 characters that the skill listing shows, so the
+  sentences that send a request to `prop-fix`, `prop-clarify` and the `flow` skills are read there. The
+  phrases a user says are the same (#232).
 - The README of the `flow` plugin: without a draft the flow is laid out first, from the author's plan, whether or not
   the content is settled; and it says what "the sources" are, and what a source line shows when there is no ledger
   (#201). The purpose of the specification `flow-skills` names both orders of writing (#200). The checks of these

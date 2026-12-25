@@ -233,7 +233,7 @@ enum Reading: String, CaseIterable {
     var checks: [String] {
         switch self {
         case .derivation: return (1...5).map { "proofread:L\($0)" }
-        case .empirical: return (1...7).map { "proofread:E\($0)" }
+        case .empirical: return (1...10).map { "proofread:E\($0)" }
         case .ledger: return [1, 2, 3, 5].map { "proofread:L\($0)" }
         }
     }

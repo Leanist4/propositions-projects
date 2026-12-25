@@ -187,7 +187,7 @@ import Testing
         Case("empirical layer that reaches a proposition without data", .empiricalLayerApplies, [model, "evidence_class"]) {
             $0.edit(model) { $0["check"] = .string("proofread:E3"); $0["applies"] = Guard.json(#"{"profile": ["empirical"]}"#) }
         },
-        .set("unwalked layer without the profile limit", .empiricalLayerApplies, ["support.exposures-separable"], "support.exposures-separable", "applies", nil),
+        .set("an empirical layer without the profile limit", .empiricalLayerApplies, ["support.exposures-separable"], "support.exposures-separable", "applies", nil),
     ]
 
     private static let ofTheVerification: [Case] = [
@@ -254,7 +254,6 @@ import Testing
         all += Guard.externalSourceEntries.map { (id: String) -> Case in
             Case.set("\(id) without its mark", .externalSourceMissing, ["'\(id)'"], id, "external_source", nil)
         }
-        all += Guard.unwalkedLayers.keys.sorted().flatMap { (id: String) -> [Case] in ofAnUnwalkedLayer(id) }
         all += Guard.requiredOwners.map { (number: Int) -> Case in ofAnOwner(number) }
         all += ofSinglePins
         all += ofTheReviewedChecks
@@ -267,15 +266,6 @@ import Testing
             all.append(.set("\(id), another \(member.key)", .reviewedEntryChanged, ["'\(id)'", "\(member.key) is 'other'"], id, member.key, "\"other\""))
         }
         return all
-    }
-
-    private static func ofAnUnwalkedLayer(_ id: String) -> [Case] {
-        [
-            Case("\(id) is gone", .unwalkedLayers, [id, "57"]) { $0.remove(id) },
-            .set("\(id) names a check", .unwalkedLayerIsNoGap, ["'\(id)'"], id, "check", "\"proofread:L1\""),
-            .set("\(id) read by one model", .unwalkedLayerIsNoGap, ["'\(id)'"], id, "verified_by", #"["proofread"]"#),
-            .set("\(id) without a reading", .unwalkedLayerIsNoGap, ["'\(id)'"], id, "verified_by", #"["cross_model"]"#),
-        ]
     }
 
     private static func ofAnOwner(_ number: Int) -> Case {
@@ -291,7 +281,8 @@ import Testing
              #"{"claim_type": ["definition", "example", "result", "claim"]}"#),
         .set("cited works asked of external propositions only", .reviewedEntryChanged, ["'truth.cited-work-agrees'", "applies"], "truth.cited-work-agrees", "applies", #"{"evidence_class": ["external"]}"#),
         .set("cited works owned by another issue", .reviewedEntryChanged, ["'truth.cited-work-agrees'", "owner is 49", "50"], "truth.cited-work-agrees", "owner", "49"),
-        .set("a fourth entry owned by 57", .unwalkedLayers, ["57", "E8", "E9", "E10"], gap, "owner", "57"),
+        // spec-example: article-obligations / the entry for E9 pointed at E10
+        .set("the entry for E9 pointed at E10", .reviewedEntryChanged, ["'truth.composite-holds-per-component'", "proofread:E9"], "truth.composite-holds-per-component", "check", "\"proofread:E10\""),
         .set("a mark that the specification does not name", .externalSourceNotNamed, ["'\(index)'"], index, "external_source", "true"),
     ]
 
@@ -416,17 +407,17 @@ import Testing
 
     // spec-example: article-obligations / an issue number inside a longer one
     @Test func `A term of the document is matched whole`() throws {
-        let text = "See #210 and #5000. The layers E1-E8 are walked. The owner of a gap is someone. "
+        let text = "See #210 and #5000. The owner of a gap is someone. "
             + "An entry passed, failed or went unverified, or was not_applicable. external_source is a key."
         let problems = Guard.documentProblems(text, try Self.committed.get()).map(\.message)
-        for words in ["issue #21", "issue #50", "E8, E9 and E10", "`owner`", "outcome `passed`", "`external_source`"] {
+        for words in ["issue #21", "issue #50", "`owner`", "outcome `passed`", "`external_source`"] {
             #expect(problems.contains { $0.contains(words) }, "\(words): \(problems)")
         }
         // A statement is not made by a phrase that runs on into a longer term, and is made by one that runs over a line.
-        let layers = "why the layers E8, E9 and E10 are gaps"
-        func lacksLayers(_ text: String) -> Bool { Guard.documentProblems(text, .null).contains { $0.message.contains(layers) } }
-        #expect(lacksLayers("The proofread layers E8, E9 and E100: the walk does not list them."))
-        #expect(!lacksLayers("The proofread layers E8, E9\nand E10: the walk does\n  not list them."))
+        let ownerOfAGap = "that a gap is owned by the issue in its `owner`"
+        func lacksOwner(_ text: String) -> Bool { Guard.documentProblems(text, .null).contains { $0.message.contains(ownerOfAGap) } }
+        #expect(lacksOwner("Its `owner` is the issue that will supply the checks."))
+        #expect(!lacksOwner("Its `owner` is the issue\nthat will supply\n  the check."))
     }
 
     // spec-example: article-obligations / a verification document without the pointer
