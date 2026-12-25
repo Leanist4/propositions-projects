@@ -109,11 +109,11 @@ Sort every line of the report into one of these kinds and no other, and propose 
 | `added` | sentence added with no position | a new position after the last position the marker holding the sentence names, saying what the sentence says, with the role that fits it, and the marker line the author is to write before that sentence |
 | `merged` | positions merged | none, and the author writes one marker naming the positions; or, when the author chooses it, move the merged positions to `REMOVED.md` and reword the position that carries them |
 | `order` | position moved | move the position after the position it follows in the manuscript; for `follows none`, before the first position |
-| `cannot-tell` | cannot be told | none unless the author says the content changed; then as `content` |
+| `cannot-tell` | cannot be told | none unless the author says the content changed; then as `content`; none while its text holds a placeholder `{PENDING: …}` |
 | `marker` | a marker problem | none; listed for the author, who corrects the marker |
 | `outside` | text outside the flow | none; listed among the parts of the manuscript the flow does not cover |
 
-One added sentence is one new position, also when the lines of two positions name it, and it is not proposed when a position of the flow already says what it says. Nothing is proposed for a position that a line `marker` concerns, one that the line or the marker it quotes names, or that stands in the marker just before a line of neither form: say that it waits until the author has corrected the marker and the agreement check has been made again.
+A placeholder `{PENDING: …}` in the text of a position stands for what the author has still to supply: no change is proposed because of it, whatever the line of the position is, and the position is listed for the author. One added sentence is one new position, also when the lines of two positions name it, and it is not proposed when a position of the flow already says what it says. Nothing is proposed for a position that a line `marker` concerns, one that the line or the marker it quotes names, or that stands in the marker just before a line of neither form: say that it waits until the author has corrected the marker and the agreement check has been made again.
 
 A line that is none of these, and a line that names a position `FLOW.md` no longer holds, is listed for the author as it stands, and nothing is proposed for it. When a position already says what the text says, nothing is proposed for it. For `merged`, the first choice is the default: the positions stay, since each is a step the reader takes. A position whose content is the body of a theorem-like environment is not reworded unless the author's word names that environment; list it for the author instead. Do not state a result, a number or a citation that neither the text nor the author supplied.
 
@@ -147,7 +147,8 @@ Apply each agreed change to the position it names and to nothing else, with the 
 - a dropped position moves, with its continuation lines and its source line, to `REMOVED.md` under the heading line the format document gives, with the current version and its reason in one sentence;
 - when a change alters what the positions of an idea support, rewrite the point so that it adds nothing its positions lack, and record the change as an item of its own, `<idea id> point`;
 - when the field line says that analogy is not accepted, mark each position this run writes or rewords that is supported only by analogy, and take a mark out of a position the change no longer leaves resting only on analogy, as the section "Support by analogy" of the format document says;
-- a typesetting note goes after its section line in `SOURCES.md`, with the other notes of that section.
+- a typesetting note goes after its section line in `SOURCES.md`, with the other notes of that section;
+- when a change adds, moves or drops a position of an idea that has notes `> note: paragraph:`, bring those notes into line, so that each position of the idea is in exactly one of them and the positions of a note stand next to each other: a new position goes into the note of the position it stands after, and a note left without a position is taken out. A topic sentence is not reworded: one that no longer fits its positions is listed for the author.
 
 Then read `FLOW.md`, `SOURCES.md` and `REMOVED.md` again and compare them with the text kept in step 2:
 
@@ -160,7 +161,7 @@ Then read `FLOW.md`, `SOURCES.md` and `REMOVED.md` again and compare them with t
 
 Correct what the reading finds that this change introduced, then read again.
 
-Complete the entry: `Applied:` with the positions changed, added, moved and removed, each change of a point, and each typesetting note added; `Not applied, and why:` with the changes the author did not agree to and the positions changed after the report; `To do in version <next>:` with `none` unless the author asked for something for the next version; `Left for the author:` with the markers the author is to write, each idea the changes leave without a position, each step this run marked as supported only by analogy with the direct evidence that is missing, the lines left for the author and the parts the flow does not cover, or `none`. When `readers/` holds a report of the version's sequential reading, `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, add the lines `Read again in:` and, where a change ends the range of a reading still owed, `Releases:`, exactly as the format document says for any change made after the version's sequential reading.
+Complete the entry: `Applied:` with the positions changed, added, moved and removed, each change of a point, each typesetting note added, and each paragraph note changed; `Not applied, and why:` with the changes the author did not agree to and the positions changed after the report; `To do in version <next>:` with `none` unless the author asked for something for the next version; `Left for the author:` with the markers the author is to write, each idea the changes leave without a position, each topic sentence that no longer fits its positions, each step this run marked as supported only by analogy with the direct evidence that is missing, the lines left for the author and the parts the flow does not cover, or `none`. When `readers/` holds a report of the version's sequential reading, `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, add the lines `Read again in:` and, where a change ends the range of a reading still owed, `Releases:`, exactly as the format document says for any change made after the version's sequential reading.
 
 ### 9. Report
 
@@ -169,7 +170,7 @@ Report in this form:
 ```
 <directory>: version <n>; brought into line with <the agreement report>.
 Recorded in DECISIONS.md: <the heading of the entry>
-Changed: <ids>  Added: <ids>  Moved: <ids>  Removed to REMOVED.md: <ids>  Notes added: <sections>
+Changed: <ids>  Added: <ids>  Moved: <ids>  Removed to REMOVED.md: <ids>  Notes added or changed: <sections>
 Markers for the author to write: <marker line and place, or none>
 Left for the author: <list, or none>
 Supported only by analogy: <each step this run marked, with the direct evidence that is missing, or none>
@@ -201,4 +202,4 @@ The report gives no verdict on the flow as a whole: it says which checks were ma
 | lay out a new flow | `flow:flow-draft` |
 | record that the author approves the flow | `flow:flow-approve` |
 | say which version a flow is at and what is missing | `flow:flow-status` |
-| change the manuscript to follow the flow | not this plugin |
+| change the manuscript to follow the flow | `flow:flow-write` |

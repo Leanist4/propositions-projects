@@ -27,8 +27,8 @@ enum FlowPlugin {
     static let proofread = repositoryRoot.appendingPathComponent("plugins/propositions/skills/prop-proofread/SKILL.md")
     static let propositionsSkillTable = repositoryRoot.appendingPathComponent("plugins/propositions/docs/SKILLS.md")
 
-    /// The five skills, as `plugins/flow/skills/` lists them (flow-sync since #190).
-    static let skills = ["flow-approve", "flow-draft", "flow-revise", "flow-status", "flow-sync"]
+    /// The six skills, as `plugins/flow/skills/` lists them (flow-sync since #190, flow-write since #189).
+    static let skills = ["flow-approve", "flow-draft", "flow-revise", "flow-status", "flow-sync", "flow-write"]
     /// The request each skill answers, as the table of the requirement "The flow plugin ships one
     /// skill for each request" gives it.
     static let requests: [String: String] = [
@@ -37,6 +37,7 @@ enum FlowPlugin {
         "flow-approve": "record that the author approves a flow",
         "flow-status": "say which version a flow is at and what is missing",
         "flow-sync": "bring the flow into line with its manuscript after the text of the manuscript was edited",
+        "flow-write": "write the sentences of an article from its flow",
     ]
     static let judge = "propositions:prop-proofread"
     static let agents = ["flow-reader", "flow-sentence-checker", "flow-agreement-checker"]
@@ -140,6 +141,8 @@ enum FlowPlugin {
         // Newer models are not given TaskCreate by default; the steps still run in order.
         "When the TaskCreate tool is not available, go through the steps in order and name each step in the reply as it is done",
     ]
+    /// What flow-write says instead of the first of them: it is the one skill that writes the manuscript (#189).
+    static let writerSays = "does not write a ledger, a structure sidecar, an outline file, a verification record or the bibliography"
     /// The checks a skill makes by reading, item by item (requirement "What no command checks is
     /// said in the output").
     static let readingChecks = [
@@ -161,6 +164,7 @@ enum FlowPlugin {
         "flow-approve": ["Read", "Glob", "Grep", shasumPermission],
         "flow-status": ["Read", "Glob", "Grep", shasumPermission],
         "flow-sync": ["Read", "Glob", "Grep"],
+        "flow-write": ["Read", "Glob", "Grep", shasumPermission],
     ]
     /// The sentence of each judging procedure of prop-proofread that says what the task message
     /// holds, as the section heading and the sentence without its final full stop.
@@ -756,7 +760,8 @@ enum FlowPlugin {
         if missing(["cannot be read, stop and name the file"], in: text).count == 1 {
             problems.append("\(name): it does not say that it stops and names the file when the format document cannot be read")
         }
-        problems += missing(everySkillSays + readingChecks + perCheckClauses, in: text).map { "\(name): it does not say '\($0)'" }
+        let says = name == "flow-write" ? [writerSays] + everySkillSays.dropFirst() : everySkillSays
+        problems += missing(says + readingChecks + perCheckClauses, in: text).map { "\(name): it does not say '\($0)'" }
         problems += tableProblems(name, text)
         let rest = plain(text).replacingOccurrences(of: plain(everySkillSays[1]), with: "")
         if rest.firstMatch(of: /\b(valid|verified|passed)\b/) != nil {
