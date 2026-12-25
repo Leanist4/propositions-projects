@@ -230,12 +230,12 @@ public enum OutlineLength {
                 return split
             }
             _ = try lines(nil)
-            let records = outline.paragraphs.compactMap(\.value)
+            let records = outline.kept
             // A paragraph: a file and a run of lines in it.
             var seen = Set<Data>()
             for line in trace {
                 guard let outlineID = line.value?["outline"]?.string, let first = line.value?["first_prop"]?.string else { continue }
-                guard let record = records.first(where: { WriteFromOutline.same($0["id"]?.string, outlineID) }), !record.has("dropped"),
+                guard let record = records.first(where: { WriteFromOutline.same($0["id"]?.string, outlineID) }),
                       let section = record["section"]?.string else { continue }
                 let live = rows.filter { WriteFromOutline.same($0.id, first) && !$0.isRetired }
                 guard live.count == 1, let location = live[0].location else { unplaced += 1; continue }
@@ -254,13 +254,20 @@ public enum OutlineLength {
 
     static func render(outline: Outline, article: Article?, words: [JSONKey: Int], done: [JSONKey: Int], counted: Bool, unplaced: Int) -> [String] {
         let all = sections(outline)
-        var planned: [JSONKey: Int] = [:]
-        for record in outline.paragraphs.compactMap(\.value) where !record.has("dropped") {
-            if let section = record["section"]?.string { planned[JSONKey(section), default: 0] += 1 }
+        var planned: [JSONKey: [String]] = [:]
+        for record in outline.kept {
+            if let section = record["section"]?.string, let id = record["id"]?.string { planned[JSONKey(section), default: []].append(id) }
         }
+        let groups = outline.groups
         // A section's numbers take in the sections under it.
         func under(_ id: String) -> [Section] { all.filter { $0.parent.map { WriteFromOutline.same($0, id) } ?? false }.flatMap { [$0] + under($0.id) } }
         func total(_ table: [JSONKey: Int], _ section: Section) -> Int { ([section] + under(section.id)).reduce(0) { $0 + (table[JSONKey($1.id)] ?? 0) } }
+        /// The number of paragraph records the section and those under it plan: two numbers while a
+        /// group of paragraphs waits for the author's choice and its options differ in number here.
+        func records(_ section: Section) -> String {
+            let (least, most) = groups.count(([section] + under(section.id)).flatMap { planned[JSONKey($0.id)] ?? [] })
+            return least == most ? "\(least)" : "\(least) to \(most)"
+        }
         func ancestors(_ section: Section) -> [Section] {
             guard let parent = section.parent, let above = all.first(where: { WriteFromOutline.same($0.id, parent) }) else { return [] }
             return [above] + ancestors(above)
@@ -271,7 +278,7 @@ public enum OutlineLength {
             var line = "\(JSONValue.quoted(section.id))\t\(section.part)\ttarget \(section.length.map(String.init) ?? "-")"
             if counted {
                 let count = total(words, section)
-                line += "\twritten \(count)\t\(total(done, section)) of \(total(planned, section)) record(s)"
+                line += "\twritten \(count)\t\(total(done, section)) of \(records(section)) record(s)"
                 if let target = section.length, count > target { line += "\tover its target by \(count - target)" }
             }
             if let target = section.length, below > target { line += "\tits subsections plan \(below)" }
