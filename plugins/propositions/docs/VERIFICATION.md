@@ -48,7 +48,7 @@ passes over the fields without a word.
 ```json
 {"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "lean", "status": "supported", "checked_at": "2026-09-25", "evidence_ref": "proofs/lean4/Proofs/FixedPoint.lean:unique_fixed_point", "tool": {"name": "lean", "version": "4.23.0"}}
 {"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "proofread", "status": "partial", "checked_at": "2026-09-20", "evidence_ref": ".proofread/main.md:L42"}
-{"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "proofread", "status": "supported", "checked_at": "2026-12-26", "evidence_ref": ".proofread/main.md:L42", "read_at": "2026-12-25", "reader": {"model": "claude-opus-5-6", "run": "session-31"}, "covers": ["proofread:L1", "proofread:L2", "proofread:L3", "proofread:L4", "proofread:L5"], "inputs": [{"kind": "proposition", "ref": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"}, {"kind": "manuscript", "ref": "../main.tex", "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"}], "supersedes": ["2bb44f141b9fb6161664bccdbd624606af2617421c13d7718b4b91637c5a383e"]}
+{"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "proofread", "status": "supported", "checked_at": "2026-12-26", "evidence_ref": ".proofread/main.md:L42", "read_at": "2026-12-25", "reader": {"model": "example-model-a", "run": "session-31"}, "covers": ["proofread:L1", "proofread:L2", "proofread:L3", "proofread:L4", "proofread:L5"], "inputs": [{"kind": "proposition", "ref": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"}, {"kind": "manuscript", "ref": "../main.tex", "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"}], "supersedes": ["2bb44f141b9fb6161664bccdbd624606af2617421c13d7718b4b91637c5a383e"]}
 ```
 
 Records are appended, not edited. Re-running a method adds a new record, and
@@ -384,7 +384,7 @@ was made; each key is optional, and an option that says something else stops the
 run:
 
 ```
-<!-- proofread-record: {"reading": "derivation", "read_at": "2026-12-25", "reader": {"model": "claude-opus-5-6"}, "ledger_sha256": "…", "inputs": [{"kind": "manuscript", "ref": "../main.tex", "sha256": "…"}]} -->
+<!-- proofread-record: {"reading": "derivation", "read_at": "2026-12-25", "reader": {"model": "example-model-a"}, "ledger_sha256": "…", "inputs": [{"kind": "manuscript", "ref": "../main.tex", "sha256": "…"}]} -->
 ```
 
 `ledger_sha256` is the SHA-256 of the ledger's bytes. When the ledger has changed
