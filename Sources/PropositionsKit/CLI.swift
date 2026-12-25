@@ -10,6 +10,7 @@ public enum PropositionsCLI {
     public static func run(_ arguments: [String], workingDirectory: URL) -> CommandResult {
         do {
             let command = try Root.parseAsRoot(arguments)
+            if let command = command as? any ResultCommand { return command.result(workingDirectory: workingDirectory) }
             if let citeOrder = command as? CiteOrderOptions {
                 return CiteOrderRun.run(
                     jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse,
@@ -153,12 +154,18 @@ public enum PropositionsCLI {
     }
 }
 
+/// A command that says itself what to run, so that adding one changes only its own file and the list of
+/// subcommands of its group.
+protocol ResultCommand: ParsableCommand {
+    func result(workingDirectory: URL) -> CommandResult
+}
+
 struct Root: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self, ValidateOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -980,4 +987,13 @@ struct FlowMarkersOptions: ParsableCommand {
 
     @Option(help: "The ideas whose positions must each have a marker: one idea id, or the first and the last, such as K1-K9.")
     var ideas: String?
+}
+
+/// The validators that were Python scripts (issues 62 and 68), one subcommand each, one to a line.
+struct ValidateOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "validate",
+        abstract: "Check the ledger, its sidecars and its records.",
+        subcommands: [
+        ])
 }
