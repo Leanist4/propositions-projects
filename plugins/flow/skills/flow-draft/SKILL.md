@@ -15,7 +15,6 @@ allowed-tools:
   - Read
   - Glob
   - Grep
-  - Write
 ---
 
 # Draft — lay out the flow of an article, a section or one idea

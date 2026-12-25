@@ -16,8 +16,6 @@ description: >-
   or putting the lines of its ledger in reading order (/propositions:prop-annotate).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
   - AskUserQuestion
 ---

@@ -624,6 +624,18 @@ An article is sound when every entry has the outcome `passed` or
 `not_applicable` for every unit. Nothing outside the table is part of the
 definition.
 
+The word says that the article passes what the table asks, and no more. It does
+not say that the article is interesting, or that its argument persuades: an
+article of which neither is true can pass every entry. This explains the
+definition and is no condition outside the table.
+
+The table does not record how much the argument rests on a proposition, and no
+entry asks more of a proposition because of it: if one did, passing every entry
+would mean something else in every article. An order of work, such as which
+propositions to verify first, needs no key either. It can be computed from data
+that exists: how many propositions depend on one in the dependency tree, how
+many cite it, and whether it is the thesis or a hypothesis.
+
 `unverified` counts against soundness exactly as `failed` does. An article
 that nothing has checked is not sound.
 

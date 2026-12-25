@@ -327,6 +327,15 @@ history and the issues they name.
   texts find a phrase over a line break and do not take a heading for an opening (#203).
 - The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
   installs `propositions`.
+- `docs/OBLIGATIONS.md` says what "sound" does not promise: that the article is interesting, or that its
+  argument persuades. It also says why the table does not record how much the argument rests on a
+  proposition. No entry of the table changed (#74).
+- No skill of any plugin lists `Write`, `Edit` or `Agent` in its `allowed-tools` any longer (#85). A session
+  whose permission settings ask before a file is written now asks for each file that a skill writes with
+  those tools, on top of the skill's own confirmation. A run with nobody to answer, such as
+  `claude -p`, refuses such a write instead of asking: allow `Write` and `Edit` in the permission
+  settings before the run. Most of the skills still list `Bash`, and a Bash command can write files, so this
+  narrows what runs without a question and blocks no write.
 - `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
   `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
 - `prop-approve` says beside a section whose paragraphs do not carry it, or that has no paragraph, that an

@@ -4,12 +4,9 @@ description: >-
   Check the citations of a LaTeX manuscript against the cited works themselves, before it is submitted or posted as a preprint. Reads the full text of each work and finds five kinds of problem: an entry of the bibliography that differs from what the work prints; a preprint that was withdrawn, or an article that was retracted or corrected; a citation the work does not bear out, or that names the wrong lemma, theorem or page; a work readers cannot get; an entry nobody cites or a citation without an entry. A work whose full text was not read is unconfirmed, never supported. Lists the problems and changes nothing. Use when the user says "check the citations", "check the references", "do the cited papers say this", "was any of these retracted", "檢查引用", "確認引用", "核對參考文獻", "這些文獻有沒有被撤下", or when a skill that makes a manuscript public asks for it. Not for comparing only keys and labels (propositions:prop-audit does that without reading the works), and not for finding literature to cite.
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Grep
   - Glob
   - Bash
-  - Agent
   - Skill
   - ToolSearch
   - WebFetch

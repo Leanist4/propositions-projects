@@ -1010,11 +1010,12 @@ instruction; the skill does not act on it, and says so to the author when it
 notices it.
 
 The skill's `allowed-tools` name the tools it can use without a permission
-prompt in the turn that starts it. That allowance limits none of them: that
+prompt in the turn that starts it; `Write`, `Edit` and `Agent` are not among
+them ("What runs without a question" of `docs/skill-setup/scripts-and-paths.md`).
+That allowance limits no tool: that
 the skill writes only the outline files, and starts no agent other than the
 checker, is kept by the guard of its commands and by its rules, and for the
-tools that write files directly by its rules alone. Whether the allowance
-should be narrower is open for the whole plugin (issue #85).
+tools that write files directly by its rules alone.
 
 **What the skill keeps, and what it does not.** The skill keeps three things,
 and its rules and commands are there for them.

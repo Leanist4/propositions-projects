@@ -17,8 +17,6 @@ description: >-
   or splitting text into propositions (/propositions:prop-extract).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
   - AskUserQuestion
 ---
