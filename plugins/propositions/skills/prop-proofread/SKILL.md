@@ -414,7 +414,7 @@ outline: do they resolve"; "check", with the section file and the paragraph file
 the agent's report or from a record (the fenced code block, and control characters written as
 code points), which holds also when check is run on its own; and "Hard rules".
 
-The shared file runs three of its checks with the plugin's command-line tool where that is
+The shared file does its work with the plugin's command-line tool where that is
 installed ("The plugin's tool"). The call of the launcher names the plugin's
 data directory, which only this text receives. Put these two lines before the shared file's lines in
 every Bash call that uses `CLI`:

@@ -136,8 +136,8 @@ the first version with a setting the commands rely on ("Resolve paths" says whic
 system whose packaged `jq` or `git` is older, the skill stops there. The commands of this file are allowed by an exception of the
 repository's Swift rule. Three of them (the write check, the locators and the first command of status) are
 done by the plugin's tool where it is installed and new enough ("The plugin's tool"), and there it
-writes the records too; the `jq` stays for the machines without it. The others have no command of the
-tool yet.
+writes the records and does the work of the other commands too; the `jq` stays for the machines
+without it.
 
 ### Writing a record
 
@@ -213,7 +213,76 @@ write check catches two of the three cases:
 For the third case nothing but care helps in `says` and `text`. In `starts` it shows up when the
 locators are resolved, because the words no longer occur in the file.
 
+### The plugin's tool
+
+The plugin's `propositions` tool does the work of the commands of this file. Its answers are the same;
+it looks at more of the format, and it writes the JSON of the records itself (issues 102, 281 and 282).
+It is a macOS program, and an older one does not know every key of the format or every command. So ask
+once in a session, before the first command below; the skill's own text sets `CLI`, the call of the
+launcher:
+
+```bash
+V=$("${CLI[@]}" --version 2>/dev/null); case "$V" in *[!0-9.]*|'') false ;; 0.[0-8].*) false ;; [0-9]*.[0-9]*.[0-9]*) true ;; *) false ;; esac && echo 'ok the tool is used' || echo 'the tool is not used: it is not installed here, or is older than 0.9.0'
+```
+
+- `ok the tool is used`: write records as "Writing a record" says for the tool, begin every call with the
+  lines below, and run what the table gives in place of the block it names. The text beside that block
+  still says what the answer means and what stops the work. `jq` and `realpath` are then not needed.
+- The other line: run the blocks of this file as they stand, and none that begins with `"${CLI[@]}"`.
+  Nothing is missing for the author, so do not stop, and do not ask for the tool to be installed.
+
+When a call of the tool prints `propositions: NOT RUN`, or ends with a status other than 0, 1 and 2,
+nothing was done: run the block instead. A `STOP` line of the tool means what one of the blocks means.
+
+The lines that begin every call, once the paths are known. The three paths are written as the tool
+printed them, in single quotes. The `ok outline directory:` line of this call says nothing of the command
+that follows it, which has an `ok` line of its own:
+
+```bash
+ROOT='<ROOT= as printed>'; OUTDIR='<OUTDIR= as printed>'; STAGE='<STAGE= as printed>'
+"${CLI[@]}" outline confirm --root="$ROOT" --stage="$STAGE" -- "$OUTDIR" || exit 1
+R=$ROOT; O=$OUTDIR; SEC="$O/outline-sections.jsonl"; PAR="$O/outline-paragraphs.jsonl"; APP="$O/outline-approvals.jsonl"; CHO="$O/outline-choices.jsonl"
+```
+
+| In place of | Run | Its last line |
+|---|---|---|
+| The first command of "Resolve paths" | `"${CLI[@]}" outline begin -- "$DIR"` | `ok the stage directory is outside the repository` |
+| The manuscript check | `"${CLI[@]}" outline manuscript --root="$ROOT" --stage="$STAGE" -- "$M"` | `ok the manuscript is a file of the repository` |
+| The listing of the ledgers, and the comparison of each with `MAIN` | `"${CLI[@]}" outline ledgers --root="$ROOT" --manuscript="$M"`, without `--manuscript` when there is none yet | `ok listed` |
+| The command of "The root is the repository of the outline directory" | `"${CLI[@]}" outline root --root="$ROOT" --stage="$STAGE" --manuscript="$M" -- "$OUTDIR"` | `ok the root is the repository of the outline directory` |
+| The command that derive and draft start with | `"${CLI[@]}" outline confirm --none --root="$ROOT" --stage="$STAGE" -- "$O"` | `ok outline directory: <O>`, after `ok no outline files yet` |
+| "The write check", each of its blocks | the call that stands there | `ok outline check` |
+| "Locators: do they resolve", both blocks | the call that stands there | `ok locators` |
+| "References to another outline: do they resolve", both blocks | `"${CLI[@]}" outline references --root="$R" -- "$O"` | `ok references` |
+| The list of `.tex` files of derive | `"${CLI[@]}" outline sources --root="$R"` | `ok files listed` |
+| The copy into `OUTDIR` of derive and draft | `"${CLI[@]}" outline place --stage="$STAGE" -- "$O"` | `ok outline files written` |
+| The list of the ids in use, in revise | `"${CLI[@]}" outline ids -- "$O"` | `ok ids listed` |
+| The first command of status | the call that stands there | `ok status` |
+| The second command of status, which says what differs | `"${CLI[@]}" outline status --differences -- "$O"` | `ok differences listed` |
+| The two commands of step 1 of approve | `"${CLI[@]}" outline keep --stage="$STAGE" -- "$O"` | `ok every section will be shown` |
+| The command that appends the approval | `"${CLI[@]}" outline approve --stage="$STAGE" -- "$O"` | `ok approval appended` |
+
+- **`outline ledgers`** says it all in one call. A `ledger` line ends with `names MAIN`, `names another
+  manuscript, or none`, `there is no manuscript yet` or `could not be compared` (then that ledger counts
+  as one that could not be read, as a `not one ledger` line does). The lines have no number.
+- **`outline root`** prints `OUTDIR=` too: the real path, which every later call is given.
+- **`outline references`** takes `--copies="$STAGE"` for the copies approve keeps, and `"$STAGE"` in place
+  of `"$O"` for a staged outline. Each of its other lines is a reference that does not resolve.
+- **`outline approve`** says after `STOP` why nothing was appended: the outline changed after it was
+  shown, or the copies are gone (return to step 1); a record without a section, or a group that waits
+  for a choice (the third case of step 8); a line of the approvals file (the fourth); the ids or the
+  statement (the fifth: write the input again). It adds the record in one step, so a failure leaves the
+  approvals file as it was.
+- For particular sections, write `$STAGE/shown-ids.json` after `outline keep`, as step 1 of approve says.
+
+Of the ten limits above, the third, the fifth, the seventh and the tenth do not arise with the tool, and
+the eighth does not for its own calls of git: it runs git without those variables, and `outline begin`
+stops at a repository whose root is `/` before it makes anything.
+
 ## Resolve paths
+
+With the tool, the table of "The plugin's tool" gives the call that stands for each command of this
+section; what the section says of the answers holds for both.
 
 Establish the action and `MAIN` from the request, or by asking once (AskUserQuestion, all at
 once). A draft can run with no manuscript yet; establish then the directory where the
@@ -592,29 +661,6 @@ and the manuscript check with the root it prints: when the repository of `OUTDIR
 outermost one, the lines that begin every call stop for the new stage directory until that
 command has run. Whatever was shown
 from the old one no longer counts as shown: an approval needs the sections shown again.
-
-### The plugin's tool
-
-The write check, the locators and the first command of status can be done by the plugin's
-`propositions` tool, whose answers are the same and which looks at more of the format (issue 102). It
-also writes the records, with the escapes of JSON made by it (issue 281).
-It is a macOS program, and an older one does not know every key of the format. So ask once in a
-session, after the paths are known; the skill's own text sets `CLI`, the call of the launcher:
-
-```bash
-V=$("${CLI[@]}" --version 2>/dev/null) && printf '%s\n' "$V" | jq -R -s -e 'test("^[0-9]+[.][0-9]+[.][0-9]+\n$") and ([scan("[0-9]+") | tonumber] | .[0:2] >= [0, 9])' >/dev/null 2>&1 && echo 'ok the tool is used' || echo 'the tool is not used: it is not installed here, or is older than 0.9.0'
-```
-
-- `ok the tool is used`: write records as "Writing a record" says for the tool, and in each of the
-  three sections below run the block that begins with `"${CLI[@]}"` in place of the block of `jq` it
-  stands beside. When such a call prints
-  `propositions: NOT RUN`, or ends with a status other than 0, 1 and 2, nothing was checked: run the
-  `jq` block instead.
-- The other line: run the blocks of `jq`, and none that begins with `"${CLI[@]}"`. Nothing is
-  missing for the author, so do not stop, and do not ask for the tool to be installed.
-
-The rest of this file is the same either way: what a finding means, what stops the work, and the
-other commands, which the tool does not do yet.
 
 ## Pick the action
 

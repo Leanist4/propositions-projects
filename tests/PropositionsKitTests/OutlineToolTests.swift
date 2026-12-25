@@ -147,7 +147,7 @@ struct OutlineToolTests {
             #expect(blocks.contains { $0.contains(#"CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")"#) && $0.contains(#"PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}""#) }, "\(skill)")
         }
         let calls = SkillShellTests.blocks(try OutlineSkill.sharedText()).flatMap { $0.code.split(separator: "\n") }
-            .filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\"${CLI[@]}\" outline") && !$0.contains("outline edit") }
+            .filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\"${CLI[@]}\" outline") && !$0.contains("outline edit") && !$0.contains("outline confirm") }
         #expect(calls.count == 3)
         let box = try Box()
         _ = try Self.write([Self.section], [Self.paragraph("p-1")], to: box)
