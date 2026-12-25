@@ -83,12 +83,26 @@ struct ProofreadJudgesOnlyTests {
     /// cut does not reach the listing, so each procedure's request starts before it.
     @Test func `The request of each procedure is within the part of the description the listing shows`() throws {
         let description = try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["description"])
-        let late = ["per-proposition semantic walk", "where does a reader stall", "check this outline", "審綱要",
+        let late = ["per-proposition semantic walk", "proofread this derivation", "read §3 and check it's coherent",
+                    "where does a reader stall", "check this outline", "examine the outline before I read it", "審綱要",
                     "read this flow", "找沒看過的人讀這份 flow", "check every sentence of the flow", "逐句檢查這份 flow"].filter { phrase in
             guard let found = description.range(of: phrase) else { return true }
             return description.distance(from: description.startIndex, to: found.upperBound) > 1536
         }
         #expect(late.isEmpty, "the description of prop-proofread lacks, or starts after character 1,536, \(late)")
+    }
+
+    /// The listing shows no more than that, so the whole description fits in it, with the
+    /// sentences that send a request to another skill.
+    // spec-example: skill-division / what the description of prop-proofread sends away
+    @Test func `The whole description of prop-proofread is shown and sends away what is not its own`() throws {
+        let description = LedgerSkill.flat(try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["description"]))
+        #expect(description.utf16.count <= 1536, "\(description.utf16.count) characters")
+        for sentence in ["Fixing the findings is /propositions:prop-fix",
+                         "rewriting one passage the author points at is /propositions:prop-clarify",
+                         "laying out, revising, approving or reporting on a flow is /flow:flow-draft, /flow:flow-revise, /flow:flow-approve or /flow:flow-status"] {
+            #expect(description.contains(sentence), "the description lacks '\(sentence)'")
+        }
     }
 
     /// The sweep is the "Proactive" use of the retired clarity skill without its rewrite: it lists.

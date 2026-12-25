@@ -140,6 +140,9 @@ history and the issues they name.
   are read across propositions, and no line is marked before that. `[x]` in Mode B now stands for E1 to E10 and
   the location. The layer L5 has a test for each evidence class. The obligations table counts E8, E9 and E10 as
   checks (#57).
+- The description of `prop-proofread` fits in the 1,536 characters that the skill listing shows, so the
+  sentences that send a request to `prop-fix`, `prop-clarify` and the `flow` skills are read there. The
+  phrases a user says are the same (#232).
 
 ## [0.24.5] - 2026-12-22
 
