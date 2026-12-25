@@ -221,6 +221,11 @@ history and the issues they name.
 - `check-extraction-coverage.py` no longer reports `\addcontentsline` with its three arguments as
   uncovered text, and lists a step heading of a proof as excluded instead: a line that begins a
   paragraph inside `proof` and holds only `\emph{…}` or `\textit{…}` ending in a period or a colon (#214).
+- The outline skills (#89): a line of the approvals file whose string has no end no longer takes seconds to be
+  refused; what an append that failed left in that file is not called a change by hand; the abstract of an
+  apa7 manuscript, which stands before `\begin{document}`, is read; and the files of a manuscript that is
+  compiled from the root of the repository are found, when none of its includes names a file that
+  is there from the directory of the main file; `propositions write` still refuses such a manuscript.
 - `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
   a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
   `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
@@ -285,6 +290,10 @@ history and the issues they name.
   installs `propositions`.
 - `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
   `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
+- `prop-approve` says beside a section whose paragraphs do not carry it, or that has no paragraph, that an
+  approval approves it like that; finds a section the author names by its heading; and shows and records
+  nothing when the check stops at any step (#89). The heading of an abstract without one stays "Abstract" in
+  every language.
 
 ## [0.24.5] - 2026-12-22
 

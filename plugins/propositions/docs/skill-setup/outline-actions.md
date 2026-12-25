@@ -310,7 +310,7 @@ belongs to, and every file whose name begins with `outline-` and ends in `.jsonl
 ```bash
 ROOT='<the root, as printed>'; STAGE='<the stage directory, as printed>'
 [ "${ROOT#/}" != "$ROOT" ] && [ "${STAGE#/}" != "$STAGE" ] && [ -d "$STAGE" ] && R=$(builtin cd -P -- "$ROOT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$R" -ef "$ROOT" ] && S=$(builtin cd -P -- "$STAGE" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$S" -ef "$STAGE" ] && [ "$S" != "$R" ] && [ "${S#"$R"/}" = "$S" ] && [ -O "$S" ] && [ -n "$(find "$S" -maxdepth 0 -type d -perm 700)" ] && printf '%s\n' "$R" | cmp -s - "$S/root.txt" || { echo 'STOP a path does not begin with /, or the stage directory is not the one the first command made for this repository'; exit 1; }
-find "$R" -type f -name _meta.json -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/meta-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$S/meta-all.txt" > "$S/meta-files.txt" && jq -R -r '"\(input_line_number)\t\(tojson)"' "$S/meta-files.txt" && { while IFS= read -r L; do if jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1; then jq -s -r --arg p "$L" 'if length == 1 and (.[0] | type) == "object" then "ledger\t\($p | tojson)\tfor \(((.[0].source | objects | .file | strings) // "?") | tojson)" else "not one ledger\t\($p | tojson)" end' "$L"; else jq -n -r --arg p "$L" '"not one ledger\t\($p | tojson)"'; fi; done < "$S/meta-files.txt"; true; } && find "$R" -type f -name 'outline-*.jsonl' -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/outline-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean) | "outline file\t\(tojson)"' "$S/outline-all.txt" && echo 'ok listed'
+find "$R" -type f -name _meta.json -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/meta-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$S/meta-all.txt" > "$S/meta-files.txt" && jq -R -r '"\(input_line_number)\t\(tojson)"' "$S/meta-files.txt" && { while IFS= read -r L; do if jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1; then jq -s -r --arg p "$L" 'if length == 1 and (.[0] | type) == "object" then "ledger\t\($p | tojson)\tfor \(((.[0].source | objects | .file | strings) // "?") | tojson)" else "not one ledger\t\($p | tojson)" end' "$L"; else jq -n -r --arg p "$L" '"not one ledger\t\($p | tojson)"'; fi; done < "$S/meta-files.txt"; true; } && find "$R" -type f -name 'outline-*.jsonl' -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/outline-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean) | "outline file\t\(tojson)"' "$S/outline-all.txt" && echo 'ok listed'
 ```
 
 Only regular files are listed: a symbolic link is not followed. A path that is inside a `.git`
@@ -334,7 +334,7 @@ empty, cannot be opened, holds more than one value, holds a value that is not an
 value that is not written as JSON by the test of "The write check": jq also reads `nan`,
 `Infinity` and numbers such as `01` or `.5`, and a file that begins with a byte-order mark),
 or no line at all and an error from jq (a file that passes that test and that jq still cannot
-read, one with a comma too many, for instance). A byte that is not UTF-8 is not reported, as in the write check. For these, go to case 2 below, and
+read, one with a comma too many, for instance). A byte inside a string that is not UTF-8 is not reported, as in the write check. For these, go to case 2 below, and
 tell the author which `_meta.json` could not be read: it might be the manuscript's ledger. A
 `not one ledger` line does not say which of these the file is, and the command shows no message
 from jq for it: say only that the file could not be read as one JSON object written as JSON. No
@@ -351,7 +351,7 @@ M='<MAIN, as the manuscript check printed it>'
 N=1
 [ "${ROOT#/}" != "$ROOT" ] && [ "${STAGE#/}" != "$STAGE" ] && { [ -z "$M" ] || [ "${M#/}" != "$M" ]; } && [ -d "$STAGE" ] && R=$(builtin cd -P -- "$ROOT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$R" -ef "$ROOT" ] && S=$(builtin cd -P -- "$STAGE" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$S" -ef "$STAGE" ] && [ "$S" != "$R" ] && [ "${S#"$R"/}" = "$S" ] && [ -O "$S" ] && [ -n "$(find "$S" -maxdepth 0 -type d -perm 700)" ] && printf '%s\n' "$R" | cmp -s - "$S/root.txt" || { echo 'STOP a path does not begin with /, or the stage directory is not the one the first command made for this repository'; exit 1; }
 [ -n "$M" ] || echo 'ok there is no manuscript yet, so no ledger names it'
-[ -n "$M" ] && L=$(sed -n "${N}p" "$S/meta-files.txt") && [ -n "$L" ] && [ -f "$M" ] && B0=$(realpath "$M") && B="$(builtin cd -P -- "${B0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${B0##*/}" && [ "$B" -ef "$M" ] && T=$(git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "${L%/*}" rev-parse --show-toplevel) && TR=$(builtin cd -P -- "$T" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$TR" -ef "$T" ] && jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1 && F=$(jq -s -r 'if length == 1 and (.[0] | type) == "object" then (.[0].source | objects | .file | strings | select(explode | all(. >= 32))) else empty end' "$L") && { [ -n "$F" ] && { { A0=$(realpath "$TR/$F" 2>/dev/null) && [ -f "$A0" ] && A="$(builtin cd -P -- "${A0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${A0##*/}" && [ "$A" -ef "$TR/$F" ] && [ "${A#"$TR"/}" != "$A" ]; } || { A0=$(realpath "$R/$F" 2>/dev/null) && [ -f "$A0" ] && A="$(builtin cd -P -- "${A0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${A0##*/}" && [ "$A" -ef "$R/$F" ] && [ "${A#"$TR"/}" != "$A" ]; }; } || A=none; } && { [ "$A" != none ] && [ "$A" -ef "$B" ] && echo 'ok this ledger names MAIN' || echo 'ok this ledger names another manuscript, or none'; }
+[ -n "$M" ] && L=$(sed -n "${N}p" "$S/meta-files.txt") && [ -n "$L" ] && [ -f "$M" ] && B0=$(realpath "$M") && B="$(builtin cd -P -- "${B0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${B0##*/}" && [ "$B" -ef "$M" ] && T=$(git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "${L%/*}" rev-parse --show-toplevel) && TR=$(builtin cd -P -- "$T" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$TR" -ef "$T" ] && jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1 && F=$(jq -s -r 'if length == 1 and (.[0] | type) == "object" then (.[0].source | objects | .file | strings | select(explode | all(. >= 32))) else empty end' "$L") && { [ -n "$F" ] && { { A0=$(realpath "$TR/$F" 2>/dev/null) && [ -f "$A0" ] && A="$(builtin cd -P -- "${A0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${A0##*/}" && [ "$A" -ef "$TR/$F" ] && [ "${A#"$TR"/}" != "$A" ]; } || { A0=$(realpath "$R/$F" 2>/dev/null) && [ -f "$A0" ] && A="$(builtin cd -P -- "${A0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${A0##*/}" && [ "$A" -ef "$R/$F" ] && [ "${A#"$TR"/}" != "$A" ]; }; } || A=none; } && { [ "$A" != none ] && [ "$A" -ef "$B" ] && echo 'ok this ledger names MAIN' || echo 'ok this ledger names another manuscript, or none'; }
 ```
 
 A ledger names one file at most. `docs/SCHEMA.md` writes a ledger's `source.file` from the
@@ -575,7 +575,7 @@ F="$SEC"
            | select([.r | .. | (strings, (objects | keys_unsorted[])) | select(explode | any(. < 32))] | length > 0)
            | "line \(.l): a string holds a control character"),
       (.[] | select(.r | type == "object")
-           | select(.v | gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
+           | select(.v | gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
            | "line \(.l): a value is not written as JSON"),
       (.[] | select(.r | type == "object")
            | select([.r | .. | numbers | select(isinfinite)] | length > 0)
@@ -629,7 +629,7 @@ F="$SEC"
 It confirms four things: every line that is not empty is a JSON object written as JSON (jq also
 reads `nan`, `Infinity` and numbers such as `01` or `.5`, none of which is JSON) and holds no
 number too large for jq to keep (jq reads a byte that is not UTF-8 as a replacement character,
-so such a byte is not reported); no string, the name of
+so such a byte inside a string is not reported; outside a string the line is no JSON); no string, the name of
 a key included, holds a control character; every record has an `id` that is a non-empty
 string, and in the paragraph file every point has one too, and no `id` repeats among the records of the file and, in the paragraph
 file, their points; in the paragraph file, `points`, where a record has it, is a list,
@@ -666,7 +666,7 @@ which is never a pass: after an approval was appended it is always a mistake.
   | [ ($rows[] | select(.value | try (fromjson | type) catch "invalid" | . != "object")
                | "line \(.key + 1): not a JSON object"),
       ($rows[] | select(.value | try (fromjson | type) catch "invalid" | . == "object")
-               | select(.value | gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
+               | select(.value | gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
                | "line \(.key + 1): a value is not written as JSON") ] as $bad
   | if ($bad | length) > 0 then $bad[]
     elif ($rows | length) == 0 then "EMPTY: this file holds no record"
@@ -679,7 +679,8 @@ line, report the file and the lines. After a write of this skill, correct the fi
 check again. Inside status, check and approve, which write nothing to these two files, do not
 correct it: it is corrected through revise. When the check of
 the approvals file does, do not correct that file: this skill never changes a line of it. Say
-that the file was changed by hand, and leave what to do with it to the author. When it prints `ok`, say in the report what was confirmed, that
+that the file was changed by hand, or, when a write of this skill to it has just failed (step 8 of
+approve), that this may be what that write left, and leave what to do with it to the author. When it prints `ok`, say in the report what was confirmed, that
 the outline actions run no other check of the format, apart from resolving the locators, and that
 the format check of the outline files, `propositions outline check`, is run by
 `propositions:prop-validate`.
@@ -850,7 +851,7 @@ while a command runs.
    only to files of this list:
 
    ```bash
-   find "$R" -type f -iname '*.tex' -not -ipath '*/.git/*' -not -path $'*\n*' > "$STAGE/tex-all.txt" && { while IFS= read -r f; do if { git -c safe.bareRepository=explicit -c core.fsmonitor=false --literal-pathspecs -C "${f%/*}" ls-files --cached --others --exclude-standard --error-unmatch -- "$f" >/dev/null 2>&1 || { U=$(printf '%s' "$f" | LC_ALL=C tr 'a-zA-Z' 'A-Za-z') && [ "$U" -ef "$f" ] && git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "${f%/*}" ls-files --cached --error-unmatch -- ":(literal,icase)$f" >/dev/null 2>&1; }; } && { git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$R" check-ignore -q -- "$f" 2>/dev/null; [ "$?" != 0 ]; }; then printf '%s\n' "$f"; fi; done < "$STAGE/tex-all.txt" > "$STAGE/tex-files.txt"; } && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$STAGE/tex-files.txt" && echo 'ok files listed' || echo 'STOP the .tex files could not be listed'
+   find "$R" '(' -type f -o -type l ')' -iname '*.tex' -not -ipath '*/.git/*' -not -path $'*\n*' > "$STAGE/tex-all.txt" && { while IFS= read -r f; do if [ ! -L "$f" ] && { git -c safe.bareRepository=explicit -c core.fsmonitor=false --literal-pathspecs -C "${f%/*}" ls-files --cached --others --exclude-standard --error-unmatch -- "$f" >/dev/null 2>&1 || { U=$(printf '%s' "$f" | LC_ALL=C tr 'a-zA-Z' 'A-Za-z') && [ "$U" -ef "$f" ] && git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "${f%/*}" ls-files --cached --error-unmatch -- ":(literal,icase)$f" >/dev/null 2>&1; }; } && { git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$R" check-ignore -q -- "$f" 2>/dev/null; [ "$?" != 0 ]; }; then printf '%s\n' "$f"; fi; done < "$STAGE/tex-all.txt" > "$STAGE/tex-files.txt"; } && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$STAGE/tex-files.txt" && echo 'ok files listed' || echo 'STOP the .tex files could not be listed'
    ```
 
    The list holds every regular file inside the repository whose name ends in `.tex`, in any letter case, that git lists (a file it
@@ -884,15 +885,33 @@ while a command runs.
    was not read there, not what it holds. `ok files listed`
    ends a complete list. A `STOP` line in its place: the list is not
    complete; stop and say what was printed above it.
+
+   Two rules on where to read. The abstract can stand before `\begin{document}`, as the argument
+   of `\abstract{…}` (the apa7 class): read it there, and otherwise read nothing before
+   `\begin{document}` but the title. And a manuscript can be compiled from the root of the
+   repository instead of from the directory of its main file. When not one include of the
+   manuscript names a file that is there from the directory of the main file, and at least one
+   names a file of the list from `ROOT`, take the names of all of them from `ROOT`, and tell the
+   author so. A file is there also when the list leaves it out, because git ignores it or it is a
+   symbolic link: read `tex-all.txt` in the stage directory, which the command above wrote and
+   which holds those too, one path on a line. A manuscript with such a file is compiled from the
+   directory of its main file, and its includes that are not in the list are recorded as not read. The names are
+   taken from one of the two directories for the whole manuscript, never from one for some and from
+   the other for the rest. `propositions write` takes the names from the directory of the main
+   file, finds no such file and refuses the manuscript, so tell the author too that no paragraph
+   can be written into it from its outline.
 3. For each section and subsection, and for the abstract, write one section record: an `id`
-   (`s-` and a short slug), the `heading` (for an abstract without one, "Abstract"), and `says`, one complete sentence stating what the
+   (`s-` and a short slug), the `heading` (for an abstract without one, "Abstract", in every language and
+   whatever the page prints above it: it names the record and is not printed), and `says`, one complete sentence stating what the
    section says. A heading or a list of topics is not that sentence. Give `role` only when the
    section plainly has one of the ten roles, and `parent` for a subsection.
 
    When all the text of a section is in included files that were not read (step 2), there
    is nothing to state its `says` from: name those files and ask the author for the sentence
    (AskUserQuestion, together with any other question of this action), and write it as the
-   author gives it. When the author gives none, stop, as step 7 says for its third case.
+   author gives it. This holds also when only one section is without text that was read. When the
+   author gives none, stop, as step 7 says for its third case: a sentence made up from the heading
+   would be a guess.
    Before asking for any section, see whether step 7's third case holds (the files read hold
    no paragraph and no block at all, and no included file was left unread): when it does, do
    not ask, and stop at once as step 7 says.
@@ -986,7 +1005,8 @@ while a command runs.
 
 1. Run the command of "Pick the action"; stop when it does not print `ok`.
 2. From the title and ideas, or from the outline the author supplies, write section records and
-   paragraph records as in derive, steps 3 and 4. Records have no `from` unless the author points
+   paragraph records as in derive, steps 3 and 4, without what step 3 says about files that were
+   not read and about stopping: draft reads no manuscript. Records have no `from` unless the author points
    to a file (a note, an earlier draft) that a record comes from; a point can name what supports
    it in `basis`. The `file` of such a locator is the path of that file from `ROOT`. Read such
    a file, or an outline file the author supplies, only after the manuscript check of
@@ -1074,7 +1094,7 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   does not define included, so it can list more than it needs to; that only rules out more ids:
 
   ```bash
-  [ -f "$SEC" ] && [ -f "$PAR" ] && jq -n -r --slurpfile a "$SEC" --slurpfile b "$PAR" --rawfile c "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" '($c | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end) as $apps | ([$a[], $b[], $apps[] | .. | objects | (.id?, .section?, .parent?, (.uses? | arrays | .[])) | strings] | unique | .[] | tojson), "ok ids listed"'
+  [ -f "$SEC" ] && [ -f "$PAR" ] && jq -n -r --slurpfile a "$SEC" --slurpfile b "$PAR" --rawfile c "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" '($c | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end) as $apps | ([$a[], $b[], $apps[] | .. | objects | (.id?, .section?, .parent?, (.uses? | arrays | .[])) | strings] | unique | .[] | tojson), "ok ids listed"'
   ```
 
   A new `id` is one that is not in that list. No `ok ids listed`: the list is not complete; do
@@ -1232,7 +1252,7 @@ corrected through revise.
 
 ```bash
 jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" '
-  ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
+  ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
   | ($secs[] | . as $s
       | [$pars[] | select(.section == $s.id)] as $cur
       | ([$apps[] | .sections[] | select(.section.id == $s.id)] | last) as $e
@@ -1318,7 +1338,7 @@ and for the outline as a whole, the order of its sections and the sections that 
 
 ```bash
 jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" '
-  ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
+  ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
   | ($secs[] | . as $s
       | [$pars[] | select(.section == $s.id)] as $cur
       | ([$apps[] | .sections[] | select(.section.id == $s.id)] | last) as $e
@@ -1431,7 +1451,9 @@ asks, through revise.
 ## approve — record the author's approval
 
 1. Decide what is to be shown: the whole outline, unless the author asked for particular
-   sections to be approved. When the sections asked for are every section of the file, that
+   sections to be approved. A section the author names by its heading is the section record whose
+   `heading` holds those words, letter case aside; when none does, or more than one, show the
+   headings with their ids and ask which. When the sections asked for are every section of the file, that
    is the whole outline. Keep a copy of the two files as they are now. What is shown comes
    from this copy. The status of step 2 reads the outline files, which equal the copy at that
    point; step 8 refuses to append when they no longer do.
@@ -1456,9 +1478,17 @@ asks, through revise.
    sections and no paragraph yet goes on to step 3.
 3. Run check on the sections to be shown, with `"$STAGE/shown-sections.jsonl"` as the
    section file and `P="$STAGE/shown-paragraphs.jsonl"`. Run it every time, also when it ran before. When
-   check stops at the write check that begins it, show nothing for approval. An empty
-   paragraph file does not stop it there.
-4. Show the sections in the reply, each with the findings of the check on it. What a finding
+   check stops, at whichever of its steps (the write check that begins it, a list without its
+   `ok` line, a checker that cannot be started), show nothing for approval and record none. An empty
+   paragraph file does not stop it. Steps 5 to 9 do not run it again: the reply arrives in a later
+   call, step 8 appends only when the outline is still what was shown, and the findings
+   about the outline shown with it then still hold. After any change to the outline the approval starts again at step 1, and the
+   check runs again.
+4. Show the sections in the reply, each with the findings of the check on it. No finding stops an
+   approval: the outline is the author's. When a section has a finding of the fifth kind, say in
+   words of your own beside it that its paragraphs do not carry what the section says, and that an
+   approval approves it like that. When a section has no paragraph record, or the outline has none
+   at all, say so: what is approved there is the sentence of the section and nothing under it. What a finding
    takes from the agent's report or from a record (an `id`, a quoted sentence, the agent's
    sentence) goes inside a fenced code block whose fence is longer than any run of backticks
    in it, with control characters written as code points as at approval; the name of the kind
@@ -1543,14 +1573,14 @@ asks, through revise.
 
    ```bash
    printf '%s\n' "$O" | cmp - "$STAGE/shown-dir.txt" && cmp "$SEC" "$STAGE/shown-sections.jsonl" && cmp "$PAR" "$STAGE/shown-paragraphs.jsonl" && jq -n -c --arg at "$(date +%Y-%m-%dT%H:%M:%S%z | sed -E 's/(..)$/:\1/')" --rawfile in "$STAGE/approval-input.txt" --rawfile cur "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile shown "$STAGE/shown-ids.json" --slurpfile secs "$STAGE/shown-sections.jsonl" --slurpfile pars "$STAGE/shown-paragraphs.jsonl" '
-     ($cur | split("\n") | map(select(length > 0)) | all((try (fromjson | (type == "object" and (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object")))) catch false) and (gsub("\"(?:[^\"\\\\]|\\\\.)*\""; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))))) as $curok
+     ($cur | split("\n") | map(select(length > 0)) | all((try (fromjson | (type == "object" and (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object")))) catch false) and (gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))))) as $curok
      | ($in | split("\n")) as $l
      | ($shown[0] | unique) as $seen
      | (try ($l[0] | fromjson) catch null) as $first
      | (if $first == "all-shown" then $seen elif ($first | type) == "array" then ($first | unique) else [] end) as $ids
      | [$secs[] | select(.id as $i | any($ids[]; . == $i))] as $got
      | ($l[1:] | join("\n") | sub("\\n+$"; "")) as $words
-     | if ($curok | not) then error("the approvals file holds a line that is not an approval record written as JSON; it was changed by hand")
+     | if ($curok | not) then error("the approvals file holds a line that is not an approval record written as JSON; it was changed by hand, or an append to it failed")
        elif ([$pars[] | select(.section as $x | any($secs[]; .id == $x) | not)] | length) > 0 then error("a paragraph record of the copy shown names no section")
        elif ($ids | length) == 0 or ($got | length) != ($ids | length) or (($ids - $seen) | length) != 0 then error("the ids listed are not ids of sections that were shown")
        elif ($words | test("\\S") | not) then error("the statement is empty")
@@ -1588,7 +1618,7 @@ asks, through revise.
    3. `jq` reported that a paragraph record names no section: say so; the author corrects it
       through revise, and you return to step 1.
    4. `jq` reported that the approvals file holds a line that is not an approval record, or
-      that it could not open `--rawfile cur`: say that the approvals file was changed by hand
+      that it could not open `--rawfile cur`: say that the approvals file was changed by hand, holds what a failed append left,
       or cannot be read, and leave what to do with it to the author; this skill does not
       change it.
    5. `jq` reported that the ids listed are not ids of sections that were shown, that the

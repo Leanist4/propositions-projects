@@ -1,0 +1,1 @@
+- [x] 1. The decisions and the seven faults, in the shared file, the document and the specification, with a test that they agree
