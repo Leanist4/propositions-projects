@@ -12,7 +12,21 @@ enum OutlineEdit {
         var isPlaced = false
     }
 
-    enum Kind: String { case section, paragraph, point, choice }
+    enum Kind: String {
+        case section, paragraph, point, choice
+
+        /// The keys `docs/OUTLINE.md` defines for a record of the kind.
+        var keys: Set<String> {
+            switch self {
+            case .section: return ["id", "heading", "says", "role", "parent", "dropped", "moved_to", "part", "unread", "length"]
+            case .paragraph:
+                return ["id", "section", "points", "from", "carry", "edits", "replaces", "uses", "dropped", "moved_to", "note",
+                        "opens", "discharges", "enters_with", "hands_on", "order"]
+            case .point: return ["id", "text", "basis", "pending"]
+            case .choice: return ["id", "options", "chosen"]
+            }
+        }
+    }
 
     enum Relation: String { case before, after, `in` }
 
@@ -122,11 +136,12 @@ enum OutlineEdit {
             guard !written.isEmpty else { throw at(number, "no value; `delete \(parts[0])` takes the key out") }
             let steps = try path(parts[0], number)
             guard isJSON else { return Setting(line: number, path: steps, value: .string(written)) }
-            do { return Setting(line: number, path: steps, value: try JSONValue.parse(written)) } catch {
-                throw at(number, "what follows `:=` is not JSON: \(error)")
-            }
+            let value: JSONValue
+            do { value = try JSONValue.parse(written) } catch { throw at(number, "what follows `:=` is not JSON: \(error)") }
+            if let twice = CiteCheck.keysWrittenTwice(value).first { throw at(number, "what follows `:=` holds the key \(shown(twice)) twice in one object") }
+            return Setting(line: number, path: steps, value: value)
         }
-        throw at(number, "not `key = text`, `key := JSON` or `delete key`")
+        throw at(number, "not `key = text`, `key := JSON` or `delete key`; a text is one line, however long it is")
     }
 
     /// `basis[1].file` as steps.
@@ -152,16 +167,26 @@ enum OutlineEdit {
         var value: JSONValue
         /// The line as it was read, line end included; nil when the record is new or was changed.
         var raw: Data?
-        var ending = "\n"
+        /// The line end the line had; nil when it had none, or the record is new.
+        var ending: String?
 
         var id: String? { value["id"]?.string }
         var points: [JSONValue] { value["points"]?.array ?? [] }
 
-        mutating func set(_ value: JSONValue) { self.value = value; raw = nil }
+        /// Writing a record again keeps one value for each key, so a record that has two is not written.
+        mutating func set(_ value: JSONValue) throws {
+            if let twice = CiteCheck.keysWrittenTwice(self.value).first {
+                throw Failure(description: "the record \(JSONValue.quoted(id ?? "")) holds the key \(JSONValue.quoted(twice)) twice in one object, and only one of the two values can stay: correct that line of the outline by hand first")
+            }
+            self.value = value
+            raw = nil
+        }
 
-        var line: Data {
-            guard let raw else { return Data((Revise.dumps(value) + ending).utf8) }
-            return raw.last == 0x0A ? raw : raw + Data([0x0A])
+        /// The line, with `usual` for its end when it had none of its own.
+        func line(_ usual: String) -> Data {
+            let end = Data((ending ?? usual).utf8)
+            guard let raw else { return Data(Revise.dumps(value).utf8) + end }
+            return raw.last == 0x0A ? raw : raw + end
         }
     }
 
@@ -186,11 +211,16 @@ enum OutlineEdit {
                     throw Failure(description: "\(name) line \(line.number) is not a JSON object: correct that line by hand first")
                 }
                 let bytes = raw[line.number - 1]
-                return Row(value: value, raw: bytes, ending: Revise.ending(of: bytes) == "\r\n" ? "\r\n" : "\n")
+                let ending = Revise.ending(of: bytes)
+                return Row(value: value, raw: bytes, ending: ending.isEmpty ? nil : ending)
             }
         }
 
-        static func data(_ rows: [Row]) -> Data { rows.reduce(into: Data()) { $0.append($1.line) } }
+        /// A new record ends as the other lines of its file do: with CRLF only when they all do.
+        static func data(_ rows: [Row]) -> Data {
+            let usual = Set(rows.compactMap(\.ending)) == ["\r\n"] ? "\r\n" : "\n"
+            return rows.reduce(into: Data()) { $0.append($1.line(usual)) }
+        }
 
         var outline: Outline {
             func text(_ rows: [Row]) -> String { String(decoding: Files.data(rows), as: UTF8.self) }
@@ -227,7 +257,7 @@ enum OutlineEdit {
                 return
             }
             let index = try locate(change.id, in: files.choices, "group of choices")
-            if case .remove = change.action { files.choices.remove(at: index) } else { files.choices[index].set(try settled(files.choices[index].value, change)) }
+            if case .remove = change.action { files.choices.remove(at: index) } else { try files.choices[index].set(settled(files.choices[index].value, change)) }
         }
     }
 
@@ -236,11 +266,11 @@ enum OutlineEdit {
         switch change.action {
         case let .add(place):
             var row = new
-            row.set(try settled(row.value, change))
+            try row.set(settled(row.value, change))
             files.sections.insert(row, at: try place.map { try position($0, in: files.sections) } ?? files.sections.count)
         case .change:
             let index = try locate(change.id, in: files.sections, "section")
-            files.sections[index].set(try settled(files.sections[index].value, change))
+            try files.sections[index].set(settled(files.sections[index].value, change))
         case .remove: files.sections.remove(at: try locate(change.id, in: files.sections, "section"))
         case let .move(place):
             // The sections under it go along, and so do the paragraph records of them all.
@@ -295,7 +325,7 @@ enum OutlineEdit {
                 section = files.paragraphs[other].value["section"] ?? .null
                 at = place.relation == .before ? other : other + 1
             }
-            if row.value["section"] != section { row.set(.object(Revise.setting(row.value.members ?? [], "section", to: section))) }
+            if row.value["section"] != section { try row.set(.object(Revise.setting(row.value.members ?? [], "section", to: section))) }
             files.paragraphs.insert(row, at: at)
         }
         if case let .add(place?) = change.action {
@@ -309,7 +339,7 @@ enum OutlineEdit {
         case let .move(place):
             guard place.relation == .in || JSONKey(place.id) != JSONKey(change.id) else { throw Failure(description: "\(shown(change.id)) is the paragraph that moves") }
             try put(files.paragraphs.remove(at: index), place)
-        default: files.paragraphs[index].set(try settled(files.paragraphs[index].value, change))
+        default: try files.paragraphs[index].set(settled(files.paragraphs[index].value, change))
         }
     }
 
@@ -322,18 +352,21 @@ enum OutlineEdit {
             guard found.count == 1 else { throw Failure(description: "more than one point has the id \(shown(id))") }
             return first
         }
-        func write(_ points: [JSONValue], _ row: Int) {
-            files.paragraphs[row].set(.object(Revise.setting(files.paragraphs[row].value.members ?? [], "points", to: .array(points))))
+        func write(_ points: [JSONValue], _ row: Int) throws {
+            try files.paragraphs[row].set(.object(Revise.setting(files.paragraphs[row].value.members ?? [], "points", to: .array(points))))
         }
         func put(_ point: JSONValue, _ place: Place) throws {
             if place.relation == .in {
                 let row = try locate(place.id, in: files.paragraphs, "paragraph")
-                return write(files.paragraphs[row].points + [point], row)
+                if let points = files.paragraphs[row].value["points"], points.array == nil {
+                    throw Failure(description: "`points` of the paragraph \(shown(place.id)) is not a list: correct that line of the outline by hand first")
+                }
+                return try write(files.paragraphs[row].points + [point], row)
             }
             let (row, at) = try find(place.id)
             var points = files.paragraphs[row].points
             points.insert(point, at: place.relation == .before ? at : at + 1)
-            write(points, row)
+            try write(points, row)
         }
         if case let .add(place?) = change.action {
             return try put(try settled(.object([JSONMember(key: "id", value: .string(change.id))]), change), place)
@@ -341,13 +374,13 @@ enum OutlineEdit {
         let (row, at) = try find(change.id)
         var points = files.paragraphs[row].points
         switch change.action {
-        case .remove: points.remove(at: at); write(points, row)
+        case .remove: points.remove(at: at); try write(points, row)
         case let .move(place):
             guard place.relation == .in || JSONKey(place.id) != JSONKey(change.id) else { throw Failure(description: "\(shown(change.id)) is the point that moves") }
             let point = points.remove(at: at)
-            write(points, row)
+            try write(points, row)
             try put(point, place)
-        default: points[at] = try settled(points[at], change); write(points, row)
+        default: points[at] = try settled(points[at], change); try write(points, row)
         }
     }
 
@@ -362,12 +395,27 @@ enum OutlineEdit {
 
     /// The record after the lines that stand under a change.
     private static func settled(_ record: JSONValue, _ change: Change) throws -> JSONValue {
-        try change.settings.reduce(record) { record, setting in
+        var earlier: [Setting] = []
+        return try change.settings.reduce(record) { record, setting in
             if let first = setting.path.first {
                 if first == .key("id") { throw at(setting.line, "an id does not change") }
                 if change.kind == .paragraph, first == .key("points") { throw at(setting.line, "a point has a change of its own, such as `@change point` and its id") }
                 if change.kind == .paragraph, first == .key("section") { throw at(setting.line, "the section of a paragraph is where it stands: `@move paragraph \(change.id) in` and the section") }
+                if case let .key(key) = first, setting.value != nil, !record.has(key), !change.kind.keys.contains(key) {
+                    throw at(setting.line, "\(shown(key)) is no key the format has for a \(change.kind == .choice ? "group of choices" : change.kind.rawValue), and the record does not have it yet; a text is one line, however long it is, and a key of the author's own is added by hand")
+                }
             }
+            for one in earlier {
+                // After an entry was taken out, the numbers of its list no longer say which entry is meant.
+                if one.value == nil, case .position? = one.path.last, setting.path.count >= one.path.count,
+                   case .position = setting.path[one.path.count - 1], setting.path.prefix(one.path.count - 1) == one.path.dropLast() {
+                    throw at(setting.line, "line \(one.line) took an entry out of this list, so its entries have other numbers now; put this line into a second `@change` of the record, which counts the entries that are left")
+                }
+                if one.path.starts(with: setting.path) {
+                    throw at(setting.line, "line \(one.line) of the same change sets this, or something in it, already; a text is one line, however long it is")
+                }
+            }
+            earlier.append(setting)
             return try replacing(record, setting.path[...], setting)
         }
     }
@@ -476,6 +524,8 @@ extension OutlineRun {
         let old: OutlineEdit.Files, result: OutlineEdit.Files
         do {
             let asked = try OutlineEdit.changes(written.data)
+            // Only a new record needs an id that is free, and the approvals are read for that alone.
+            let adds = asked.contains { if case .add = $0.action { return true } else { return false } }
             var used: [String] = []
             if new {
                 guard (try? FileManager.default.attributesOfItem(atPath: place.path)) != nil else { return refuse("there is no directory \(CiteOrder.visible(directory))") }
@@ -487,7 +537,7 @@ extension OutlineRun {
                 // The outline is read as every other command reads it, so that a link or a file that
                 // cannot be read stops this one too.
                 let outline = try Outline(directory: place)
-                used = try OutlineIDs.used(outline)
+                if adds { used = try OutlineIDs.used(outline) }
                 for name in names { held[name] = LedgerOrder.read(file(name)) }
                 guard let sections = held[names[0]], let paragraphs = held[names[1]], (held[names[2]] != nil) == (outline.choices != nil) else {
                     return refuse("the outline changed while it was read; run the command again")
@@ -499,7 +549,7 @@ extension OutlineRun {
 
         let findings = OutlineCheck.findings(result.outline)
         guard findings.isEmpty else {
-            return refuse("with these changes the outline does not pass outline check; nothing was written", findings)
+            return refuse("with these changes the outline does not pass outline check; nothing was written. The lines are counted in the files as they would be, not as they are", findings)
         }
         let report = OutlineEdit.report(old, result)
         guard new || !report.isEmpty else { return CommandResult(stdout: ["ok outline edit: nothing to change"], exitCode: 0) }
@@ -513,6 +563,9 @@ extension OutlineRun {
             }
             out.append("the files as they were: \(CiteOrder.visible(kept.path))")
         }
+        if let name = changed(names, since: held, in: place) {
+            return CommandResult(stdout: out, stderr: ["outline edit: \(name) changed meanwhile; nothing was written: run the command again"], exitCode: 2)
+        }
         var done: [String] = []
         for (name, rows) in zip(names, [result.sections, result.paragraphs, result.choices]) {
             let content = OutlineEdit.Files.data(rows)
@@ -520,6 +573,8 @@ extension OutlineRun {
                 if let was = held[name] {
                     if name == Outline.choiceFile && rows.isEmpty {
                         // The last group is gone, and the file with it, when it is still the one that was read.
+                        // A file that held no group stays as it is.
+                        guard !old.choices.isEmpty else { continue }
                         guard LedgerOrder.read(file(name)) == was, unlink(file(name).path) == 0 else { throw OutlineEdit.Failure(description: "") }
                     } else if content != was.data { _ = try LedgerOrder.write(content, to: file(name), replacing: was) } else { continue }
                 } else if name != Outline.choiceFile || !rows.isEmpty {
@@ -527,12 +582,24 @@ extension OutlineRun {
                 } else { continue }
                 done.append(name)
             } catch {
-                return CommandResult(stdout: out, stderr: ["outline edit: \(name) could not be written, or changed meanwhile; "
-                    + (done.isEmpty ? "nothing was written" : "\(done.joined(separator: " and ")) \(done.count == 1 ? "is" : "are") written already")], exitCode: 2)
+                var message = "outline edit: \(name) could not be written, or changed meanwhile; "
+                if done.isEmpty { message += "nothing was written" } else {
+                    message += "\(done.joined(separator: " and ")) \(done.count == 1 ? "is" : "are") written already"
+                    if !new { message += ": take the edit back from the copies" }
+                }
+                return CommandResult(stdout: out, stderr: [message], exitCode: 2)
             }
         }
         let empty = result.paragraphs.isEmpty ? ["EMPTY: the paragraph file holds no record"] : []
         return CommandResult(stdout: out + empty + ["ok outline edit: written"], exitCode: 0)
+    }
+
+    /// The first of the files that is no longer as it was read, one that was not there and is now included.
+    static func changed(_ names: [String], since held: [String: LedgerOrder.Snapshot], in place: URL) -> String? {
+        names.first { name in
+            let url = place.appendingPathComponent(name)
+            return held[name].map { LedgerOrder.read(url) != $0 } ?? isThere(url)
+        }
     }
 
     /// Copies of the files in a directory of their own, `before-edit-1` and so on, or nil.

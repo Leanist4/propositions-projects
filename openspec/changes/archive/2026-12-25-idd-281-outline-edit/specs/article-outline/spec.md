@@ -2,9 +2,9 @@
 
 ### Requirement: A command writes the records that a file of changes names
 
-`propositions outline edit <directory> --changes <file> [--backup <directory>] [--write]` SHALL change the section file, the paragraph file and the file of choices as a file of plain text says, so that no caller writes JSON by hand. A line that begins with `@` begins a change: `@add`, `@change`, `@move` or `@remove`, a kind (`section`, `paragraph`, `point` or `choice`), an `id`, and for an added or moved record its place (`before` or `after` a record of the kind, or `in` a section for a paragraph and `in` a paragraph for a point). The lines under `@add` and `@change` are `<key> = <text>`, `<key> := <JSON>` or `delete <key>`, where a key can lead into lists and objects (`from[2].file`), counted from 1. The text is what follows `=` to the end of the line, without the white space at its ends, and it is taken as it is: a backslash and a quote are written once. Empty lines are passed over.
+`propositions outline edit <directory> --changes <file> [--backup <directory>] [--write]` SHALL change the section file, the paragraph file and the file of choices as a file of plain text says, so that no caller writes JSON by hand. A line that begins with `@` begins a change: `@add`, `@change`, `@move` or `@remove`, a kind (`section`, `paragraph`, `point` or `choice`), an `id`, and for an added or moved record its place (`before` or `after` a record of the kind, or `in` a section for a paragraph and `in` a paragraph for a point). The lines under `@add` and `@change` are `<key> = <text>`, `<key> := <JSON>` or `delete <key>`, where a key can lead into lists and objects (`from[2].file`), counted from 1. The text is what follows `=` to the end of the line, without the white space at its ends, and it is taken as it is: a backslash and a quote are written once. Empty lines are passed over. A section without a place goes last, also one with a `parent`.
 
-The changes SHALL be made together. The command SHALL write nothing, exit with 2 and say what is wrong when the file cannot be read as changes, a change names no record or more than one, a new `id` is in use (as an `id`, or as a value of `section`, `parent` or `uses`, in any of the outline's files, the approvals included, or was taken out by the same file), a change would give a record another `id`, or the outline with the changes would not pass `outline check`; the approvals file is not checked for this. An added or moved paragraph SHALL get the section of its place. A section SHALL move with the sections under it and the paragraph records of them all, and a section put after another stands after those under that one. A line that no change names SHALL keep its bytes; an empty line is not kept. A file of choices whose last group is removed SHALL be deleted. The approvals file SHALL NOT be written.
+The changes SHALL be made together. The command SHALL write nothing, exit with 2 and say what is wrong when the file cannot be read as changes, a change names no record or more than one, two lines of one change set the same key or one in it, a line gives a position in a list after another line of the change took an entry out of that list, a line gives a record a key that the format does not define for its kind and that the record does not have, a record to be written again or a value after `:=` holds a key twice in one object, a new `id` is in use (as an `id`, or as a value of `section`, `parent` or `uses`, in any of the outline's files, the approvals included, or was taken out by the same file), a change would give a record another `id`, or the outline with the changes would not pass `outline check`; the approvals file is not checked for this. An added or moved paragraph SHALL get the section of its place. A section SHALL move with the sections under it and the paragraph records of them all, and a section put after another stands after those under that one. A line that no change names SHALL keep its bytes; an empty line is not kept. A new line SHALL end with CRLF where every other line of its file does. A file of choices whose last group is removed SHALL be deleted. The approvals file SHALL NOT be written, and it is read only for the `id` of a new record. Before it writes the first file, the command SHALL compare each of the three files with what it read, one that was not there included, and write nothing when one changed. When a later file cannot be written, it SHALL name those that are written already.
 
 Without `--write` the command prints what would change and exits with 1. With it, `--backup` SHALL name a directory other than the outline's, and the files as they are SHALL be copied first into a new directory in it, `before-edit-<n>`; the command then writes and exits with 0, and its last line is `ok outline edit: written`. With nothing to change it prints `ok outline edit: nothing to change`. `--new` makes the section file and the paragraph file in a directory that holds none of the four files, and needs no `--backup`; it says `EMPTY` when the outline has no paragraph record.
 
@@ -28,8 +28,20 @@ Without `--write` the command prints what would change and exits with 1. With it
 ##### Example: changes that are refused
 
 - **GIVEN** the same outline with an approval that holds the paragraph `p-old`, which is no longer in the outline
-- **WHEN** one of 23 files of changes that cannot be read, name no record, reuse an `id` or break the format is given
+- **WHEN** one of 31 files of changes that cannot be read, name no record, set a key twice, give a key the format does not have, count in a list after an entry was taken out, reuse an `id` or break the format is given
 - **THEN** the command exits with 2, says which line or which record, and no file changes
+
+##### Example: records the tool does not write again
+
+- **GIVEN** a paragraph record that holds `note` twice, and one whose `points` is an object
+- **WHEN** a change gives the first a key, changes its point or moves it, and another adds a point to the second
+- **THEN** the command exits with 2, names the key or `points`, and no file changes
+
+##### Example: an approvals file that cannot be read
+
+- **GIVEN** an approvals file with a line that is not JSON
+- **WHEN** one file of changes adds a point, and another changes one
+- **THEN** the first is refused, because the ids in use are not known; the second is written, and the approvals file keeps its bytes
 
 ##### Example: the copies kept before an edit
 
