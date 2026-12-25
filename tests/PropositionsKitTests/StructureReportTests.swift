@@ -37,13 +37,14 @@ struct StructureReportTests {
             #expect(block.findings.allSatisfy { examined.contains(JSONKey($0.unit)) }, "\(label)")
             #expect(block.skipped.values.allSatisfy { !$0.isEmpty }, "\(label)")
         }
-        // Every printed problem is a finding of the same rule, and every finding was printed; two printed
-        // lines say that a rule was not evaluated, and the report says that in other words.
+        // Every printed problem is a finding of the same rule, and every finding was printed, except one that
+        // names what the rule passed over of a unit with a finding; two printed lines say that a rule was not
+        // evaluated, and the report says that in other words.
         for (rule, _) in StructureCheck.rules {
             let findings = report.blocks.filter { $0.rule == rule }.flatMap(\.findings)
             // A message can hold a line end, so the printed text is searched and not split.
             let text = result.stdout.joined(separator: "\n")
-            for finding in findings { #expect(PythonText.contains(text, ": " + finding.message), "\(test.name): \(finding)") }
+            for finding in findings where !(finding.severity == "warning" && finding.message.hasPrefix("not judged: ")) { #expect(PythonText.contains(text, ": " + finding.message), "\(test.name): \(finding)") }
             for line in result.stdout where line.hasPrefix("  [\(rule)] ") || line.hasPrefix("  [INFO] \(rule) ") {
                 if line.contains("not evaluated: the") { continue }
                 #expect(findings.contains { PythonText.contains(line, ": " + $0.message) }, "\(test.name): \(line)")
@@ -113,15 +114,15 @@ struct StructureReportTests {
         // The second line has the id of the third, so every rule passes over it, and all nine say PASS.
         let twice = Case("one id twice", 4) { $0.rows[2]["id"] = Self.id(2); $0.records.remove(at: 2); $0.record(4, ["head": Self.id(1)]) }
         #expect(try twice.swift().exitCode == 0)
-        let again = "ledger line 5 has its id again, and the records are taken to be of that line"
-        try expect(twice, rules.map { ($0, "ledger line 4", again) })
-        try expect(twice, [("S1", "ledger line 5", "examined"),
-                           ("S9", "ledger line 5", "nothing"), ("S2", d, "#2 of its paragraph has no record")])
+        let again = "line 5 of the ledger has its id again, and the records are taken to be of that line"
+        try expect(twice, rules.map { ($0, "line 4", again) })
+        try expect(twice, [("S1", "line 5", "examined"),
+                           ("S9", "line 5", "nothing"), ("S2", d, "#2 of its paragraph has no record")])
         try expect(Case("ids that name nothing", 3) { $0.rows[1]["id"] = 7; $0.rows[2]["id"] = ""; $0.record(3, ["prop_id": ""]); $0.records.remove(at: 1) },
-                   [("S1", "ledger line 4", "finding"), ("S1", "ledger line 5", "examined"), ("S1", a, "examined")])
+                   [("S1", "line 4", "finding"), ("S1", "line 5", "examined"), ("S1", a, "examined")])
         try expect(Case("a retired row with the id of a live one", 3) {
             $0.rows.append(["id": Self.id(2), "retired": Case.retired, "cites": [Self.id(1)]]); $0.record(2, ["relation": "basis"])
-        }, [("S1", b, "examined"), ("S1", "ledger line 6", "the ledger has it as retired"), ("S8", b, "the `cites` it was compared with are those of ledger line 6")])
+        }, [("S1", b, "examined"), ("S1", "line 6", "the ledger has it as retired"), ("S8", b, "the `cites` it was compared with are those of line 6 of the ledger")])
     }
 
     @Test func `Records that belong to no live proposition`() throws {
@@ -167,6 +168,9 @@ struct StructureReportTests {
             ("S7", Self.id(9), "#8 of its paragraph"), ("S2", Self.id(10), "examined"), ("S2", Self.id(11), "it has 2 records"), ("S7", Self.id(11), "it has 2 records")])
         try expect(Case("no paragraph plan", 3) { $0.paragraph(0, ["first_prop": "x"]); $0.record(3, ["refers_to": 1]) },
                    [("S2", Self.id(1), "the paragraph plan is invalid"), ("S2", Self.id(3), "finding"), ("S3", Self.id(1), "nothing")])
+        // The record with a finding was not judged whole, and a warning says so.
+        #expect(try Case("no paragraph plan", 3) { $0.paragraph(0, ["first_prop": "x"]); $0.record(3, ["refers_to": 1]) }.report().report.block("S2")
+            .findings.contains { $0.unit == Self.id(3) && $0.severity == "warning" && $0.message.hasPrefix("not judged: the paragraph plan is invalid") })
         let (_, report) = try Case("no paragraph plan", 3) { $0.structure["paragraphs"] = nil }.report()
         for (rule, unit) in [("S2", "paragraph"), ("S5", "paragraph"), ("S7", "proposition"), ("S7", "paragraph"), ("S9", "paragraph")] {
             #expect(try report.block(rule, unit).notRun != nil, "\(rule) \(unit)")
@@ -223,18 +227,21 @@ struct StructureReportTests {
         try expect(Case("an entry that is no object", 2) { $0.structure["paragraphs"] = [7] }, [("S9", "paragraph 1", "it is not an object (S5)")], unitType: "paragraph")
     }
 
-    @Test func `The report is not written over a file that was read, nor without a check`() throws {
+    @Test func `The report is not written over a file that was read, and a run that stops says so`() throws {
         let box = try Manuscript(Case("", 2).files)
         func run(_ arguments: String...) -> CommandResult { PropositionsCLI.run(["validate", "structure", "--jsonl", "main.jsonl"] + arguments, workingDirectory: box.root) }
         try FileManager.default.createSymbolicLink(atPath: box.root.path + "/link.json", withDestinationPath: "structure.json")
         for name in ["discourse.jsonl", "link.json", "./main.jsonl"] {
             let before = try Data(contentsOf: box.root.appendingPathComponent(name))
             let result = run("--report", name)
-            #expect(result.exitCode == 2 && result.stderr.first?.hasPrefix("error: the report would replace ") == true, "\(result)")
+            #expect(result.exitCode == 2 && result.stderr == ["error: the report \(name) would be written over a file that the command reads"], "\(result)")
             #expect(try Data(contentsOf: box.root.appendingPathComponent(name)) == before)
         }
-        #expect(run("--report", "none/report.json").stderr == ["error: cannot write the report none/report.json"])
-        #expect(run("--structure", "none.json", "--report", "report.json").exitCode == 2)
-        #expect(!FileManager.default.fileExists(atPath: box.root.path + "/report.json"))
+        #expect(run("--report", "none/report.json").stderr == ["error: the report none/report.json cannot be written"])
+        #expect(run("--structure", "none.json", "--partial", "--report", "report.json").exitCode == 2)
+        let report = Case.Report(value: try JSONValue.parse(String(contentsOf: box.root.appendingPathComponent("report.json"), encoding: .utf8)))
+        #expect(report.blocks.map { "\($0.rule) \($0.unit)" } == Self.blocks && report.value["inputs"]?.array?.isEmpty == true)
+        #expect(report.blocks.allSatisfy { $0.notRun == "structure sidecar not found: none.json" && $0.units.isEmpty })
+        #expect(report.value["mode"]?["partial"]?.string == "true")
     }
 }

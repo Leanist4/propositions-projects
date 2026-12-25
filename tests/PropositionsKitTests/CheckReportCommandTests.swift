@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import PropositionsKit
 
-/// `--report <file>` of the checks that were Swift already (issue 68; specification `check-report`).
+/// `--report <file>` of the checks that were Swift already, and what holds for every command that has it (issue 68; specification `check-report`).
 struct CheckReportCommandTests {
     typealias Box = LedgerOrderTests.Box
 
@@ -93,6 +93,7 @@ struct CheckReportCommandTests {
         ("placeholders", ["placeholders", "--tex", "main.tex"], ["placeholder:left"]),
         ("audit symbols", ["audit", "symbols", "--manuscript-root", "."], ["R1"]),
         ("audit citations", ["audit", "citations", "--manuscript-root", "."], ["R2", "R2-bis"]),
+        ("validate structure", ["validate", "structure", "--jsonl", "l.jsonl"], StructureReport.blocks.map(\.id)),
     ]
 
     // spec-example: check-report / a run that stops
@@ -114,7 +115,8 @@ struct CheckReportCommandTests {
         let text = try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/CHECK-REPORT.md"), encoding: .utf8)
         for command in Self.commands {
             let row = try #require(text.components(separatedBy: "\n").first { $0.hasPrefix("| `propositions \(command.name)`") }, "\(command.name)")
-            #expect(row.contains("| \(command.rules.map { "`\($0)`" }.joined(separator: ", ")) |"))
+            let rules = command.rules.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            #expect(row.contains("| \(rules.map { "`\($0)`" }.joined(separator: ", ")) |"))
         }
         let block = try #require(text.components(separatedBy: "```json\n").last?.components(separatedBy: "\n```").first)
         let example = Written(value: try JSONValue.parse(block))

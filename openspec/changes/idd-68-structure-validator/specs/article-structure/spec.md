@@ -40,11 +40,11 @@ These are the differences, and the list is closed:
 ---
 ### Requirement: The report names what each structure rule examined
 
-With `--report <file>` the command `propositions validate structure` SHALL write a JSON file and print what it prints without the option. The file SHALL hold the command, the version, the mode (`"partial": "true"` for a run with `--partial`, and nothing for one without), the path and the SHA-256 of every file that was read, the vocabulary included when it was, and the blocks of the rules. A block SHALL name its rule, the kind of its units and the units in three lists: `examined`, `nothing_to_compare`, for a unit of which the rule asks nothing, and `skipped`, each with the reason; and the findings, each on an examined unit, with severity and message. Every unit of the input SHALL be in exactly one list of each block of its kind. A block that could not be judged for any unit SHALL say why in `not_run` and name no unit.
+With `--report <file>` the command `propositions validate structure` SHALL write the report of the specification `check-report`. Its mode SHALL be `"partial": "true"` for a run with `--partial`, and nothing for one without. `inputs` SHALL name every file that was read, the vocabulary included when it was. `rules` SHALL have one block for each rule and kind of unit. Every unit of the input SHALL be in exactly one list of each block of its kind. A block that could not be judged for any unit SHALL say why in `not_run` and name no unit.
 
-The blocks SHALL be these, in this order: S1 by proposition and record; S2 by proposition, record and paragraph; S3 and S4 by proposition and record; S5 by article, section, paragraph, proposition and record; S6 by proposition and record; S7 by proposition, record and paragraph; S8 by proposition and record; S9 by proposition, record and paragraph. The propositions are the rows of the ledger, the retired ones included. The records are those of `discourse.jsonl` that belong to no live proposition; every other record is judged with its proposition. A proposition is named by its id; a row whose id is not a string or is empty, or that another live row has too, or, for a retired row, any other row, SHALL be named `ledger line <n>`. A record is named `discourse line <n>`. A section or a paragraph is named by its id, or, when the id is not a string, is empty or is used twice, `section <n>` or `paragraph <n>` by its place in the list.
+The blocks SHALL be these, in this order: S1 by proposition and record; S2 by proposition, record and paragraph; S3 and S4 by proposition and record; S5 by article, section, paragraph, proposition and record; S6 by proposition and record; S7 by proposition, record and paragraph; S8 by proposition and record; S9 by proposition, record and paragraph. The propositions are the rows of the ledger, the retired ones included. The records are those of `discourse.jsonl` that belong to no live proposition; every other record is judged with its proposition. A proposition is named as in every report: by its id, or `line <n>` when the id does not single it out. A record is named `discourse line <n>`. A section or a paragraph is named by its id, or, when the id is not a string, is empty or is used twice, `section <n>` or `paragraph <n>` by its place in the list.
 
-A unit with a finding is examined. A unit without one SHALL be in `skipped` when a part of what the rule asks of it was passed over, so that `examined` without a finding says that the rule holds for the unit. These are the parts that a rule passes over:
+A unit with a finding is examined. A unit without one SHALL be in `skipped` when a part of what the rule asks of it was passed over, so that `examined` without a finding says that the rule holds for the unit. For a unit with a finding, a finding of severity `warning` that begins with `not judged` SHALL name that part. These are the parts that a rule passes over:
 
 - every rule: a row with a `retired` key, and the reason says when that key does not hold a well-formed block; a row whose id a later live row has, because the records are taken to be of that row; every rule but S1: a proposition without a record;
 - S2: a proposition and a paragraph whose paragraph has a proposition without a record, with a head that is not usable or with a head that is still `pending`; a paragraph without a root that `--partial` accepts; a proposition with several records, of which only the last is in the tree; every proposition when the paragraph plan is invalid; a record of no live proposition;
@@ -56,7 +56,7 @@ A unit with a finding is examined. A unit without one SHALL be in `skipped` when
 
 A problem of a paragraph's tree (its count of roots, a cycle) SHALL be a finding of the paragraph and of each of its propositions; one of a section's tree, of the section and of each of its paragraphs; a crossing, of both arcs; and every problem of `structure.json`, of the article as well. An open commitment and an empty thesis in a run with `--partial` are findings of the severity `info`. The two printed lines that say that S2 or S6 was not evaluated are no findings: the report says it by `skipped` and `not_run`.
 
-The command SHALL write no report when it exits with 2 for a reason of the input, and SHALL refuse, with exit code 2, to write the report over a file it has read.
+When the command stops with 2 before the rules judged anything, every block SHALL have `not_run` with the reason.
 
 #### Scenario: A rule passes over a unit in silence
 
@@ -73,7 +73,7 @@ The command SHALL write no report when it exits with 2 for a reason of the input
 
 - **GIVEN** four rows on the ledger lines 3 to 6, where line 5 has the id of line 4, and `discourse.jsonl` has a record for each of the three ids
 - **WHEN** the command runs without `--partial` and with `--report`
-- **THEN** all nine rules are marked PASS and the exit code is 0, and the report has `ledger line 4` in `skipped` of every rule with the reason `ledger line 5 has its id again, and the records are taken to be of that line`
+- **THEN** all nine rules are marked PASS and the exit code is 0, and the report has `line 4` in `skipped` of every rule with the reason `line 5 of the ledger has its id again, and the records are taken to be of that line`
 
 ##### Example: a head that is still pending
 

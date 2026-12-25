@@ -1,8 +1,5 @@
 import ArgumentParser
 import Foundation
-#if canImport(Darwin)
-import Darwin
-#endif
 
 /// `propositions validate structure`: the port of `validate-structure.py` (issue 68), with the report of what
 /// each rule examined, which the Python does not have.
@@ -18,7 +15,7 @@ struct ValidateStructureOptions: ResultCommand {
             --vocabulary has to be given, because the vocabulary is a file of the plugin and not of this command.
             With --report, the units that each rule examined, those that gave it nothing to compare and \
             those that it skipped, with the reason, are written to a file as JSON, with the SHA-256 of every \
-            file that was read. No report is written when the exit code is 2. Nothing else is written.
+            file that was read. Nothing else is written.
             Exit codes: 0 no rule fails (warnings and information allowed); 1 at least one rule fails; 2 an \
             input file is missing, unreadable or not valid JSON, structure_version is not "2.0", the \
             vocabulary is needed and cannot be used, the report cannot be written, or an argument is wrong.
@@ -42,57 +39,62 @@ struct ValidateStructureOptions: ResultCommand {
     @Option(help: "What is printed: text or json.")
     var format = Format.text
 
-    @Option(help: "The file to write what each rule examined to, as JSON.")
-    var report: String?
+    @OptionGroup var report: ReportFileOption
 
     func result(workingDirectory: URL) -> CommandResult {
-        let files = Files(workingDirectory: workingDirectory)
+        let files = FilesRead(), mode = partial ? ["partial": "true"] : [:]
+        let (result, report) = judge(files, mode: mode, workingDirectory: workingDirectory)
+        return result.reporting(report ?? .stopped("validate structure", mode: mode, rules: StructureReport.blocks, reason: result.reason),
+                                to: self.report.path, workingDirectory: workingDirectory, inputs: files.asked)
+    }
+
+    /// The result, and what was judged; no report when the run stopped before that.
+    private func judge(_ files: FilesRead, mode: [String: String], workingDirectory: URL) -> (CommandResult, CheckReport?) {
         let ledgerPath = PythonText.path(jsonl)
-        func beside(_ given: String?, _ name: String) -> String { given.map(PythonText.path) ?? Files.sibling(of: ledgerPath, name) }
-        let structurePath = beside(structure, "structure.json"), discoursePath = beside(discourse, "discourse.jsonl")
+        /// A sidecar: its path as Python writes it, and as the report shows it.
+        func beside(_ given: String?, _ name: String) -> (path: String, shown: String) {
+            given.map { (PythonText.path($0), $0) } ?? (PythonText.path(PythonText.parent(ledgerPath) + name), FilesRead.beside(jsonl, name))
+        }
+        func name(_ path: String) -> String { PythonText.parts(path).last ?? "" }
+        let structure = beside(structure, "structure.json"), discourse = beside(discourse, "discourse.jsonl")
         var inputs: [CheckReport.Input] = []
         /// The text of a file; the bytes that are judged are the ones the report has the digest of.
-        func read(_ path: String, missing: String) throws -> String {
-            guard files.isRegular(path) else { throw StructureCheck.Failure(message: "\(missing): \(path)") }
-            guard let data = files.data(path), let text = Files.text(data) else {
+        func read(_ path: String, shown: String, missing: String) throws -> String {
+            let url = PythonFiles.url(path, workingDirectory)
+            guard PythonFiles.kind(url.path) == .file else { throw StructureCheck.Failure(message: "\(missing): \(path)") }
+            guard let data = files.data(url), let text = FilesRead.text(data) else {
                 throw StructureCheck.Failure(message: "\(path): cannot be read as UTF-8 text")
             }
-            inputs.append(.init(path: path, bytes: data))
+            inputs.append(.init(path: shown, bytes: data))
             return text
         }
         let check: StructureCheck
         do {
-            let ledgerText = try read(ledgerPath, missing: "ledger not found")
+            let ledgerText = try read(ledgerPath, shown: jsonl, missing: "ledger not found")
             let ledger: StructureCheck.Ledger
             do {
                 ledger = try StructureCheck.ledger(ledgerText)
             } catch let failure as StructureCheck.Failure {
                 throw StructureCheck.Failure(message: "\(ledgerPath): \(failure.message)")
             }
-            let records = try StructureCheck.records(try read(discoursePath, missing: "discourse sidecar not found"),
-                                                     file: Files.name(discoursePath), positions: ledger.positions)
-            let article = try StructureCheck.structure(try read(structurePath, missing: "structure sidecar not found"), file: Files.name(structurePath))
+            let records = try StructureCheck.records(try read(discourse.path, shown: discourse.shown, missing: "discourse sidecar not found"),
+                                                     file: name(discourse.path), positions: ledger.positions)
+            let article = try StructureCheck.structure(try read(structure.path, shown: structure.shown, missing: "structure sidecar not found"),
+                                                       file: name(structure.path))
             check = try StructureCheck(ledger: ledger, records: records, structure: article, partial: partial) {
                 guard let vocabulary else {
                     throw StructureCheck.Failure(message: "the sidecars have moves or paragraph types; name their vocabulary with "
                         + "--vocabulary (catalog/vocabulary.yaml in the directory of the propositions plugin)")
                 }
                 let path = PythonText.path(vocabulary)
-                return try MoveVocabulary(try read(path, missing: "vocabulary not found"), name: Files.name(path))
+                return try MoveVocabulary(try read(path, shown: vocabulary, missing: "vocabulary not found"), name: name(path))
             }
         } catch {
             let message = (error as? StructureCheck.Failure)?.message ?? (error as? MoveVocabulary.Failure)?.message ?? "\(error)"
-            return CommandResult(stderr: ["error: \(message)"], exitCode: 2)
+            return (CommandResult(stderr: ["error: \(message)"], exitCode: 2), nil)
         }
-        let lines = format == .json ? Self.json(check, ledger: ledgerPath) : Self.text(check)
-        if let report {
-            let made = CheckReport(command: "validate structure", mode: partial ? ["partial": "true"] : [:], inputs: inputs,
-                                   rules: StructureReport.rules(check))
-            if let problem = files.write(made.json, to: PythonText.path(report), notOver: inputs.map(\.path)) {
-                return CommandResult(stdout: lines, stderr: ["error: \(problem)"], exitCode: 2)
-            }
-        }
-        return CommandResult(stdout: lines, exitCode: check.count(.error) > 0 ? 1 : 0)
+        return (CommandResult(stdout: format == .json ? Self.json(check, ledger: ledgerPath) : Self.text(check), exitCode: check.count(.error) > 0 ? 1 : 0),
+                CheckReport(command: "validate structure", mode: mode, inputs: inputs, rules: StructureReport.rules(check)))
     }
 
     // MARK: - What is printed
@@ -131,56 +133,6 @@ struct ValidateStructureOptions: ResultCommand {
             out.append(index == StructureCheck.rules.count - 1 ? "  }" : "  },")
         }
         return out + [" ]", "}"]
-    }
-
-    // MARK: - Files
-
-    /// Paths as `pathlib` writes them, and the files they name.
-    private struct Files {
-        let workingDirectory: URL
-
-        private func resolve(_ path: String) -> String {
-            PythonText.isAbsolute(path) ? path : workingDirectory.path + "/" + path
-        }
-
-        static func name(_ path: String) -> String { PythonText.parts(path).last ?? "" }
-
-        /// `Path(path).parent / name`
-        static func sibling(of path: String, _ name: String) -> String {
-            let directory = PythonText.parent(path)
-            return PythonText.path(directory + name)
-        }
-
-        /// `Path.is_file()`
-        func isRegular(_ path: String) -> Bool {
-            var info = stat()
-            return !path.unicodeScalars.contains("\0") && stat(resolve(path), &info) == 0 && info.st_mode & S_IFMT == S_IFREG
-        }
-
-        func data(_ path: String) -> Data? { try? Data(contentsOf: URL(fileURLWithPath: resolve(path))) }
-
-        /// Strict UTF-8 that keeps a byte-order mark, as Python reads a text; nil for anything else.
-        static func text(_ data: Data) -> String? {
-            let text = String(decoding: data, as: UTF8.self)
-            return text.utf8.elementsEqual(data) ? text : nil
-        }
-
-        /// Writes the lines, or says why not. A file that was read is not written over.
-        func write(_ lines: [String], to path: String, notOver inputs: [String]) -> String? {
-            func identity(_ path: String) -> [UInt64]? {
-                var info = stat()
-                return stat(resolve(path), &info) == 0 ? [UInt64(truncatingIfNeeded: info.st_dev), UInt64(truncatingIfNeeded: info.st_ino)] : nil
-            }
-            if let target = identity(path), inputs.contains(where: { identity($0) == target }) {
-                return "the report would replace \(path), a file that was read"
-            }
-            do {
-                try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: URL(fileURLWithPath: resolve(path)))
-                return nil
-            } catch {
-                return "cannot write the report \(path)"
-            }
-        }
     }
 }
 

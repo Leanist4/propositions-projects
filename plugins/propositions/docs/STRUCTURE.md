@@ -579,24 +579,15 @@ propositions validate structure --jsonl manuscript/propositions/main.jsonl \
 
 A rule that prints `PASS` may have passed over a proposition: a row with a
 `retired` key, one whose id a later row has again, one without a record. With
-`--report <file>` the command writes what each rule examined, as JSON:
+`--report <file>` the command writes what each rule examined, as JSON; the format
+is in [`CHECK-REPORT.md`](CHECK-REPORT.md). It has one block for each rule and kind
+of unit: S5, for example, judges the article, its sections, its paragraphs and the
+propositions of the abstract. A unit in `examined` without a finding is one for
+which the rule holds. A finding with the severity `info` is one that `--partial`
+lets stand.
 
-| Key | What it holds |
-|---|---|
-| `mode` | `"partial": "true"` for a run with `--partial`; empty for one without |
-| `inputs` | The path and the SHA-256 of every file that was read |
-| `rules` | One block for each rule and kind of unit: S5, for example, judges the article, its sections, its paragraphs and the propositions of the abstract |
-
-A block has the units in three lists. A unit in `examined` without a finding is
-one for which the rule holds. A unit in `nothing_to_compare` is one of which the
-rule asks nothing, such as a record without a `basis` relation for S8. A unit in
-`skipped` is one of which the rule passed over something, with the reason. A
-block with `not_run` was not judged at all. A finding with the severity `info`
-is one that `--partial` lets stand.
-
-A proposition is named by its id, or by its line in the ledger when the id does
-not single it out; a record that belongs to no live proposition, by its line in
-`discourse.jsonl`. A problem of a paragraph's tree is a finding of each of its
+A record that belongs to no live proposition is named by its line in
+`discourse.jsonl`, `discourse line 3`. A problem of a paragraph's tree is a finding of each of its
 propositions, since each of them stands in that tree.
 
 ## State query

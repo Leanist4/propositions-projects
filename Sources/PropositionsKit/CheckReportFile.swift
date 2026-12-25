@@ -41,8 +41,8 @@ extension CheckReport {
     }
 
     /// The report of a run that stopped before its rules judged anything.
-    static func stopped(_ command: String, rules: [(id: String, unit: Unit)], reason: String) -> CheckReport {
-        CheckReport(command: command, rules: rules.map { item in
+    static func stopped(_ command: String, mode: [String: String] = [:], rules: [(id: String, unit: Unit)], reason: String) -> CheckReport {
+        CheckReport(command: command, mode: mode, rules: rules.map { item in
             var rule = Rule(item.id, unit: item.unit)
             rule.notRun = reason
             return rule

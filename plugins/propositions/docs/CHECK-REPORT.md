@@ -24,7 +24,7 @@ One JSON object, its keys in this order:
 | `tool`, `version`, `command` | The tool, its version and the command that was run |
 | `mode` | What changed what a rule asks for, as `"name": "value"`: an option, or a file that the command found itself. Empty when there is none. A result under a relaxed rule is not one under the full rule: read it before the lists |
 | `inputs` | Every file that was judged, with its `path` as the command was given it (a file that the command found itself: from the directory of the file that led to it) and the `sha256` of the bytes that were judged |
-| `rules` | One object for each rule of the command, also one that did not run |
+| `rules` | One object for each rule of the command, also one that did not run; a rule that judges units of several kinds has one for each kind |
 
 A report is about the bytes in `inputs`. When a file has another digest now, the report says nothing about
 it. The date of a file does not matter: a checkout or a synchronisation changes it and not the text.
@@ -33,7 +33,7 @@ Each rule has these keys:
 
 | Key | Meaning |
 |---|---|
-| `id` | The rule's id, unique within the command (see [Which commands](#which-commands)) |
+| `id` | The rule's id (see [Which commands](#which-commands)); with `unit` it is unique within the report |
 | `unit` | What the rule judges one of: `proposition`, `record`, `paragraph`, `section`, `article` or `file` |
 | `not_run` | Only when the rule did not run at all: why. The lists are then empty |
 | `scope` | Only when there is something to say: what the rule read, and what it left out, one phrase each |
@@ -71,6 +71,10 @@ is a non-empty string, when another proposition that is not retired has the same
 like such a line. A line of the ledger that holds no proposition, and is neither empty nor a comment, is
 listed under the same kind of name.
 
+A section or a paragraph of the structure file is named by its id, or by its place in the list, `section 2`,
+when the id does not single it out. A record is named by its line: `line 3`, or `discourse line 3` in a report
+that names lines of the ledger too.
+
 A rule that judges the whole article has one unit, `article`. It says in `scope` what of the article it read,
 because the list of files does not: a rule can be given a file and look at one kind of command in it.
 
@@ -85,14 +89,16 @@ because the list of files does not: a rule can be given a file and look at one k
 | `propositions audit symbols` | `R1` | `audit:R1` |
 | `propositions audit citations` | `R2`, `R2-bis` | `audit:R2`, which stands for both |
 | `propositions overlap` | `overlap` | not there |
+| `propositions validate structure` | `S1`, `S2`, `S3`, `S4`, `S5`, `S6`, `S7`, `S8`, `S9` | `structure:S1` to `structure:S9` |
 
 A validator that gives a report numbers its rules as its messages do (`R9`, `S5`, `V3`); in the obligations
 table the source stands in front of the number (`ledger:R9`).
 
-Two of them have a mode. `cite-order` has `discourse` and `structure` when it used those files: a forward
+Three of them have a mode. `cite-order` has `discourse` and `structure` when it used those files: a forward
 citation that the sentence announces, or that is made in the abstract, is then `info` and not `warning`.
 `ledger-order` has `tex` when it was given the main file, and orders by the input tree and not by the line
-numbers alone.
+numbers alone. `validate structure` has `partial` for a run with `--partial`, in which an open commitment, an
+empty thesis and a pending head are no error.
 
 `ledger-order --write` takes no `--report`: the ledger that such a report names would be another one
 when the command ends.

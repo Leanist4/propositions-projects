@@ -5,12 +5,20 @@ import Foundation
 ///
 /// A rule that judges units of several kinds has one block for each kind. A unit with a finding is examined.
 /// One without a finding is `skipped` as soon as a part of what the rule asks of it was passed over, with that
-/// part as the reason, so that `examined` without a finding says that the rule holds for the unit.
+/// part as the reason, so that `examined` without a finding says that the rule holds for the unit. For one with a
+/// finding a warning names the part.
 struct StructureReport {
     private let check: StructureCheck
     private let names: Names
     /// Why the tree of a paragraph was not judged whole, by the place of the paragraph; none when it was.
     private var unfinished: [Int: String] = [:]
+
+    /// The rule and the kind of unit of each block, in the order of the report.
+    static let blocks: [(id: String, unit: CheckReport.Unit)] = [
+        ("S1", [.proposition, .record]), ("S2", [.proposition, .record, .paragraph]), ("S3", [.proposition, .record]),
+        ("S4", [.proposition, .record]), ("S5", [.article, .section, .paragraph, .proposition, .record]), ("S6", [.proposition, .record]),
+        ("S7", [.proposition, .record, .paragraph]), ("S8", [.proposition, .record]), ("S9", [.proposition, .record, .paragraph]),
+    ].flatMap { (id: String, units: [CheckReport.Unit]) in units.map { (id, $0) } }
 
     /// The blocks, in the order of the rules.
     static func rules(_ check: StructureCheck) -> [CheckReport.Rule] {
@@ -42,24 +50,17 @@ struct StructureReport {
 
     // MARK: - Units
 
-    /// How the report names a unit. An id names a proposition when it is a string that is not empty and that
-    /// no other row of the same kind has; otherwise the row is named by its line (`docs/OBLIGATIONS.md`, Units).
+    /// How the report names a unit: a proposition as every report does, a section and a paragraph by its id when
+    /// that singles it out and by its place in the list otherwise.
     private struct Names {
         let rows: [String]
         let sections: [String]
         let paragraphs: [String]
 
         init(_ check: StructureCheck) {
-            var live: [JSONKey: Int] = [:], all: [JSONKey: Int] = [:]
-            for row in check.ledger.rows {
-                guard let id = row.id.string else { continue }
-                all[JSONKey(id), default: 0] += 1
-                if row.position != nil { live[JSONKey(id), default: 0] += 1 }
-            }
-            rows = check.ledger.rows.map { row in
-                guard let id = row.id.nonEmptyString, (row.position == nil ? all : live)[JSONKey(id)] == 1 else { return "ledger line \(row.line)" }
-                return id
-            }
+            rows = CheckReport.names(of: check.ledger.rows.map { row in
+                (row.line, row.id.string, Ledger.retires(row.value["retired"]))
+            })
             func entries(_ key: String, _ word: String) -> [String] {
                 let ids = (check.structure[key]?.array ?? []).map { $0["id"]?.nonEmptyString }
                 var counts: [JSONKey: Int] = [:]
@@ -79,18 +80,21 @@ struct StructureReport {
         case skipped(String)
     }
 
-    /// One block: every unit in one list, by its findings and, when it has none, by `verdict`.
+    /// One block: every unit in one list, by its findings and, when it has none, by `verdict`. What the rule
+    /// passed over of a unit with a finding is a warning.
     private func block(_ id: String, _ unit: CheckReport.Unit, _ units: [(name: String, findings: [StructureCheck.Problem], verdict: () -> Verdict)])
         -> CheckReport.Rule
     {
         var rule = CheckReport.Rule(id, unit: unit)
         for (name, findings, verdict) in units {
+            let verdict = verdict()
             if !findings.isEmpty {
                 rule.examined.append(name)
                 rule.findings += findings.map { .init(name, $0.severity.rawValue, $0.message) }
+                if case let .skipped(reason) = verdict { rule.findings.append(.init(name, "warning", "not judged: \(reason)")) }
                 continue
             }
-            switch verdict() {
+            switch verdict {
             case .examined: rule.examined.append(name)
             case .nothing: rule.nothingToCompare.append(name)
             case let .skipped(reason): rule.skipped.append(.init(name, reason))
@@ -116,14 +120,15 @@ struct StructureReport {
         let lines = check.ledger.live.map(\.line)
         return block(rule, .proposition, zip(check.ledger.rows, names.rows).map { row, name in
             guard let position = row.position else {
-                let wellFormed = SectionPlacement.Proposition(id: row.name, value: row.value).retiredIsWellFormed
+                let wellFormed = Ledger.retires(row.value["retired"])
                 return (name, [], { .skipped(wellFormed ? "the ledger has it as retired"
                     : "its ledger row has a `retired` key, though not a well-formed one, and the structure rules pass over every such row") })
             }
             return (name, findings(rule, .position(position)) + more(position), {
+                if rule == "S1", records[position] == nil, !findings(rule, .position(position)).isEmpty { return .examined }
                 if let own = records[position] { return verdict(position, own) }
                 if let last = row.id.string.flatMap({ check.ledger.positions[JSONKey($0)] }), last != position {
-                    return .skipped("ledger line \(lines[last - 1]) has its id again, and the records are taken to be of that line")
+                    return .skipped("line \(lines[last - 1]) of the ledger has its id again, and the records are taken to be of that line")
                 }
                 return .skipped("it has no record in the discourse file (S1)")
             })
@@ -208,7 +213,7 @@ struct StructureReport {
             if let lost = lost(records) { return .skipped(lost) }
             let owed = opened(records).filter { $0.kind != "future_work" }
             if owed.isEmpty { return .nothing }
-            for commitment in owed where commitment.dischargedBy.allSatisfy({ $0.position == nil }) {
+            for commitment in owed where !commitment.dischargedBy.isEmpty && commitment.dischargedBy.allSatisfy({ $0.position == nil }) {
                 return .skipped("`\(commitment.id)` is discharged only by discourse line \(commitment.dischargedBy[0].line), a record of no live proposition")
             }
             return .examined
@@ -220,10 +225,10 @@ struct StructureReport {
         let usable = !check.plan.isEmpty
         var article = CheckReport.Rule("S5", unit: .article)
         article.scope = ["the thesis", "the list of sections", "the list of paragraphs"]
-        article.examined = ["article"]
+        article.examined = [CheckReport.article]
         // The article's plans are well formed when each entry is; what the abstract opens is judged by proposition.
         article.findings = check.problems(of: "S5").filter { $0.position == nil && $0.line == nil }
-            .map { .init("article", $0.severity.rawValue, $0.message) }
+            .map { .init(CheckReport.article, $0.severity.rawValue, $0.message) }
 
         var sections = notRun("S5", .section, "structure.json has no list of sections")
         if !names.sections.isEmpty {
@@ -323,7 +328,7 @@ struct StructureReport {
             guard compared else { return .nothing }
             let line = check.ledger.live[position - 1].line
             if let id = own[0].id, let cites = check.ledger.cites[JSONKey(id)], cites.line != line {
-                return .skipped("the `cites` it was compared with are those of ledger line \(cites.line), which has the same id")
+                return .skipped("the `cites` it was compared with are those of line \(cites.line) of the ledger, which has the same id")
             }
             return .examined
         }, strays("S8") { _ in .skipped(Self.stray) }]
