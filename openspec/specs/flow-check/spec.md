@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change 'idd-186-flow-check'. Update Purpose after archive.
+The files of a flow are written and changed by hand and by the skills of the `flow` plugin, which check their format by reading. This capability states what the subcommand `propositions flow check` does: read `FLOW.md` and `SOURCES.md` with the reader of the other flow commands, report every line outside the format with its line number, and write nothing.
 
 ## Requirements
 

@@ -113,6 +113,11 @@ history and the issues they name.
 - The `propositions` plugin holds `docs/SCHEMA.md`, the schema that `prop-onboard` copies into a new ledger; an
   installed plugin had no such file, so the step could not be done (#163, #210). It is the file of the repository
   root, byte for byte, and a test compares the two. A ledger that exists still goes by its own copy.
+- `propositions flow`: of lines of `SOURCES.md` in another order than `FLOW.md`, the fewest that have to move
+  are reported, each of them, and no longer the first one only; a section line that is missing is named
+  wherever it belongs. A function point other than the two of the format is a format problem, and an
+  empty directory argument is a wrong argument (#255). `flow check` and the three commands of the
+  renumbering share these. They are in the source at 0.9.0, which is not released.
 - `propositions flow`: two ids outside the form that look alike and have other bytes are no longer reported as
   one id carried twice; `--help` of `renumber` and `renumber-check` says more exactly what stops a write, what
   is kept when one fails and which approval entry stops the check (#187).

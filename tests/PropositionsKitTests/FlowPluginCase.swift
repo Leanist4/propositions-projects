@@ -564,7 +564,7 @@ enum FlowPlugin {
                 }
                 if String(point).trimmed.isEmpty {
                     problems.append("line \(number): a point line that states no point")
-                } else if point.hasPrefix("—"), !functionPoints.contains(line) {
+                } else if point.wholeMatch(of: /\s*(—.*|[\s—–-]*\(function:.*)/) != nil, !functionPoints.contains(line) {
                     problems.append("line \(number): a function point other than road map and data availability: \(line)")
                 }
                 lastNonBlank = "point"

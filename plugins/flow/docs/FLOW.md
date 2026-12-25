@@ -109,6 +109,8 @@ An idea that has a function and no proposition writes one of these two points, a
 - `> point: — (function: road map)`, for an idea that only tells the reader the order of the sections;
 - `> point: — (function: data availability)`, for an idea that only says where the data can be found.
 
+Each is written exactly so. A point line whose text begins with the dash `—`, or with `(function:` after no more than spaces and dashes, is a function point; one that is not one of these two is a format problem. A point that holds the word `function` in another place is a proposition.
+
 The line after an idea line:
 
 | Line after `## K3 Why the timetable changed` | Result |
@@ -116,6 +118,7 @@ The line after an idea line:
 | `> point: The timetable changed because the second ferry was withdrawn.` | no problem |
 | `- K3.1 \| question \| Why did the timetable change?` | the idea has no point |
 | a blank line, then the point line | the idea has no point: the point line is the line immediately after |
+| `> point: — (function: summary)` | a format problem: not one of the two function points |
 
 ## The sources file, SOURCES.md
 

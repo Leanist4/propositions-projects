@@ -93,6 +93,54 @@ struct FlowCommandTests {
         #expect(help.exitCode == 0 && help.stdout.joined().contains("REMOVED.md"))
     }
 
+    // spec-example: flow-check / problems of SOURCES.md
+    @Test func `flow check reports each problem of SOURCES.md on standard output`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting", "- K3 | new", "a stray line", "- K3.6 | new"]), to: "SOURCES.md")
+        let before = try box.snapshot()
+        #expect(box.run(["check", "."]) == CommandResult(stdout: [
+            "SOURCES.md:3: K3 is not a position id",
+            "SOURCES.md:4: not a line of the format",
+            "flow check: 2 problem(s) in the format",
+        ], exitCode: 1))
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting", "- K3.1 | new", "- K3.1 | new", "- K9.9 | new"]), to: "SOURCES.md")
+        #expect(box.run(["check", "."]) == CommandResult(stdout: [
+            "SOURCES.md:4: K3.1 has more than one source line",
+            "SOURCES.md:5: a source line for K9.9, which FLOW.md lacks",
+            "SOURCES.md: no source line for K3.9",
+            "SOURCES.md: no source line for K3.6",
+            "flow check: 4 problem(s) in the format",
+        ], exitCode: 1))
+        try box.write(before["SOURCES.md"]!, to: "SOURCES.md")
+        #expect(try box.snapshot() == before)
+    }
+
+    // spec-example: flow-check / a file a renumbering left behind
+    @Test func `flow check names a file a renumbering left behind and reads nothing else`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        try box.write("### K9\n", to: "FLOW.md")
+        try box.write("left\n", to: ".SOURCES.md.renumber-1A2B.kept")
+        #expect(box.run(["check", "."]) == CommandResult(
+            stderr: ["flow check: .SOURCES.md.renumber-1A2B.kept is left by a flow renumber --write that did not finish"], exitCode: 2))
+    }
+
+    // spec-example: flow-renumber / exit codes of the three commands
+    @Test(arguments: ["check", "renumber", "renumber-check", "id"])
+    func `An empty directory argument is a wrong argument, not the working directory`(command: String) throws {
+        // The working directory holds a flow that each command could read.
+        let box = try FlowBox.approvedThree()
+        #expect(box.run(["renumber", ".", "--write"]).exitCode == 0)
+        let before = try box.snapshot()
+        for arguments in [[command, ""], [command, "", "--write"]] where arguments.count == 2 || command == "renumber" {
+            let result = box.run(command == "id" ? ["id", "", "K3.1"] : arguments)
+            #expect(result == CommandResult(stderr: ["flow \(command): the directory argument is empty"], exitCode: 2))
+        }
+        #expect(try box.snapshot() == before)
+        #expect(box.run(command == "id" ? ["id", ".", "K3.1"] : [command, "."]).exitCode == 0)
+    }
+
     @Test func `A directory without FLOW.md is a file that cannot be read`() throws {
         let box = try FlowBox()
         for command in ["renumber", "renumber-check", "id"] {
