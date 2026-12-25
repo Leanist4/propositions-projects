@@ -1,0 +1,3 @@
+- [x] 1. The paths, as a library that compares real paths and asks git
+- [x] 2. The commands, and the table in the shared file
+- [x] 3. Tests that compare each command with its block, and exception 4 of the Swift rule brought up to date

@@ -14,8 +14,6 @@ description: >-
   propositions (/propositions:prop-extract).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
   - AskUserQuestion
 ---

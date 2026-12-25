@@ -11,42 +11,84 @@ public enum AuditRun {
         var title: String { self == .symbols ? "R1 symbols" : "R2 + R2-bis citations" }
     }
 
-    public static func run(_ kind: Kind, manuscriptRoot: String, tex: String?, format: String,
+    public static func run(_ kind: Kind, manuscriptRoot: String, tex: String?, format: String, report path: String? = nil,
                            workingDirectory: URL) -> CommandResult {
-        func resolve(_ path: String) -> URL {
-            path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
-        }
+        // A wrong argument, not a run that stopped: it leaves no report.
         guard format == "md" || format == "json" else {
             return CommandResult(stderr: ["error: --report-format is md or json"], exitCode: 2)
+        }
+        let files = FilesRead()
+        let (result, report) = judge(kind, manuscriptRoot: manuscriptRoot, tex: tex, format: format, read: files,
+                                     workingDirectory: workingDirectory)
+        let rules = (kind == .symbols ? ["R1"] : ["R2", "R2-bis"]).map { ($0, CheckReport.Unit.article) }
+        return result.reporting(report ?? .stopped("audit \(kind.rawValue)", rules: rules, reason: result.reason),
+                                to: path, workingDirectory: workingDirectory, inputs: files.asked)
+    }
+
+    /// The result, and what was judged; no report when the run stopped before that.
+    private static func judge(_ kind: Kind, manuscriptRoot: String, tex: String?, format: String, read: FilesRead,
+                              workingDirectory: URL) -> (CommandResult, CheckReport?) {
+        func resolve(_ path: String) -> URL {
+            path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
         }
         let root = resolve(manuscriptRoot)
         let main = tex.map(resolve) ?? root.appendingPathComponent("main.tex")
         var notes: [String] = []
         do {
-            let manuscript = try Audit.read(root: root, rootShown: manuscriptRoot, main: main)
+            let manuscript = try Audit.read(root: root, rootShown: manuscriptRoot, main: main, files: read)
             notes = manuscript.notes
             var files = manuscript.sources.map(\.shown)
             let findings: [Audit.Finding]
+            var units: [CheckReport.Rule]
+            var inputs = read.inputs(FilesRead.tree(manuscript.order, main: main, given: tex ?? FilesRead.under(manuscriptRoot, "main.tex")))
             switch kind {
             case .symbols:
                 let names = Set(AuditCitations.declared(manuscript).names.flatMap { item -> [String] in
                     let name = item.name
                     return name.hasSuffix(".bib") ? [name, String(name.dropLast(4))] : [name]
                 })
-                findings = AuditSymbols.findings(manuscript, bibliographyNames: names)
+                let examined = AuditSymbols.examine(manuscript, bibliographyNames: names)
+                (findings, units) = (examined.findings, [examined.unit])
             case .citations:
                 let declared = AuditCitations.declared(manuscript)
                 notes += declared.notes
                 let bibliography = try AuditCitations.bibliography(manuscript, declared: declared)
                 files += bibliography.files
-                findings = AuditCitations.findings(manuscript, bibliography: bibliography)
+                inputs += bibliography.inputs
+                let examined = AuditCitations.findings(manuscript, bibliography: bibliography)
+                (findings, units) = (examined.findings, AuditCitations.units(examined.looked, bibliography, declared: declared))
             }
+            add(findings, unread: unread(manuscript), to: &units)
             let report = format == "json" ? json(kind, findings: findings, files: files) : markdown(kind, findings: findings, files: files)
-            return CommandResult(stdout: report, stderr: notes, exitCode: findings.isEmpty ? 0 : 1)
+            return (CommandResult(stdout: report, stderr: notes, exitCode: findings.isEmpty ? 0 : 1),
+                    CheckReport(command: "audit \(kind.rawValue)", inputs: inputs, rules: units))
         } catch let failure as Audit.Failure {
-            return CommandResult(stderr: notes + ["error: \(failure.message)"], exitCode: 2)
+            return (CommandResult(stderr: notes + ["error: \(failure.message)"], exitCode: 2), nil)
         } catch {
-            return CommandResult(stderr: notes + ["error: the manuscript could not be read"], exitCode: 2)
+            return (CommandResult(stderr: notes + ["error: the manuscript could not be read"], exitCode: 2), nil)
+        }
+    }
+
+    /// The files that the manuscript names and the audit does not read.
+    private static func unread(_ manuscript: Audit.Manuscript) -> [String] {
+        zip(manuscript.sources, Placeholders.unread(manuscript, manuscript.sources.map { Placeholders.Reading($0.lines) }))
+            .flatMap { source, commands in commands.map { "not read: \($0.command) at \(source.shown):\($0.line)" } }
+    }
+
+    /// The findings under the rule each belongs to; every rule is short of a file that was not read.
+    private static func add(_ findings: [Audit.Finding], unread: [String], to units: inout [CheckReport.Rule]) {
+        let article = CheckReport.article, levels = ["definite": "error", "FYI": "info"]
+        for index in units.indices {
+            let own = findings.filter { $0.rule == units[index].id }.map { finding in
+                CheckReport.Finding(article, levels[finding.severity] ?? "warning", "\(finding.file):\(finding.line): \(finding.match)"
+                    + (finding.severity == "FYI" ? " (an entry that is never cited)" : ""))
+            }
+            let missing = unread.map { CheckReport.Finding(article, "warning", $0) }
+            if !own.isEmpty || !missing.isEmpty {
+                units[index].nothingToCompare = []
+                units[index].examined = [article]
+                units[index].findings = own + missing + units[index].findings
+            }
         }
     }
 

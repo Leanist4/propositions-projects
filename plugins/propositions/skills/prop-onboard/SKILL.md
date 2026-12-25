@@ -10,8 +10,6 @@ description: >-
   ledger that exists (/propositions:prop-validate).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
   - AskUserQuestion
 ---

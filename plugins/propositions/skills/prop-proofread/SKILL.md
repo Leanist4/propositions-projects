@@ -4,12 +4,9 @@ description: >-
   Examine a ledger, a section, an outline or a flow item by item and record a judgment for each; fixes nothing. Six procedures. For a flow, the sequential reading by a new reader ("read this flow from the top", "找沒看過的人讀這份 flow"), the sentence check ("check every sentence of the flow", "逐句檢查這份 flow"), and the agreement check of its manuscript ("does the manuscript still say what the flow says"). The per-proposition semantic walk, JSONL-driven, in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for studies whose claims rest on data. And the readability sweep of a section or derivation, which lists where a reader stalls, by the nine stumble categories with the place of each, and rewrites nothing ("proofread this derivation", "read §3 and check it's coherent", "where does a reader stall"). And the premise check of an outline before the author reads it, which reports findings of eight kinds ("check this outline", "examine the outline before I read it", "審綱要"). Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-validate (mechanical R1-R13 gate) and /propositions:prop-audit (cross-artifact drift). Fixing the findings is /propositions:prop-fix; rewriting one passage the author points at is /propositions:prop-clarify; laying out, revising, approving or reporting on a flow is /flow:flow-draft, /flow:flow-revise, /flow:flow-approve or /flow:flow-status, and bringing a flow into line with its edited manuscript is /flow:flow-sync. Not for daily micro-edits (use the sync rule with /propositions:prop-validate and /propositions:prop-sync).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Grep
   - Glob
   - Bash
-  - Agent
   - AskUserQuestion
 ---
 
@@ -412,15 +409,15 @@ section file and paragraph file, in a git repository, and not a ledger.
 Follow these sections of the shared file, without restating their steps here: "What the outline
 actions write" and "What this skill keeps, and what it does not"; "How commands are run";
 "Resolve paths", with "The root is the repository of the outline directory" and "The lines that
-begin every call"; "The plugin's tool, for three of the checks";
+begin every call"; "The plugin's tool";
 "The write check"; "Locators: do they resolve"; "References to another
 outline: do they resolve"; "check", with the section file and the paragraph file themselves
 (`"$SEC"` and `"$PAR"`); the rule in step 4 of "approve" for showing what a finding takes from
 the agent's report or from a record (the fenced code block, and control characters written as
 code points), which holds also when check is run on its own; and "Hard rules".
 
-The shared file runs three of its checks with the plugin's command-line tool where that is
-installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+The shared file does its work with the plugin's command-line tool where that is
+installed ("The plugin's tool"). The call of the launcher names the plugin's
 data directory, which only this text receives. Put these two lines before the shared file's lines in
 every Bash call that uses `CLI`:
 

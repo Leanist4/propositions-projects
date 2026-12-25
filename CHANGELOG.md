@@ -22,6 +22,26 @@ history and the issues they name.
   `propositions:prop-proofread`. `WRITING.md` beside the flow keeps the record. `docs/FLOW.md` says what follows the flow and
   what follows the manuscript, how a paragraph with its topic sentence and a destination are recorded, and that a statement
   stands once.
+- Where the plugin's tool is installed and is version 0.9.0 or later, the outline skills no longer run
+  shell and `jq` commands of their own (#282). `propositions outline` has a command for each: `begin`,
+  `manuscript`, `ledgers`, `root` and `confirm` for the paths, `sources`, `references`, `ids`, `place`,
+  `status --differences`, `keep` and `approve`. The shared file has a table of which call stands for
+  which block. On other machines the blocks are used as before. In the source at 0.9.0, which is not
+  released.
+- The outline skills write the records of an outline with the plugin's tool where it is installed and is
+  version 0.9.0 or later (#281). `propositions outline edit` takes a file of plain text that says which
+  sections, paragraphs, points and groups of choices to add, change, move or remove, with the text as it
+  is: the tool writes the escapes of JSON, so a `\"` or a `\\` can no longer lose its backslash without
+  a word. It refuses a sentence broken over two lines, a key the format does not have and a key set twice.
+  It checks the outline with the changes before it writes, keeps copies of the files as they were,
+  and leaves every other line as it is; `--new` makes the files of derive and draft. In the source at
+  0.9.0, which is not released; elsewhere the skills write the lines as before.
+- The reorganized manuscript can be read before its outline is approved (#134). `propositions write
+  prepare --rewrite --preview` makes the copies from an outline that passes `outline check`; `write
+  check` lists the live propositions whose text is not in them, and `write commit` refuses them.
+  `prop-reorganize` has a part for it ("Preview"): what the author changes is brought back to the
+  outline one change at a time, and accepting a preview is not an approval. In the source at 0.9.0,
+  which is not released, so the skill says until then that it cannot make one.
 - The outline skills use the plugin's command-line tool for three of their checks where it is installed
   and is version 0.9.0 or later: the format after a write, the locators, and what stands as approved
   (#102). On other machines they use their `jq` commands as before. What only the tool
@@ -120,6 +140,14 @@ history and the issues they name.
   obligations table names it, `placeholder:left`, for `completeness.no-placeholder`, which was a gap. The
   command is in the source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so
   no skill runs it.
+- Seven checks take `--report <file>` and then also write, as JSON, which units each rule examined, which
+  gave it nothing to compare and which it skipped, with the reason, the mode it ran in, and the SHA-256 of
+  every file it judged (#68): `cite-order`, `ledger-order` (its dry run), `overlap`, `placement`,
+  `placeholders`, `audit symbols` and `audit citations`. A part that was not judged, such as a file that is
+  not followed or a citation of an unknown id, is named in the report also where the command prints nothing
+  about it. What the commands print and their exit codes are as before; a report that cannot be written
+  gives 2 after the result. The format is in `docs/CHECK-REPORT.md`, to which `docs/OBLIGATIONS.md` points.
+  In the source at 0.9.0, which is not released, so no skill passes the option.
 - `propositions outline show` makes the page an author reads before approving an outline, from the copies the
   approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
   their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
@@ -318,6 +346,15 @@ history and the issues they name.
   texts find a phrase over a line break and do not take a heading for an opening (#203).
 - The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
   installs `propositions`.
+- `docs/OBLIGATIONS.md` says what "sound" does not promise: that the article is interesting, or that its
+  argument persuades. It also says why the table does not record how much the argument rests on a
+  proposition. No entry of the table changed (#74).
+- No skill of any plugin lists `Write`, `Edit` or `Agent` in its `allowed-tools` any longer (#85). A session
+  whose permission settings ask before a file is written now asks for each file that a skill writes with
+  those tools, on top of the skill's own confirmation. A run with nobody to answer, such as
+  `claude -p`, refuses such a write instead of asking: allow `Write` and `Edit` in the permission
+  settings before the run. Most of the skills still list `Bash`, and a Bash command can write files, so this
+  narrows what runs without a question and blocks no write.
 - `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
   `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
 - `prop-approve` says beside a section whose paragraphs do not carry it, or that has no paragraph, that an

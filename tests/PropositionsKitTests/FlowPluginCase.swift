@@ -159,11 +159,11 @@ enum FlowPlugin {
     static let revisionCheck = "every id of the previous version is in the flow file or the removed file"
     /// The `allowed-tools` of each skill, as its frontmatter lists them.
     static let allowedTools: [String: [String]] = [
-        "flow-draft": ["Read", "Glob", "Grep", "Write"],
-        "flow-revise": ["Read", "Glob", "Grep", "Write", "Edit"],
-        "flow-approve": ["Read", "Glob", "Grep", "Write", "Edit", shasumPermission],
+        "flow-draft": ["Read", "Glob", "Grep"],
+        "flow-revise": ["Read", "Glob", "Grep"],
+        "flow-approve": ["Read", "Glob", "Grep", shasumPermission],
         "flow-status": ["Read", "Glob", "Grep", shasumPermission],
-        "flow-sync": ["Read", "Glob", "Grep", "Write", "Edit"],
+        "flow-sync": ["Read", "Glob", "Grep"],
         "flow-write": ["Read", "Glob", "Grep", "Write", "Edit", shasumPermission],
     ]
     /// The sentence of each judging procedure of prop-proofread that says what the task message

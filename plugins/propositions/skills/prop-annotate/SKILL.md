@@ -20,10 +20,7 @@ description: >-
   sections and paragraphs (/propositions:prop-outline-draft).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
-  - Agent
   - AskUserQuestion
 ---
 

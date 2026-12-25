@@ -15,8 +15,6 @@ description: >-
   points at is /propositions:prop-clarify.
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Grep
   - Glob
   - Bash

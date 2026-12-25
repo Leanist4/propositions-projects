@@ -145,10 +145,10 @@ public enum Revise {
     }
 
     /// The files of the main file's input tree, the main file first.
-    static func manuscript(main: URL) throws -> (files: [ManuscriptFile], order: ReadingOrder, notes: [String]) {
+    static func manuscript(main: URL, read: FilesRead = FilesRead()) throws -> (files: [ManuscriptFile], order: ReadingOrder, notes: [String]) {
         let order: ReadingOrder
         do {
-            order = try ReadingOrder(mainFile: main)
+            order = try ReadingOrder(mainFile: main, source: read.source)
         } catch {
             throw Failure(message: CiteOrder.visible("\(error)"))
         }
@@ -156,7 +156,7 @@ public enum Revise {
         var files: [ManuscriptFile] = []
         for (index, key) in order.files.enumerated() {
             let url = index == 0 ? main.resolvingSymlinksInPath() : directory.appendingPathComponent(key)
-            guard let content = Audit.text(of: url) else { throw Failure(message: "cannot read \(CiteOrder.visible(key)) as UTF-8") }
+            guard let content = Audit.text(of: url, read) else { throw Failure(message: "cannot read \(CiteOrder.visible(key)) as UTF-8") }
             files.append(ManuscriptFile(name: index == 0 ? "main.tex" : key, content: content))
         }
         let notes = order.skippedImports.map {

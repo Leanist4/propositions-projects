@@ -1,0 +1,2 @@
+- [x] 1. The command: the gate, the mark in `write.json`, the check and the refusal of `commit`, with tests
+- [x] 2. The skill: making, showing, bringing changes back, and what the rewrite takes over

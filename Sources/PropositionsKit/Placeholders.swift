@@ -159,6 +159,11 @@ enum Placeholders {
         let child = directory.appendingPathComponent(name.hasSuffix(".tex") ? name : name + ".tex").resolvingSymlinksInPath().standardizedFileURL
         return manuscript.order.files.contains(ReadingOrder.relativePath(of: child, from: directory))
     }
+
+    /// The files that commands name and the input tree does not hold, by the index of the source.
+    static func unread(_ manuscript: Audit.Manuscript, _ readings: [Reading]) -> [[Unread]] {
+        readings.map { unread(in: $0, isRead: { isRead($0, in: manuscript) }) }
+    }
 }
 
 private extension Array where Element == Int {
@@ -176,18 +181,28 @@ private extension Array where Element == Int {
 /// `propositions placeholders`. Exit codes: 0 no placeholder; 1 a placeholder, or a command that
 /// names a file which is not read; 2 the input tree cannot be read.
 public enum PlaceholdersRun {
-    public static func run(tex: String, workingDirectory: URL) -> CommandResult {
+    public static func run(tex: String, report path: String? = nil, workingDirectory: URL) -> CommandResult {
+        let files = FilesRead()
+        let (result, report) = judge(tex: tex, read: files, workingDirectory: workingDirectory)
+        return result.reporting(report ?? .stopped("placeholders", rules: [("placeholder:left", .article)], reason: result.reason),
+                                to: path, workingDirectory: workingDirectory, inputs: files.asked)
+    }
+
+    /// The result, and what was judged; no report when the run stopped before that.
+    private static func judge(tex: String, read: FilesRead, workingDirectory: URL) -> (CommandResult, CheckReport?) {
         let main = WriteParagraphRun.resolve(tex, workingDirectory).resolvingSymlinksInPath().standardizedFileURL
         let directory = main.deletingLastPathComponent()
         let manuscript: Audit.Manuscript
         do {
-            manuscript = try Audit.read(root: directory, rootShown: ".", main: main)
+            manuscript = try Audit.read(root: directory, rootShown: ".", main: main, files: read)
         } catch {
-            return CommandResult(stderr: ["error: \((error as? Audit.Failure)?.message ?? CiteOrder.visible("\(error)"))"], exitCode: 2)
+            return (CommandResult(stderr: ["error: \((error as? Audit.Failure)?.message ?? CiteOrder.visible("\(error)"))"], exitCode: 2), nil)
         }
+        let files = manuscript.order.files, readings = manuscript.sources.map { Placeholders.Reading($0.lines) }
+        let notRead = Placeholders.unread(manuscript, readings)
         var found: [String] = [], comments: [String] = [], unread: [String] = []
-        for (source, name) in zip(manuscript.sources, manuscript.order.files) {
-            let shown = CiteOrder.visible(name), reading = Placeholders.Reading(source.lines)
+        for (index, name) in files.enumerated() {
+            let shown = CiteOrder.visible(name), reading = readings[index]
             let places = Placeholders.occurrences(in: reading)
             found += places.found.map { place in
                 let what = place.missing.map { $0.isEmpty ? "a placeholder that does not say what is to be supplied" : "to be supplied: \(CiteOrder.visible($0))" }
@@ -195,11 +210,17 @@ public enum PlaceholdersRun {
                 return "\(shown):L\(place.line): \(what)"
             }
             comments += places.inComments.map { "in a comment, not counted: \(shown):L\($0)" }
-            unread += Placeholders.unread(in: reading, isRead: { Placeholders.isRead($0, in: manuscript) }).map { "not read: \(shown):L\($0.line): \(CiteOrder.visible($0.command))" }
+            unread += notRead[index].map { "not read: \(shown):L\($0.line): \(CiteOrder.visible($0.command))" }
         }
-        var last = "\(found.count) placeholder(s) in \(manuscript.order.files.count) file(s)"
+        var last = "\(found.count) placeholder(s) in \(files.count) file(s)"
         if !comments.isEmpty { last += ", \(comments.count) in a comment" }
         if !unread.isEmpty { last += ", \(unread.count) file(s) not read" }
-        return CommandResult(stdout: found + comments + unread + [last], exitCode: found.isEmpty && unread.isEmpty ? 0 : 1)
+        var rule = CheckReport.Rule("placeholder:left", unit: .article)
+        rule.scope = ["every file of the input tree, with what LaTeX prints as it is written"] + comments
+        rule.examined = [CheckReport.article]
+        rule.findings = found.map { .init(CheckReport.article, "error", $0) } + unread.map { .init(CheckReport.article, "warning", $0) }
+        let inputs = read.inputs(FilesRead.tree(manuscript.order, main: WriteParagraphRun.resolve(tex, workingDirectory), given: tex))
+        return (CommandResult(stdout: found + comments + unread + [last], exitCode: found.isEmpty && unread.isEmpty ? 0 : 1),
+                CheckReport(command: "placeholders", inputs: inputs, rules: [rule]))
     }
 }

@@ -4,7 +4,6 @@ description: >-
   Audit the whole manuscript before submission. Cross-document drift audit for a math manuscript via run-audit.sh: R1 working-file path leaks (a working filepath accidentally typeset in main.tex), R2 citation/bib drift and orphans, R3 code-vs-manuscript symbol drift, R4 proposition-iso bijection. Checks consistency across main.tex + propositions/*.jsonl + analysis/*.py + refs.bib. Use after a large rewrite, before submission, or entering a new stage (submission / major revision / camera-ready) — NOT per-PR (that's a hook + CI). Use when the user says "audit the manuscript", "manuscript audit", "run the audit", "cross-document drift", "check main.tex, the ledger, the code and the bib agree". The cross-artifact axis — distinct from /propositions:prop-validate (in-file JSONL gate) and /propositions:prop-proofread (per-prop semantic walk). R2 compares keys and labels only: whether the cited works say what the manuscript takes from them is /cite-check:cite-check. Fixing the items of the report is /propositions:prop-fix.
 allowed-tools:
   - Read
-  - Write
   - Bash
   - Grep
   - Glob
