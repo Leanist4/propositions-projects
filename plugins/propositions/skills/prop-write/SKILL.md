@@ -172,8 +172,9 @@ python3 "$VSTRUCT" --jsonl "<staged ledger>" --structure "<staged structure.json
 ```
 
 All four have to pass: the first three exit 0, and `cite-order` prints no `WARN` line
-that names a new proposition. A forward citation the draft already had is reported, not fixed
-here. When one fails, fix the copies and run all four again. `write check`
+that names a new proposition, unless the proposition that cites is in the abstract, which may
+point forward. A forward citation of the abstract, or one the draft already had, is reported, not
+fixed here. When one fails, fix the copies and run all four again. `write check`
 prints the lines that hold a placeholder; they are allowed, and the report lists them. A line
 `<file>:L<n>: the banned phrasing "…" (<reason>)` is a phrasing of `article.json` in the new
 paragraph: reword the paragraph and run the gates again. Do not change `article.json` to make
