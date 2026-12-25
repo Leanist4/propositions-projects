@@ -471,11 +471,16 @@ def _scan_for(tex_lines: list[str]) -> _TexScan:
     return scan
 
 
+# Two kinds of delimiter. No printed text begins with a space, so none is taken for one: the
+# word "display" right before a formula is not its opening delimiter.
+_DISPLAY, _ENVIRONMENT = " display", " environment"
+
+
 class _Delimiter(NamedTuple):
     """What stands beside the text of a proposition: a command that the
     normalization drops, or something printed."""
 
-    kind: str  # "display", "environment", or else what is written there
+    kind: str  # `_DISPLAY`, `_ENVIRONMENT`, or else what is written there
     opens: bool
     start: int  # offsets in the joined text
     end: int
@@ -484,7 +489,7 @@ class _Delimiter(NamedTuple):
     @property
     def is_soft(self) -> bool:
         """Whether it delimits nothing and prints nothing, as `\\item` or `\\qquad`."""
-        return self.kind not in ("display", "environment") and _SILENT.fullmatch(self.kind) is not None
+        return self.kind not in (_DISPLAY, _ENVIRONMENT) and _SILENT.fullmatch(self.kind) is not None
 
 
 _DISPLAY_ENVS = ("equation", "align", "gather")
@@ -521,12 +526,12 @@ def _beside(scan: _TexScan, lo: int, hi: int, opens: bool | None = None) -> Iter
             at = m.end()
             continue
         if m["env"]:
-            kind = "display" if m["env"] in _DISPLAY_ENVS else "environment"
+            kind = _DISPLAY if m["env"] in _DISPLAY_ENVS else _ENVIRONMENT
             yield _Delimiter(kind, m["side"] == "begin", at, m.end())
         elif m["bracket"]:
-            yield _Delimiter("display", m[0] == "\\[", at, m.end())
+            yield _Delimiter(_DISPLAY, m[0] == "\\[", at, m.end())
         elif m[0] == "$$" and (opens is not None or at in scan.display_roles):
-            yield _Delimiter("display", scan.display_roles.get(at) == "open" if opens is None else opens, at, m.end())
+            yield _Delimiter(_DISPLAY, scan.display_roles.get(at) == "open" if opens is None else opens, at, m.end())
         elif m["soft"]:
             yield _Delimiter(m[0], True, at, m.end())
         at = m.end()
@@ -551,17 +556,17 @@ def _match(own: list[_Delimiter], found: list[_Delimiter], before: bool) -> list
     text or closed after it, may be on one side only. No empty line can stand in a
     display, so none is crossed to reach one unless the proposition has it too.
     """
-    inner_display = ("display", before)
+    inner_display = (_DISPLAY, before)
 
     def same(want: _Delimiter, d: _Delimiter) -> bool:
-        in_math = d.kind in ("display", "$")
+        in_math = d.kind in (_DISPLAY, "$")
         return want[:2] == d[:2] and (want.is_apart or not d.is_apart or not in_math)
 
     matched, i = [], 0
     for n, want in enumerate(own):
-        delimits = want.kind in ("display", "environment")
+        delimits = want.kind in (_DISPLAY, _ENVIRONMENT)
         while delimits and i < len(found) and (
-            found[i].is_soft or (want.kind == "environment" and found[i][:2] == inner_display)
+            found[i].is_soft or (want.kind == _ENVIRONMENT and found[i][:2] == inner_display)
         ):
             i += 1
         if i < len(found) and same(want, found[i]):
@@ -570,8 +575,8 @@ def _match(own: list[_Delimiter], found: list[_Delimiter], before: bool) -> list
         elif delimits and not (
             want[:2] == inner_display
             and i < len(found)
-            and found[i].kind == "environment"
-            and any(d.kind == "environment" for d in own[n + 1:])
+            and found[i].kind == _ENVIRONMENT
+            and any(d.kind == _ENVIRONMENT for d in own[n + 1:])
         ):
             return None
     return matched
