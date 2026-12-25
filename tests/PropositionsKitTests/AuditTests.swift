@@ -246,6 +246,28 @@ struct AuditTests {
         #expect(both.files == ["manuscript/main.tex", "manuscript/refs.bib"])
     }
 
+    // spec-example: manuscript-audit / citations in rare forms
+    @Test func `Reads citations of other packages, and no citation in a definition or in the label of a bibitem`() throws {
+        let main = #"""
+            \cite<see>[p.~4]{A} \citeA<compare>{B} \newcite{C} \textcquote[4]{D}{text}
+            \begin{lstlisting}[caption={From \cite{E}}]
+            \cite{InListing}
+            \end{lstlisting}
+            \begin{comment} old \end{comment}
+            \cite{F} \renewcommand\citeleft{(} \AtEveryCitekey{\clearfield{month}}
+            """#
+        let bib = ["A", "B", "C", "D", "E", "F"].map { "@misc{\($0),}" }.joined(separator: "\n")
+        #expect(try audit("citations", ["main.tex": main, "refs.bib": bib]).findings.isEmpty)
+        for item in [#"\bibitem[\protect\citeauthoryear{Smith}{Smith}{2001}]{smith01} J. Smith."#, #"\bibitem [{\citenamefont {Smith}(2001)}]{smith01} J. Smith."#] {
+            let list = "\\cite{smith01}\n\\begin{thebibliography}{9}\n\(item)\n\\end{thebibliography}\n"
+            #expect(try audit("citations", ["main.tex": list]).findings.isEmpty)
+        }
+        // A redefinition is no entry, and does not keep refs.bib from being read.
+        let redefined = try audit("citations", ["main.tex": "\\renewcommand\\bibitem{\\item}\n\\cite{A}\n", "refs.bib": "@misc{A,}\n"])
+        #expect(redefined.findings.isEmpty)
+        #expect(redefined.files == ["manuscript/main.tex", "manuscript/refs.bib"])
+    }
+
     @Test func `A nocite of every key cites every entry`() throws {
         let report = try audit("citations", ["main.tex": "\\nocite{*}\n", "refs.bib": "@misc{A,}\n@misc{B,}\n"])
         #expect(report.findings.isEmpty)

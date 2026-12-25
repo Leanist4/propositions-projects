@@ -10,7 +10,7 @@ Checks the citations of a LaTeX manuscript against the cited works themselves, b
 4. **A work readers cannot get**, such as an internal draft. For each citation it gives a wording that stands without the citation.
 5. **Entries and citations that do not match**: listed and not cited, cited and not listed.
 
-A work whose full text was not read is `unconfirmed`. It is never judged from an abstract or from memory.
+A work whose full text was not read whole is `unconfirmed`. It is never judged from an abstract or from memory.
 
 ## What is in the plugin
 
@@ -20,7 +20,7 @@ A work whose full text was not read is `unconfirmed`. It is never judged from an
 
 ## The command
 
-The mechanical part is the executable `cite-check` of the Swift package at the root of this repository. `cite-check list` lists every entry and every citation. `cite-check pages` prints a full text with the number of each page, for the readers. `cite-check check` says whether the records cover the manuscript, whether every passage they quote is on the page they name, and what waits for the author. It ends with a line that begins `cite-check: CLEAR` or `cite-check: STOP`.
+The mechanical part is the executable `cite-check` of the Swift package at the root of this repository. `cite-check list` lists every entry and every citation. `cite-check pages` prints a full text with the number of each page, for the readers. `cite-check check` says whether the records cover the manuscript, whether every passage they quote is on the page they name, and what waits for the author. It ends with a line that begins `cite-check: CLEAR` or `cite-check: STOP`. A file, a citation or an entry of the manuscript that the command cannot read is named, and the result is then always `STOP`.
 
 The command is in no release yet. Until it is, install it from a checkout of this repository, on macOS with Swift 6.2 or later: `swift build -c release --product cite-check`, then put `.build/release/cite-check` in a directory on your `PATH`. Without it the skill makes the same checks by reading, and says in its report that no command made them.
 

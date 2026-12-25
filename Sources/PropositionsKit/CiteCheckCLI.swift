@@ -28,7 +28,8 @@ public enum CiteCheckCLI {
 
     private static func list(_ options: CiteCheckListOptions, _ workingDirectory: URL) throws -> CommandResult {
         let manuscript = try CitationPlaces(main: resolve(options.tex, workingDirectory))
-        if options.records { return CommandResult(stdout: records(manuscript), stderr: manuscript.notRead, exitCode: manuscript.notRead.isEmpty ? 0 : 1) }
+        let warnings = manuscript.notRead.map { "[warn] not read: \($0)" }
+        if options.records { return CommandResult(stdout: records(manuscript), stderr: warnings, exitCode: warnings.isEmpty ? 0 : 1) }
         func visible(_ text: String) -> String { CiteOrder.visible(text) }
         var lines = ["Entries of the bibliography: \(manuscript.entries.count)"]
         lines += manuscript.entries.map { "  \(visible("\($0.file):L\($0.line)  \($0.key)  \($0.text)"))" }
@@ -38,7 +39,7 @@ public enum CiteCheckCLI {
         lines += manuscript.unlisted.map { "  \(visible("\($0.at)  \($0.key)"))" }
         lines.append("Listed, not cited: \(manuscript.uncited.count)")
         lines += manuscript.uncited.map { "  \(visible("\($0.file):L\($0.line)  \($0.key)"))" }
-        return CommandResult(stdout: lines, stderr: manuscript.notRead, exitCode: manuscript.notRead.isEmpty ? 0 : 1)
+        return CommandResult(stdout: lines, stderr: warnings, exitCode: warnings.isEmpty ? 0 : 1)
     }
 
     /// A record for each entry and each citation, with what the manuscript gives filled in. The
@@ -61,7 +62,7 @@ public enum CiteCheckCLI {
               let pages = CiteCheck.FullTexts.written(text, json: PythonText.suffix(options.file) == ".json") else {
             throw Audit.Failure(message: "cannot read the full text \(CiteOrder.visible(options.file)) as text")
         }
-        let lines = pages.enumerated().flatMap { ["===== page \($0.offset + 1) of \(pages.count) =====", $0.element] }
+        let lines = pages.enumerated().flatMap { [CiteCheck.FullTexts.pageLine($0.offset + 1, of: pages.count), $0.element] }
         return CommandResult(stdout: lines, exitCode: 0)
     }
 
@@ -123,7 +124,7 @@ struct CiteCheckListOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "list",
         abstract: "List every entry of the bibliography and every citation.",
-        discussion: "Exit codes: 0 everything was read; 1 a file the manuscript names was not read; 2 an input cannot be read or an argument is wrong.")
+        discussion: "Exit codes: 0 everything was read; 1 a file, a citation or an entry of the manuscript was not read; 2 an input cannot be read or an argument is wrong.")
 
     @Option(help: "The main file of the manuscript.")
     var tex: String
@@ -148,7 +149,8 @@ struct CiteCheckCheckOptions: ParsableCommand {
         abstract: "Check the records of a citation check, and list what the author has to see.",
         discussion: """
             Exit codes: 0 every citation and every entry is recorded and nothing waits for the author; \
-            1 something waits for the author, or a record is missing or does not hold; 2 an input cannot be read or an argument is wrong.
+            1 something waits for the author, a record is missing or does not hold, or something of the \
+            manuscript was not read; 2 an input cannot be read or an argument is wrong.
             """)
 
     @Option(help: "The main file of the manuscript.")

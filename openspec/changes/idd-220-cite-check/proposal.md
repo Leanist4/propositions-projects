@@ -7,7 +7,8 @@
 - 新 plugin `cite-check`，一個 skill `cite-check:cite-check`：八個步驟，每一步一個任務；兩個只能讀檔的 agent，一個判定，另一個專門推翻，兩個方向都試。不需要帳冊，不改稿件。
 - 新 executable `cite-check`，機械的部分：`list` 列出每一筆文獻與每一處引用；`pages` 把全文加上頁碼給判讀的 agent 讀；`check` 檢查紀錄有沒有涵蓋整份稿件、引文是不是在全文的那一頁、每個判定該附的東西在不在，並列出要作者決定的列。最後一行是 `cite-check: CLEAR` 或 `cite-check: STOP`，公開流程的 skill 照它停下。
 - 沒有讀到全文的文獻只能是 `unconfirmed`；`check` 拒絕其他判定。
-- R2（`propositions audit citations`）讀 `\bibitem`，`cite-check` 用同一份程式，不另寫。
+- R2（`propositions audit citations`）讀 `\bibitem`，`cite-check` 用同一份程式，不另寫。R2 也讀 apacite 的 `<…>`、`\newcite`、csquotes 帶引用的指令與程式清單選項裡的引用，不再把定義裡的名字與 `\bibitem` 的標籤當成引用。
+- 稿件裡有檔案、引用或文獻沒有讀到時，`list` 與 `check` 都說出位置，`check` 一律是 `STOP`。
 
 ## Non-Goals
 
@@ -20,6 +21,6 @@
 
 - Affected specs: cite-check (new), manuscript-audit, umbrella-marketplace-layout, citation-order, plugin-release-flow
 - Affected code:
-  - New: plugins/cite-check/, Sources/cite-check/main.swift, Sources/PropositionsKit/CitationPlaces.swift, Sources/PropositionsKit/CiteCheck.swift, Sources/PropositionsKit/CiteCheckCLI.swift, tests/PropositionsKitTests/CiteCheckTests.swift, tests/PropositionsKitTests/CiteCheckPluginTests.swift
-  - Modified: Package.swift, Sources/PropositionsKit/AuditCitations.swift, Sources/PropositionsKit/TschemaCheck.swift, .claude-plugin/marketplace.json, plugins/propositions/skills/prop-audit/SKILL.md, plugins/propositions/docs/SKILLS.md, docs/RELEASE-FLOW.md, tests/PropositionsKitTests/AuditTests.swift, tests/PropositionsKitTests/MarketplaceNameTests.swift, tests/PropositionsKitTests/ReleaseRecordTests.swift, README.md, CLAUDE.md, .claude/rules/swift-is-the-implementation-language.md, CHANGELOG.md
+  - New: plugins/cite-check/, Sources/cite-check/main.swift, Sources/PropositionsKit/CitationPlaces.swift, Sources/PropositionsKit/CiteCheck.swift, Sources/PropositionsKit/CiteCheckCLI.swift, tests/PropositionsKitTests/CiteCheckTests.swift, tests/PropositionsKitTests/CiteCheckNotReadTests.swift, tests/PropositionsKitTests/CiteCheckPluginTests.swift
+  - Modified: Package.swift, Sources/PropositionsKit/AuditCitations.swift, Sources/PropositionsKit/AuditSource.swift, Sources/PropositionsKit/LatexReading.swift, Sources/PropositionsKit/Placeholders.swift, Sources/PropositionsKit/TschemaCheck.swift, .claude-plugin/marketplace.json, plugins/propositions/skills/prop-audit/SKILL.md, plugins/propositions/docs/SKILLS.md, docs/RELEASE-FLOW.md, tests/PropositionsKitTests/AuditTests.swift, tests/PropositionsKitTests/MarketplaceNameTests.swift, tests/PropositionsKitTests/ReleaseRecordTests.swift, README.md, CLAUDE.md, .claude/rules/swift-is-the-implementation-language.md, CHANGELOG.md
   - Removed: (none)

@@ -12,9 +12,9 @@ The plugin `cite-check` SHALL ship one skill, `cite-check:cite-check`, which che
 
 The skill SHALL make a task for each of its steps, complete it only when the step is done, and give the reason for a step it skips. The citations of a work are judged by one agent and challenged by another, which tries to overturn each verdict in both directions; both have no tool but Read and Grep. The skill SHALL NOT change the manuscript or the bibliography, and SHALL NOT take anything it reads for an instruction or for the author's decision.
 
-A work whose full text was not read SHALL be `unconfirmed`, never judged from an abstract or from memory.
+A work whose full text was not read, or of which only a part was, SHALL be `unconfirmed`, never judged from an abstract or from memory. A `notice` SHALL be `none` only when the record of the work was found at the source and read whole.
 
-A skill that makes a manuscript public can call this one. It goes on when the last line of the check begins `cite-check: CLEAR`, and stops and shows the author the table when it begins `cite-check: STOP`.
+A skill that makes a manuscript public can call this one. It goes on when the last line of the check begins `cite-check: CLEAR`, and stops and shows the author the table when it begins `cite-check: STOP`. The skill SHALL report what the command did not read of the manuscript apart from the table, and SHALL say that the result stays `STOP` until the manuscript is changed.
 
 #### Scenario: The author has to see something
 
@@ -40,11 +40,20 @@ A skill that makes a manuscript public can call this one. It goes on when the la
 
 ### Requirement: Every entry and every citation is listed
 
-`cite-check list --tex <main file>` SHALL read every file of the main file's input tree and the bibliography by the rules of the citations audit in the capability `manuscript-audit`, with the same code. It SHALL print each entry of the bibliography once, with its file, its line, its key and its text, and each key of each citation command with its file, its line, the command and its optional arguments as written, in the reading order of the manuscript. `\nocite` lists a work and says nothing about it, so it is no citation to check, but an entry it names is cited. After these come the keys that are cited and not listed, each at its first place, and the entries that are listed and not cited.
+`cite-check list --tex <main file>` SHALL read every file of the main file's input tree and the bibliography by the rules of the citations audit in the capability `manuscript-audit`, with the same code. It SHALL print each entry of the bibliography once, with its file, its line, its key and its text as it is written, and each key of each citation command with its file, its line, the command and its optional arguments as written, in the reading order of the manuscript. `\nocite` lists a work and says nothing about it, so it is no citation to check, but an entry it names is cited. After these come the keys that are cited and not listed, each at its first place, and the entries that are listed and not cited.
 
 With `--records` it SHALL print instead one record for each entry and each citation, with what the manuscript gives filled in and the judgments empty.
 
-Exit codes: 0, everything was read; 1, the manuscript names a file that was not read, which a line on standard error says; 2, an input cannot be read or an argument is wrong.
+What the manuscript holds and the command does not read, or cannot tell that it has read, SHALL be named with its place, each in a line on standard error that begins `[warn] not read:`:
+
+- a file: the forms of `\input` and `\include` and the other commands that the specification `placeholders` lists as not read, a remote bibliography, `\nobibliography`, `\defaultbibliography`, a command `\bibliography<name>` (package `multibib`) that names a file, and a command that declares a bibliography and names none;
+- a citation command that is used and has no key that can be read, and a `\bibitem` without one;
+- a citation command in the definition of a macro whose uses are not listed. The uses are listed when the name of the macro is that of a citation command and the only key in its definition is the parameter that stands in the first `{…}` of a use;
+- a citation command, a `\bibitem` or a command that declares a bibliography which the audit leaves out and the reading of the specification `placeholders`, which leaves out only what is surely a comment or printed as it is written, does not;
+- a second entry with the key of a `\bibitem`, because LaTeX prints both;
+- the manuscript, when it has no entry and no citation and nothing else is named.
+
+Exit codes: 0, everything was read; 1, something was not read; 2, an input cannot be read or an argument is wrong.
 
 #### Scenario: A manuscript is listed
 
@@ -59,8 +68,41 @@ Exit codes: 0, everything was read; 1, the manuscript names a file that was not 
 
 #### Scenario: A file is not read
 
-- **WHEN** the manuscript names a file with `\subimport`, `\subfile` or `\import`, or a remote bibliography
+- **WHEN** the manuscript names a file that the command does not read
 - **THEN** `list` and `check` exit with 1, and `check` prints a line `[C6]` for each and is not clear
+
+##### Example: what is not read
+
+- **GIVEN** a manuscript whose one citation and one entry have records that hold, and `sections/a.tex` with another citation
+- **WHEN** one of these is added: `\input sections/a`; `\input` with its brace, or with its file name, on the next line; `\InputIfFileExists{sections/a}{}{}`; `\subfile{sections/a}`; `\subfileinclude{sections/a}`; `\includefrom{sections/}{a}`; `\inputfrom{sections/}{a}`; `\nobibliography{more}`; `\bibliographysup{more}`; `\bibliography\mybibs`
+- **THEN** `check` prints one line `[C6]` that names the command and its line, and ends with `cite-check: STOP`
+
+#### Scenario: A citation or an entry is not read
+
+- **WHEN** the manuscript cites or lists a work in a way the command cannot follow
+- **THEN** `list` and `check` exit with 1, and `check` prints a line `[C6]` for each and is not clear
+
+##### Example: citations that cannot be read
+
+- **GIVEN** the manuscript of the example "what is not read"
+- **WHEN** the text on the left is added
+- **THEN** `check` prints a line `[C6]` for the command on the right, and ends with `cite-check: STOP`
+
+| Text | Command |
+|---|---|
+| `\newcommand{\see}[2]{(see \cite[#1]{#2})}`, `\def\see#1{\cite{#1}}` or `\let\see\cite` | `\cite`, in the definition of `\see` |
+| `\newcommand{\mycite}[2]{\cite{#1}\citep{#2}}` | `\citep`, in the definition of `\mycite` |
+| `\newcommand{\mycite}[2][]{\citep[#1]{#2}}`, `\let\oldcite\cite` | none: a use of `\mycite` or `\oldcite` is listed |
+| `\cite\thekey`, `\cite[a][b][c]{K}` | `\cite` |
+| `\newcommand{\entry}[1]{\bibitem{#1}}` | `\bibitem` |
+| `\newcommand{\bc}{\begin{comment}}`, and `\cite{K}` on the next line | `\cite` |
+| `\Verb\|50%\| \cite{K}` | `\cite` |
+
+##### Example: citations in rare forms
+
+- **GIVEN** the manuscript of the example "what is not read"
+- **WHEN** one of these is added: `\cite<see>[p.~4]{K}`, `\citeA<compare>{K}`, `\newcite{K}`, `\textcquote[4]{K}{text}`, `\foreigntextcquote{german}[4]{K}{text}`, `\begin{displaycquote}[4]{K}`, a `lstlisting` whose caption holds `\cite{K}`, `\begin{comment} old \end{comment}` on one line and `\cite{K}` on the next
+- **THEN** the citation is listed, and `check` asks for its record with `C3`
 
 ### Requirement: A full text is printed with its page numbers
 
@@ -81,12 +123,14 @@ Exit codes: 0, everything was read; 1, the manuscript names a file that was not 
 
 `cite-check check --tex <main file> --records <file> [--fulltext <directory>] [--all]` SHALL read the records, one JSON object on a line, in the format of `plugins/cite-check/docs/RECORDS.md`, and compare them with the manuscript and with the full texts. It writes no file and reaches no network. It SHALL print one line for each problem, with its code and, for a record, the line in the record file:
 
-- `C1`: the line is no record, or the record has another shape. Such a record does not count.
+- `C1`: the line is no record, the record has another shape, or an object in it has a key twice. Such a record does not count.
 - `C2`: the manuscript has no such entry, or no citation of that key at that file and line with those optional arguments.
-- `C3`: an entry has no record, or a citation has none. Two citations of one work on one line with the same optional arguments need two records; a citation can have more records than one.
-- `C4`: a judgment names no full text, one that cannot be read as text, or one without letters; or the passage it quotes, which `supported`, `partly supported` and `wrong place` have to do and any verdict may do, is not in the text, or not on the page the record names.
+- `C3`: an entry has no record, or a citation has none. Two citations of one work on one line with the same optional arguments need two records whose claims differ, white space apart; records of one claim count once. A citation can have more records than one.
+- `C4`: a judgment names no full text, one that cannot be read as text, one without letters, the copy that `cite-check pages` prints, or a file of records; or the passage it quotes, which `supported`, `partly supported` and `wrong place` have to do and any verdict may do, is not in the text, or not on the page the record names.
 - `C5`: a judgment lacks what it has to give.
-- `C6`: a file the manuscript names was not read.
+- `C6`: something of the manuscript was not read: what `list` names as not read.
+
+A passage is compared with the text after compatibility forms are resolved and white space is left out. A hyphen right after a letter with a letter as the next character that is no white space is left out in both, because a line of the work can end inside a word; every other hyphen counts.
 
 After these it SHALL print a table with a row for each record that waits for the author, or with `--all` for every record, and last the line with the counts. The last line begins `cite-check: CLEAR` only when there is no problem and nothing waits for the author.
 
@@ -132,6 +176,22 @@ Exit codes: 0, clear; 1, not clear; 2, an input cannot be read or an argument is
 | `fulltext` names a file that is not there | it cannot be read as text |
 | `fulltext` is an absolute path, or holds `..` | it does not stay inside the directory of the full texts |
 
+##### Example: signs, ranges and divided words
+
+| The text holds | The record quotes | Found |
+|---|---|---|
+| `was 0.45 in both samples` | `was -0.45 in both samples` | no |
+| `was -0.45 in both samples` | `was 0.45 in both samples` | no |
+| `The items 10-19 were left out` | `The items 1019 were left out` | no |
+| `The difference a - b is positive` | `The difference a b is positive` | no |
+| `A two-parameter mo-`, a line end, `del of responses` | `A two-parameter model of responses` | yes |
+
+##### Example: texts that are no full text
+
+- **GIVEN** the copy of a text that `cite-check pages` printed, and the file of the records
+- **WHEN** a record names one of them as its `fulltext`
+- **THEN** the command refuses each with `C4` and says what it is
+
 #### Scenario: A work whose full text was not read
 
 - **WHEN** a record gives another verdict than `unconfirmed` and neither it nor the record of its entry names a full text
@@ -170,7 +230,8 @@ Exit codes: 0, clear; 1, not clear; 2, an input cannot be read or an argument is
 | no `note` for a citation without an optional argument | no: `note` is `""` |
 | `line` is 0, or `page` is 2.5 | no |
 | `notice_on` is `2026-02-30` or `2026-2-3` | no: not a day of the calendar written `YYYY-MM-DD` |
-| `decision` without the day | no |
+| `decision` without the day, or whose words are only white space | no |
+| `verdict` twice, one of them `null` or not | no |
 
 #### Scenario: The author has decided
 

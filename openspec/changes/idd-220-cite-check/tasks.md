@@ -11,5 +11,7 @@
 
 ## 3. 發布之後
 
+這兩項留給 #220，這個 change 封存之後 #220 仍然開著。
+
 - [ ] 3.1 發布 executable，plugin 用 hook 取得鎖定的版本，skill 改成經由它呼叫；plugin 的版本改成 0.1.0。
 - [ ] 3.2 在一台有 Akashic 的 Mac 上對一篇真的稿件跑一次 skill。

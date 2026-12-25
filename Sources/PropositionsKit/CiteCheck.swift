@@ -10,11 +10,12 @@ struct CiteCheck {
     static let verdicts = ["supported", "partly supported", "not supported", "wrong place", "cannot tell", "unconfirmed"]
     /// Verdicts that point at a passage of the work.
     static let quoting: Set<String> = ["supported", "partly supported", "wrong place"]
-    /// A shorter quotation, white space and hyphens left out, is found in almost any text by chance.
+    /// A shorter quotation, white space left out, is found in almost any text by chance.
     static let minimumQuote = 10
 
     /// C1 the shape of a record; C2 a record the manuscript has no place for; C3 a place without a
-    /// record; C4 a passage that is not in the full text; C5 a judgment without what it rests on.
+    /// record; C4 a passage that is not in the full text; C5 a judgment without what it rests on. The
+    /// command adds C6, something of the manuscript that was not read (`CitationPlaces.notRead`).
     struct Problem: Equatable {
         let code: String
         /// The line of the record file; `nil` for a record that is not there.
@@ -54,8 +55,14 @@ struct CiteCheck {
             let record: JSONValue
             switch outcome {
             case let .failure(error): report("C1", line, error.description); continue
-            // A key that is `null` says as much as one that is not there.
-            case let .success(value): record = .object(value.members!.filter { $0.value != .null })
+            case let .success(value):
+                let repeated = Self.keysWrittenTwice(value)
+                guard repeated.isEmpty else {
+                    repeated.forEach { report("C1", line, "the key \(JSONValue.quoted($0)) is written twice in one object") }
+                    continue
+                }
+                // A key that is `null` says as much as one that is not there.
+                record = .object(value.members!.filter { $0.value != .null })
             }
             let shape = Self.shapeProblems(record)
             shape.forEach { report("C1", line, $0) }
@@ -77,6 +84,16 @@ struct CiteCheck {
     }
 
     // MARK: - Shape (C1)
+
+    /// A record that says two things under one key says neither.
+    static func keysWrittenTwice(_ record: JSONValue) -> [String] {
+        var repeated: [String] = []
+        record.walk { value in
+            var seen = Set<JSONKey>()
+            for member in value.members ?? [] where !seen.insert(JSONKey(member.key)).inserted { repeated.append(member.key) }
+        }
+        return repeated
+    }
 
     static func shapeProblems(_ record: JSONValue) -> [String] {
         var problems: [String] = []
@@ -109,7 +126,7 @@ struct CiteCheck {
         for key in ["fulltext", "quote", "reason", "suggestion", "challenge", "version", "without", "notice_source"] {
             if let value = record[key], value.string == nil { problems.append("\(key) is not a string") }
         }
-        if let decision = record["decision"], decision["words"]?.nonEmptyString == nil || !isDate(decision["on"]) {
+        if let decision = record["decision"], !filled(decision, "words") || !isDate(decision["on"]) {
             problems.append("decision does not hold the author's words and the date, as words and on")
         }
         return problems
@@ -183,7 +200,8 @@ struct CiteCheck {
     private mutating func checkCitations(_ records: [(line: Int, record: JSONValue)], entries: [JSONKey: JSONValue]) {
         var expected: [Spot: Int] = [:]
         for place in manuscript.places { expected[Self.spot(place.key, place.file, place.line, place.note), default: 0] += 1 }
-        var given: [Spot: Int] = [:]
+        // The claims recorded for each place: a record written twice, or one claim in two records, is one.
+        var given: [Spot: (records: Int, claims: Set<String>)] = [:]
         for (line, record) in records {
             let key = record["key"]!.string!, file = record["file"]!.string!, note = record["note"]!.string!
             let spot = Self.spot(key, file, Self.number(record["line"]!)!, note)
@@ -191,16 +209,19 @@ struct CiteCheck {
                 report("C2", line, "\(file):L\(spot.line) does not cite \(key)" + (note.isEmpty ? " without an optional argument" : " with \(note)"))
                 continue
             }
-            given[spot, default: 0] += 1
+            given[spot, default: (0, [])].records += 1
+            given[spot]!.claims.insert(PythonText.normalized(record["claim"]!.string!))
             checkCitation(record, line: line, place: "\(file):L\(spot.line)", entry: entries[JSONKey(key)])
         }
-        // A citation may carry several claims, so there may be more records than citations, not fewer.
+        // A citation may carry several claims, so there may be more claims than citations, not fewer.
         var reported = Set<Spot>()
         for place in manuscript.places {
             let spot = Self.spot(place.key, place.file, place.line, place.note)
-            let missing = expected[spot]! - given[spot, default: 0]
+            let (records, claims) = given[spot] ?? (0, [])
+            let missing = expected[spot]! - claims.count
             guard missing > 0, reported.insert(spot).inserted else { continue }
-            report("C3", nil, "no record for \(missing == 1 ? "a citation" : "\(missing) citations") of \(place.key)\(place.note.isEmpty ? "" : " " + place.note) at \(place.at)")
+            let once = records > claims.count ? "; records of one claim count once" : ""
+            report("C3", nil, "no record for \(missing == 1 ? "a citation" : "\(missing) citations") of \(place.key)\(place.note.isEmpty ? "" : " " + place.note) at \(place.at)\(once)")
         }
         for place in manuscript.unlisted {
             rows.append(Row(key: place.key, place: place.at, claim: "", findings: ["cited, not listed"], passage: "", suggestion: "", decided: false))
@@ -248,7 +269,7 @@ struct CiteCheck {
         if let problem = texts.problem(file) { report("C4", line, problem); return }
         let quote = FullTexts.normalized(record[key]?.string ?? "")
         guard quote.unicodeScalars.count >= Self.minimumQuote else {
-            report("C4", line, "\(key) holds fewer than \(Self.minimumQuote) characters of the work, white space and hyphens left out")
+            report("C4", line, "\(key) holds fewer than \(Self.minimumQuote) characters of the work, white space and the hyphens inside words left out")
             return
         }
         let pages = texts.pages(file!)!
@@ -267,7 +288,7 @@ struct CiteCheck {
     /// The texts of the works, each read once.
     struct FullTexts {
         let directory: String
-        private var read: [JSONKey: [String]?] = [:]
+        private var read: [JSONKey: (pages: [String]?, refusal: String?)] = [:]
 
         init(directory: String) { self.directory = directory }
 
@@ -275,17 +296,39 @@ struct CiteCheck {
         mutating func problem(_ file: String?) -> String? {
             guard let file, !PythonText.stripped(file).isEmpty else { return "no fulltext is named; without the full text the verdict is unconfirmed" }
             if PythonText.isAbsolute(file) || PythonText.parts(file).contains("..") { return "fulltext \(file) does not stay inside the directory of the full texts" }
-            guard let pages = pages(file) else { return "fulltext \(file) cannot be read as text" }
+            let loaded = load(file)
+            if let refusal = loaded.refusal { return "fulltext \(file) \(refusal)" }
+            guard let pages = loaded.pages else { return "fulltext \(file) cannot be read as text" }
             return pages.allSatisfy(\.isEmpty) ? "fulltext \(file) holds no text" : nil
         }
 
         /// The pages of a text, normalized; nil when it cannot be read.
-        mutating func pages(_ file: String) -> [String]? {
+        mutating func pages(_ file: String) -> [String]? { load(file).pages }
+
+        private mutating func load(_ file: String) -> (pages: [String]?, refusal: String?) {
             let key = JSONKey(file)
             if let known = read[key] { return known }
-            let pages = TschemaCheck.sourceText(file, in: directory).flatMap { Self.pages(of: $0, json: PythonText.suffix(file) == ".json") }
-            read[key] = .some(pages)
-            return pages
+            let text = TschemaCheck.sourceText(file, in: directory)
+            let loaded = (pages: text.flatMap { Self.pages(of: $0, json: PythonText.suffix(file) == ".json") }, refusal: text.flatMap(Self.refusal))
+            read[key] = loaded
+            return loaded
+        }
+
+        /// The line before each page in what `cite-check pages` prints.
+        static func pageLine(_ page: Int, of count: Int) -> String { "===== page \(page) of \(count) =====" }
+
+        /// Why a text is none of a work, though it can be read: the check itself wrote it.
+        static func refusal(_ text: String) -> String? {
+            for line in PythonText.lines(text).map({ PythonText.stripped($0) }) {
+                if line.utf8.first == UInt8(ascii: "="), line.wholeMatch(of: #/===== page [0-9]+ of [0-9]+ =====/#) != nil {
+                    return "is the copy with the page numbers that cite-check pages prints; name the text it was made from"
+                }
+                if line.utf8.first == UInt8(ascii: "{"), let record = try? JSONValue.parse(line), record.has("key"),
+                   ["entry", "citation"].contains(record["kind"]?.string) {
+                    return "holds the records of a check, not the text of a work"
+                }
+            }
+            return nil
         }
 
         /// The pages of `akashic fulltext text` (JSON: `pages`, each with `page` and `text`, numbered from
@@ -310,11 +353,31 @@ struct CiteCheck {
             return pages
         }
 
-        /// Compatibility forms composed (a ligature reads as its letters), and white space and hyphens
-        /// left out, since a line of the work may end inside a word.
+        /// Compatibility forms composed (a ligature reads as its letters), and left out: white space,
+        /// and a hyphen that follows a letter and has a letter after it, since a line of the work may
+        /// end inside a word. Any other hyphen counts: it can be a minus sign or stand in a range.
         static func normalized(_ text: String) -> String {
-            let kept = PythonText.normalized(text).unicodeScalars.filter { !["-", "\u{AD}", "\u{2010}"].contains($0) }
-            return String(String.UnicodeScalarView(kept))
+            let scalars = Array(text.unicodeScalars)
+            var kept = String.UnicodeScalarView()
+            for (index, scalar) in scalars.enumerated() where scalar != "\u{AD}" {
+                guard hyphens.contains(scalar) else { kept.append(scalar); continue }
+                if index > 0, isLetter(scalars[index - 1]), let next = scalars[(index + 1)...].first(where: { !PythonText.isSpace($0) }), isLetter(next) { continue }
+                kept.append("-")
+            }
+            return PythonText.normalized(String(kept))
+        }
+
+        private static let hyphens: Set<Unicode.Scalar> = ["-", "\u{2010}", "\u{2011}"]
+
+        private static func isLetter(_ scalar: Unicode.Scalar) -> Bool {
+            scalar.properties.isAlphabetic || scalar.properties.generalCategory == .nonspacingMark
+        }
+
+        /// Two pages as one text; a word can be divided between them.
+        private static func joined(_ page: String, _ next: String) -> String {
+            let end = page.unicodeScalars.suffix(2)
+            guard end.count == 2, end.last == "-", isLetter(end.first!), let start = next.unicodeScalars.first, isLetter(start) else { return page + next }
+            return String(page.unicodeScalars.dropLast()) + next
         }
 
         /// The pages, counted from 1, on which the quotation begins; it may run on to the next page.
@@ -322,7 +385,7 @@ struct CiteCheck {
             pages.indices.filter { index in
                 if PythonText.contains(pages[index], quote) { return true }
                 guard index + 1 < pages.count, !PythonText.contains(pages[index + 1], quote) else { return false }
-                return PythonText.contains(pages[index] + pages[index + 1], quote)
+                return PythonText.contains(joined(pages[index], pages[index + 1]), quote)
             }.map { $0 + 1 }
         }
     }

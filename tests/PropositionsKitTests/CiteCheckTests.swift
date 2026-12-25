@@ -155,7 +155,11 @@ struct CiteCheckTests {
     @Test func `Two citations of a work on one line need two records, and a citation may have more`() throws {
         let tex = Self.manuscript.replacingOccurrences(of: "The bound is sharp \\cite{WrongYear2002}", with: "Sharp \\cite{WrongYear2002}, thus unique \\cite{WrongYear2002}")
         #expect(Self.problems(try Self.check(tex: tex)) == ["[C3] no record for a citation of WrongYear2002 at main.tex:L4"])
-        #expect(Self.problems(try Self.check(["more": Self.record("sharp")], tex: tex)) == [])
+        #expect(Self.problems(try Self.check(["more": Self.record("sharp", ["claim": #""what it says the second time""#])], tex: tex)) == [])
+        // The same claim twice is one claim, whatever else the two records say.
+        for more in [Self.record("sharp"), Self.record("sharp", ["claim": #""what  it says""#, "challenge": #""another""#])] {
+            #expect(Self.problems(try Self.check(["more": more], tex: tex)) == ["[C3] no record for a citation of WrongYear2002 at main.tex:L4; records of one claim count once"])
+        }
         #expect(Self.problems(try Self.check(["more": Self.record("sharp")])) == [])
         #expect(Self.problems(try Self.check(without: ["sharp"], tex: tex)) == ["[C3] no record for 2 citations of WrongYear2002 at main.tex:L4"])
     }
@@ -175,8 +179,8 @@ struct CiteCheckTests {
         (["quote": #""Every admissible rule has two fixed points""#], "quote is not in texts/right.txt"),
         (["page": "1"], "quote is on page 2 of texts/right.txt, not on page 1"),
         (["page": nil], "page is missing; quote is on page 2 of texts/right.txt"),
-        (["quote": #""a fixed""#], "quote holds fewer than 10 characters of the work, white space and hyphens left out"),
-        (["quote": nil], "quote holds fewer than 10 characters of the work, white space and hyphens left out"),
+        (["quote": #""a fixed""#], "quote holds fewer than 10 characters of the work, white space and the hyphens inside words left out"),
+        (["quote": nil], "quote holds fewer than 10 characters of the work, white space and the hyphens inside words left out"),
         (["fulltext": #""texts/gone.txt""#], "fulltext texts/gone.txt cannot be read as text"),
         (["fulltext": #""../right.txt""#], "fulltext ../right.txt does not stay inside the directory of the full texts"),
         (["fulltext": #""/etc/hosts""#], "fulltext /etc/hosts does not stay inside the directory of the full texts"),
