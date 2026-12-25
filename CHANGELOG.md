@@ -229,6 +229,15 @@ history and the issues they name.
 
 ### Changed
 
+- `docs/SCHEMA.md`, and the copy of it that `prop-onboard` puts into a new ledger, no longer say more
+  than the validator does in two places; no check changes. The table of coordinate systems under
+  "Multi-file manuscripts" gives `source.parts` relative to the directory of the main file, as the
+  example in the same document and the validator's comparison of the snapshot already do; it used to
+  say the repository root (#147). The list "Validator rules (machinable)" says that its numbers are
+  not R numbers and marks item 5, Object-resolution, as planned and not implemented (#55). A comment
+  in `Sources/PropositionsKit/ReadingOrder.swift` now claims normalization-insensitive file names
+  only for APFS, which was tested, and names the volumes where two such names may be two files
+  (#153).
 - `flow`: open rule questions are decided and written (#179). Words of the author that settle a conflict and also ask
   for a change follow one rule; one of two items for a position can be kept; a finding of severity `HIGH` is answered
   at a point as at a position. "The tree is in place" now has a test in `prop-annotate`, by two scripts it already
@@ -317,15 +326,6 @@ code changed.
 
 ### Changed
 
-- `docs/SCHEMA.md` no longer says more than the validator does in two places; no check changes.
-  The table of coordinate systems under "Multi-file manuscripts" gives `source.parts` relative to
-  the directory of the main file, as the example in the same document and the validator's
-  comparison of the snapshot already do; it used to say the repository root (#147). The list
-  "Validator rules (machinable)" says that its numbers are not R numbers and marks item 5,
-  Object-resolution, as planned and not implemented (#55). A comment in
-  `Sources/PropositionsKit/ReadingOrder.swift` now claims normalization-insensitive file names
-  only for APFS, which was tested, and names the volumes where two such names may be two files
-  (#153).
 - The README of the `flow` plugin has a section "When to lay out the flow first": a flow can be laid out
   before the sentences are written or from a draft that already exists (#198, from the decision of
   #197). The README's opening paragraph no longer says that the whole flow is approved before its
