@@ -124,7 +124,8 @@ enum OutlinePaths {
 
     /// Every regular file under `root` that `wanted` takes by its name, in the order of their paths. No
     /// link is followed; nothing in a `.git` directory, and no path a locator cannot carry, is listed.
-    static func files(_ root: String, _ wanted: (String) -> Bool) throws -> [String] {
+    /// With `all`, links and paths no locator can carry are listed too.
+    static func files(_ root: String, all: Bool = false, _ wanted: (String) -> Bool) throws -> [String] {
         var found: [String] = []
         func look(_ directory: String) throws {
             guard let stream = opendir(directory) else { throw Stop("the directory \(CiteOrder.visible(directory)) could not be read, so the list is not complete") }
@@ -139,7 +140,8 @@ enum OutlinePaths {
                 let path = joined(directory, name)
                 switch kind(path) {
                 case S_IFDIR: inner.append(path)
-                case S_IFREG: if wanted(name), below(path, root).map(OutlineText.isClean) == true { found.append(path) }
+                case S_IFREG: if wanted(name), all || below(path, root).map(OutlineText.isClean) == true { found.append(path) }
+                case S_IFLNK: if all, wanted(name) { found.append(path) }
                 default: break
                 }
                 errno = 0

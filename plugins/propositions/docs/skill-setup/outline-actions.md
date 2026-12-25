@@ -272,6 +272,8 @@ R=$ROOT; O=$OUTDIR; SEC="$O/outline-sections.jsonl"; PAR="$O/outline-paragraphs.
   manuscript, or none`, `there is no manuscript yet` or `could not be compared` (then that ledger counts
   as one that could not be read, as a `not one ledger` line does). The lines have no number.
 - **`outline root`** prints `OUTDIR=` too: the real path, which every later call is given.
+- **`outline sources`** prints the files derive may read, one path on a line, and then a `left out` line for
+  each other `.tex` file of the repository, a link or one git ignores: they stand for `tex-all.txt`.
 - **`outline references`** takes `--copies="$STAGE"` for the copies approve keeps, and `"$STAGE"` in place
   of `"$O"` for a staged outline. Each of its other lines is a reference that does not resolve.
 - **`outline approve`** says after `STOP` why nothing was appended: the outline changed after it was

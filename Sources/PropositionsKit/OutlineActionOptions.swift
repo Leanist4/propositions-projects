@@ -48,7 +48,7 @@ struct OutlineConfirmOptions: ParsableCommand {
 struct OutlineSourcesOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sources", abstract: "List the .tex files of the repository that an outline may be derived from.",
-        discussion: "One path a line, and `ok files listed`. Exit codes: 0 or 2.")
+        discussion: "One path a line, then a `left out` line for each other .tex file (a link, or a file git ignores), and `ok files listed`. Exit codes: 0 or 2.")
     @Option(help: "The root.") var root: String
 }
 

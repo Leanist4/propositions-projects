@@ -82,7 +82,13 @@ enum OutlineActions {
     static func sources(root: String) -> CommandResult {
         answer {
             guard OutlinePaths.real(root) == root else { throw OutlinePaths.Stop("the root is not written as it was printed") }
-            return try OutlinePaths.files(root) { $0.lowercased().hasSuffix(".tex") }.filter { OutlinePaths.isListed($0, root: root) } + ["ok files listed"]
+            let all = try OutlinePaths.files(root, all: true) { $0.lowercased().hasSuffix(".tex") }
+            let readable = all.filter { path in
+                OutlinePaths.isFile(path) && OutlinePaths.below(path, root).map(OutlineText.isClean) == true && OutlinePaths.isListed(path, root: root)
+            }
+            // The others are there and are not read: whether an include names one of them says from which
+            // directory the manuscript is compiled (issue 89).
+            return readable + all.filter { !readable.contains($0) }.map { "left out\t\(quoted($0))" } + ["ok files listed"]
         }
     }
 

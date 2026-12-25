@@ -2121,7 +2121,7 @@ A command below SHALL give the answer the block it stands for gives, for the sam
 - `outline ledgers --root [--manuscript]`: every `_meta.json` with the manuscript it names, whether that is this one, and every outline file.
 - `outline root --root --stage --manuscript <directory>`: the repository that holds the outline directory, recorded in the stage directory, and the real path of the outline directory.
 - `outline confirm --root --stage [--none] <directory>`: whether the three paths are the ones that were printed and still lead there; with `--none`, also that no outline file exists. It takes no other spelling of a path.
-- `outline sources --root`: the `.tex` files derive may read.
+- `outline sources --root`: the `.tex` files derive may read, and apart from them the others that are there (a link, a file git ignores).
 - `outline references --root [--copies] <directory>`: each reference to another outline that does not resolve, with its record; it exits with 1 when there is one.
 - `outline place --stage <directory>`: the staged files copied to a directory without outline files. It SHALL refuse a staged outline that does not pass `outline check`.
 - `outline ids <directory>`: every `id` no new record may take, those of the groups of choices included.

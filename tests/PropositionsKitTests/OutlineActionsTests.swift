@@ -188,11 +188,15 @@ struct OutlineActionsTests {
     @Test func `The files an outline is derived from`() throws {
         guard OutlineActionCommands.available else { return }
         let place = try Place(), stage = try Self.stage(place.outer, place)
-        let own = OutlineActionCommands.run("R='\(place.outer)'; STAGE='\(stage)'\n" + (try Self.block("find \"$R\" -type f -iname '*.tex'", "tex-all.txt", [:])), in: place.box.url).out
+        let own = OutlineActionCommands.run("R='\(place.outer)'; STAGE='\(stage)'\n" + (try Self.block("find \"$R\" '('", "tex-all.txt", [:])), in: place.box.url).out
         let tool = Self.tool(["sources", "--root=\(place.outer)"], in: place.box)
         #expect(own.last == "ok files listed" && tool.stdout.last == "ok files listed")
-        #expect(Set(tool.stdout) == Set(own))
-        #expect(tool.stdout.dropLast() == ["other/main.tex", "paper/Part.TEX", "paper/main.tex", "sub/paper/main.tex"].map { place.outer + "/" + $0 })
+        let listed = tool.stdout.filter { !$0.hasPrefix("left out\t") }
+        #expect(Set(listed) == Set(own))
+        let all = try String(contentsOfFile: stage + "/tex-all.txt", encoding: .utf8).split(separator: "\n").map(String.init)
+        #expect(tool.stdout.filter { $0.hasPrefix("left out\t") } == all.filter { !own.contains($0) }.sorted().map { "left out\t\"\($0)\"" })
+        #expect(tool.stdout.contains("left out\t\"\(place.outer)/paper/link.tex\"") && tool.stdout.contains("left out\t\"\(place.outer)/paper/gen.tex\""))
+        #expect(listed.dropLast() == ["other/main.tex", "paper/Part.TEX", "paper/main.tex", "sub/paper/main.tex"].map { place.outer + "/" + $0 })
     }
 
     // spec-example: article-outline / references to another outline, by the blocks and by the tool
