@@ -171,6 +171,9 @@ as JSON by the test the write check applies to an outline file: jq also reads
 `nan`, `Infinity`, numbers such as `01` or `.5`, and a file that begins with a
 byte-order mark, none of which is JSON, and such a file is not read as one
 ledger. A byte inside a string that is not UTF-8 is not reported, as in the write check.
+The list shows the `source.file` of each ledger; a character in it that turns the
+direction of text or breaks a line is shown as its code (`\u202e`), so that the
+name cannot read as another one.
 
 **Which directory.** The skill uses a directory without asking only when every
 `_meta.json` it lists was read as one ledger and compared with the manuscript,

@@ -178,6 +178,9 @@ history and the issues they name.
 
 ### Fixed
 
+- The list of ledgers that an outline skill shows writes a character that turns the direction of text or
+  breaks a line, in the file name a ledger gives, as its code (#89). With the shell and `jq` commands it was
+  printed as it stood, so one name could read as another. The plugin's tool did this already.
 - `propositions phrasing --help` and `propositions outline length --help` print the help of those two
   commands; they printed that of the whole tool and of `outline` (#230). The help is now looked up in the
   list of commands the parser reads, and a test asks every command of that list for its help. In the
