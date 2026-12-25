@@ -164,7 +164,7 @@ struct FlowSecondReadingDecisionTests {
     @Test func `The general rule of judging names the cases that save nothing`() throws {
         let common = try LedgerSkill.section(try SecondReading.judging(), from: "## Judging a flow", to: "\n### The sequential reading")
         let absent = FlowPlugin.missing([
-            "save it and report on it, except in the cases the two procedures below list in which nothing is saved",
+            "save it and report on it, except in the cases the procedures below list in which nothing is saved",
         ], in: common)
         #expect(absent.isEmpty, "the common part of judging a flow lacks \(absent)")
     }

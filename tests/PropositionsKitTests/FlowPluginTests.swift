@@ -1023,7 +1023,7 @@ struct FlowPluginTreeTests {
 
     /// Requirement "What no command checks is said in the output", scenario "The judging skill says
     /// it did not check": each procedure says so in its reply (J4).
-    @Test(arguments: ["### The sequential reading", "### The sentence check"])
+    @Test(arguments: ["### The sequential reading", "### The sentence check", "### The agreement check"])
     func `Each judging procedure says that nothing checked the format`(heading: String) throws {
         let part = try LedgerSkill.section(try Self.judging(), from: heading, to: "\n### ")
         let absent = FlowPlugin.missing([
@@ -1101,20 +1101,25 @@ struct FlowPluginTreeTests {
         return try #require(object?["version"] as? String, "the manifest of propositions gives no version")
     }
 
-    /// Each root document names the plugin, its four skills and the skill that judges a flow; in
-    /// the change log, the section of the version the manifest of propositions gives does.
+    /// Each root document names the plugin, its skills and the skill that judges a flow. In the
+    /// change log the section of the release that brought the plugin in names the four it brought;
+    /// a skill added later is named in a section of its own time.
     @Test(arguments: ["README.md", "CLAUDE.md", "CHANGELOG.md"])
     func `The root documents mention the flow plugin`(rel: String) throws {
         var text = try FlowPlugin.read(repositoryRoot.appendingPathComponent(rel))
+        var skills = FlowPlugin.skills
         if rel == "CHANGELOG.md" {
             // The version of the manifest has a section of its own.
             _ = try LedgerSkill.section(text, from: "\n## [\(try Self.propositionsVersion())]", to: "\n## [")
             // The release that brought the plugin in, not the newest: a release that leaves flow alone
             // does not have to mention it (#195).
+            let unnamed = skills.filter { !text.contains("flow:\($0)") }
+            #expect(unnamed.isEmpty, "no section of \(rel) names \(unnamed)")
             text = try LedgerSkill.section(text, from: "\n## [0.24.0]", to: "\n## [")
+            skills = ["flow-approve", "flow-draft", "flow-revise", "flow-status"]
         }
         #expect(text.contains("plugins/flow") || text.contains("flow:flow-"), "\(rel) does not mention the flow plugin")
-        let absent = (FlowPlugin.skills + ["prop-proofread"]).filter { !text.contains($0) }
+        let absent = (skills + ["prop-proofread"]).filter { !text.contains($0) }
         #expect(absent.isEmpty, "\(rel) does not name \(absent)")
     }
 }
