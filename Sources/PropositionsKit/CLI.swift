@@ -14,15 +14,15 @@ public enum PropositionsCLI {
             if let citeOrder = command as? CiteOrderOptions {
                 return CiteOrderRun.run(
                     jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse,
-                    structure: citeOrder.structure, json: citeOrder.json, workingDirectory: workingDirectory)
+                    structure: citeOrder.structure, json: citeOrder.json, report: citeOrder.report.path, workingDirectory: workingDirectory)
             }
             if let overlap = command as? OverlapOptions {
-                return OverlapRun.run(jsonl: overlap.jsonl, tex: overlap.tex, workingDirectory: workingDirectory)
+                return OverlapRun.run(jsonl: overlap.jsonl, tex: overlap.tex, report: overlap.report.path, workingDirectory: workingDirectory)
             }
             if let ledgerOrder = command as? LedgerOrderOptions {
                 return LedgerOrderRun.run(
                     jsonl: ledgerOrder.jsonl, tex: ledgerOrder.tex, write: ledgerOrder.write,
-                    workingDirectory: workingDirectory)
+                    report: ledgerOrder.report.path, workingDirectory: workingDirectory)
             }
             if let paragraphs = command as? ParagraphsOptions {
                 return ParagraphsRun.run(
@@ -36,15 +36,15 @@ public enum PropositionsCLI {
             if let placement = command as? PlacementOptions {
                 return SectionPlacementRun.run(
                     jsonl: placement.jsonl, structure: placement.structure, discourse: placement.discourse,
-                    workingDirectory: workingDirectory)
+                    report: placement.report.path, workingDirectory: workingDirectory)
             }
             if let audit = command as? AuditSymbolsOptions {
                 return AuditRun.run(.symbols, manuscriptRoot: audit.common.manuscriptRoot, tex: audit.common.tex,
-                                    format: audit.common.reportFormat, workingDirectory: workingDirectory)
+                                    format: audit.common.reportFormat, report: audit.common.report.path, workingDirectory: workingDirectory)
             }
             if let audit = command as? AuditCitationsOptions {
                 return AuditRun.run(.citations, manuscriptRoot: audit.common.manuscriptRoot, tex: audit.common.tex,
-                                    format: audit.common.reportFormat, workingDirectory: workingDirectory)
+                                    format: audit.common.reportFormat, report: audit.common.report.path, workingDirectory: workingDirectory)
             }
             if let retire = command as? RetireOptions {
                 return ReviseRun.retire(jsonl: retire.jsonl, retirements: retire.retire, since: retire.since,
@@ -70,7 +70,7 @@ public enum PropositionsCLI {
                                                  workingDirectory: workingDirectory)
             }
             if let placeholders = command as? PlaceholdersOptions {
-                return PlaceholdersRun.run(tex: placeholders.tex, workingDirectory: workingDirectory)
+                return PlaceholdersRun.run(tex: placeholders.tex, report: placeholders.report.path, workingDirectory: workingDirectory)
             }
             if let phrasing = command as? PhrasingOptions {
                 return PhrasingRun.run(tex: phrasing.tex, article: phrasing.article, workingDirectory: workingDirectory)
@@ -199,6 +199,8 @@ struct CiteOrderOptions: ParsableCommand {
 
     @Flag(help: "Print one JSON object instead of lines.")
     var json = false
+
+    @OptionGroup var report: ReportFileOption
 }
 
 struct PlacementOptions: ParsableCommand {
@@ -226,6 +228,8 @@ struct PlacementOptions: ParsableCommand {
 
     @Option(help: "The discourse file (default: discourse.jsonl in the ledger's directory).")
     var discourse: String?
+
+    @OptionGroup var report: ReportFileOption
 }
 
 struct OverlapOptions: ParsableCommand {
@@ -246,6 +250,8 @@ struct OverlapOptions: ParsableCommand {
 
     @Option(help: "The manuscript's main file.")
     var tex: String
+
+    @OptionGroup var report: ReportFileOption
 }
 
 struct LedgerOrderOptions: ParsableCommand {
@@ -272,6 +278,13 @@ struct LedgerOrderOptions: ParsableCommand {
 
     @Flag(help: "Rewrite the ledger.")
     var write = false
+
+    @OptionGroup var report: ReportFileOption
+
+    func validate() throws {
+        guard write, report.path != nil else { return }
+        throw ValidationError("--report is of a dry run; with --write the ledger it names would be another one afterwards")
+    }
 }
 
 struct ParagraphsOptions: ParsableCommand {
@@ -368,6 +381,8 @@ struct PlaceholdersOptions: ParsableCommand {
 
     @Option(help: "The manuscript's main file.")
     var tex: String
+
+    @OptionGroup var report: ReportFileOption
 }
 
 struct WriteOptions: ParsableCommand {
@@ -650,6 +665,8 @@ struct AuditCommonOptions: ParsableArguments {
 
     @Option(help: "md or json.")
     var reportFormat = "md"
+
+    @OptionGroup var report: ReportFileOption
 }
 
 struct AuditSymbolsOptions: ParsableCommand {

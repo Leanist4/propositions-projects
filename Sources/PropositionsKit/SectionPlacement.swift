@@ -26,15 +26,14 @@ public enum SectionPlacement {
     struct Proposition {
         let id: String
         let value: JSONValue
+        /// The line of the ledger, from 1.
+        let line: Int
 
         /// Live as the structure validator has it: no `retired` key, whatever the key holds.
         var isLive: Bool { !value.has("retired") }
 
         /// Whether the `retired` block retires the proposition for the ledger validator too.
-        var retiredIsWellFormed: Bool {
-            let members = value["retired"]?.members ?? []
-            return Ledger.isRetired(members.reduce(into: [String: Any]()) { $0[$1.key] = $1.value.string })
-        }
+        var retiredIsWellFormed: Bool { Ledger.retires(value["retired"]) }
 
         /// The proposition as a message names it.
         var name: String {
@@ -72,7 +71,7 @@ public enum SectionPlacement {
             guard let id = value["id"]?.nonEmptyString else {
                 throw Failure(message: "the ledger, line \(number): no id that is a non-empty string")
             }
-            let proposition = Proposition(id: id, value: value)
+            let proposition = Proposition(id: id, value: value, line: number)
             if proposition.isLive, let earlier = live.updateValue(number, forKey: JSONKey(id)) {
                 throw Failure(message: "the ledger, line \(number): the id \(CiteOrder.visible(id)) is also that of line \(earlier)")
             }
@@ -215,6 +214,9 @@ public enum SectionPlacement {
         var checkedDiscussion = 0
         var checkedMethod = 0
         var notChecked = 0
+        /// Which propositions each rule examined and which it did not, for the report file (issue 68).
+        var hypothesis = CheckReport.Rule("placement:hypothesis", unit: .proposition)
+        var interpretation = CheckReport.Rule("placement:interpretation", unit: .proposition)
 
         mutating func skip(_ what: String, count: Int = 1) {
             unchecked.append("NOT CHECKED \(what)")
@@ -232,6 +234,9 @@ public enum SectionPlacement {
     /// `profile` and `discourse` are read only when a section needs them.
     static func check(propositions: [Proposition], sections: [Section],
                       profile: () -> Profile, discourse: () -> Discourse) -> Report {
+        let units = Dictionary(uniqueKeysWithValues: zip(propositions.map(\.line), CheckReport.names(of: propositions.map {
+            ($0.line, $0.id, $0.retiredIsWellFormed)
+        })))
         let live = propositions.filter(\.isLive)
         let needed = Set(sections.map(\.role))
         let declared = needed.contains("method") ? profile() : .byDefault
@@ -242,13 +247,16 @@ public enum SectionPlacement {
         for (index, section) in sections.enumerated() {
             let end = index + 1 < sections.count ? sections[index + 1].start : live.count
             for proposition in live[section.start..<end] {
+                let unit = units[proposition.line]!
+                if section.role != "discussion" { report.hypothesis.nothingToCompare.append(unit) }
+                if section.role != "method" { report.interpretation.nothingToCompare.append(unit) }
                 switch (section.role, sidecar, declared) {
                 case ("discussion", .unreadable, _): unreadDiscussion.append(proposition)
                 case let ("discussion", .records(records), _):
-                    checkOpens(proposition, records: records[JSONKey(proposition.id)] ?? [], section: section, report: &report)
-                case ("method", _, .empirical): checkClaimType(proposition, section: section, report: &report)
+                    checkOpens(proposition, records: records[JSONKey(proposition.id)] ?? [], unit: unit, section: section, report: &report)
+                case ("method", _, .empirical): checkClaimType(proposition, unit: unit, section: section, report: &report)
                 case ("method", _, .unreadable) where proposition.value["claim_type"]?.string == "interpretation":
-                    checkClaimType(proposition, section: section, report: &report)
+                    checkClaimType(proposition, unit: unit, section: section, report: &report)
                 case ("method", _, _): unreadMethod.append(proposition)
                 default: break
                 }
@@ -258,57 +266,79 @@ public enum SectionPlacement {
         if !unreadDiscussion.isEmpty, case let .unreadable(reason) = sidecar {
             report.skip("placement:hypothesis: \(unreadDiscussion.count) proposition(s) of discussion sections: \(reason): "
                 + names(unreadDiscussion), count: unreadDiscussion.count)
+            report.hypothesis.skipped += unreadDiscussion.map { .init(units[$0.line]!, reason) }
         }
         if !unreadMethod.isEmpty {
             var reason = "the ledger's profile is default, which has no claim type for an interpretation"
             if case let .unreadable(why) = declared { reason = "the ledger's profile cannot be read (\(why))" }
             report.skip("placement:interpretation: \(unreadMethod.count) proposition(s) of method sections: \(reason); "
                 + "read them: \(names(unreadMethod))", count: unreadMethod.count)
+            report.interpretation.skipped += unreadMethod.map { .init(units[$0.line]!, reason) }
         }
-        for proposition in propositions where !proposition.isLive && !proposition.retiredIsWellFormed {
-            report.skip("placement: \(proposition.name): its retired block is not well formed, so its section cannot be read")
+        for proposition in propositions where !proposition.isLive {
+            var reason = "it is retired"
+            if !proposition.retiredIsWellFormed {
+                reason = "its retired block is not well formed, so its section cannot be read"
+                report.skip("placement: \(proposition.name): \(reason)")
+            }
+            report.hypothesis.skipped.append(.init(units[proposition.line]!, reason))
+            report.interpretation.skipped.append(.init(units[proposition.line]!, reason))
         }
         return report
     }
 
-    private static func checkOpens(_ proposition: Proposition, records: [JSONValue], section: Section, report: inout Report) {
+    private static func checkOpens(_ proposition: Proposition, records: [JSONValue], unit: String, section: Section, report: inout Report) {
         guard records.count == 1 else {
             let what = records.isEmpty ? "it has no discourse record" : "it has \(records.count) discourse records"
+            report.hypothesis.skipped.append(.init(unit, what))
             return report.skip("placement:hypothesis: \(proposition.name): \(what)")
         }
         guard let opened = hypotheses(opens: records[0]["opens"]) else {
-            return report.skip("placement:hypothesis: \(proposition.name): the opens of its discourse record is not a list "
-                + "of commitments")
+            let what = "the opens of its discourse record is not a list of commitments"
+            report.hypothesis.skipped.append(.init(unit, what))
+            return report.skip("placement:hypothesis: \(proposition.name): \(what)")
         }
         report.checkedDiscussion += 1
+        report.hypothesis.examined.append(unit)
         guard !opened.isEmpty else { return }
         report.warnings.append("WARN placement:hypothesis: \(proposition.name) in the discussion section "
             + "\(CiteOrder.visible(section.id)) opens the hypothesis \(opened.joined(separator: ", "))")
+        report.hypothesis.findings.append(.init(unit, "warning", "in the discussion section \(section.id) it opens the hypothesis "
+            + opened.joined(separator: ", ")))
     }
 
-    private static func checkClaimType(_ proposition: Proposition, section: Section, report: inout Report) {
+    private static func checkClaimType(_ proposition: Proposition, unit: String, section: Section, report: inout Report) {
         guard let type = proposition.value["claim_type"]?.string, empiricalClaimTypes.contains(type) else {
-            return report.skip("placement:interpretation: \(proposition.name): its claim_type is not a value of the "
-                + "empirical profile")
+            let what = "its claim_type is not a value of the empirical profile"
+            report.interpretation.skipped.append(.init(unit, what))
+            return report.skip("placement:interpretation: \(proposition.name): \(what)")
         }
         report.checkedMethod += 1
+        report.interpretation.examined.append(unit)
         guard type == "interpretation" else { return }
         report.warnings.append("WARN placement:interpretation: \(proposition.name) in the method section "
             + "\(CiteOrder.visible(section.id)) has the claim type interpretation")
+        report.interpretation.findings.append(.init(unit, "warning", "in the method section \(section.id) it has the claim type interpretation"))
     }
 }
 
 /// `propositions placement`.
 public enum SectionPlacementRun {
-    /// The file, nil when it is not UTF-8, with a byte-order mark kept, so that the JSON reader refuses it as the
-    /// validators do; `String(contentsOf:encoding:)` drops it.
-    static func text(of file: URL) -> String? {
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        let text = String(decoding: data, as: UTF8.self)
-        return text.utf8.elementsEqual(data) ? text : nil
+    public static func run(jsonl: String, structure: String?, discourse: String?, report path: String? = nil,
+                           workingDirectory: URL) -> CommandResult {
+        let files = FilesRead()
+        let (result, report) = judge(jsonl: jsonl, structure: structure, discourse: discourse, files: files,
+                                     workingDirectory: workingDirectory)
+        let rules = ["placement:hypothesis", "placement:interpretation"].map { ($0, CheckReport.Unit.proposition) }
+        return result.reporting(report ?? .stopped("placement", rules: rules, reason: result.reason),
+                                to: path, workingDirectory: workingDirectory, inputs: files.asked)
     }
 
-    public static func run(jsonl: String, structure: String?, discourse: String?, workingDirectory: URL) -> CommandResult {
+    /// The result, and what was judged; no report when the run stopped before that.
+    ///
+    /// A byte-order mark is kept, so that the JSON reader refuses it as the validators do.
+    private static func judge(jsonl: String, structure: String?, discourse: String?, files: FilesRead,
+                              workingDirectory: URL) -> (CommandResult, CheckReport?) {
         func resolve(_ path: String) -> URL {
             path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
         }
@@ -316,15 +346,15 @@ public enum SectionPlacementRun {
         func beside(_ given: String?, _ name: String) -> URL {
             given.map(resolve) ?? ledger.deletingLastPathComponent().appendingPathComponent(name)
         }
-        func refuse(_ message: String) -> CommandResult {
-            CommandResult(stderr: ["error: \(message)"], exitCode: 2)
+        func refuse(_ message: String) -> (CommandResult, CheckReport?) {
+            (CommandResult(stderr: ["error: \(message)"], exitCode: 2), nil)
         }
         let structureFile = beside(structure, "structure.json")
         let meta = beside(nil, "_meta.json")
-        guard let ledgerText = text(of: ledger) else {
+        guard let ledgerText = files.text(ledger) else {
             return refuse("cannot read the ledger \(CiteOrder.visible(jsonl))")
         }
-        guard let structureText = text(of: structureFile) else {
+        guard let structureText = files.text(structureFile) else {
             return refuse("cannot read the structure file \(CiteOrder.visible(structure ?? structureFile.lastPathComponent))")
         }
         do {
@@ -334,15 +364,21 @@ public enum SectionPlacementRun {
                 propositions: propositions, sections: sections,
                 profile: {
                     guard FileManager.default.fileExists(atPath: meta.path) else { return .byDefault }
-                    guard let text = text(of: meta) else {
+                    guard let text = files.text(meta) else {
                         return .unreadable("_meta.json cannot be read")
                     }
                     return SectionPlacement.profile(meta: text)
                 },
                 discourse: {
-                    SectionPlacement.discourse(text(of: beside(discourse, "discourse.jsonl")))
+                    SectionPlacement.discourse(files.text(beside(discourse, "discourse.jsonl")))
                 })
-            return CommandResult(stdout: report.lines, exitCode: report.notChecked == 0 ? 0 : 1)
+            // The files that a section called for: the others were not read.
+            let named = [(jsonl, ledger)] + [(structure, "structure.json"), (nil, "_meta.json"), (discourse, "discourse.jsonl")].map { given, name in
+                (given ?? FilesRead.beside(jsonl, name), beside(given, name))
+            }
+            let inputs = files.inputs(named.filter { files.asked.contains($0.1) })
+            return (CommandResult(stdout: report.lines, exitCode: report.notChecked == 0 ? 0 : 1),
+                    CheckReport(command: "placement", inputs: inputs, rules: [report.hypothesis, report.interpretation]))
         } catch let failure as SectionPlacement.Failure {
             return refuse(failure.message)
         } catch {
