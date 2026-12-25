@@ -1,0 +1,3 @@
+- [x] 1. Tests: the kinds of line, the order against a search through every choice, the report and the arguments
+- [x] 2. The command and its help
+- [x] 3. The specification, `CLAUDE.md` and the change log

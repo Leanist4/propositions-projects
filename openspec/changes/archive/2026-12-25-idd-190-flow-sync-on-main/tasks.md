@@ -1,0 +1,3 @@
+- [x] 1. The change of 2026-12-08 on the current text, with its tests
+- [x] 2. The numbered proposal, the kind the author gives, and support by analogy in `flow:flow-sync`
+- [x] 3. The specifications and the change log
