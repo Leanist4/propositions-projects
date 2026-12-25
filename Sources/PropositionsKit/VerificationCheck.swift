@@ -31,6 +31,10 @@ enum VerificationCheck {
         var setAside: [(id: String, message: String)] = []
         /// Every verdict that the valid records give, judgements on warnings included, for the outcome rules (issue 71).
         var verdicts: [VerificationVerdicts.Verdict] = []
+        /// By the line of each valid record: whether it was made on the present inputs.
+        var currency: [Int: VerificationVerdicts.Currency] = [:]
+        /// The lines with an error, each under the proposition it names; under nil when it names none of the ledger.
+        var broken: [JSONKey?: [Int]] = [:]
         /// The files the records name, as they are now.
         var files: [CheckReport.Input] = []
         /// What each rule looked at.
@@ -216,6 +220,8 @@ enum VerificationCheck {
                 + "\(PythonText.repr(.string(first.model!))): this is no second reading")
         }
         outcome.verdicts = VerificationVerdicts.verdicts(valid, currency: currency)
+        outcome.currency = Dictionary(uniqueKeysWithValues: valid.map { ($0.line, currency($0)) })
+        outcome.broken = broken
         let verdicts = Dictionary(grouping: outcome.verdicts.filter { $0.judges == nil }) { JSONKey($0.propID) }
 
         rules.finishRecords(broken: Set(outcome.errors.map(\.line)), lines: lines.map(\.line))

@@ -177,18 +177,23 @@ public enum SectionPlacement {
         }
     }
 
-    /// The ids of the hypotheses that a list of commitments opens, or nil when an item is not one
-    /// that the structure validator accepts.
-    static func hypotheses(opens: JSONValue?) -> [String]? {
+    /// The commitments that an `opens` holds, or nil when an item is not one that the structure validator
+    /// accepts.
+    static func kinds(opens: JSONValue?) -> [(id: String, kind: String)]? {
         guard let opens else { return [] }
         guard let items = opens.array else { return nil }
-        var found: [String] = []
+        var found: [(id: String, kind: String)] = []
         for item in items {
             guard let id = item["id"]?.string, isCommitmentID(id),
                   let kind = item["kind"]?.string, commitmentKinds.contains(kind) else { return nil }
-            if kind == "hypothesis" { found.append(id) }
+            found.append((id, kind))
         }
         return found
+    }
+
+    /// The ids of the hypotheses among them.
+    static func hypotheses(opens: JSONValue?) -> [String]? {
+        kinds(opens: opens)?.filter { $0.kind == "hypothesis" }.map(\.id)
     }
 
     private static func isCommitmentID(_ text: String) -> Bool {

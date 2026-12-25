@@ -4,10 +4,13 @@
 #
 # How to read an entry, what the four outcomes mean and what "sound" means:
 #   plugins/propositions/docs/OBLIGATIONS.md
-# The rules that compute an outcome from what the checks print are issue 71.
-# No tool computes anything from this file yet. The guard in
-# tests/test_plugin_payload_tracked.py reads it and keeps it well formed and
-# complete.
+# `propositions obligations` reads this file and computes the outcomes from the
+# reports of the checks and the verification records (specification
+# obligation-outcomes). Its reader takes the form that this file has and no
+# other. An entry added beside others of its check needs a line in
+# Sources/PropositionsKit/ObligationChecks.swift. The guard in
+# tests/PropositionsKitTests/ObligationGuard.swift keeps this file well formed
+# and complete.
 #
 # check        gap, or one id of the closed inventory of implemented checks
 # owner        only on a gap: the issue that will supply the check
@@ -159,14 +162,18 @@ entries:
     verified_by: [mechanical]
     on_warning: judge
 
+  # The profile is the ledger's, and a verification record is about one proposition.
+  # So the fit is asked of each proposition: a default ledger fits its manuscript
+  # when no proposition reports the manuscript's own data. An empirical ledger is
+  # not asked: when its manuscript reports no data, no entry is passed over for it.
   - id: index.profile-fits-manuscript
     class: precondition
-    unit: article
-    criterion: "The ledger's profile fits the manuscript: it is empirical when the manuscript reports data."
-    check: gap
-    owner: 70
-    verified_by: [mechanical]
-    on_warning: judge
+    unit: proposition
+    applies:
+      profile: [default]
+    criterion: "The proposition reports no number and no result from the manuscript's own data: a manuscript that reports data has a ledger with the empirical profile."
+    check: proofread:profile
+    verified_by: [proofread, cross_model]
 
   # The empirical layers apply by evidence class. A number or a result of the
   # manuscript's own data that is tagged with another class would fall outside
@@ -181,8 +188,7 @@ entries:
     applies:
       profile: [empirical]
     criterion: "A proposition that reports a number or a result from the manuscript's own data carries one of the evidence classes for data: measured, tested, descriptive or not_computable."
-    check: gap
-    owner: 70
+    check: proofread:data-class
     verified_by: [proofread, cross_model]
 
   - id: index.location-anchored
@@ -305,15 +311,13 @@ entries:
     verified_by: [mechanical]
     on_warning: judge
 
-  # Nothing compares the sidecars with the manuscript yet. Until something does,
-  # an entry that applies by `opens` or `section_role` rests on annotations that
-  # no check has read against the text.
+  # An entry that applies by `opens` or `section_role` is decided from annotations.
+  # Only this reading compares them with the text.
   - id: index.structure-faithful
     class: precondition
     unit: proposition
-    criterion: "The structure sidecars record what the proposition does in the manuscript: its commitments, its head and relation, its section's role."
-    check: gap
-    owner: 66
+    criterion: "The structure sidecars record what the proposition does in the manuscript: its commitments, its head and relation, its section's role, and whether it states the thesis."
+    check: proofread:structure
     verified_by: [proofread, cross_model]
 
   # ---- Preconditions: are the verification records well formed? ----
@@ -513,12 +517,10 @@ entries:
   - id: consistency.no-contradiction
     class: obligation
     group: consistency
-    unit: article
-    criterion: "No two propositions of the article contradict each other."
-    check: gap
-    owner: 61
-    verified_by: [mechanical]
-    on_warning: judge
+    unit: proposition
+    criterion: "The proposition contradicts no other proposition of the article."
+    check: proofread:contradiction
+    verified_by: [proofread, cross_model]
 
   - id: consistency.variable-roles
     class: obligation
@@ -724,8 +726,7 @@ entries:
       profile: [default]
       section_role: [method]
     criterion: "A proposition in a method section does not interpret results."
-    check: gap
-    owner: 222
+    check: proofread:interpretation
     verified_by: [proofread, cross_model]
 
   # ---- Completeness ----

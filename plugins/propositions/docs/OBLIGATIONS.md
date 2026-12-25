@@ -5,13 +5,14 @@ ledger and sidecars have to get right and what the article owes its reader. For
 each entry it names the check that verifies it. This document explains how to
 read the table and what it means for an article to be **sound**.
 
-No tool computes anything from the table yet; the only program that reads it
-is the guard described under [Changing the table](#changing-the-table). The
-rules that compute an entry's outcome from the output of the checks are not in
-this document: they are written with the
-tool that applies them, where tests can hold them (issue #71). This document
-holds the definitions those rules have to keep, so that "sound" means the same
-thing wherever it is used.
+`propositions obligations`, a command of the Swift package at the root of the
+repository, computes the outcomes: which entries an article keeps, and whether
+it is sound. It is in the source of the binary 0.9.0, which is not released, so
+no skill calls it yet. [Computing the outcomes](#computing-the-outcomes) says
+how to run it and what its rules are. The rules in full are in the
+specification `obligation-outcomes`, where tests hold them (issue #71). This
+document holds the definitions those rules have to keep, so that "sound" means
+the same thing wherever it is used.
 
 The table is the only list of entries. This document does not repeat it: it
 quotes two entries as examples and no more.
@@ -109,18 +110,23 @@ The distinction matters when reading a result. "Every rule of the ledger
 validator passes" says that the index is right. It says nothing yet about the
 article.
 
-One precondition has no check yet, and everything that reads the sidecars
-depends on it: that the structure sidecars record what each proposition does in
-the manuscript. The commitments a proposition opens and the role of its section
-are annotations, and nothing compares them with the text. A proposition whose
-hypothesis was never annotated opens nothing, so the entries about commitments
-do not apply to it. Until a check exists (issue #66), the outcomes of the
-obligations that apply by those annotations are not to be trusted.
+Two preconditions decide which obligations are asked at all, and no script can
+check them. The first is that the structure sidecars record what each
+proposition does in the manuscript. The commitments a proposition opens and the
+role of its section are annotations. A proposition whose hypothesis was never
+annotated opens nothing, so the entries about commitments do not apply to it.
+Until a reading has compared the annotations with the text (issue #66), the
+outcomes of the obligations that apply by them are not to be trusted.
 
-A second precondition without a check concerns the ledger itself: that its
-profile fits the manuscript. The entries on numbers, samples and figures apply
-only in a ledger with the empirical profile, and nothing compares the declared
-profile with what the manuscript reports. Issue #70 owns it.
+The second concerns the ledger itself: that its profile fits the manuscript. The
+entries on numbers, samples and figures apply only in a ledger with the
+empirical profile. The profile belongs to the whole ledger, and a verification
+record is about one proposition, so the entry is decided for each proposition of
+a ledger with the default profile: that it reports no number and no result from
+the manuscript's own data (issue #70). The ledger fits when that holds for every
+one of them. The other direction is not asked: an empirical ledger whose
+manuscript reports no data leaves no number unread. Both readings are described in
+[`READINGS.md`](READINGS.md).
 
 For this rule the manuscript includes the repository's documents and analysis
 code that the audit's code pass compares: a finding of that pass is corrected
@@ -163,9 +169,9 @@ check is a gap owned by #141, which is also where default-profile results are to
 What exists today looks at the plan and not at the text: the seventh kind of the premise check of
 an outline ("Not called for", `docs/OUTLINE.md`) reports a point that gives an example, a
 definition or a result which nothing before it asks for. It is not a check of this entry. The
-entry is about propositions of a written ledger, and a verdict on one would have to be recorded in
-`verification.jsonl`, where a record cannot say yet which obligation it covers (#62). So the entry
-stays a gap until the format of the records is settled; the layer of the walk that judges it then
+entry is about propositions of a written ledger, and a verdict on one is a record in
+`verification.jsonl` that covers a check of this entry (`covers`, #62). No reading of the text makes
+such records yet, so the entry stays a gap; the layer of the walk that judges it then
 tells a stated result of a default-profile ledger from a step of a derivation by the theorem-like
 environment it stands in (`containing_block`). The premise check gives its reasons for leaving out
 notation, quotations, figures and tables, and the axiom's second half.
@@ -338,9 +344,10 @@ proposition of an empirical ledger. That precondition asks nothing of a
 sentence that reports no number and no result from the manuscript's own data:
 one that only reports another work's result, which is `external`, or one that
 only interprets a result. A sentence that reports both a result of its own and
-another work's is asked, because of its own result. It is a gap (issue #70):
-the layer L5 asks whether the class a proposition carries fits its text, and
-no check goes through the text for results whose class is none of the four.
+another work's is asked, because of its own result. A reading of its own decides
+it ([`READINGS.md`](READINGS.md)): the layer L5 asks
+whether the class a proposition carries fits its text, and the reading goes
+through the text for results whose class is none of the four.
 
 Three points say what counts as reporting a result from the manuscript's own
 data.
@@ -398,10 +405,12 @@ findings, or leaves records, about units under an id of its own.
 | `order:ledger` | The dry run of `propositions ledger-order` | The batched path of the annotate skill (`propositions:prop-annotate`) |
 | `ledger:replaced-by` | `propositions revise check`, a command of the Swift package at the root of the repository, which reports each `retired.replaced_by` (schema v1.8) that does not name a live proposition, of the ledger or, for an item `{"ledger", "id"}` (v1.9), of the ledger it names | `docs/SCHEMA.md`, `retired` |
 | `order:cites` | `propositions cite-order`, a command of the Swift package at the root of the repository, which warns about each citation of a proposition that comes later, except those it lists apart (see [An entry](#an-entry)). A plugin session fetches the binary on macOS; where the pinned binary is not there the check does not run, and the entry is unverified | The spec `citation-order` |
-| `placement:hypothesis`, `placement:interpretation` | `propositions placement`, a command of the Swift package at the root of the repository, which reports a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified. In a ledger with the default profile no claim type says that a sentence interprets a result: the command lists the propositions of method sections as not checked, and an entry of their own, a gap owned by issue #222, asks for a reading | The spec `section-placement` |
+| `placement:hypothesis`, `placement:interpretation` | `propositions placement`, a command of the Swift package at the root of the repository, which reports a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified. In a ledger with the default profile no claim type says that a sentence interprets a result: the command lists the propositions of method sections as not checked, and an entry of their own names the reading `proofread:interpretation` | The spec `section-placement` |
 | `placeholder:left` | `propositions placeholders`, a command of the Swift package at the root of the repository, which lists each `{PENDING: …}` in the files of the manuscript's input tree; a command that names a file it does not read makes the check incomplete. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified | The spec `placeholders` |
 | `audit:R1`, `R2`, `R3` | `propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`, in that order; `propositions audit code` makes the check of the last, in the source of the next binary. `audit:R2` stands for both rules of the citation audit, which it labels R2 and R2-bis | `rules/manuscript-consistency-audit.md` |
 | `proofread:L1` to `L5`, `proofread:E1` to `E10` | The per-proposition walk of the proofread skill | The proofread skill |
+| `proofread:contradiction` | The reading of contradictions of the proofread skill, which leaves a verification record for each proposition, as the four below do. It starts from the groups that `propositions comparison-groups` lists, a command in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the reading is not made, and the entry is unverified | [`READINGS.md`](READINGS.md) |
+| `proofread:structure`, `proofread:profile`, `proofread:data-class`, `proofread:interpretation` | The other readings of the proofread skill: the sidecars against the text, the manuscript's own data in a ledger of either profile, and a method section in a ledger with the default profile | The same |
 
 ### What is not in the inventory
 
@@ -433,7 +442,9 @@ findings, or leaves records, about units under an id of its own.
   records are about an earlier version, which propositions have a verdict against
   them that no longer counts for that reason and that nothing replaced, and which
   second reading is by the model of the first. They settle no entry by
-  themselves: the outcome rules (issue #71) use them to say which records count.
+  themselves: the outcome rules use them to say which records count.
+- `propositions comparison-groups`. It lists what is worth reading for a
+  contradiction and judges nothing; the check is the reading.
 
 ### Gaps
 
@@ -518,21 +529,19 @@ table so that the finding has a place there.
 
 `info` covers that one warning and nothing else that the check reports. Three
 of the four checks are also named by entries that say `judge`, so the rule
-that says which entry a line of output counts for has to keep the four
-warnings on the four entries reviewed for them. That rule is not in this
-document.
+that says which entry a finding counts for keeps the four warnings on the four
+entries reviewed for them.
 
-This document does not say which lines of a check's output are errors and
-which are warnings, which entry a finding counts for when several entries name
-its check, which unit it counts for, or what a judgment does to the outcome.
-Those rules compute an outcome from what the checks print, and belong to
-issue #71.
+Which findings are errors and which are warnings, which entry a finding counts
+for when several entries name its check, which unit it counts for, and what a
+judgment does to the outcome are said under
+[Computing the outcomes](#computing-the-outcomes).
 
 ### Entries verified by methods
 
 Otherwise `verified_by` lists verification methods from
 `docs/VERIFICATION.md`, and the entry needs every one of them. An entry that
-lists `proofread` also lists `cross_model`: each proofread layer is read by a
+lists `proofread` also lists `cross_model`: each proofread layer and reading is done by a
 language model, and a judgment by a language model needs a second reading by
 another model. A prover, a certificate, a computer-algebra system and a human
 review are the methods of those names.
@@ -549,12 +558,12 @@ An entry has exactly one of four outcomes for a unit.
 | `unverified` | None of the other three is established |
 
 What settles an entry in a unit's favour or against it, that is, what the
-entry's check has to print or its verification records have to hold, is not
-defined in this document. Those are the outcome rules (issue #71).
+entry's check has to report or its verification records have to hold, is said
+under [Computing the outcomes](#computing-the-outcomes).
 
 ### What the outcome rules have to keep
 
-Seven points are fixed here, whatever the rules turn out to be.
+Seven points are fixed here. A change of the rules has to keep them.
 
 1. `unverified` is what remains. Whenever none of the other three outcomes is
    established, the outcome is `unverified`.
@@ -571,7 +580,7 @@ Seven points are fixed here, whatever the rules turn out to be.
    from `passed`.
 6. A `supported` record counts only for the checks that its reading
    performed.
-7. Today no outcome is `passed`.
+7. With the released tools no outcome is `passed`.
    [Why nothing passes yet](#why-nothing-passes-yet) gives the reason.
 
 ### What the table decides by itself
@@ -592,17 +601,178 @@ is a string as an id that does not resolve; the entry on resolving ids is
 still `unverified` for that proposition.
 
 For every other entry and unit, the outcome is `passed`, `failed` or
-`unverified`, and the outcome rules (issue #71) decide which: which outputs
-are errors and which are warnings, which entry and which unit a finding counts
-for, when a run still counts, what a judgment does, and when an entry is
-`passed`. By points 3 and 7, the outcome is today `unverified` wherever no
-finding and no record stands against the unit. Elsewhere it is `failed` or
-`unverified`.
+`unverified`, and the rules of the next section decide which.
+
+## Computing the outcomes
+
+`propositions obligations` runs no check. It reads the table, the reports that
+the checks wrote, the verification records, and the ledger with its sidecars,
+and gives each entry one outcome for each of its units. It writes nothing.
+
+### The runs that are needed
+
+Run each check with `--report`, then the command, all from one directory: a
+report names its files by the paths that the check was given. Until the binary
+is released, `propositions` is the one that `swift run` builds from the source.
+
+```bash
+D=manuscript/propositions; T=manuscript/main.tex; R=reports; mkdir -p "$R"
+propositions validate ledger --jsonl $D/main.jsonl --meta $D/_meta.json --tex $T --report $R/ledger.json
+propositions validate structure --jsonl $D/main.jsonl --vocabulary "$PLUGIN/catalog/vocabulary.yaml" --report $R/structure.json
+propositions validate verification --records $D/verification.jsonl --ledger $D/main.jsonl --report $R/records.json
+propositions validate coverage --tex $T --lines <first>-<last> --jsonl $D/main.jsonl --report $R/coverage.json
+propositions ledger-order --jsonl $D/main.jsonl --tex $T --report $R/order.json
+propositions cite-order --jsonl $D/main.jsonl --tex $T --discourse $D/discourse.jsonl --report $R/cites.json
+propositions placement --jsonl $D/main.jsonl --report $R/placement.json
+propositions placeholders --tex $T --report $R/placeholders.json
+propositions audit symbols --manuscript-root manuscript --report $R/symbols.json
+propositions audit citations --manuscript-root manuscript --report $R/citations.json
+propositions audit code --manuscript-root manuscript --code-root code --report $R/code.json
+propositions revise check --jsonl $D/main.jsonl --report $R/replaced.json
+
+propositions obligations --jsonl $D/main.jsonl --tex $T --code-root code \
+  --table "$PLUGIN/catalog/obligations.yaml" --report $R/*.json
+```
+
+`$PLUGIN` is the directory of this plugin. The coverage check reads one file at
+a time: a manuscript with several files needs one run for each, and a run on an
+included file needs `--main $T` too, because the locations in the ledger are
+written from the directory of the main file. The lines
+between `\begin{document}` and `\end{document}`, and every line of an included
+file, have to be in a run.
+
+It prints the reports that do not count, each entry that is failed or
+unverified with its units and the reasons, how many outcomes there are of each
+kind, and whether the article is sound. `--json` prints every outcome of every
+unit. The exit code is 0 when the article is sound, 1 when it is not, and 2 when
+the outcomes cannot be computed, because a file cannot be read or the table or a
+report is not in its form.
+
+### When a report counts
+
+A report counts when all of these hold. One that does not is listed with the
+reason, and its rules decide nothing.
+
+- Every file that it judged is as it was: the digest in the report is that of
+  the file now. The date of a file does not matter.
+- The version of the tool that wrote it is the one that reads it. After an
+  update the checks have to be run again: a rule may ask for more now.
+- It judged the files of this article and not copies of them: the ledger, and what
+  else the command needs of the manuscript, the sidecars, the records and
+  `_meta.json`. A copy with the same bytes can have another bibliography or other
+  artifacts beside it. A run of
+  the ledger validator without `--meta` skips the rules on the vocabularies, so
+  it does not count when the ledger has that file.
+- Its `mode` asks for no less than the rules do. A run of the structure
+  validator with `--partial` does not count, nor does a run of the coverage check
+  on an included file without `--main`.
+- For the code pass, the scripts and the documents are those that are there now.
+  `--code-root` says where the scripts are.
+
+A unit is checked when a report that counts has it under `examined` or
+`nothing_to_compare`; under the second only when the rule's `scope` names nothing
+that was not read. While a command such as `\subfile` or `\import` brings in a
+file that the checks do not read, the entries on uncovered text and on sections
+without a proposition stay `unverified`. One under `skipped`, one that no list has, and every unit
+of a rule that did not run are not.
+
+### What a finding does
+
+- An **error** fails the entry for the unit.
+- A **warning** under `judge` leaves the unit `unverified` until someone has
+  judged it. A judgment that the check is right fails the entry, and one that
+  the criterion holds all the same sets the warning aside. This is so for the
+  checks that only warn, too: what they warn of can be that the criterion does
+  not hold, but no one has said so yet.
+- The warning that an `info` entry was reviewed for is listed under that entry
+  and changes nothing.
+- What a check lists because the criterion allows it is no warning: a forward
+  citation that the sentence announces or that the abstract makes, the text of a
+  retired proposition that is gone, and a claim type that need not be cited.
+
+The severity in the report decides which of these it is, with two exceptions.
+The coverage check calls each uncovered run an error, and a finished ledger has
+some, such as the bibliography: a run has to be judged. A verdict that stands
+against a proposition is a warning of `records:not-refuted`, and fails the entry:
+it is a judgment already. A later record that names it in `supersedes` replaces
+it.
+
+A judgment is a record with `judges` (`docs/VERIFICATION.md`). One against the
+unit counts as other unfavourable records do. One in its favour counts when its
+`inputs` name the proposition and what else was read, when none of them has
+changed, and when it is by a person, or by a `proofread` and a `cross_model`
+record of two different models. For a finding on anything but a proposition, at
+least one of the inputs is a file, and each file of the article that the finding
+names is among them.
+
+A judgment against the unit that is about an earlier version fails nothing, and
+the warning is not set aside until it is answered: by a judgment of the same
+method that lists everything the earlier one lists, or that names it in
+`supersedes`.
+
+### Which entry and which unit
+
+A finding counts for the entries that name its check. Where several do, the kind
+of the finding tells them apart: a cycle from an uncited proposition, a `setup`
+from the other commitments, the thesis from the plans and from what the abstract
+opens, a label in a citation from a key without an entry, a name that the code
+lacks from one that the documents do not mention. A text that is missing under a
+malformed `retired` block counts for both entries of `ledger:R1`. A finding of a
+kind that no entry is written for counts for all entries of the check, and never
+as information. So does one that says that a file was not read or that no name
+was taken from it.
+
+Under an entry for the article, every finding counts for the article. Under one
+for propositions, a finding counts for the proposition it is on. One on something
+else, such as a retired proposition or a record that belongs to none, counts for
+the article, which is then one unit more of that entry. Where it cannot be read
+whether the entry applies to a proposition, a finding on it is listed there and
+the outcome stays `unverified`.
+
+### What a reading does
+
+Under an entry that lists methods, the verdicts count by the rule in
+`docs/VERIFICATION.md`, "Which verdict counts", and only those of a reading whose
+`covers` holds the entry's check.
+
+- `failed`: a verdict of one of the methods is `refuted` or `partial`. A verdict
+  is one on all that its reading covers, so it fails each of those entries.
+- `passed`: each of the methods has a `supported` record that shows the version it
+  read and that this is the present one, and the `cross_model` record is by
+  another model than the `proofread` record; both name their model. Both name among
+  their `inputs` what the check compares the proposition with, since a change of it
+  would go unseen otherwise: for `proofread:L4` each cited proposition, for the
+  empirical layers at least one artifact and every file that the proposition's
+  `artifacts` name, and for the readings of [`READINGS.md`](READINGS.md) every file
+  of the manuscript and what the table below lists.
+- `unverified`: everything else. A verdict against the proposition that is about an
+  earlier version is part of it. It fails nothing, and the entry does not pass
+  until a later record of the same method and the same `covers` lists everything it
+  lists, each as it is now, or names it in `supersedes`. The validator prints such a
+  verdict as `set-aside`, and the entry on verdicts is `unverified` for the
+  proposition too.
+
+| Check | Named among the `inputs`, besides the proposition and the manuscript |
+|---|---|
+| `proofread:contradiction` | Each proposition that is in a comparison group with it |
+| `proofread:structure` | The structure file and the discourse file |
+| `proofread:profile` | `_meta.json`, when the ledger has one |
+| `proofread:data-class` | Nothing more |
+| `proofread:interpretation` | The structure file, which gives the section its role |
+
+The command forms the comparison groups itself, from the ledger as it is now and
+without a limit on their size; no report of `propositions comparison-groups` is
+needed. A proposition that was added to a group after the reading is therefore
+missing in the record, and the entry is `unverified` until the group is read again.
+So is a proposition that is in no group, or that has a field the groups are formed
+from and that cannot be read: nothing says what it was compared with. One that
+asserts nothing needs no comparison.
 
 ### Why nothing passes yet
 
 An entry is settled in a unit's favour only by a check that examined the unit
-(point 2), and no released check shows that it examined a unit.
+(point 2), or by readings that say what they covered and read (point 6). No
+released tool shows either.
 
 - **Mechanical checks.** What a check prints names a unit that has a finding or
   that it sets aside, and not the units it examined. A line that says a
@@ -615,12 +785,10 @@ An entry is settled in a unit's favour only by a check that examined the unit
   `--report` a check says it (issue #68, which takes in issue #63 on R9): for
   each rule, the units it examined, those that gave it nothing to compare and
   those it skipped, the mode it ran in, and the digest of each file it judged.
-  [`CHECK-REPORT.md`](CHECK-REPORT.md) has the format and lists the commands.
-  They make every mechanical check of [the inventory](#the-inventory) except
-  `ledger:replaced-by`, whose command has no such option. So a mechanical entry
-  has units that it can pass for, as soon as a session runs these commands. It
-  does not yet: they are in the source of the binary after 0.8.1, which is not
-  released, and the Python scripts that the skills run have no report.
+  [`CHECK-REPORT.md`](CHECK-REPORT.md) has the format and lists the commands,
+  which make every mechanical check of [the inventory](#the-inventory). They are
+  in the source of the binary after 0.8.1, which is not released, and the Python
+  scripts that the skills run have no report.
 - **Verification records.** A record can say which checks its reading did, which
   version of each input it read, who read and when, and which warning it judges
   (issue #62; the fields are in `docs/VERIFICATION.md`). The tools that write and
@@ -629,10 +797,8 @@ An entry is settled in a unit's favour only by a check that examined the unit
   skill, its `checked_at` is by default the day it was converted and not the day
   of the reading, and it holds no version of what was read.
 
-The condition under which an entry passes is therefore not written yet. It is
-part of the outcome rules (issue #71). They read the report of a check and
-records that carry the fields of issue #62, and have to keep the seven points
-above.
+A session that builds the package from its source can run the checks with
+`--report`, and `propositions obligations` then gives `passed` where they show it.
 
 ## When an article is sound
 
@@ -677,8 +843,8 @@ A report on soundness names, for every outcome that is `failed` or
 `unverified`, the entry and the unit, and for a gap the issue in its `owner`.
 It names a proposition by its id, and by its line in the ledger when the
 proposition has no id that is a non-empty string or shares its id with another
-proposition that is not retired. What else a report lists, and its format, are
-part of the outcome rules (issue #71).
+proposition that is not retired. `propositions obligations` prints that, with
+the reason of each, and the reports that did not count.
 
 ### No article is sound yet
 
@@ -692,13 +858,20 @@ Four things keep every article from being sound today, and each has an owner.
 3. **Records that do not say what they cover.** No entry that lists methods
    can pass until they do. The format has the fields, and a field for the
    judgment of a warning under `judge` (issue #62), but the tools that write and
-   check them are not released, and the outcome rules that read them are not
-   written.
+   check them are not released.
 4. **No second reading.** No tool writes `cross_model` records, so every entry
    that needs one is unverified. Issue #21.
 
-The rules that turn what the checks report into outcomes, the pass condition
-among them, are not written either. Issue #71.
+The command that turns what the checks report into outcomes (issue #71) is not
+released either.
+
+Three checks cannot settle their entry for some articles, whatever the article
+is like, and the entry then stays unverified. The rule R9 does not run on a
+manuscript without a labelled theorem-like environment. The check on the profile
+does not run when the ledger has no `_meta.json`; `propositions:prop-onboard`
+writes one. The rules R7, R11 and R12 do not run under a schema version below
+1.2. A reading cannot settle one either: that of contradictions, for a proposition
+that shares no object, no citation and no artifact with another one.
 
 On a manuscript that has no analysis code the audit's code pass runs on an
 empty directory, so that it has a result there too. The pass knows a code
@@ -716,8 +889,8 @@ only in a ledger with the empirical profile: no entry compares the numbers of
 a manuscript whose ledger has the default profile with an artifact. A
 manuscript that reports data is expected to have the empirical profile;
 whether it has is asked by the precondition that the profile fits the
-manuscript, a gap owned by issue #70. The maintainer accepted this scope on
-2026-11-13.
+manuscript, which a reading decides (issue #70). The maintainer accepted this
+scope on 2026-11-13.
 
 ## Changing the table
 
@@ -749,18 +922,19 @@ When a check gains a new kind of warning, give that kind an entry. When a
 vocabulary gains a value, name it in an entry's `applies` or list it in
 `unconstrained`.
 
-The guard is a set of test cases in the source repository of this plugin,
-`tests/test_plugin_payload_tracked.py`, with names that start with
-`test_obligations_`:
+The guard is a part of the tests of the Swift package in the source repository of
+this plugin, `tests/PropositionsKitTests/ObligationGuard.swift`:
 
 ```bash
-python3 -m pytest tests/test_plugin_payload_tracked.py -k obligations
+swift test --filter ObligationGuard
 ```
 
-It needs PyYAML. It refuses a data file in which one mapping holds the same key
-twice. It checks the format of the table, that every implemented check and
-every value of the four accounted vocabularies is placed, that the entries the
-maintainer reviewed keep their values, that this document does not turn into a
-second copy of the table, and that `docs/VERIFICATION.md` still carries the
-three phrases the spec asks of it: one points here, and two narrow its own
-statements.
+It reads the table with the reader of `propositions obligations`, which refuses a
+data file in which one mapping holds the same key twice, and takes the
+vocabularies from the lists by which `propositions validate` judges. It checks the
+format of the table, that every implemented check and every value of the four
+accounted vocabularies is placed, that the entries the maintainer reviewed keep
+their values, that this document does not turn into a second copy of the table,
+and that `docs/VERIFICATION.md` still carries the three phrases the spec asks of
+it: one points here, and two narrow its own statements. Each thing that it refuses
+has a case that fails when the guard no longer reports it.

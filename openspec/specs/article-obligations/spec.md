@@ -62,9 +62,9 @@ The class SHALL be written on each entry. It SHALL NOT be derived from which too
 
 A finding that the maintainer has reviewed as information only (crossing arcs under S7, a proposition that no other cites and whose claim type the orphan check does not exempt under R3, a code symbol that the documents never mention under the audit's R3, and a bibliography entry that is never cited under the audit's R2) SHALL have its own entry with one of the two classes, chosen by what would be corrected if the finding were acted on, and `on_warning: info`.
 
-The table SHALL hold the precondition `index.structure-faithful`, which states that the structure sidecars record what each proposition does in the manuscript: the commitments it opens and discharges, its head and relation, and the role of its section. It is a gap owned by issue 66 until a check reports it. Without it, an entry that applies by `opens` or by `section_role` is decided from annotations that nothing has compared with the text.
+The table SHALL hold the precondition `index.structure-faithful`, which states that the structure sidecars record what each proposition does in the manuscript: the commitments it opens and discharges, its head and relation, the role of its section, and whether it states the thesis. Its check is `proofread:structure`, a reading (specification `obligation-readings`). Without it, an entry that applies by `opens` or by `section_role` is decided from annotations that nothing has compared with the text.
 
-The table SHALL hold the precondition `index.profile-fits-manuscript`, which states that the ledger's profile fits the manuscript: it is empirical when the manuscript reports data. It is a gap owned by issue 70 until a check reports it. Without it, an entry that applies by `profile` is decided from a declaration that nothing has compared with the manuscript.
+The table SHALL hold the precondition `index.profile-fits-manuscript`, which states that the ledger's profile fits the manuscript: it is empirical when the manuscript reports data. The profile belongs to the ledger and a verification record is about one proposition, so the entry SHALL be decided for each proposition of a ledger with the default profile: that it reports no number and no result from the manuscript's own data. The profile fits when that holds for all of them. A ledger with the empirical profile is not asked, because no entry is passed over when its manuscript reports no data. The check is `proofread:profile`, a reading. Without it, an entry that applies by `profile` is decided from a declaration that nothing has compared with the manuscript.
 
 #### Scenario: One check is split by what gets corrected
 
@@ -74,12 +74,12 @@ The table SHALL hold the precondition `index.profile-fits-manuscript`, which sta
 #### Scenario: The fidelity of the sidecars is a precondition
 
 - **WHEN** the entry `index.structure-faithful` is read
-- **THEN** it is a precondition whose `check` is `gap` and whose `owner` is 66
+- **THEN** it is a precondition decided for each proposition, whose `check` is `proofread:structure`
 
 #### Scenario: The fit of the profile is a precondition
 
 - **WHEN** the entry `index.profile-fits-manuscript` is read
-- **THEN** it is a precondition whose `check` is `gap` and whose `owner` is 70
+- **THEN** it is a precondition decided for each proposition of a ledger with the default profile, whose `check` is `proofread:profile`
 
 #### Scenario: A third class is refused
 
@@ -91,8 +91,6 @@ The table SHALL hold the precondition `index.profile-fits-manuscript`, which sta
 - **GIVEN** the ledger validator reports a cycle in `cites` as an error and an uncited proposition as a warning, both under R3
 - **WHEN** the entries whose `check` is `ledger:R3` are listed
 - **THEN** there are at least two: an obligation in the group `dependence` stating that citations form no cycle, with `on_warning: judge`, and an entry for the uncited proposition with `on_warning: info`
-
----
 
 <!-- @trace
 source: idd-47-fix5
@@ -200,7 +198,7 @@ The section list is unusable exactly when one of these eleven holds, which are t
 
 An entry without `applies` applies to every unit. An entry with `unit: article` SHALL use no key other than `profile`, and for the article `profile` is the profile of the manuscript's ledger. The file SHALL have no other way to state applicability: no negation and no alternative between keys. Every listed value SHALL belong to the vocabulary of its field: the accepted profiles and the claim types and evidence classes of every profile in the ledger validator, and the commitment kinds and section roles in the structure validator. The relation of a record SHALL NOT be a key: the root of a paragraph has none, and no entry's requirement differs by the relation of the other records except that a `basis` edge needs a citation, which one entry asks of every proposition. The move and the paragraph type SHALL NOT be keys: the sidecars leave them optional, so an unannotated proposition would be treated as not applicable. `opens` is optional too and is a key, which is why the table holds the precondition `index.structure-faithful`.
 
-Every entry whose `check` is one of `proofread:E1` to `proofread:E10` SHALL have `applies` with exactly two keys: `profile: [empirical]` and `evidence_class: [measured, tested, descriptive, not_computable]`. Those four classes mark a claim made about data. The proofread skill says that its layers E1 to E10 do not apply to an `external` proposition, which has no artifact to re-run. `not_computable` is one of the four because it marks a quantity the data cannot produce, which the entry for E2 is there to fail. Without the `profile` key, a proposition of a ledger with the default profile that leaves `evidence_class` out would be `unverified` under those entries and not `not_applicable`; without the evidence classes, every proposition of an empirical ledger that has no artifact would stay `unverified`. A proposition of an empirical ledger that carries any other evidence class is outside these entries, also when its text interprets data. That a proposition which reports a number or a result from the manuscript's own data carries one of the four is asked by a precondition of its own, which is a gap; it asks nothing of a sentence that reports no number and no result from the manuscript's own data, that is, one that only reports another work's result, which is `external`, or one that only interprets a result; a sentence that reports both a result of its own and another work's is asked. To report a result is to present it as coming from the manuscript's data, whether or not the data can produce it; the manuscript's own data includes the output of its own models and simulations; and a number computed from the manuscript's own numbers is a number from its data. The layer L5 asks whether the class a proposition carries fits its text; no check goes through the text for results whose class is none of the four, so that precondition stays a gap (issue 70). Some criteria concern only propositions with a feature that no key selects, such as an assignment to a theorem-like block, a `basis` edge, a cited figure or a cited work; such an entry is not narrowed to those propositions: it applies to every proposition that its `applies` admits, and to every proposition when it has none. How a check reports a unit of which the criterion asks nothing belongs to issue 68.
+Every entry whose `check` is one of `proofread:E1` to `proofread:E10` SHALL have `applies` with exactly two keys: `profile: [empirical]` and `evidence_class: [measured, tested, descriptive, not_computable]`. Those four classes mark a claim made about data. The proofread skill says that its layers E1 to E10 do not apply to an `external` proposition, which has no artifact to re-run. `not_computable` is one of the four because it marks a quantity the data cannot produce, which the entry for E2 is there to fail. Without the `profile` key, a proposition of a ledger with the default profile that leaves `evidence_class` out would be `unverified` under those entries and not `not_applicable`; without the evidence classes, every proposition of an empirical ledger that has no artifact would stay `unverified`. A proposition of an empirical ledger that carries any other evidence class is outside these entries, also when its text interprets data. That a proposition which reports a number or a result from the manuscript's own data carries one of the four is asked by a precondition of its own, whose check is the reading `proofread:data-class`; it asks nothing of a sentence that reports no number and no result from the manuscript's own data, that is, one that only reports another work's result, which is `external`, or one that only interprets a result; a sentence that reports both a result of its own and another work's is asked. To report a result is to present it as coming from the manuscript's data, whether or not the data can produce it; the manuscript's own data includes the output of its own models and simulations; and a number computed from the manuscript's own numbers is a number from its data. The layer L5 asks whether the class a proposition carries fits its text; the reading goes through the text for results whose class is none of the four. Some criteria concern only propositions with a feature that no key selects, such as an assignment to a theorem-like block, a `basis` edge, a cited figure or a cited work; such an entry is not narrowed to those propositions: it applies to every proposition that its `applies` admits, and to every proposition when it has none. How a check reports a unit of which the criterion asks nothing belongs to issue 68.
 
 #### Scenario: An entry applies only where every key matches
 
@@ -266,7 +264,7 @@ tests:
 ---
 ### Requirement: A check is named only when it is implemented
 
-`check` SHALL be either `gap` or one id from the inventory below. The inventory is closed, has 54 ids, and is the normative list; what its members have in common is that each reports findings, or leaves records, about units under an id of its own.
+`check` SHALL be either `gap` or one id from the inventory below. The inventory is closed, has 59 ids, and is the normative list; what its members have in common is that each reports findings, or leaves records, about units under an id of its own.
 
 - `ledger:R1`, `ledger:R1.5`, `ledger:R2`, `ledger:R3`, `ledger:R4`, `ledger:R7`, `ledger:R8`, `ledger:R9`, `ledger:R10`, `ledger:R11`, `ledger:R12`, `ledger:R13`, reported by the ledger validator;
 - `ledger:profile`, the ledger validator's check that a profile declared in the ledger's `_meta.json` is one it accepts under the ledger's schema version; it reports nothing for a ledger that declares none;
@@ -280,11 +278,12 @@ tests:
 - `placement:hypothesis` and `placement:interpretation`, the two findings of the `placement` command of the `propositions` command-line tool: a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`;
 - `placeholder:left`, the `placeholders` command of the `propositions` command-line tool, which lists each `{PENDING: …}` left in the manuscript;
 - `audit:R1`, `audit:R2`, `audit:R3`, the three passes of the cross-artifact audit (`propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`);
-- `proofread:L1` to `proofread:L5` and `proofread:E1` to `proofread:E10`, the layers listed in the per-proposition walk of the proofread skill.
+- `proofread:L1` to `proofread:L5` and `proofread:E1` to `proofread:E10`, the layers listed in the per-proposition walk of the proofread skill;
+- `proofread:contradiction`, `proofread:structure`, `proofread:profile`, `proofread:data-class` and `proofread:interpretation`, the readings that `plugins/propositions/docs/READINGS.md` describes, each of which leaves a verification record for each proposition it asks. The first starts from the groups that the command `comparison-groups` lists; where the pinned binary does not have the command the reading is not made.
 
-The following SHALL NOT be inventory ids: the fourth pass of the cross-artifact audit (it runs the ledger validator); the theorem-boundary audit (it compares what `ledger:R9` compares; what it reports beyond R9, the environments it could not close and the propositions whose block it could not resolve, belongs to issue 68); the dry run of the location refresh (it has no rule id of its own; it searches the manuscript for each proposition's text and reports every `location` that differs from where it finds the text, which is more than `ledger:R13`, the check on that field, reports; what R13 passes over in silence belongs to issue 68); the link catalog's currency check (its subject is a file of the plugin, not a manuscript); the checks of the `tschema-check` plugin; the stumble categories that `propositions:prop-clarify` and the readability sweep of `propositions:prop-proofread` use, the counts in the summary of `propositions:prop-annotate` and the states that `propositions:prop-status` reports (none of them leaves a finding or a record for a unit under an id); the `location` layer of the proofread walk (a spot-check of the field that `ledger:R13` checks; the skill's layer table names R13 as its mechanical form); the warning of `validate-verification.py` that two methods disagree on a proposition (it has no rule id of its own, and what it reports is part of what `records:not-refuted` reports); and the lines `stale` and `same-model` of the `validate verification` command (they say which records are about an earlier version and which second reading is by the model of the first; they settle no entry by themselves, and the outcome rules of issue 71 use them).
+The following SHALL NOT be inventory ids: the fourth pass of the cross-artifact audit (it runs the ledger validator); the theorem-boundary audit (it compares what `ledger:R9` compares; what it reports beyond R9, the environments it could not close and the propositions whose block it could not resolve, belongs to issue 68); the dry run of the location refresh (it has no rule id of its own; it searches the manuscript for each proposition's text and reports every `location` that differs from where it finds the text, which is more than `ledger:R13`, the check on that field, reports; what R13 passes over in silence belongs to issue 68); the link catalog's currency check (its subject is a file of the plugin, not a manuscript); the checks of the `tschema-check` plugin; the stumble categories that `propositions:prop-clarify` and the readability sweep of `propositions:prop-proofread` use, the counts in the summary of `propositions:prop-annotate` and the states that `propositions:prop-status` reports (none of them leaves a finding or a record for a unit under an id); the `location` layer of the proofread walk (a spot-check of the field that `ledger:R13` checks; the skill's layer table names R13 as its mechanical form); the warning of `validate-verification.py` that two methods disagree on a proposition (it has no rule id of its own, and what it reports is part of what `records:not-refuted` reports); the lines `stale` and `same-model` of the `validate verification` command (they say which records are about an earlier version and which second reading is by the model of the first; they settle no entry by themselves, and the outcome rules of issue 71 use them); and the command `comparison-groups` (it lists what is worth reading and judges nothing).
 
-A change that implements a new check SHALL add its id to this inventory and to the guard in the same change. When `check` is `gap`, the entry SHALL have `owner`, the number of the issue in this repository that will supply the check. When `check` is an inventory id, the entry SHALL NOT have `owner`. The entry `consistency.variable-roles` SHALL have `check: proofread:E8`, `truth.composite-holds-per-component` SHALL have `check: proofread:E9` and `support.exposures-separable` SHALL have `check: proofread:E10`. At least one entry SHALL have each of the owners 50, 55, 66, 70 and 141 (issue 141 supplies the check of the motivation obligation).
+A change that implements a new check SHALL add its id to this inventory and to the guard in the same change. When `check` is `gap`, the entry SHALL have `owner`, the number of the issue in this repository that will supply the check. When `check` is an inventory id, the entry SHALL NOT have `owner`. The entry `consistency.variable-roles` SHALL have `check: proofread:E8`, `truth.composite-holds-per-component` SHALL have `check: proofread:E9` and `support.exposures-separable` SHALL have `check: proofread:E10`. At least one entry SHALL have each of the owners 50, 55 and 141 (issue 141 supplies the check of the motivation obligation).
 
 For a gap, `unit`, `verified_by` and `on_warning` say how the entry is expected to be verified. They are provisional: the change that supplies the check SHALL set them to what the check does.
 
@@ -319,7 +318,13 @@ For a gap, `unit`, `verified_by` and `on_warning` say how the entry is expected 
 
 - **GIVEN** the `placement` command reports the two findings above, and can read whether a proposition interprets a result only in a ledger with the empirical profile
 - **WHEN** the entries `placement.discussion-opens-no-hypothesis`, `placement.method-does-not-interpret` and `placement.method-does-not-interpret-default` are read
-- **THEN** each has `class: obligation`, `group: placement` and `unit: proposition`; the first has `applies` with `section_role: [discussion]` and no other key, `check: placement:hypothesis`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the second has `applies` with `profile: [empirical]` and `section_role: [method]` and no other key, `check: placement:interpretation`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the third has `applies` with `profile: [default]` and `section_role: [method]` and no other key, `check: gap`, `owner: 222` and `verified_by: [proofread, cross_model]`
+- **THEN** each has `class: obligation`, `group: placement` and `unit: proposition`; the first has `applies` with `section_role: [discussion]` and no other key, `check: placement:hypothesis`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the second has `applies` with `profile: [empirical]` and `section_role: [method]` and no other key, `check: placement:interpretation`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; the third has `applies` with `profile: [default]` and `section_role: [method]` and no other key, `check: proofread:interpretation`, no `owner` and `verified_by: [proofread, cross_model]`
+
+##### Example: the entries that a reading decides
+
+- **GIVEN** the five readings above
+- **WHEN** the entries that name them are read
+- **THEN** each has `unit: proposition`, `verified_by: [proofread, cross_model]` and no `owner`; and they are the obligation `consistency.no-contradiction` of the group `consistency` without `applies`, the precondition `index.structure-faithful` without `applies`, the precondition `index.profile-fits-manuscript` with `profile: [default]`, the precondition `index.data-claims-carry-data-class` with `profile: [empirical]`, and the obligation `placement.method-does-not-interpret-default`
 
 ##### Example: the placeholder obligation
 
@@ -332,7 +337,6 @@ For a gap, `unit`, `verified_by` and `on_warning` say how the entry is expected 
 - **GIVEN** the `validate verification` command reports each proposition that a verdict stands against
 - **WHEN** the entry `truth.not-refuted` is read
 - **THEN** it has `class: obligation`, `group: truth`, `unit: proposition`, no `applies`, `check: records:not-refuted`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`
-
 
 <!-- @trace
 source: idd-81-placeholders
@@ -348,7 +352,6 @@ code:
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
-
 
 <!-- @trace
 source: idd-93-fix1
@@ -501,7 +504,6 @@ The criterion of each of the four states the condition that its warning reports,
 | `completeness.bibliography-entries-cited`, `check: audit:R2` | obligation | info |
 | the entry whose `check` is `ledger:R1.5` | precondition | judge |
 
-
 <!-- @trace
 source: idd-81-placeholders
 updated: 2026-12-24
@@ -527,7 +529,7 @@ tests:
 - `failed`: the entry applies to the unit and is settled against it;
 - `unverified`: none of the other three is established.
 
-What settles an entry in a unit's favour or against it, that is, what the entry's check has to print or its verification records have to hold, is not part of this capability. Issue 71 owns those rules together with the tool that applies them, so that tests hold them: which outputs of a check are errors and which are warnings, which entry and which unit a finding counts for, when a run still counts, what a judgment does, and the condition under which an entry is `passed`.
+What settles an entry in a unit's favour or against it, that is, what the entry's check has to report or its verification records have to hold, is in the specification `obligation-outcomes`, with the command that computes it.
 
 This capability fixes seven points that those rules have to keep:
 
@@ -537,7 +539,7 @@ This capability fixes seven points that those rules have to keep:
 4. Under `on_warning: info`, the warning that the entry was reviewed for is no reason against `passed` and no reason for `failed`.
 5. Under `on_warning: judge`, a warning that nobody has judged keeps the unit from `passed`.
 6. A `supported` record counts only for the checks that its reading performed.
-7. Today no outcome is `passed`, because nothing shows that a check examined a unit: no released mechanical check reports which units it examined (issue 68; the report is that of the specification `check-report`, and comes with a later binary), and the verification records that the released tools write do not show which reading produced them or which version they read (issue 62 gives the format the fields for both).
+7. With the released tools no outcome is `passed`, because nothing shows that a check examined a unit: no released mechanical check reports which units it examined (issue 68; the report is that of the specification `check-report`, and comes with a later binary), and the verification records that the released tools write do not show which reading produced them or which version they read (issue 62 gives the format the fields for both).
 
 Three outcomes follow from the data file and from the manuscript's ledger and sidecars alone. The first of these rules that fits decides:
 
@@ -547,9 +549,9 @@ Three outcomes follow from the data file and from the manuscript's ledger and si
 
 Rule 2 is a consequence of the definitions: when the value cannot be read, whether the entry applies to the unit is not established, so none of the other three outcomes is. It holds also when a check printed something about the unit.
 
-For every other entry and unit the outcome is `passed`, `failed` or `unverified`, and the rules of issue 71 decide which. By points 3 and 7 it is today `unverified` wherever no finding and no record stands against the unit; elsewhere it is `failed` or `unverified`.
+For every other entry and unit the outcome is `passed`, `failed` or `unverified`, and the specification `obligation-outcomes` says which.
 
-No executable check: these are definitions, and no program computes an outcome in this change. An independent reader decided the worked cases below from the data file and the document alone; the cases, the reader's answers and the commit they were decided against are recorded on issue 47.
+The table below holds what follows from the data file and the document alone. An independent reader decided its cases; the cases, the reader's answers and the commit they were decided against are recorded on issue 47.
 
 #### Scenario: A reader derives the same outcome from the rules
 
@@ -565,7 +567,6 @@ No executable check: these are definitions, and no program computes an outcome i
 | the entry whose `check` is `proofread:E1` | a proposition of a ledger with the empirical profile whose `evidence_class` is `null` | `unverified` |
 | the entry whose `check` is `proofread:E1` | a proposition of a ledger with the empirical profile whose `evidence_class` is the string `Measured` | `unverified` |
 | the entry whose `check` is `proofread:E1` | a proposition whose `evidence_class` is `measured`, in a ledger whose `_meta.json` cannot be parsed | `unverified` |
-| `dependence.cites-backward` | a proposition that cites two others | `unverified` |
 | `dependence.cites-backward` | a proposition whose `cites` list is empty | `not_applicable` |
 | the entry whose `check` is `ledger:R2` | a proposition whose `cites` field is `null` | `unverified` |
 | the entry whose `check` is `ledger:R2` | a proposition whose `cites` field is the string `abc`; the ledger validator reported an id that does not resolve for each character | `unverified` |
@@ -576,15 +577,11 @@ No executable check: these are definitions, and no program computes an outcome i
 | `placement.method-does-not-interpret` | a proposition in a section whose role is `results`; another section's `parent` names a later section, and S5 reports nothing else | `not_applicable` |
 | `placement.method-does-not-interpret` | a proposition of a manuscript in which one section's `first_prop` names a proposition whose ledger entry carries a `retired` key | `unverified` |
 | `truth.cited-work-agrees` | a proposition of a ledger with the default profile | `unverified` |
-| the entry whose `check` is `ledger:R2` | a proposition that cites one other; the ledger validator reported no violation for it | `unverified` |
-| the entry whose `check` is `proofread:L4` | a proposition that cites one other; its `proofread` and `cross_model` records are both `supported` | `unverified` |
-| the entry whose `check` is `structure:S7` | a proposition whose paragraph has two arcs that cross; the structure validator warned of it and reported nothing else about the proposition | `unverified` |
-| the entry whose `check` is `structure:S6` | a proposition that opens an announcement; the structure validator warned that it is first discharged two sections later | `failed` or `unverified`; which of the two is left to issue 71 |
 
-#### Scenario: Nothing passes today
+#### Scenario: Nothing passes without a report
 
-- **WHEN** an entry whose `check` is not `gap` applies to a unit
-- **THEN** its outcome for that unit is `failed` or `unverified` and never `passed`, it is `unverified` where no finding and no record stands against the unit, and the document says which issues have to be done before it can be `passed`
+- **WHEN** an entry whose `check` is not `gap` applies to a unit, and no check wrote a report, as no released one does
+- **THEN** its outcome for that unit is never `passed`, and the document says what has to be released before it can be
 
 #### Scenario: A gap is unverified wherever it applies
 
@@ -604,17 +601,17 @@ tests:
 ---
 ### Requirement: An article is sound only when every applicable entry passes
 
-`plugins/propositions/docs/OBLIGATIONS.md` SHALL define a sound article as one for which every entry has the outcome `passed` or `not_applicable` for every unit, and SHALL add no condition outside the table. A verdict against a proposition from a method that no entry lists SHALL count through an entry of its own, `truth.not-refuted`, which states that no verdict on the proposition that counts now, of any method and any reading, is `refuted` or `partial`; its check is `records:not-refuted`, and the specification `verification-records` says which verdict counts. The document SHALL state that an `unverified` outcome counts against soundness in the same way as `failed`, and that while any precondition entry is `failed` or `unverified` the outcomes of obligation entries are not to be trusted until the ledger, sidecars or records are corrected; those outcomes are left as computed. It SHALL state what a report names: for each outcome that is `failed` or `unverified`, the entry and the unit, and for a gap the issue in its `owner`. A report names a proposition by its id, and by its line in the ledger when the proposition has no id that is a non-empty string or shares its id with another proposition that is not retired. What else a report lists is left to issue 71.
+`plugins/propositions/docs/OBLIGATIONS.md` SHALL define a sound article as one for which every entry has the outcome `passed` or `not_applicable` for every unit, and SHALL add no condition outside the table. A verdict against a proposition from a method that no entry lists SHALL count through an entry of its own, `truth.not-refuted`, which states that no verdict on the proposition that counts now, of any method and any reading, is `refuted` or `partial`; its check is `records:not-refuted`, and the specification `verification-records` says which verdict counts. The document SHALL state that an `unverified` outcome counts against soundness in the same way as `failed`, and that while any precondition entry is `failed` or `unverified` the outcomes of obligation entries are not to be trusted until the ledger, sidecars or records are corrected; those outcomes are left as computed. It SHALL state what a report names: for each outcome that is `failed` or `unverified`, the entry and the unit, and for a gap the issue in its `owner`. A report names a proposition by its id, and by its line in the ledger when the proposition has no id that is a non-empty string or shares its id with another proposition that is not retired. What else the command prints is in the specification `obligation-outcomes`.
 
 Where it defines the word, the document SHALL state what the word does not promise: that the article is interesting, or that its argument persuades. It SHALL say that this explains the definition and is no condition outside the table. It SHALL state that the table does not record how much the argument rests on a proposition and that no entry changes with it, with the reason: passing every entry would then mean something else in every article, and an order of work can be computed from data that exists.
 
-The document SHALL state that no article is sound yet and SHALL list the four reasons with the issue that owns each: entries whose `check` is `gap`, each owned by the issue in its `owner`; released checks that do not report which units they examined (issue 68, which takes in issue 63): the commands that do, by the specification `check-report`, are not released, and the check `ledger:replaced-by` has no such report; verification records that do not say what they cover: the format has the fields, and one for the judgment of a warning under `on_warning: judge` (issue 62), and no released tool writes them; and `cross_model` records, which no tool produces yet (issue 21). It SHALL state that the rules that compute an outcome from what the checks report are not written yet (issue 71).
+The document SHALL state that no article is sound yet and SHALL list the four reasons with the issue that owns each: entries whose `check` is `gap`, each owned by the issue in its `owner`; released checks that do not report which units they examined (issue 68, which takes in issue 63): the commands that do, by the specification `check-report`, are not released; verification records that do not say what they cover: the format has the fields, and one for the judgment of a warning under `on_warning: judge` (issue 62), and no released tool writes them; and `cross_model` records, which no tool produces yet (issue 21). It SHALL state that the command that computes an outcome from what the checks report (issue 71) is not released either, and name the three rules that cannot settle their entry for some articles: R9 on a manuscript without a labelled theorem-like environment, the check on the profile of a ledger without `_meta.json`, and R7, R11 and R12 under a schema version below 1.2; and the reading of contradictions, which cannot settle its entry for a proposition that is in no comparison group.
 
 It SHALL also state how the audit's code pass runs on a manuscript that has no analysis code: on an empty directory, as the capability `manuscript-audit` requires. It SHALL state that the pass reads only `.py` files, so that for a manuscript with analysis code in other files the entries that the pass verifies are unverified. The commands of the `propositions` command-line tool are released for macOS only; where the pinned binary is not there, the checks that need it do not run, and the entries they verify are unverified.
 
-It SHALL state one limit of what the table reaches. Numbers are compared with artifacts only in a ledger with the empirical profile. No entry compares the numbers of a manuscript whose ledger has the default profile with an artifact; that is the scope the maintainer accepted on 2026-11-13. Whether a ledger's profile fits its manuscript is a precondition that has no check yet (issue 70).
+It SHALL state one limit of what the table reaches. Numbers are compared with artifacts only in a ledger with the empirical profile. No entry compares the numbers of a manuscript whose ledger has the default profile with an artifact; that is the scope the maintainer accepted on 2026-11-13. Whether a ledger's profile fits its manuscript is a precondition that a reading decides (issue 70).
 
-No executable check: soundness is a definition that the document states for readers and for later tools, and nothing in this change computes it. The guard checks that the document names the four outcomes and the issues that own the reasons no article is sound yet, and that it makes the two statements about the code pass.
+The command `propositions obligations` computes soundness by this definition. The guard checks that the document names the four outcomes and the issues that own the reasons no article is sound yet, and that it makes the two statements about the code pass.
 
 #### Scenario: A gap keeps an article from being sound
 
@@ -746,9 +743,9 @@ tests:
 ---
 ### Requirement: The explanatory document describes the table without restating it
 
-`plugins/propositions/docs/OBLIGATIONS.md` SHALL describe the keys of the data file, the two classes and how to tell them apart, the eight groups and their axioms (and why `motivation` is a group of its own rather than part of `placement`), how applicability is stated and the cases in which a value cannot be read, which checks count as implemented and why the excluded ones are excluded, what the fields of a gap mean, which entries need an external source and why that mark is a key of its own, the two values of `on_warning`, that `info` covers only the warning an entry was reviewed for and that a unit can pass one of the four `info` entries while its criterion does not hold, the four outcomes, the seven points that the outcome rules have to keep, the three outcomes that the table decides by itself, as rules of which the first that fits decides, and that the second of them holds also when a check printed something about the unit, which rules it leaves to issue 71, why no entry passes yet, soundness, the reasons no article is sound yet, how to add or change an entry, why the seventh kind of the premise check of an outline does not fill the entry of the group `motivation` (it reads a plan, and a verdict on a proposition of the ledger needs a record that says which obligation it covers, issue 62), and how the kinds of finding of `propositions:flow-reader` stand to the groups. It SHALL NOT list the entries: it SHALL mention at most two entry ids, as examples.
+`plugins/propositions/docs/OBLIGATIONS.md` SHALL describe the keys of the data file, the two classes and how to tell them apart, the eight groups and their axioms (and why `motivation` is a group of its own rather than part of `placement`), how applicability is stated and the cases in which a value cannot be read, which checks count as implemented and why the excluded ones are excluded, what the fields of a gap mean, which entries need an external source and why that mark is a key of its own, the two values of `on_warning`, that `info` covers only the warning an entry was reviewed for and that a unit can pass one of the four `info` entries while its criterion does not hold, the four outcomes, the seven points that the outcome rules have to keep, the three outcomes that the table decides by itself, as rules of which the first that fits decides, and that the second of them holds also when a check printed something about the unit, how the outcomes are computed: the runs that are needed, when a report counts, and what a finding, a judgment and a reading do; why no entry passes yet, soundness, the reasons no article is sound yet, how to add or change an entry, why the seventh kind of the premise check of an outline does not fill the entry of the group `motivation` (it reads a plan, and a verdict on a proposition of the ledger needs a reading of the text whose records cover a check of that entry), and how the kinds of finding of `propositions:flow-reader` stand to the groups. It SHALL NOT list the entries: it SHALL mention at most two entry ids, as examples.
 
-No executable check for this list beyond what the guard requirement names. A search for a phrase shows that a sentence is present and not that the document explains the thing, and no such search is written for the rest of the list. An independent reader decides cases about outcomes and about the scope of the table from the data file and the document alone; the cases, the reader's answers and the commit they were decided against are recorded on issue 47. What the list asks beyond those cases is checked by review only.
+The specification `obligation-outcomes` holds the rules in full; the document gives them in short and points there. No executable check for this list beyond what the guard requirement names. A search for a phrase shows that a sentence is present and not that the document explains the thing, and no such search is written for the rest of the list. An independent reader decides cases about outcomes and about the scope of the table from the data file and the document alone; the cases, the reader's answers and the commit they were decided against are recorded on issue 47. What the list asks beyond those cases is checked by review only.
 
 `plugins/propositions/docs/VERIFICATION.md` SHALL say that its description of a `supported` proofread record is of the derivation walk, that a record does not say which walk produced it, and that its rule of taking each method's latest record is for the disagreement warning only. For how a record counts toward an article being sound it SHALL point to `OBLIGATIONS.md` and state no rule of its own. It SHALL NOT change the record format. The guard checks for the three phrases that carry these statements: `derivation walk`, `for this warning only` and `OBLIGATIONS.md`.
 
@@ -768,8 +765,6 @@ No executable check for this list beyond what the guard requirement names. A sea
 - **GIVEN** the text of a verification document that names neither `OBLIGATIONS.md` nor the derivation walk
 - **WHEN** the check on that document runs
 - **THEN** it reports a problem for each missing phrase, and one of them names `OBLIGATIONS.md`
-
----
 
 <!-- @trace
 source: idd-47-fix7
@@ -798,16 +793,18 @@ tests:
 ---
 ### Requirement: A guard checks the table
 
-The repository SHALL have automated tests that fail when the data file or the document breaks one of the following: the closed keys, the two classes and their prefixes, the groups, applicability, the inventory and owners, the accounting of checks and vocabulary values, `verified_by` and `on_warning`, the entries that need an outside source, the entries the maintainer reviewed, the limit on entry ids in the document, the four outcomes, the issue numbers, the key `external_source` and the three statements that the document has to carry (what the `owner` of a gap is, how the audit's code pass runs on a manuscript without analysis code, and what that pass does not read), and what `docs/VERIFICATION.md` has to say. What else the requirements above ask of the document is not checked by the guard. A key that is present SHALL hold what the key requires: the guard SHALL refuse `applies` or `axiom` written with no value. When the file is not a mapping, or a value has a type its key does not allow, the guard SHALL report a problem that says so and SHALL NOT end in an unhandled error. The guard SHALL refuse a data file in which one mapping holds the same key twice, because a YAML loader keeps the last value and drops the first without a message. Each failure message SHALL name the entry, value or check concerned. The tests are cases in `tests/test_plugin_payload_tracked.py` whose names start with `test_obligations_`; a change to this capability SHALL add no test file and no script module. A change is accepted only when these cases pass; a skipped case does not count.
+The repository SHALL have automated tests that fail when the data file or the document breaks one of the following: the closed keys, the two classes and their prefixes, the groups, applicability, the inventory and owners, the accounting of checks and vocabulary values, `verified_by` and `on_warning`, the entries that need an outside source, the entries the maintainer reviewed, the limit on entry ids in the document, the four outcomes, the issue numbers, the key `external_source` and the three statements that the document has to carry (what the `owner` of a gap is, how the audit's code pass runs on a manuscript without analysis code, and what that pass does not read), and what `docs/VERIFICATION.md` has to say. What else the requirements above ask of the document is not checked by the guard. A key that is present SHALL hold what the key requires: the guard SHALL refuse `applies` or `axiom` written with no value. When the file is not a mapping, or a value has a type its key does not allow, the guard SHALL report a problem that says so and SHALL NOT end in an unhandled error. The guard SHALL refuse a data file in which one mapping holds the same key twice, because a reader that keeps the last value drops the first without a message. Each failure message SHALL name the entry, value or check concerned. The guard is `tests/PropositionsKitTests/ObligationGuard.swift` and its cases are `ObligationGuardTests.swift` beside it; a change to this capability SHALL add no other test file for the guard and no script module. A change is accepted only when these cases pass; a skipped case does not count.
 
-In the document the guard SHALL look for an entry id, an outcome, an issue number and the statement on the `owner` of a gap as whole terms, not as parts of longer ones: `#210` does not name issue 21, and the word `owner` alone does not say what the `owner` of a gap is. One test SHALL sweep the cases of the guard's two lists of refusals, the format refusals and the values of the wrong type: for each case the unchanged table gives no message that holds all of the case's needles, and the changed table gives exactly one. The sweep covers these two lists only. Of the guard's other refusals some have a case of their own and some have none; that gap is recorded on issue 46.
+In the document the guard SHALL look for an entry id, an outcome, an issue number and the statement on the `owner` of a gap as whole terms, not as parts of longer ones: `#210` does not name issue 21, and the word `owner` alone does not say what the `owner` of a gap is.
 
-The guard is written in Python while the vocabularies it reads are defined in the Python validators. The project rule on the implementation language records this as an exception that ends when the Swift package of issue 46 exists and the vocabularies have a Swift source; the guard then moves to that package's test target.
+Each thing that the guard refuses SHALL have a name, SHALL be reported in one place, and SHALL have a case that changes the committed table or document in memory and fails when that refusal is no longer reported: the unchanged one gives no problem of that name with the case's words, and the changed one exactly one. A test SHALL compare the names with those that the cases try. Each check of the inventory, each entry that this specification pins and each key that it pins of it SHALL have a case of its own.
+
+The guard SHALL take the vocabularies from the lists by which `propositions validate ledger` and `propositions validate structure` judge, and hold no copy of them, and SHALL read the data file with the reader of `propositions obligations`. It is written in Swift and is part of the tests of the package.
 
 #### Scenario: The guard runs with the suite
 
 - **WHEN** the repository's test suite runs
-- **THEN** the cases whose names start with `test_obligations_` run and pass on the committed data file and document
+- **THEN** the cases of the guard run and pass on the committed data file and documents; none of them needs a package that the toolchain does not bring, and only the one that runs `validate-verification.py` on the records in `docs/READINGS.md` needs a Python of 3.10 or later: it is skipped, with that reason, where there is none
 
 #### Scenario: The guard reads the vocabularies from their source
 
@@ -844,7 +841,11 @@ The guard is written in Python while the vocabularies it reads are defined in th
 - **WHEN** the accounting check runs
 - **THEN** it reports a problem that names `section_role` and `afterword`
 
----
+##### Example: a refusal without a case
+
+- **GIVEN** a refusal that is added to the guard and that no case tries
+- **WHEN** the tests run
+- **THEN** one of them fails and gives the name of the refusal
 
 <!-- @trace
 source: idd-47-fix8

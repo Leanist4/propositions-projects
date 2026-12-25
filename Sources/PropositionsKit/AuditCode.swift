@@ -83,6 +83,12 @@ enum AuditCode {
         }.map(\.0), unlisted)
     }
 
+    /// The scripts and the documents that a run on these directories finds, as paths.
+    static func found(manuscript: String, code: String, workingDirectory: URL, read: FilesRead) -> [String] {
+        let request = Request(manuscript: manuscript, code: code, latex: [], shortest: 0, workingDirectory: workingDirectory, read: read)
+        return (files(request, under: code, ".py").found + files(request, under: joined(manuscript, "docs"), ".md").found).map(\.path)
+    }
+
     /// Whether a script or a document is a file; false for a directory and a link to nothing.
     private static func isFile(_ item: Found, _ notes: [String]) throws(Stop) -> Bool {
         do throws(PythonFiles.Unreadable) {

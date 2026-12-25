@@ -63,7 +63,8 @@ rule examined stands once in `scope`: for `overlap`, the propositions that none 
 
 A finding is always on a unit in `examined`. The severity is what the check says of it: `error` when the
 criterion is broken, `warning` when a reader has to decide, `info` when it is listed and no more. What it
-does to an entry of the obligations table is that table's matter ([`OBLIGATIONS.md`](OBLIGATIONS.md)).
+does to an entry of the obligations table is that table's matter: `propositions obligations` reads the
+reports and computes it ([`OBLIGATIONS.md`](OBLIGATIONS.md), "Computing the outcomes").
 
 ## The names of units
 
@@ -92,9 +93,11 @@ because the list of files does not: a rule can be given a file and look at one k
 | `propositions ledger-order`, the dry run only | `order:ledger` | the same |
 | `propositions placement` | `placement:hypothesis`, `placement:interpretation` | the same |
 | `propositions placeholders` | `placeholder:left` | the same |
+| `propositions revise check` | `ledger:replaced-by` | the same |
 | `propositions audit symbols` | `R1` | `audit:R1` |
 | `propositions audit citations` | `R2`, `R2-bis` | `audit:R2`, which stands for both |
 | `propositions overlap` | `overlap` | not there |
+| `propositions comparison-groups` | `comparison-groups` | not there: it lists what a reading has to compare ([`READINGS.md`](READINGS.md)) |
 | `propositions audit code` | `R3`, `R3/references`, `R3/definitions`, `R3/files` | `audit:R3` is `R3`; the other three say more of the same rule |
 | `propositions validate coverage` | `coverage:text`, `coverage:propositions` | the first; the second says which propositions were placed |
 | `propositions validate ledger` | `PROFILE`, `R1`, `R1.5`, `R2`, `R3`, `R4`, `R7`, `R8`, `R9`, `R10`, `R11`, `R12`, `R13`, `source.parts` | `ledger:profile`, `ledger:R1` to `ledger:R13`; `source.parts` is not there |
@@ -104,13 +107,15 @@ because the list of files does not: a rule can be given a file and look at one k
 A validator that gives a report numbers its rules as its messages do (`R9`, `S5`, `V3`); in the obligations
 table the source stands in front of the number (`ledger:R9`).
 
-Six of them have a mode. `cite-order` has `discourse` and `structure` when it used those files: a forward
+Seven of them have a mode. `cite-order` has `discourse` and `structure` when it used those files: a forward
 citation that the sentence announces, or that is made in the abstract, is then `info` and not `warning`.
 `ledger-order` has `tex` when it was given the main file, and orders by the input tree and not by the line
 numbers alone. `validate structure` has `partial` for a run with `--partial`, in which an open commitment, an
 empty thesis and a pending head are no error. `validate ledger` has `strict` for a run in which a warning
-fails. `validate coverage` has `lines`, the range that was asked for.
-`audit code` has `fyi-min-length` and `latex-source-root` when they are not the default.
+fails. `validate coverage` has `lines`, the range that was asked for, and `main` when `--main` was given.
+`revise check` has `ledger-dir`, the directory from which it read other ledgers.
+`audit code` has `fyi-min-length` and `latex-source-root` when they are not the default, and
+`comparison-groups` has `largest`.
 
 `ledger-order --write` takes no `--report`: the ledger that such a report names would be another one
 when the command ends.

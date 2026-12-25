@@ -56,7 +56,7 @@ public enum PropositionsCLI {
                                          write: repoint.write, workingDirectory: workingDirectory)
             }
             if let check = command as? ReviseCheckOptions {
-                return ReviseRun.check(jsonl: check.jsonl, ledgerDir: check.ledgerDir, workingDirectory: workingDirectory)
+                return ReviseRun.check(jsonl: check.jsonl, ledgerDir: check.ledgerDir, report: check.report.path, workingDirectory: workingDirectory)
             }
             if let redirect = command as? RedirectOptions {
                 return ReviseRun.redirect(jsonl: redirect.jsonl, tex: redirect.tex, ledgerDir: redirect.ledgerDir, write: redirect.write,
@@ -187,7 +187,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, LocationsOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self, ValidateOptions.self, RecordsOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, ComparisonGroupsOptions.self, LocationsOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self, ValidateOptions.self, RecordsOptions.self, ObligationsOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -647,6 +647,8 @@ struct ReviseCheckOptions: ParsableCommand {
 
     @Option(help: "The directory the ledger paths are relative to, when --jsonl is a copy with the original's file name (default: the ledger's own).")
     var ledgerDir: String?
+
+    @OptionGroup var report: ReportFileOption
 }
 
 struct RedirectOptions: ParsableCommand {

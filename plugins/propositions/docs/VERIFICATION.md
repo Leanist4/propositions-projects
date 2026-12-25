@@ -48,7 +48,7 @@ passes over the fields without a word.
 ```json
 {"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "lean", "status": "supported", "checked_at": "2026-09-25", "evidence_ref": "proofs/lean4/Proofs/FixedPoint.lean:unique_fixed_point", "tool": {"name": "lean", "version": "4.23.0"}}
 {"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "proofread", "status": "partial", "checked_at": "2026-09-20", "evidence_ref": ".proofread/main.md:L42"}
-{"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "proofread", "status": "supported", "checked_at": "2026-12-26", "evidence_ref": ".proofread/main.md:L42", "read_at": "2026-12-25", "reader": {"model": "claude-opus-5-6", "run": "session-31"}, "covers": ["proofread:L1", "proofread:L2", "proofread:L3", "proofread:L4", "proofread:L5"], "inputs": [{"kind": "proposition", "ref": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"}, {"kind": "manuscript", "ref": "../main.tex", "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"}], "supersedes": ["2bb44f141b9fb6161664bccdbd624606af2617421c13d7718b4b91637c5a383e"]}
+{"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "proofread", "status": "supported", "checked_at": "2026-12-26", "evidence_ref": ".proofread/main.md:L42", "read_at": "2026-12-25", "reader": {"model": "example-model-a", "run": "session-31"}, "covers": ["proofread:L1", "proofread:L2", "proofread:L3", "proofread:L4", "proofread:L5"], "inputs": [{"kind": "proposition", "ref": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"}, {"kind": "manuscript", "ref": "../main.tex", "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"}], "supersedes": ["2bb44f141b9fb6161664bccdbd624606af2617421c13d7718b4b91637c5a383e"]}
 ```
 
 Records are appended, not edited. Re-running a method adds a new record, and
@@ -62,7 +62,9 @@ A record names one proposition. A verdict on the whole article or on a section
 has no record yet: `prop_id` is required and has to be an id of the ledger, and
 a tool that reads only the earlier fields would take such a record as a verdict
 on whichever proposition it named. A verdict on several propositions is one
-record for each, and each names the others in `concerns`.
+record for each, and each names the others in `concerns`. A `supported` that says a
+proposition agrees with others names them there too, and lists them in `inputs`, so
+that the record goes out of date when one of them changes.
 
 ### Inputs
 
@@ -105,7 +107,7 @@ about an earlier version. A file that cannot be read shows neither.
 
 | Value | Meaning |
 |---|---|
-| `proofread` | The proofread skill's per-proposition reading (see below) |
+| `proofread` | The proofread skill's per-proposition walk, or one of its readings for the obligations table (see below) |
 | `lean` | A Lean 4 formal proof checked by the kernel |
 | `exact_certificate` | An exact-arithmetic certificate (rational / interval computation) |
 | `cas` | A computer-algebra recomputation |
@@ -125,8 +127,8 @@ about an earlier version. A file that cannot be read shows neither.
 
 ### What proofread's `supported` means
 
-The proofread skill has two modes, and `supported` means another thing in each.
-`covers` tells which.
+The walk of the proofread skill has two modes, and `supported` means another thing
+in each. `covers` tells which.
 
 **The derivation walk** (Mode A, `proofread:L1` to `L5`). The proposition passed
 all six reading checks: the asserts faithfully decompose the text, the claim type fits, nothing cited
@@ -151,10 +153,17 @@ the text do so, name the manuscript with `--input`. The walk does not say that t
 ledger states the sentence rightly: that is asked by a second walk of the same
 section, whose records cover L1, L2, L3 and L5.
 
+**The readings for the obligations table** (`proofread:contradiction`,
+`proofread:structure`, `proofread:profile`, `proofread:data-class` and
+`proofread:interpretation`, one to a record). Each asks one thing that the walk does
+not, and its status is about that thing and not about the truth of the proposition:
+a `refuted` of `proofread:structure` says that a sidecar is wrong.
+[`READINGS.md`](READINGS.md) says what each asks, what each status stands for, and
+how the record is written by hand until a tool writes it.
+
 A `supported` counts only for the checks in `covers`. A record without `covers`
 does not say which walk produced it. How a record counts toward an article being
-sound is not settled yet: `docs/OBLIGATIONS.md` says why no record can make an
-entry pass today and which issues own what is missing.
+sound is in `docs/OBLIGATIONS.md`, "Computing the outcomes".
 
 ### Records from a source-fidelity review
 
@@ -182,8 +191,8 @@ you name by its full id.
 
 ## Which verdict counts
 
-This rule is applied by `propositions validate verification`, and the outcome
-rules of the obligations table (issue #71) are to use the same one. Verdicts are
+This rule is applied by `propositions validate verification` and by
+`propositions obligations`, which computes the outcomes of the obligations table. Verdicts are
 kept apart by proposition, by method and by reading, that is, by the set of
 checks in `covers`: a derivation walk that supports a proposition does not hide
 what an empirical walk found. A record with `judges` is kept apart by the warning
@@ -233,7 +242,11 @@ is `supported` it stands, but nothing shows it to be about the present version.
 
 A `cross_model` record is a second reading of the checks it `covers`, and has to
 come from another model. The validator reports one whose `reader.model` is that
-of a `proofread` record on the same proposition and a shared check. A
+of a `proofread` record on the same proposition and a shared check. Write the
+identifier of the model as its API has it, such as `claude-opus-5-6`, and the
+same for every record: `propositions obligations` takes two names that differ only
+in letter case, spaces and marks for one model, and cannot see that two other
+names are one. A
 `cross_model` record that names no model cannot be compared; the report of the
 run says so.
 
@@ -242,7 +255,11 @@ run says so.
 Some checks report a warning that a person or a second reader has to judge. The
 judgement is a record with `judges`: `check` is the id of the check, as
 `docs/OBLIGATIONS.md` lists them, and `finding` is the message of the finding.
-`method` is who judged, `human` or `proofread`. `supported` says that the
+`method` is who judged: `human`, or `proofread` with a second judgement of the
+method `cross_model` by another model. `prop_id` is the proposition the finding is
+on. When it is on something else, such as the article or a paragraph of the text,
+`prop_id` is any proposition that the finding concerns, because a record has to
+name one, and `inputs` name a file that was read. `supported` says that the
 criterion holds although the check warned, `refuted` that the warning is right.
 Such a record is no verdict on the proposition's truth, so it has no `covers`
 and does not count under `records:not-refuted`.
@@ -382,7 +399,7 @@ was made; each key is optional, and an option that says something else stops the
 run:
 
 ```
-<!-- proofread-record: {"reading": "derivation", "read_at": "2026-12-25", "reader": {"model": "claude-opus-5-6"}, "ledger_sha256": "…", "inputs": [{"kind": "manuscript", "ref": "../main.tex", "sha256": "…"}]} -->
+<!-- proofread-record: {"reading": "derivation", "read_at": "2026-12-25", "reader": {"model": "example-model-a"}, "ledger_sha256": "…", "inputs": [{"kind": "manuscript", "ref": "../main.tex", "sha256": "…"}]} -->
 ```
 
 `ledger_sha256` is the SHA-256 of the ledger's bytes. When the ledger has changed
