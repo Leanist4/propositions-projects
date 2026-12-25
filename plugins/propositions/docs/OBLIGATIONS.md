@@ -332,7 +332,8 @@ one assigned to a theorem-like block, one with a `basis` edge, one that cites a
 figure, one whose text cites a work. Such an entry is not narrowed to those
 propositions. It applies to every proposition that its `applies` admits, and
 to every proposition when it has none. How a check reports a unit of which the
-criterion asks nothing is part of issue #68.
+criterion asks nothing is in [`CHECK-REPORT.md`](CHECK-REPORT.md): it is listed as
+examined with nothing to compare, apart from the units that the check skipped.
 
 `unconstrained` at the end of the table lists every value of `claim_type`,
 `evidence_class`, the commitment kinds and the section roles that no entry's
@@ -565,7 +566,7 @@ finding and no record stands against the unit. Elsewhere it is `failed` or
 ### Why nothing passes yet
 
 An entry is settled in a unit's favour only by a check that examined the unit
-(point 2), and nothing shows today that a check examined a unit.
+(point 2), and no released check shows today that it examined a unit.
 
 - **Mechanical checks.** A check names a unit when it has a finding for it or
   sets it aside. It does not say which units it examined. A line that says a
@@ -576,7 +577,12 @@ An entry is settled in a unit's favour only by a check that examined the unit
   run with `--partial`. Reading the scripts turned up several hundred paths on
   which a check leaves a unit unexamined without saying so. Issue #68 asks
   every check to report what it examined, and takes in issue #63, which asks
-  the same of R9.
+  the same of R9. What a mechanical check has to show is in
+  [`CHECK-REPORT.md`](CHECK-REPORT.md): for each rule, the units it examined,
+  those that gave it nothing to compare and those it skipped, the mode it ran
+  in, and the digest of each file it judged. The checks that give this report
+  are listed there. They come with the binary after 0.8.1, which is not
+  released, and the Python scripts do not give one.
 - **Verification records.** A record of today's format names no walk and no
   layer of the proofread skill, its `checked_at` is by default the day it was
   converted and not the day of the reading, and it holds no version of what
@@ -640,7 +646,8 @@ Four things keep every article from being sound today, and each has an owner.
 1. **Gaps.** Each entry whose `check` is `gap` is unverified for every unit it
    applies to. Its `owner` is the issue that will supply the check.
 2. **Checks that do not say what they examined.** No mechanical entry can
-   pass until they do. Issue #68.
+   pass until the released checks give the report of
+   [`CHECK-REPORT.md`](CHECK-REPORT.md). Issue #68.
 3. **Records that cannot say what they cover.** No entry that lists methods
    can pass until they do, and a warning under `judge` has no place where the
    judgment is recorded. Issue #62.

@@ -90,6 +90,14 @@ history and the issues they name.
   obligations table names it, `placeholder:left`, for `completeness.no-placeholder`, which was a gap. The
   command is in the source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so
   no skill runs it.
+- Seven checks take `--report <file>` and then also write, as JSON, which units each rule examined, which
+  gave it nothing to compare and which it skipped, with the reason, the mode it ran in, and the SHA-256 of
+  every file it judged (#68): `cite-order`, `ledger-order` (its dry run), `overlap`, `placement`,
+  `placeholders`, `audit symbols` and `audit citations`. A part that was not judged, such as a file that is
+  not followed or a citation of an unknown id, is named in the report also where the command prints nothing
+  about it. What the commands print and their exit codes are as before; a report that cannot be written
+  gives 2 after the result. The format is in `docs/CHECK-REPORT.md`, to which `docs/OBLIGATIONS.md` points.
+  In the source at 0.9.0, which is not released, so no skill passes the option.
 - `propositions outline show` makes the page an author reads before approving an outline, from the copies the
   approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
   their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
