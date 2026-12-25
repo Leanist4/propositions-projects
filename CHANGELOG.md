@@ -63,6 +63,10 @@ history and the issues they name.
 
 ### Fixed
 
+- `propositions phrasing --help` and `propositions outline length --help` print the help of those two
+  commands; they printed that of the whole tool and of `outline` (#230). The help is now looked up in the
+  list of commands the parser reads, and a test asks every command of that list for its help. In the
+  source at 0.9.0, which is not released.
 - The command blocks of ten skills, and of the file `prop-status` and `prop-all` share, no longer rely
   on shell variables of an earlier Bash call, which is a new shell each time: `scripts-and-paths.md`
   says which lines begin every call, and a stage directory is printed when it is made. The checks at
