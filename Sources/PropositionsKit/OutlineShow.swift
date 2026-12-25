@@ -152,14 +152,16 @@ enum OutlineShow {
     }
 
     /// What differs between the approved copy of a section and the section now.
-    private static func difference(_ old: Reading.Entry, _ section: JSONValue, _ records: [JSONValue], _ choices: [JSONValue]) -> [String] {
-        // The two copies of a record are printed whole, a repeated note included.
-        func copy(_ record: JSONValue) -> [String] { var notes = Notes(); return paragraph(record, &notes) }
+    private static func difference(_ old: Reading.Entry, _ section: JSONValue, _ records: [JSONValue], _ choices: [JSONValue], _ groups: OutlineChoices) -> [String] {
+        // The two copies of a record are printed whole, a repeated note included. Only the copy of now
+        // says which option it is in: the approved groups are printed as they are written.
+        func copy(_ record: JSONValue, _ groups: OutlineChoices? = nil) -> [String] { var notes = Notes(); return paragraph(record, &notes, groups) }
         var out = ["What is not listed here is as it was approved.", ""]
         if old.section != section {
             out += ["### The section record was changed", "", "As approved:", ""] + self.section(old.section) + ["Now:", ""] + self.section(section)
         }
-        if !OutlineChoices.stand(approved: old.choices, now: choices) {
+        let regrouped = !OutlineChoices.stand(approved: old.choices, now: choices)
+        if regrouped {
             out += ["### The groups of paragraphs of which only some will stay were changed", "", "As approved:", ""] + written(old.choices) + ["Now:", ""] + written(choices)
         }
         var left = old.paragraphs
@@ -171,9 +173,14 @@ enum OutlineShow {
         for (before, now) in pairs where before != now {
             let id = span(name(now["id"]))
             if let before {
-                out += ["### Changed: \(id)", "", "As approved:", ""] + copy(before) + ["Now:", ""] + copy(now)
+                out += ["### Changed: \(id)", "", "As approved:", ""] + copy(before) + ["Now:", ""] + copy(now, groups)
             } else {
-                out += ["### Added: \(id)", ""] + copy(now)
+                out += ["### Added: \(id)", ""] + copy(now, groups)
+            }
+        }
+        if regrouped {
+            for (before, now) in pairs where before == now && groups.place(now["id"]?.string) != nil {
+                out += ["### Not changed, and in a group now: \(span(name(now["id"])))", ""] + copy(now, groups)
             }
         }
         for record in left { out += ["### Removed: \(span(name(record["id"])))", "", "As approved:", ""] + copy(record) }
@@ -223,7 +230,7 @@ enum OutlineShow {
             if let latest, !same {
                 differs += 1
                 body += ["This section differs from its latest approved copy.", ""]
-                body += added ? whole(section, records, &notes, groups) : difference(latest, section, records, reading.choices(of: records))
+                body += added ? whole(section, records, &notes, groups) : difference(latest, section, records, reading.choices(of: records), groups)
             } else if latest != nil {
                 stands += 1
                 body += ["This section is unchanged since its approval.", ""]
@@ -408,8 +415,10 @@ extension OutlineRun {
         do { new = try OutlineReorder.reorder(sections: sections.data, paragraphs: paragraphs.data, order: ids) } catch {
             return failure("reorder", "\(error)")
         }
+        // The groups of choices are not moved, but two options can open the same commitment only with them.
+        let choices = LedgerOrder.read(place.appendingPathComponent(Outline.choiceFile)).map { String(decoding: $0.data, as: UTF8.self) }
         let findings = OutlineCheck.findings(Outline(sections: String(decoding: new.sections, as: UTF8.self),
-                                                     paragraphs: String(decoding: new.paragraphs, as: UTF8.self), approvals: nil))
+                                                     paragraphs: String(decoding: new.paragraphs, as: UTF8.self), approvals: nil, choices: choices))
         guard findings.isEmpty else {
             return CommandResult(stderr: ["outline reorder: in this order the outline does not pass outline check; nothing was written"] + findings, exitCode: 2)
         }

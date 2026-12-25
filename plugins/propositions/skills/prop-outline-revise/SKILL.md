@@ -65,6 +65,7 @@ Follow these sections of the shared file, without restating their steps here:
   that begin every call";
 - "revise", with the two steps of "draft" it refers to: step 2, for a file the author points to,
   and step 3, for what comes first;
+- "The plugin's tool";
 - after the edits, the checks that "revise" runs: "The write check", "Locators: do they
   resolve" and "References to another outline: do they resolve";
 - then "status" as a whole (its write check on both files, then its two commands), to say which

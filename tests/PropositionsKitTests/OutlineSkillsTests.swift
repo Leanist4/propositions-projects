@@ -135,7 +135,7 @@ struct OutlineActionsFileTests {
     @Test func `What the skill keeps speaks of the actions together`() throws {
         let keeps = LedgerSkill.flat(try LedgerSkill.section(try OutlineSkill.sharedText(), from: "\n## What this skill keeps, and what it does not\n", to: "\n2. "))
         #expect(!keeps.contains("1. In the repository it writes the three outline files"), "\(keeps)")
-        #expect(keeps.contains("the outline actions together write the three outline files and no other file"))
+        #expect(keeps.contains("the outline actions together write the outline files (the three, and `outline-choices.jsonl`) and no other file"))
         #expect(keeps.contains("each skill's own text says which of them it writes"))
     }
 

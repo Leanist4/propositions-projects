@@ -49,9 +49,14 @@ public enum WriteFromOutline {
     }
 
     /// The outline files, each read once, in the order of `files`: three, or four with the choices.
-    static func read(_ directory: URL) throws -> [Data] {
+    /// For a `preview` an outline that was never approved has no approvals file, which reads as an empty one.
+    static func read(_ directory: URL, preview: Bool = false) throws -> [Data] {
         let choices = try absent(directory.appendingPathComponent(Outline.choiceFile))
-        return try (choices ? Array(files.dropLast()) : files).map { try regular(directory.appendingPathComponent($0)).data }
+        return try (choices ? Array(files.dropLast()) : files).map { name in
+            let url = directory.appendingPathComponent(name)
+            if preview, name == Outline.approvalFile, try absent(url) { return Data() }
+            return try regular(url).data
+        }
     }
 
     /// Refuses unless the outline passes `outline check`, names `paragraph` in exactly one paragraph
@@ -200,6 +205,7 @@ public enum WriteFromOutline {
         let outline: Outline
         do { outline = try Outline(directory: directory) } catch { throw fail("\(error)") }
         let outlineIDs = outline.paragraphs.compactMap { $0.value?["id"]?.string }
+        let groups = outline.groups
         let lines = try ReviseLedger.lines(ledger)
         var rows: [String] = [], problems: [String] = []
         var seen: [[UInt32]: Int] = [:]
@@ -218,7 +224,13 @@ public enum WriteFromOutline {
             }
             let matches = lines.filter { same($0.id, first) }
             let live = matches.filter { !$0.isRetired }
-            if live.count != 1 {
+            // The author took another option after the paragraph was written. Its text has to go; once
+            // it is gone and its proposition is retired, nothing is left to report.
+            let isOut = groups.isOut(outlineID)
+            if isOut, live.count == 1 {
+                problems.append("\(at): \(CiteOrder.visible(outlineID)) is in an option that was not chosen, and its paragraph is still in the manuscript")
+            }
+            if live.count != 1, !(isOut && live.isEmpty && !matches.isEmpty) {
                 problems.append("\(at): \(CiteOrder.visible(first)) is \(matches.isEmpty ? "no proposition of the ledger" : live.isEmpty ? "retired" : "the id of several lines")")
             }
             let key = ReviseLedger.key(first)

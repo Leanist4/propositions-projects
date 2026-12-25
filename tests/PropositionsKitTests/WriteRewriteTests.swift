@@ -74,8 +74,8 @@ struct WriteRewriteTests {
     // spec-example: write / a preview before the outline is approved
     @Test func `A preview before the outline is approved`() throws {
         let box = try setUp()
+        // An outline that was never approved has no approvals file at all.
         try FileManager.default.removeItem(at: box.url.appendingPathComponent("paper/outline/outline-approvals.jsonl"))
-        _ = try box.write("", to: "paper/outline/outline-approvals.jsonl")
         let before = try String(contentsOf: box.url.appendingPathComponent("paper/main.tex"), encoding: .utf8)
         #expect(run(Self.prepare, in: box).exitCode == 2)
         let prepared = run(Self.preview, in: box)
@@ -107,6 +107,11 @@ struct WriteRewriteTests {
     @Test func `What a preview does not pass over`() throws {
         let alone = run(WriteParagraphTests.prepare + ["--preview"], in: try setUp())
         #expect(alone == CommandResult(stderr: ["error: --preview goes with --rewrite"], exitCode: 2))
+        // An approvals file with no record is as good as none.
+        let empty = try setUp()
+        _ = try empty.write("", to: "paper/outline/outline-approvals.jsonl")
+        #expect(run(Self.preview, in: empty).exitCode == 0)
+        #expect(run(["check", "--stage", "stage"], in: empty).exitCode == 0)
         // The outline has to keep the format.
         let broken = try setUp()
         _ = try broken.write("[1]\n", to: "paper/outline/outline-paragraphs.jsonl")

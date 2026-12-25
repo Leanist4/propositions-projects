@@ -121,8 +121,10 @@ to R6 there, and R8 for the new propositions) on the staged ledger and the stage
 
 - In its retire step, the replacements of a proposition that is not found again are the new
   propositions of the paragraph whose record names, in `from`, the passage the proposition stood
-  in. A proposition in a passage no record names is retired with no replacement: its text was
-  dropped. Say which propositions are retired and with what.
+  in, other than its topic sentence and its linking sentences (`commentary` with the move
+  `transition`): these make no claim, so no citation may be moved to one. When only those are new, it has no
+  replacement. A proposition in a passage no record names is retired with no replacement: its text
+  was dropped. Say which propositions are retired and with what.
 - Run its commands on the staged paths (`--jsonl <staged ledger> --tex <staged main file>`), never
   on the ledger.
 - When the passage moved to another document (the second of the two runs), its replacements are
@@ -216,19 +218,21 @@ approved. Establish `OUTDIR`, and run the command of G2 with `--preview` added a
 staging directory of its own. The launcher's exit 3, or a message that the option `--preview` is
 unknown (the installed tool is older than 0.9.0), means that this skill cannot make a preview here:
 say so and stop. When a group of `outline-choices.jsonl` has no `chosen`, ask which option the preview
-is to show; that is no choice of the author's for the outline, and nothing is written there.
+is to show; that is no choice of the author's for the outline, and nothing is written there. Before
+anything is edited, keep the text the preview starts from, for V5:
+`cp -R "$WRITE_STAGE/manuscript" "$WRITE_STAGE/before"`.
 
 **V2 — Write it.** Write the copies as G3 says. Leave the staged ledger and the sidecars as they are,
 and write no `outline-map.jsonl`: G4 to G6 are for a rewrite. While writing, keep
 `$WRITE_STAGE/preview-records.jsonl`, one line `{"outline": <record id>, "starts": <the opening words
-of its paragraph>}` for each paragraph; it is for V4, and no command reads it. Then keep the text as it
-was shown: `cp -R "$WRITE_STAGE/manuscript" "$WRITE_STAGE/shown"`.
+of its paragraph>}` for each paragraph; it is for V4, and no command reads it.
 
 **V3 — Check and show.** `"${CLI[@]}" write check --stage "$WRITE_STAGE"` lists each live proposition
 whose text is not in the preview word for word, and how many there are. Compare the list with what was
 rewritten: a proposition is there because its sentence was reworded, because the outline leaves its
 passage out, or because something was lost by mistake. Correct the last kind and run it again. Then
-show the author:
+keep the text as it is shown: `rm -rf "${WRITE_STAGE:?}/shown" && cp -R "$WRITE_STAGE/manuscript"
+"$WRITE_STAGE/shown"` (without the `rm`, a second copy would land inside the first). Show the author:
 
 - the staged main file, and the PDF when the author wants one (compile a copy outside the
   repository);
@@ -237,7 +241,8 @@ show the author:
   left out;
 - the propositions of the list, each with its reason, and the placeholders with their lines.
 
-Say that nothing was written, and that the outline still has to be approved before anything is.
+Say that nothing was written, and that the outline still has to be approved before anything is: with
+`/propositions:prop-approve`, in words about the outline as that skill shows it, not about this text.
 
 **V4 — Bring the author's changes back to the outline.** The author may answer in words, or edit the
 staged files. For edits, compare the files with `shown/`. Take the changes one at a time and find the
@@ -251,14 +256,23 @@ record of each with `preview-records.jsonl`:
 
 Tell the author of each change which of the two it is, and leave none out: a change that is only in the
 preview is lost when the manuscript is rewritten. Do not derive the outline again from the preview;
-that would lose the ids, the sources and the keys the author gave. After the changes, bring the
-preview's text into line with the outline, copy it to `shown/` again, and repeat V3 when the author
-wants to read it once more.
+that would lose the ids, the sources and the keys the author gave.
+
+When the author wants to read it once more after the outline changed, make a new preview: V1 in another
+staging directory, because `write check` reports an outline that changed after `prepare`. Compare the
+two `before/` directories as V5 does, copy the files of the earlier `manuscript/` and its
+`preview-records.jsonl` into the new directory, bring the text into line with the outline, and repeat
+V3. When only wording changed, the directory stays, and V3 is repeated in it.
 
 **V5 — After the approval.** When the outline stands as approved as a whole, start at G1 in a new
-staging directory. In G3 take over the text of the preview, `shown/` with the author's wording, for
-every record that is as the preview had it, so that the author does not read a second version of it,
+staging directory. Before G3 edits anything there, see whether the manuscript changed after the
+preview was made: `diff -r "<staging directory of the preview>/before" "$WRITE_STAGE/manuscript"`.
+Each difference is a change the author made in the manuscript since; carry it into the text that is
+taken over, and tell the author, or the old text would undo it. In G3 take over the
+text of the preview, `shown/` with the author's wording, for every record that is as the preview had it, so that the author does not read a second version of it,
 and write anew only what changed. The gates, the readers and the confirmation are the same as ever.
+The staging directories of the preview can be removed once the rewrite is written (G9), or when the
+author gives the reorganization up; not before, since the text taken over is only there.
 
 ## Report
 

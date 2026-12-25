@@ -74,6 +74,7 @@ Follow these sections of the shared file, without restating their steps here:
 - "How commands are run";
 - "Resolve paths", with "The root is the repository of the outline directory" and "The lines
   that begin every call";
+- "The plugin's tool";
 - "The write check";
 - "Locators: do they resolve" and "References to another outline: do they resolve", which
   "check" runs;
