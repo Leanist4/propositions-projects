@@ -49,23 +49,33 @@ enum ObligationChecks {
         let rules: [String]
     }
 
-    static let all: [Check] = [
-        ["1", "1.5", "2", "3", "4", "7", "8", "9", "10", "11", "12", "13"].map { Check(id: "ledger:R\($0)", command: "validate ledger", rules: ["R\($0)"]) },
-        [Check(id: "ledger:profile", command: "validate ledger", rules: ["PROFILE"])],
-        (1...9).map { Check(id: "structure:S\($0)", command: "validate structure", rules: ["S\($0)"]) },
-        (1...6).map { Check(id: "records:V\($0)", command: "validate verification", rules: ["V\($0)"]) },
-        (1...3).map { Check(id: "audit:R\($0)", command: ["audit symbols", "audit citations", "audit code"][$0 - 1], rules: $0 == 2 ? ["R2", "R2-bis"] : ["R\($0)"]) },
-        [
-            Check(id: "records:not-refuted", command: "validate verification", rules: ["not-refuted"]),
-            Check(id: "coverage:text", command: "validate coverage", rules: ["coverage:text"]),
-            Check(id: "order:ledger", command: "ledger-order", rules: ["order:ledger"]),
-            Check(id: "order:cites", command: "cite-order", rules: ["order:cites"]),
-            Check(id: "ledger:replaced-by", command: "revise check", rules: ["ledger:replaced-by"]),
-            Check(id: "placement:hypothesis", command: "placement", rules: ["placement:hypothesis"]),
-            Check(id: "placement:interpretation", command: "placement", rules: ["placement:interpretation"]),
-            Check(id: "placeholder:left", command: "placeholders", rules: ["placeholder:left"]),
-        ],
-    ].flatMap { $0 }
+    static let all: [Check] = ledgerRules + structureRules + recordRules + auditRules + single
+
+    private static let ledgerRules: [Check] = ["1", "1.5", "2", "3", "4", "7", "8", "9", "10", "11", "12", "13"].map { (rule: String) -> Check in
+        Check(id: "ledger:R\(rule)", command: "validate ledger", rules: ["R\(rule)"])
+    }
+    private static let structureRules: [Check] = (1...9).map { (rule: Int) -> Check in
+        Check(id: "structure:S\(rule)", command: "validate structure", rules: ["S\(rule)"])
+    }
+    private static let recordRules: [Check] = (1...6).map { (rule: Int) -> Check in
+        Check(id: "records:V\(rule)", command: "validate verification", rules: ["V\(rule)"])
+    }
+    private static let auditRules: [Check] = [
+        Check(id: "audit:R1", command: "audit symbols", rules: ["R1"]),
+        Check(id: "audit:R2", command: "audit citations", rules: ["R2", "R2-bis"]),
+        Check(id: "audit:R3", command: "audit code", rules: ["R3"]),
+    ]
+    private static let single: [Check] = [
+        Check(id: "ledger:profile", command: "validate ledger", rules: ["PROFILE"]),
+        Check(id: "records:not-refuted", command: "validate verification", rules: ["not-refuted"]),
+        Check(id: "coverage:text", command: "validate coverage", rules: ["coverage:text"]),
+        Check(id: "order:ledger", command: "ledger-order", rules: ["order:ledger"]),
+        Check(id: "order:cites", command: "cite-order", rules: ["order:cites"]),
+        Check(id: "ledger:replaced-by", command: "revise check", rules: ["ledger:replaced-by"]),
+        Check(id: "placement:hypothesis", command: "placement", rules: ["placement:hypothesis"]),
+        Check(id: "placement:interpretation", command: "placement", rules: ["placement:interpretation"]),
+        Check(id: "placeholder:left", command: "placeholders", rules: ["placeholder:left"]),
+    ]
 
     static func check(_ id: String) -> Check? { all.first { $0.id == id } }
 
