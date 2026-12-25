@@ -72,8 +72,8 @@ like such a line. A line of the ledger that holds no proposition, and is neither
 listed under the same kind of name.
 
 A section or a paragraph of the structure file is named by its id, or by its place in the list, `section 2`,
-when the id does not single it out. A record is named by its line: `line 3`, or `discourse line 3` in a report
-that names lines of the ledger too.
+when the id does not single it out. A record is named by its line in the file that holds it, `line 3`, and a record
+of the discourse file by the file as well, `discourse line 3`.
 
 A rule that judges the whole article has one unit, `article`. It says in `scope` what of the article it read,
 because the list of files does not: a rule can be given a file and look at one kind of command in it.
