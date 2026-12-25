@@ -67,7 +67,8 @@ struct OutlineShowTests {
                           approvals: [Self.approval([(Self.a, old), (Self.b, [end])], whole: true)])
         let text = page(box)
         for part in ["This section differs from its latest approved copy.", "### Changed: ` p-1 `", "p-1.1: A point.", "p-1.1: A new point.", "### Added: ` p-4 `",
-                     "### Removed: ` p-3 `", "p-3.1: Third.", "### The records that stay are in another order", "This section is unchanged since its approval."] {
+                     "### Removed: ` p-3 `", "p-3.1: Third.", "### The records that stay are in another order",
+                     "### Where the added records stand", "p-2\np-1\np-4\n", "This section is unchanged since its approval."] {
             #expect(text.contains(part), "\(part)")
         }
         for part in ["Second.", "Unchanged words.", "The order of the sections"] { #expect(!text.contains(part), "\(part)") }
