@@ -202,7 +202,7 @@ manuscript-tools/
 │   │   └── docs/
 │   │       ├── SKILLS.md          # the skills by what they work on
 │   │       ├── EXTRACTION-PROMPT.md
-│   │       ├── STRUCTURE.md, VERIFICATION.md, OBLIGATIONS.md, OUTLINE.md, vocabulary.md
+│   │       ├── STRUCTURE.md, VERIFICATION.md, OBLIGATIONS.md, CHECK-REPORT.md, OUTLINE.md, vocabulary.md
 │   │       ├── PLAYBOOK.md
 │   │       └── skill-setup/       # text several skills read first (one copy, not one in each)
 │   ├── tschema-check/       # source-fidelity review (migrated from truth-conditions, #4)

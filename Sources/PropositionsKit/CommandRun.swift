@@ -27,36 +27,46 @@ public enum CiteOrderRun {
     /// it was given, and text that comes from a file with its control characters escaped. Without
     /// `structure`, `structure.json` beside the ledger is read when it is there.
     public static func run(jsonl: String, tex: String, discourse: String? = nil, structure: String? = nil,
-                           json: Bool, workingDirectory: URL) -> CommandResult {
+                           json: Bool, report path: String? = nil, workingDirectory: URL) -> CommandResult {
+        let files = FilesRead()
+        let (result, report) = judge(jsonl: jsonl, tex: tex, discourse: discourse, structure: structure, json: json,
+                                     files: files, workingDirectory: workingDirectory)
+        return result.reporting(report ?? .stopped("cite-order", rules: [("order:cites", .proposition)], reason: result.reason),
+                                to: path, workingDirectory: workingDirectory, inputs: files.asked)
+    }
+
+    /// The result, and what was judged; no report when the run stopped before that.
+    private static func judge(jsonl: String, tex: String, discourse: String?, structure: String?, json: Bool,
+                              files: FilesRead, workingDirectory: URL) -> (CommandResult, CheckReport?) {
         func resolve(_ path: String) -> URL {
             path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
         }
         let ledgerURL = resolve(jsonl)
         let mainURL = resolve(tex)
-        guard let text = try? String(contentsOf: ledgerURL, encoding: .utf8) else {
-            return CommandResult(stderr: ["cite-order: cannot read the ledger \(jsonl)"], exitCode: 2)
+        guard let text = files.textWithoutMark(ledgerURL) else {
+            return (CommandResult(stderr: ["cite-order: cannot read the ledger \(jsonl)"], exitCode: 2), nil)
         }
         guard FileManager.default.fileExists(atPath: mainURL.path) else {
-            return CommandResult(stderr: ["cite-order: cannot read the main file \(tex)"], exitCode: 2)
+            return (CommandResult(stderr: ["cite-order: cannot read the main file \(tex)"], exitCode: 2), nil)
         }
         var announcers: Announcers?
         if let discourse {
-            guard let records = try? String(contentsOf: resolve(discourse), encoding: .utf8) else {
-                return CommandResult(stderr: ["cite-order: cannot read the discourse file \(discourse)"], exitCode: 2)
+            guard let records = files.textWithoutMark(resolve(discourse)) else {
+                return (CommandResult(stderr: ["cite-order: cannot read the discourse file \(discourse)"], exitCode: 2), nil)
             }
             announcers = Announcers(jsonl: records)
         }
         let structureURL = structure.map(resolve)
             ?? ledgerURL.deletingLastPathComponent().appendingPathComponent("structure.json")
-        let sections = SectionPlacementRun.text(of: structureURL)
+        let sections = files.text(structureURL)
         if let structure, sections == nil {
-            return CommandResult(stderr: ["cite-order: cannot read the structure file \(structure)"], exitCode: 2)
+            return (CommandResult(stderr: ["cite-order: cannot read the structure file \(structure)"], exitCode: 2), nil)
         }
         let order: ReadingOrder
         do {
-            order = try ReadingOrder(mainFile: mainURL)
+            order = try ReadingOrder(mainFile: mainURL, source: files.source)
         } catch {
-            return CommandResult(stderr: ["cite-order: \(CiteOrder.visible("\(error)"))"], exitCode: 2)
+            return (CommandResult(stderr: ["cite-order: \(CiteOrder.visible("\(error)"))"], exitCode: 2), nil)
         }
         var notes = order.skippedImports.map {
             "[warn] non-standard import macro skipped at \(CiteOrder.visible($0)) (\\subimport/\\subfile/\\import unsupported)"
@@ -64,12 +74,14 @@ public enum CiteOrderRun {
         // The abstract's propositions. A section list that cannot be used changes no result: its citations
         // stay warnings, and the reason is said.
         var abstract: Set<String>?
+        var unknownAbstract: [String] = []
         if sections != nil || FileManager.default.fileExists(atPath: structureURL.path) {
             do {
                 guard let sections else { throw SectionPlacement.Failure(message: "the structure file cannot be read") }
                 abstract = try SectionPlacement.abstract(structure: sections, ledger: text)
             } catch {
                 let reason = (error as? SectionPlacement.Failure)?.message ?? "\(error)"
+                unknownAbstract = ["the abstract is not known: \(reason)"]
                 notes.append("[warn] citations made in the abstract are not counted apart: \(reason)")
             }
         }
@@ -77,13 +89,23 @@ public enum CiteOrderRun {
         let lines: [String]
         if json {
             guard let object = try? CiteOrder.renderJSON(report) else {
-                return CommandResult(stderr: notes + ["cite-order: the report could not be written as JSON"], exitCode: 2)
+                return (CommandResult(stderr: notes + ["cite-order: the report could not be written as JSON"], exitCode: 2), nil)
             }
             lines = [object]
         } else {
             lines = CiteOrder.render(report)
         }
-        return CommandResult(stdout: lines, stderr: notes, exitCode: report.isComplete ? 0 : 1)
+        // The two files by which a forward citation is no warning.
+        var mode: [String: String] = [:]
+        if let discourse { mode["discourse"] = discourse }
+        let structurePath = structure ?? FilesRead.beside(jsonl, "structure.json")
+        if abstract != nil { mode["structure"] = structurePath }
+        var units = report.units
+        units.scope += unknownAbstract
+        let inputs = [(jsonl, ledgerURL)] + FilesRead.tree(order, main: mainURL, given: tex)
+            + (discourse.map { [($0, resolve($0))] } ?? []) + (sections == nil ? [] : [(structurePath, structureURL)])
+        return (CommandResult(stdout: lines, stderr: notes, exitCode: report.isComplete ? 0 : 1),
+                CheckReport(command: "cite-order", mode: mode, inputs: files.inputs(inputs), rules: [units]))
     }
 }
 

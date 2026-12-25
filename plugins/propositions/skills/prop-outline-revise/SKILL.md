@@ -15,8 +15,6 @@ description: >-
   (/propositions:prop-annotate).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
   - AskUserQuestion
 ---

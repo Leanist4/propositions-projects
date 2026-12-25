@@ -129,6 +129,14 @@ history and the issues they name.
   obligations table names it, `placeholder:left`, for `completeness.no-placeholder`, which was a gap. The
   command is in the source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so
   no skill runs it.
+- Seven checks take `--report <file>` and then also write, as JSON, which units each rule examined, which
+  gave it nothing to compare and which it skipped, with the reason, the mode it ran in, and the SHA-256 of
+  every file it judged (#68): `cite-order`, `ledger-order` (its dry run), `overlap`, `placement`,
+  `placeholders`, `audit symbols` and `audit citations`. A part that was not judged, such as a file that is
+  not followed or a citation of an unknown id, is named in the report also where the command prints nothing
+  about it. What the commands print and their exit codes are as before; a report that cannot be written
+  gives 2 after the result. The format is in `docs/CHECK-REPORT.md`, to which `docs/OBLIGATIONS.md` points.
+  In the source at 0.9.0, which is not released, so no skill passes the option.
 - `propositions outline show` makes the page an author reads before approving an outline, from the copies the
   approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
   their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
@@ -330,6 +338,15 @@ history and the issues they name.
   texts find a phrase over a line break and do not take a heading for an opening (#203).
 - The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
   installs `propositions`.
+- `docs/OBLIGATIONS.md` says what "sound" does not promise: that the article is interesting, or that its
+  argument persuades. It also says why the table does not record how much the argument rests on a
+  proposition. No entry of the table changed (#74).
+- No skill of any plugin lists `Write`, `Edit` or `Agent` in its `allowed-tools` any longer (#85). A session
+  whose permission settings ask before a file is written now asks for each file that a skill writes with
+  those tools, on top of the skill's own confirmation. A run with nobody to answer, such as
+  `claude -p`, refuses such a write instead of asking: allow `Write` and `Edit` in the permission
+  settings before the run. Most of the skills still list `Bash`, and a Bash command can write files, so this
+  narrows what runs without a question and blocks no write.
 - `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
   `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
 - `prop-approve` says beside a section whose paragraphs do not carry it, or that has no paragraph, that an

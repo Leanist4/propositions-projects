@@ -388,18 +388,6 @@ struct OutlineSkillTests {
         #expect(flat.contains("that is a revision, made with `propositions:prop-outline-revise`, not here"))
     }
 
-    /// The tools each skill pre-approves are the ones it uses: only approval starts the checker,
-    /// revise edits and does not write whole files, and approval writes only stage files.
-    @Test func `Each skill pre-approves the tools it uses`() throws {
-        let draft = try ConstructionSkill.tools("prop-outline-draft")
-        #expect(!draft.contains("Agent") && draft.contains("Write"), "prop-outline-draft: \(draft)")
-        let revise = try ConstructionSkill.tools("prop-outline-revise")
-        // Write is for the file of changes in the stage directory (issue 281).
-        #expect(!revise.contains("Agent") && revise.contains("Write") && revise.contains("Edit"), "prop-outline-revise: \(revise)")
-        let approve = try ConstructionSkill.tools("prop-approve")
-        #expect(approve.contains("Agent") && approve.contains("Write") && !approve.contains("Edit"), "prop-approve: \(approve)")
-    }
-
     @Test(arguments: OutlineSkill.skills)
     func `A skill sends writing from the outline to the writing skills`(skill: String) throws {
         let flat = LedgerSkill.flat(try LedgerSkill.text(skill))
@@ -482,8 +470,7 @@ struct ProofreadPremiseCheckTests {
             .contains("None of the six procedures changes the manuscript, the ledger, the structure sidecars or the outline files, nor `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` or `APPROVALS.md` of a flow."))
     }
 
-    @Test func `It pre-approves the agent and names the request in its description`() throws {
-        #expect(try ConstructionSkill.tools("prop-proofread").contains("Agent"))
+    @Test func `It names the request in its description`() throws {
         let description = try ConstructionSkill.description("prop-proofread")
         #expect(description.contains("premise check") && description.contains("check this outline"), "\(description)")
     }

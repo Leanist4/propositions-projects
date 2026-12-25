@@ -22,6 +22,12 @@ enum AuditCitations {
         /// Each bibliography file read, as a report names it. A file of the manuscript that holds
         /// `\bibitem` is not among them.
         var files: [String] = []
+        /// Those files with the bytes they were read with.
+        var inputs: [CheckReport.Input] = []
+        /// Entries that could not be read: for the report file (issue 68).
+        var unread: [String] = []
+        /// The places of `\bibitem` without a key after it, as in a `\let`.
+        var keyless: [String] = []
         /// The files of the manuscript that hold a `\bibitem`.
         var itemFiles: [String] = []
         /// Every entry, in the order of the files and of the entries in them.
@@ -187,11 +193,24 @@ enum AuditCitations {
         return false
     }
 
+    /// Whether the text holds a macro's parameter: a `#` that no backslash escapes.
+    static func holdsParameter(_ chars: [Character], _ range: Range<Int>) -> Bool {
+        var at = range.lowerBound
+        while at < range.upperBound {
+            if chars[at] == "\\" { at += 2; continue }
+            if chars[at] == "#" { return true }
+            at += 1
+        }
+        return false
+    }
+
     // MARK: the bibliography
 
     struct Declared {
         var names: [(name: String, place: String)] = []
         var remote = 0
+        /// The remote files, and the commands that name none: for the report file (issue 68).
+        var unread: [String] = []
         var notes: [String] = []
     }
 
@@ -205,7 +224,10 @@ enum AuditCitations {
                 var at = LatexText.skipSpace(chars, from: command.end)
                 switch command.name {
                 case "bibliography":
-                    guard at < chars.count, chars[at] == "{", let group = LatexText.group(chars, at: at) else { continue }
+                    guard at < chars.count, chars[at] == "{", let group = LatexText.group(chars, at: at) else {
+                        declared.unread.append("\\\(command.name) at \(place), which is followed by no name in braces")
+                        continue
+                    }
                     for part in String(chars[group.range]).split(separator: ",") {
                         let name = LedgerOrder.stripped(String(part))
                         if !name.isEmpty { declared.names.append((name.hasSuffix(".bib") ? name : name + ".bib", place)) }
@@ -216,11 +238,15 @@ enum AuditCitations {
                         options = String(chars[group.range])
                         at = LatexText.skipSpace(chars, from: group.end)
                     }
-                    guard at < chars.count, chars[at] == "{", let group = LatexText.group(chars, at: at) else { continue }
+                    guard at < chars.count, chars[at] == "{", let group = LatexText.group(chars, at: at) else {
+                        declared.unread.append("\\\(command.name) at \(place), which is followed by no name in braces")
+                        continue
+                    }
                     let name = LedgerOrder.stripped(String(chars[group.range]))
                     let flat = String(options.filter { !$0.isWhitespace && $0 != "{" && $0 != "}" })
                     if flat.split(separator: ",").contains("location=remote") {
                         declared.remote += 1
+                        declared.unread.append("the remote bibliography \(name) at \(place)")
                         declared.notes.append("[warn] remote bibliography \(CiteOrder.visible(name)) at \(CiteOrder.visible(place)) is not read")
                     } else if !name.isEmpty {
                         declared.names.append((name, place))
@@ -257,6 +283,12 @@ enum AuditCitations {
     /// that an entry written inside `@comment{…}` or a field is not one. A key is followed by a
     /// comma or by the end of the record. Text between records is ignored. The offset is the `@`'s.
     static func entries(in text: [Character]) -> [(key: String, offset: Int)] {
+        var unread: [Int] = []
+        return entries(in: text, unread: &unread)
+    }
+
+    /// The same. `unread` gets the offset of a record without its end, and of one without a key that can be read.
+    static func entries(in text: [Character], unread: inout [Int]) -> [(key: String, offset: Int)] {
         var found: [(String, Int)] = []
         var index = 0
         while index < text.count {
@@ -266,9 +298,12 @@ enum AuditCitations {
             while at < text.count, text[at].isLetter || text[at].isNumber || "_-:.".contains(text[at]) { at += 1 }
             let type = String(text[typeStart..<at]).lowercased()
             let open = LatexText.skipSpace(text, from: at)
-            guard !type.isEmpty, open < text.count, text[open] == "{" || text[open] == "(",
-                  let body = record(text, at: open)
-            else { index += 1; continue }
+            guard !type.isEmpty, open < text.count, text[open] == "{" || text[open] == "(" else { index += 1; continue }
+            guard let body = record(text, at: open) else {
+                unread.append(index)
+                index += 1
+                continue
+            }
             if !directives.contains(type) {
                 let keyStart = LatexText.skipSpace(text, from: open + 1)
                 var keyEnd = keyStart
@@ -276,6 +311,8 @@ enum AuditCitations {
                 let after = LatexText.skipSpace(text, from: keyEnd)
                 if keyEnd > keyStart, after >= body.range.upperBound || text[after] == "," {
                     found.append((String(text[keyStart..<keyEnd]), index))
+                } else {
+                    unread.append(index)
                 }
             }
             index = body.end
@@ -298,27 +335,38 @@ enum AuditCitations {
         })
     }
 
-    /// The key of a `\bibitem` whose name ends at `end`, past its label, and the index after it.
-    static func itemKey(_ chars: [Character], from end: Int) -> (key: String, end: Int)? {
+    /// What stands in the braces of a `\bibitem` whose name ends at `end`, past its label, and the index after them.
+    static func itemArgument(_ chars: [Character], from end: Int) -> (text: String, end: Int)? {
         var at = LatexText.skipSpace(chars, from: end)
         if at < chars.count, chars[at] == "[", let label = LatexText.group(chars, at: at) {
             at = LatexText.skipSpace(chars, from: label.end)
         }
         guard at < chars.count, chars[at] == "{", let group = LatexText.group(chars, at: at) else { return nil }
-        let key = LedgerOrder.stripped(String(chars[group.range]))
-        return key.isEmpty || key.contains("#") ? nil : (key, group.end)
+        return (LedgerOrder.stripped(String(chars[group.range])), group.end)
+    }
+
+    /// The key in that argument; nil when it is empty or a macro's parameter.
+    static func itemKey(_ argument: (text: String, end: Int)?) -> (key: String, end: Int)? {
+        guard let argument, !argument.text.isEmpty, !argument.text.contains("#") else { return nil }
+        return (argument.text, argument.end)
     }
 
     /// The entries the manuscript writes itself: each `\bibitem[label]{key}`, with the text up to the
     /// next one or the end of the list. A key with `#` is the parameter of a definition, and the name
     /// that a definition gives (`\renewcommand\bibitem{…}`) is no entry.
-    static func items(_ manuscript: Audit.Manuscript) -> [Entry] {
-        manuscript.sources.flatMap { source -> [Entry] in
+    static func items(_ manuscript: Audit.Manuscript, keyless: inout [String]) -> [Entry] {
+        var without: [String] = []
+        defer { keyless = without }
+        return manuscript.sources.flatMap { source -> [Entry] in
             let chars = source.code.chars
             let commands = LatexText.commands(chars)
             return commands.enumerated().compactMap { index, command in
-                guard command.name == "bibitem", !LatexReading.isDefined(chars, at: command.start),
-                      let item = itemKey(chars, from: command.end) else { return nil }
+                guard command.name == "bibitem", !LatexReading.isDefined(chars, at: command.start) else { return nil }
+                guard let argument = itemArgument(chars, from: command.end) else {
+                    without.append("\\bibitem at \(source.shown):\(source.line(of: source.code.offsets[command.start]))")
+                    return nil
+                }
+                guard let item = itemKey(argument) else { return nil }
                 let end = commands[(index + 1)...].first { $0.name == "bibitem" || $0.name == "end" }?.start ?? chars.count
                 return Entry(key: item.key, file: source.shown, line: source.line(of: source.code.offsets[command.start]), isItem: true,
                              text: item.end < end ? written(source, source.code, item.end..<end) : "")
@@ -336,7 +384,7 @@ enum AuditCitations {
                 : manuscript.mainDirectory.appendingPathComponent(item.name)
             return (url.standardizedFileURL, item.place)
         }
-        for item in items(manuscript) {
+        for item in items(manuscript, keyless: &bibliography.keyless) {
             bibliography.entries.append(item)
             bibliography.keys.insert(scalars(item.key))
             if !bibliography.itemFiles.contains(item.file) { bibliography.itemFiles.append(item.file) }
@@ -348,16 +396,21 @@ enum AuditCitations {
         var seen = Set<String>()
         for item in urls where seen.insert(item.url.resolvingSymlinksInPath().path).inserted {
             let shown = Audit.shown(item.url, root: manuscript.root, rootShown: manuscript.rootShown)
-            guard let content = Audit.text(of: item.url) else {
+            guard let content = Audit.text(of: item.url, manuscript.files) else {
                 let declaredAt = item.place.map { ", declared at \(CiteOrder.visible($0))" } ?? ""
                 throw Audit.Failure(message: "cannot read the bibliography file \(CiteOrder.visible(shown))\(declaredAt)")
             }
             bibliography.files.append(shown)
+            bibliography.inputs += manuscript.files.inputs([(shown, item.url)])
             let text = Array(LatexLine.splitLines(content).joined(separator: "\n"))
             var starts = [0]
             for (offset, ch) in text.enumerated() where ch == "\n" { starts.append(offset + 1) }
-            for entry in entries(in: text) {
-                let line = starts.lastIndex { $0 <= entry.offset }.map { $0 + 1 } ?? 1
+            func line(of offset: Int) -> Int { starts.lastIndex { $0 <= offset }.map { $0 + 1 } ?? 1 }
+            var unread: [Int] = []
+            let entries = entries(in: text, unread: &unread)
+            bibliography.unread += unread.map { "the entry at \(shown):\(line(of: $0)), which has no end or no key that can be read" }
+            for entry in entries {
+                let line = line(of: entry.offset)
                 let open = text[entry.offset...].firstIndex { $0 == "{" || $0 == "(" }!
                 let end = record(text, at: open)?.end ?? text.count
                 bibliography.entries.append(Entry(key: entry.key, file: shown, line: line, text: collapsed(text[entry.offset..<end])))
@@ -392,27 +445,53 @@ enum AuditCitations {
         var place: (position: [Int], offset: Int) { (position, offset) }
     }
 
-    static func findings(_ manuscript: Audit.Manuscript, bibliography: Bibliography) -> [Audit.Finding] {
+    /// What the two rules looked at, for the report file (issue 68).
+    struct Looked {
+        var commands = 0
+        /// Commands with "cite" in their name that no keys follow.
+        var keyless: [String] = []
+        /// Citations whose key is a macro's parameter: the keys given to the macro are not read there.
+        var parameters: [String] = []
+        /// Citations with a note that holds a macro's parameter: the notes given to the macro are not read there.
+        var notes: [String] = []
+        var keys = 0
+        /// The places of `\nocite{*}`, by which every entry counts as cited.
+        var everything: [String] = []
+    }
+
+    static func findings(_ manuscript: Audit.Manuscript, bibliography: Bibliography) -> (findings: [Audit.Finding], looked: Looked) {
+        var looked = Looked()
         var leaks: [(place: (position: [Int], offset: Int), finding: Audit.Finding)] = []
         var citations: [Citation] = []
         for (sourceIndex, source) in manuscript.sources.enumerated() {
             for piece in [source.code] + source.options {
                 let chars = piece.chars
                 for command in commands(citingIn: chars) {
-                    guard let syntax = command.syntax else { continue }
                     let offset = piece.offsets[command.start]
                     let line = source.line(of: offset)
+                    let place = "\\\(command.name) at \(source.shown):\(line)"
+                    guard let syntax = command.syntax else {
+                        looked.keyless.append(place)
+                        continue
+                    }
                     let keys = keys(chars, syntax)
+                    looked.commands += 1
+                    if writtenKeys(chars, syntax).contains(where: { $0.contains("#") }) { looked.parameters.append(place) }
+                    if command.name == "nocite", keys.contains("*") { looked.everything.append(place) }
                     let position = manuscript.position(source: sourceIndex, offset: offset)
                     citations.append(Citation(name: command.name, keys: keys, source: sourceIndex, offset: offset, position: position))
                     var leaked = syntax.optionals.contains { holdsLabel(chars, $0, only: false) }
+                    var parameter = syntax.optionals.contains { holdsParameter(chars, $0) }
                     var end = syntax.end
                     let next = LatexText.skipSpace(chars, from: syntax.end)
-                    if next < chars.count, chars[next] == "(", let group = LatexText.group(chars, at: next),
-                       holdsLabel(chars, group.range, only: true) {
-                        leaked = true
-                        end = group.end
+                    if next < chars.count, chars[next] == "(", let group = LatexText.group(chars, at: next) {
+                        if holdsParameter(chars, group.range) { parameter = true }
+                        if holdsLabel(chars, group.range, only: true) {
+                            leaked = true
+                            end = group.end
+                        }
                     }
+                    if parameter { looked.notes.append(place) }
                     if leaked {
                         leaks.append(((position, offset), Audit.Finding(
                             rule: "R2", severity: "likely", file: source.shown, line: line,
@@ -453,6 +532,38 @@ enum AuditCitations {
                     proposedFix: "考慮刪除 \(shown) 條目,或確認是否預期但漏 cite"))
             }
         }
-        return findings
+        looked.keys = first.count
+        return (findings, looked)
+    }
+
+    /// The article as each of the two rules looked at it.
+    static func units(_ looked: Looked, _ bibliography: Bibliography, declared: Declared) -> [CheckReport.Rule] {
+        let article = CheckReport.article
+        var labels = CheckReport.Rule("R2", unit: .article)
+        labels.scope = ["the notes in square brackets of \(looked.commands) citation command(s), and a parenthesis that follows one"]
+        if looked.commands == 0 { labels.nothingToCompare = [article] } else { labels.examined = [article] }
+        labels.findings = looked.notes.map {
+            CheckReport.Finding(article, "warning", "not read: the notes given to a macro that holds \($0)")
+        }
+        var keys = CheckReport.Rule("R2-bis", unit: .article)
+        keys.scope = ["\(looked.keys) cited key(s) against \(bibliography.entries.count) entr\(bibliography.entries.count == 1 ? "y" : "ies") of the bibliography, and each entry against the cited keys"]
+        if !looked.everything.isEmpty { keys.scope.append("every entry counts as cited: \(looked.everything.joined(separator: ", "))") }
+        let unread = looked.parameters.map { "the keys given to a macro that holds \($0)" } + (declared.unread + bibliography.unread)
+        let findings = unread.map { CheckReport.Finding(article, "warning", "not read: \($0)") }
+        if looked.keys == 0, bibliography.entries.isEmpty, findings.isEmpty {
+            keys.nothingToCompare = [article]
+        } else {
+            keys.examined = [article]
+            keys.findings = findings
+        }
+        if !looked.keyless.isEmpty {
+            let phrase = "not read as a citation, because no keys follow: \(looked.keyless.joined(separator: ", "))"
+            labels.scope.append(phrase)
+            keys.scope.append(phrase)
+        }
+        if !bibliography.keyless.isEmpty {
+            keys.scope.append("not read as an entry, because no key follows: \(bibliography.keyless.joined(separator: ", "))")
+        }
+        return [labels, keys]
     }
 }
