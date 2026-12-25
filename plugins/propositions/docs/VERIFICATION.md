@@ -24,20 +24,79 @@ One JSON object per line.
 | `prop_id` | ✅ | The ledger `id` (full UUID) this verdict is about |
 | `method` | ✅ | How it was checked — see the vocabulary below |
 | `status` | ✅ | The verdict — see the vocabulary below |
-| `checked_at` | ✅ | `YYYY-MM-DD` date the check ran |
+| `checked_at` | ✅ | `YYYY-MM-DD` date the check ran; for a record made by a converter, the day of the conversion, and `read_at` is the day of the reading |
 | `evidence_ref` | ✅ unless `not_attempted` | Where the evidence lives: a file and line, a Lean constant, a commit, a URL |
 | `evidence_snapshot` | — | A short copy of the evidence (a hash, a statement) in case the reference moves |
 | `tool` | — | `{"name": "...", "version": "..."}` |
 | `checker` | — | Who or what ran the check |
 | `notes` | — | Free text |
+| `read_at` | — | `YYYY-MM-DD` date of the reading; not after `checked_at` |
+| `reader` | — | `{"model": "...", "run": "..."}`: the model that read, and optionally the session or job it read in |
+| `covers` | — | The ids of the checks the reading did, such as `["proofread:L1", "proofread:L2"]` |
+| `inputs` | — | What was read, each `{"kind", "ref", "sha256"}` — see [Inputs](#inputs) |
+| `judges` | — | `{"check": "ledger:R4", "finding": "..."}`: the warning this record judges — see [A judgement on a warning](#a-judgement-on-a-warning) |
+| `supersedes` | — | The digests of the records this one replaces — see [Which verdict counts](#which-verdict-counts) |
+| `concerns` | — | The ids of further propositions the verdict is about, for instance the other side of a contradiction |
+
+The fields from `read_at` on say what a record counts for (issue #62). A record
+without them stays valid. The command that checks them and the converter that
+writes them are in the source of the `propositions` command-line tool at 0.9.0,
+which is not released. Until the plugin pins a binary that has them, its skills
+write and check records without these fields, and `validate-verification.py`
+passes over the fields without a word.
 
 ```json
 {"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "lean", "status": "supported", "checked_at": "2026-09-25", "evidence_ref": "proofs/lean4/Proofs/FixedPoint.lean:unique_fixed_point", "tool": {"name": "lean", "version": "4.23.0"}}
 {"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "proofread", "status": "partial", "checked_at": "2026-09-20", "evidence_ref": ".proofread/main.md:L42"}
+{"prop_id": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "method": "proofread", "status": "supported", "checked_at": "2026-12-26", "evidence_ref": ".proofread/main.md:L42", "read_at": "2026-12-25", "reader": {"model": "claude-opus-5-6", "run": "session-31"}, "covers": ["proofread:L1", "proofread:L2", "proofread:L3", "proofread:L4", "proofread:L5"], "inputs": [{"kind": "proposition", "ref": "019e2fbe-c7f3-77a7-be41-bfde9e052faf", "sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"}, {"kind": "manuscript", "ref": "../main.tex", "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"}], "supersedes": ["2bb44f141b9fb6161664bccdbd624606af2617421c13d7718b4b91637c5a383e"]}
 ```
 
 Records are appended, not edited. Re-running a method adds a new record, and
 the older one stays in the file as history.
+
+The fields make a record comparable, not proof against forgery: whoever can
+edit the manuscript's repository can write any record. What they allow is to
+hold a record against the files, the reader and the run that it names.
+
+A record names one proposition. A verdict on the whole article or on a section
+has no record yet: `prop_id` is required and has to be an id of the ledger, and
+a tool that reads only the earlier fields would take such a record as a verdict
+on whichever proposition it named. A verdict on several propositions is one
+record for each, and each names the others in `concerns`.
+
+### Inputs
+
+| `kind` | `ref` | What `sha256` is taken of |
+|---|---|---|
+| `proposition` | The id of the proposition the record is about, or one in its `concerns` | The proposition's row in the ledger, as below |
+| `cited_proposition` | The id of a proposition it cites | The same |
+| `manuscript` | The path of a file of the manuscript | The bytes of the file |
+| `artifact` | The path of a model, a table, a figure or a script | The bytes of the file |
+| `sidecar` | The path of `structure.json`, `discourse.jsonl` or another file beside the ledger | The bytes of the file |
+
+A path is written from the directory that holds the ledger, whatever directory
+a command runs in, and it is never absolute.
+
+The digest of a proposition is taken of one form of its row, so that it can be
+computed again: the row without the keys `location`, `notes` and
+`cited_by_inferred`, written as JSON in UTF-8 with the keys of every object
+sorted by code point, no white space outside strings, and only `"`, `\` and the
+characters below U+0020 escaped (`\b`, `\t`, `\n`, `\f`, `\r`, and `\u00xx` for the
+rest). The three keys left out are where the text stands, a note, and a list
+that other propositions fill; a change of any other key, also of one that a
+later schema adds, is a change of the proposition. With `jq`, where `$id` is the
+full id:
+
+```bash
+jq -jcS --arg id "$id" 'select(.id == $id) | del(.location, .notes, .cited_by_inferred)' main.jsonl | shasum -a 256
+```
+
+(`jq` stops at a ledger line that begins with `//`, and escapes U+007F, which
+the form above does not.)
+
+The validator computes each digest again. An input that differs, or a
+proposition that is no longer in the ledger, makes the record `stale`: it is
+about an earlier version. A file that cannot be read shows neither.
 
 ## Vocabulary
 
@@ -65,17 +124,93 @@ the older one stays in the file as history.
 
 ### What proofread's `supported` means
 
-A proofread `supported` means the proposition passed all six reading checks:
-the asserts faithfully decompose the text, the claim type fits, nothing cited
+The proofread skill has two modes, and `supported` means another thing in each.
+`covers` tells which.
+
+**The derivation walk** (Mode A, `proofread:L1` to `L5`). The proposition passed
+all six reading checks: the asserts faithfully decompose the text, the claim type fits, nothing cited
 in the text is missing from `cites`, the cited propositions imply this one, the
 evidence class is consistent, and the location is right. It checks the ledger
 entry and the argument's chain. **It is not a formal proof.** A disagreement
 between `proofread` and `lean` is worth reading for exactly this reason.
 
-That describes the derivation walk of the proofread skill. A record does not
-say which walk produced it. How a record counts toward an article being sound
-is not settled yet: `docs/OBLIGATIONS.md` says why no record can make an entry
-pass today and which issues own what is missing.
+**The empirical walk** (Mode B, `proofread:E1` to `E10`). The proposition agrees
+with the data and models it rests on: its numbers are those the artifact gives
+when it is run again (E1), and the data can give them at all (E2); the figure it
+cites shows what it says (E3) and is drawn from a model or data, not from numbers
+typed in (E4); the comparison it states was estimated (E5), and it claims no more
+than its test returned (E6); the sample is the one the model used (E7); each
+variable keeps one role (E8); what it says of a composite holds for each part it
+names (E9); and the exposures it treats as separable are (E10). A layer with
+nothing to look at in the proposition is clean for it. The location is right as
+well. It does not say that the ledger states the sentence rightly: that is asked
+by a second walk of the same section, whose records cover L1, L2, L3 and L5.
+
+A `supported` counts only for the checks in `covers`. A record without `covers`
+does not say which walk produced it. How a record counts toward an article being
+sound is not settled yet: `docs/OBLIGATIONS.md` says why no record can make an
+entry pass today and which issues own what is missing.
+
+## Which verdict counts
+
+This rule is applied by `propositions validate verification`, and the outcome
+rules of the obligations table (issue #71) are to use the same one. Verdicts are
+kept apart by proposition, by method and by reading, that is, by the set of
+checks in `covers`: a derivation walk that supports a proposition does not hide
+what an empirical walk found. A record with `judges` is kept apart by the warning
+it judges. Within one of these:
+
+1. A record that another one names in `supersedes` is replaced. It stays
+   replaced when that other record is itself replaced or goes out of date.
+2. `unresolved` and `not_attempted` are no verdicts. They do not count, and
+   they replace nothing.
+3. A record that is `stale` does not count.
+4. Of the records without `covers`, `inputs`, `supersedes` and `judges`, only
+   the latest verdict counts: the greatest `checked_at`, and on the same day the
+   later line. Nothing else goes by date.
+5. Of the verdicts that are left the unfavourable one stands: `refuted`, then
+   `partial`, then `supported`.
+
+So a proposition that was found wrong and read again on the same text needs a
+record that names the earlier one; without that the earlier one stands. When the
+text was corrected in between, the earlier record is stale and need not be named,
+unless it has no `inputs`.
+
+`supersedes` names a record by its digest: the SHA-256 of the whole record in the
+form described under [Inputs](#inputs), with no key left out. The order of the keys
+and the space between them make no difference, and a record written before this
+field existed has a digest too. The validator prints it for each record that
+stands against a proposition. For another one, on line 12:
+
+```bash
+sed -n 12p verification.jsonl | jq -jcS . | shasum -a 256
+```
+
+A record can replace one of the same proposition and method whose checks it
+covers all, or one that has no `covers`. A record with `judges` replaces a
+judgement on the same warning. Anything else is an error, and so is a digest that
+no record of the file has.
+
+A verdict that does not show what it read counts when it is unfavourable. When it
+is `supported` it stands, but nothing shows it to be about the present version.
+
+### A second reading
+
+A `cross_model` record is a second reading of the checks it `covers`, and has to
+come from another model. The validator reports one whose `reader.model` is that
+of a `proofread` record on the same proposition and a shared check. A
+`cross_model` record that names no model cannot be compared; the report of the
+run says so.
+
+### A judgement on a warning
+
+Some checks report a warning that a person or a second reader has to judge. The
+judgement is a record with `judges`: `check` is the id of the check, as
+`docs/OBLIGATIONS.md` lists them, and `finding` is the message of the finding.
+`method` is who judged, `human` or `proofread`. `supported` says that the
+criterion holds although the check warned, `refuted` that the warning is right.
+Such a record is no verdict on the proposition's truth, so it has no `covers`
+and does not count under `records:not-refuted`.
 
 ## Validator
 
@@ -97,6 +232,33 @@ python3 plugins/propositions/scripts/validate-verification.py \
 Exit code: `0` no errors, `1` at least one error, `2` usage or I/O error. An
 empty `verification.jsonl` is valid.
 
+`propositions validate verification`, with the same two options, is the port of
+this script. It is in the source of the command-line tool at 0.9.0, which is not
+released, so no skill calls it yet. On records without the newer fields it prints
+the same lines, except that `not-refuted` takes the place of the disagreement
+warning below. It also reports:
+
+| Check | Severity | Condition |
+|---|---|---|
+| V1 | error | A newer field that is not of the form given above, or a `supersedes` that names no record it can replace |
+| V2 | error | An id in `concerns` that is not in the ledger |
+| V4 | error | `read_at` is not a valid date, or is after `checked_at` |
+| `stale` | note | An input has changed since it was read, or cannot be read |
+| `same-model` | warning | A `cross_model` record names the model of the first reading |
+| `not-refuted` | warning | By [the rule above](#which-verdict-counts), a verdict of `refuted` or `partial` stands on a proposition that is not retired |
+
+A `not-refuted` line names every verdict on the proposition, so two methods that
+disagree are seen in it, and then the records that stand against it with their
+digests:
+
+```
+[not-refuted] 019e2fbe-…: lean=supported, proofread (derivation)=partial; against it: L2 (2bb44f14…)
+```
+
+The last three do not change the exit code. `--report <file>` also writes, as
+JSON, which records or propositions each rule examined, which gave it nothing to
+compare, which it skipped and why, and the SHA-256 of every file that was read.
+
 ### Cross-method disagreement
 
 For each proposition, each method's **latest** record counts: the greatest
@@ -111,9 +273,11 @@ validator prints
 Disagreements are warnings, not errors. They show which verdicts need a human
 to read them. `unresolved` and `not_attempted` never count as disagreement.
 
-The latest-record rule of this section is for this warning only. Whether an
-entry of the obligations table passes is not decided by this rule; see
-`docs/OBLIGATIONS.md`.
+The latest-record rule of this section is for this warning only, which
+`validate-verification.py` prints. It lets one walk hide what another found, and
+an `unresolved` hide a `refuted`; the command that replaces the script goes by
+[Which verdict counts](#which-verdict-counts). Whether an entry of the obligations
+table passes is not decided by this rule; see `docs/OBLIGATIONS.md`.
 
 ## Connecting a method
 
@@ -156,10 +320,42 @@ reviewer walked. Regenerate old checklists with full ids.
   is skipped and listed on stderr, and the rest are written. A verdict is never moved to a new id by text alone: a re-extracted
   proposition may have different asserts and cites, so re-walk it instead.
 
+`propositions records proofread`, with the same options, is the port of this
+script; it is not released either. Without further options it prints the same
+records. With them it fills in the newer fields:
+
+| Option | Field |
+|---|---|
+| `--reading derivation`, `empirical` or `ledger` | `covers`: L1 to L5, E1 to E10, or L1, L2, L3 and L5. Also `inputs`: the proposition, and in the first and the last the propositions it cites |
+| `--input manuscript=<path>`, `artifact=<path>`, `sidecar=<path>` | `inputs`: a file that was read for every proposition; repeat it for each file |
+| `--artifact-root <directory>` | `inputs`: in an empirical walk, the files in the `artifacts` of each proposition, whose paths are written from that directory |
+| `--read-at <date>` | `read_at` |
+| `--model <name>`, `--run <id>` | `reader` |
+
+The digests are those of the files at the conversion. To show that they are what
+was read, the checklist can carry a note, on one line, that was written when it
+was made; each key is optional, and an option that says something else stops the
+run:
+
+```
+<!-- proofread-record: {"reading": "derivation", "read_at": "2026-12-25", "reader": {"model": "claude-opus-5-6"}, "ledger_sha256": "…", "inputs": [{"kind": "manuscript", "ref": "../main.tex", "sha256": "…"}]} -->
+```
+
+`ledger_sha256` is the SHA-256 of the ledger's bytes. When the ledger has changed
+since, the run stops, and `--read-ledger <file>` gives it the one that was read,
+for instance from the git history; the records then name the versions that were
+read, and the validator says which of them are stale. Without the note and without
+`--read-ledger` the command says that nothing shows which ledger was read. A line
+marked `[-]` was not read, and its record has no `inputs`. The proofread skill does
+not write the note yet: it writes what it writes today until the plugin pins a
+binary with this command.
+
 ### Other methods
 
 Lean, exact certificates, CAS and cross-model re-derivation have no converter
 yet; each will get its own. Until then, append records by hand or from your own
 script. `evidence_ref` is only checked for presence, and each method's
 converter can check that its own evidence exists (for example, that a Lean
-constant is defined).
+constant is defined). A record of a method that does no reading of the proofread
+walk, such as `lean`, has no `covers`; its `inputs` name the proposition whose
+statement was checked.
