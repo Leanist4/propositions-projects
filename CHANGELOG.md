@@ -15,7 +15,8 @@ history and the issues they name.
   version 0.9.0 or later (#281). `propositions outline edit` takes a file of plain text that says which
   sections, paragraphs, points and groups of choices to add, change, move or remove, with the text as it
   is: the tool writes the escapes of JSON, so a `\"` or a `\\` can no longer lose its backslash without
-  a word. It checks the outline with the changes before it writes, keeps copies of the files as they were,
+  a word. It refuses a sentence broken over two lines, a key the format does not have and a key set twice.
+  It checks the outline with the changes before it writes, keeps copies of the files as they were,
   and leaves every other line as it is; `--new` makes the files of derive and draft. In the source at
   0.9.0, which is not released; elsewhere the skills write the lines as before.
 - The reorganized manuscript can be read before its outline is approved (#134). `propositions write

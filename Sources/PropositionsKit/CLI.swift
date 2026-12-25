@@ -813,10 +813,12 @@ struct OutlineEditOptions: ParsableCommand {
               @move section s-method before s-results
               @remove point p-2.4
             The kinds are section, paragraph, point and choice; a place is before, after or in, and an \
-            id. `=` takes the rest of the line as text, `:=` as JSON. All changes are made together. A \
-            line of the outline that no change names keeps its bytes.
-            A dry run unless --write is given. Refused when a new id is in use or was in an approval, or \
-            when the result would not pass outline check.
+            id; a section without a place goes last, also one with a parent. `=` takes the rest of the \
+            line as text, `:=` as JSON. All changes are made together. A line of the outline that no \
+            change names keeps its bytes.
+            A dry run unless --write is given. Refused when a new id is in use or was in an approval, when \
+            a line gives a key that the format does not have and the record neither, when two lines of one \
+            change set the same key, or when the result would not pass outline check.
             Exit codes: 0 written, or nothing to change; 1 a dry run; 2 refused, or a file cannot be \
             read or written.
             """)

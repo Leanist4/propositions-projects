@@ -134,6 +134,16 @@ struct OutlineEditTests {
         ("@change paragraph p-1\nnote", "line 2 of the changes: not `key = text`"),
         ("@change paragraph p-1\nnote =", "no value"),
         ("@change paragraph p-1\nuses := [p-2]", "is not JSON"),
+        ("@change paragraph p-2\nfrom := [{\"file\":\"m.tex\",\"label\":\"a\",\"label\":\"b\"}]", "holds the key \"label\" twice in one object"),
+        // A sentence broken over two lines, a key with a typing error, and a key given twice.
+        ("@change point p-1.1\ntext = The estimator is consistent when\nn = 2m holds.", "line 3 of the changes: \"n\" is no key the format has for a point"),
+        ("@change point p-1.1\ntext = The estimator is consistent when\nthe sample grows.", "a text is one line"),
+        ("@add point p-1.3 in p-1\ntetx = T.", "\"tetx\" is no key the format has for a point"),
+        ("@change point p-1.1\ntext = One.\ntext = Two.", "line 3 of the changes: line 2 of the same change sets this"),
+        ("@change paragraph p-2\nfrom[1].starts = W\nfrom := [{\"file\":\"m.tex\",\"label\":\"a\"}]", "or something in it, already"),
+        // After an entry is taken out, a number no longer says which one is meant.
+        ("@change paragraph p-2\ndelete from[1]\ndelete from[2]", "line 3 of the changes: line 2 took an entry out of this list"),
+        ("@change paragraph p-2\nfrom[2].file = m.tex\nfrom[2].label = b\ndelete from[1]\nfrom[1].starts = W", "line 5 of the changes: line 4 took an entry out of this list"),
         ("@change paragraph p-1\nid = p-9", "an id does not change"),
         ("@change paragraph p-1\nsection = s-b", "`@move paragraph p-1 in`"),
         ("@change paragraph p-1\npoints[1].text = T.", "a point has a change of its own"),
@@ -160,6 +170,76 @@ struct OutlineEditTests {
         #expect(refused.stderr.joined(separator: "\n").contains("nothing was written"))
         #expect(Self.files(box) == before)
         #expect(try FileManager.default.contentsOfDirectory(atPath: box.url.appendingPathComponent("stage").path) == ["changes.txt"])
+    }
+
+    /// The keys the tool takes for a new record are those of the tables of `docs/OUTLINE.md`.
+    @Test func `The keys of the format`() throws {
+        let text = try String(contentsOf: repositoryRoot.appendingPathComponent("plugins/propositions/docs/OUTLINE.md"), encoding: .utf8)
+        for (kind, start) in [(OutlineEdit.Kind.section, "Each line of `outline-sections.jsonl` is a section record."), (.paragraph, "Each line of `outline-paragraphs.jsonl` is a paragraph record."),
+                              (.point, "\nA point is an object.\n"), (.choice, "Each line is a **group**:")] {
+            let after = try #require(text.range(of: start))
+            let table = text[after.upperBound...].split(separator: "\n", omittingEmptySubsequences: true)
+                .drop(while: { !$0.hasPrefix("| Key |") }).dropFirst(2).prefix(while: { $0.hasPrefix("|") })
+            #expect(Set(table.map { String($0.split(separator: "`")[1]) }) == kind.keys, "\(kind)")
+        }
+    }
+
+    @Test func `A key of the author's own, on a record that has it`() throws {
+        let box = try Self.box()
+        #expect(try Self.run("@change paragraph p-1\nn := 2", in: box).exitCode == 0)
+        #expect(try JSONValue.parse(Self.lines("paragraphs", box)[0])["n"] == JSONValue.parse("2"))
+        // The entries that are left are counted again in a second change of the record.
+        #expect(try Self.run("@change paragraph p-2\nfrom[2].file = m.tex\nfrom[2].label = b\ndelete from[1]\n@change paragraph p-2\nfrom[1].label = c", in: box).exitCode == 0)
+        #expect(try JSONValue.parse(Self.lines("paragraphs", box)[1])["from"] == JSONValue.parse(#"[{"file":"m.tex","label":"c"}]"#))
+    }
+
+    // spec-example: article-outline / records the tool does not write again
+    @Test func `Records the tool does not write again`() throws {
+        let twice = #"{"id":"p-1","section":"s-a","note":"the first","points":[{"id":"p-1.1","text":"One."}],"note":"the second"}"#
+        let noList = #"{"id":"p-1","section":"s-a","points":{"id":"p-1.1","text":"One."}}"#
+        for (line, changes, message) in [
+            (twice, "@change paragraph p-1\ndropped = No.", "the record \"p-1\" holds the key \"note\" twice"), (twice, "@change point p-1.1\ntext = T.", "holds the key \"note\" twice"),
+            (twice, "@move paragraph p-1 in s-b", "holds the key \"note\" twice"), (noList, "@add point p-1.2 in p-1\ntext = T.", "is not a list"),
+        ] {
+            let box = try Self.box()
+            _ = try OutlineToolTests.write(Self.sections, [line] + Self.paragraphs.dropFirst(), to: box)
+            let before = Self.files(box), refused = try Self.run(changes, in: box)
+            #expect(refused.exitCode == 2 && refused.stderr.first?.contains(message) == true && refused.stderr.first?.contains("nothing was written") == true, "\(refused)")
+            #expect(Self.files(box) == before)
+        }
+    }
+
+    // spec-example: article-outline / an approvals file that cannot be read
+    @Test func `An approvals file that cannot be read`() throws {
+        let box = try Self.box(approvals: "{\"approved_at\":\n")
+        let refused = try Self.run("@add point p-1.3 in p-1\ntext = T.", in: box)
+        #expect(refused.exitCode == 2 && refused.stderr.first?.contains("the ids in use are not known") == true, "\(refused)")
+        #expect(try Self.run("@change point p-1.1\ntext = T.", in: box).exitCode == 0)
+        #expect(Self.text("approvals", box) == "{\"approved_at\":\n")
+    }
+
+    @Test func `Line ends, and a file of choices without a group`() throws {
+        let box = try Self.box(choices: "\n")
+        _ = try box.write(Self.sections.map { $0 + "\r\n" }.joined(), to: "o/outline-sections.jsonl")
+        #expect(try Self.run("@add section s-c\nheading = C\nsays = C.\nparent = s-a", in: box).exitCode == 0)
+        let written = Data((Self.text("sections", box) ?? "").utf8)
+        #expect(written.filter { $0 == 0x0A }.count == 4 && written.filter { $0 == 0x0D }.count == 4)
+        #expect(Self.text("choices", box) == "\n")
+        // Without a place a section goes last, also one with a parent.
+        let last = try #require(Self.text("sections", box)?.split(separator: "\r\n").last.map(String.init))
+        #expect(try JSONValue.parse(last)["id"]?.string == "s-c")
+    }
+
+    @Test func `A file that changed after it was read`() throws {
+        let box = try Self.box(), place = box.url.appendingPathComponent("o")
+        let names = [Outline.sectionFile, Outline.paragraphFile, Outline.choiceFile]
+        var held: [String: LedgerOrder.Snapshot] = [:]
+        for name in names { held[name] = LedgerOrder.read(place.appendingPathComponent(name)) }
+        #expect(OutlineRun.changed(names, since: held, in: place) == nil)
+        _ = try box.write("", to: "o/outline-choices.jsonl")
+        #expect(OutlineRun.changed(names, since: held, in: place) == Outline.choiceFile)
+        _ = try box.write(Self.paragraphs[0] + "\n", to: "o/outline-paragraphs.jsonl")
+        #expect(OutlineRun.changed(names, since: held, in: place) == Outline.paragraphFile)
     }
 
     // spec-example: article-outline / the copies kept before an edit

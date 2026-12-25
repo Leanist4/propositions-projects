@@ -170,28 +170,44 @@ delete note
   `point` or a `choice` (a group of `outline-choices.jsonl`), by its `id`. All the changes of a file are
   made together, in their order.
 - **The text:** what follows `=` to the end of the line is the text, as it is: write every backslash
-  and every quote once, and nothing around it. White space at either end is not part of it. What
-  follows `:=` is JSON, for a value that is not a string: `carry := true`, `length := 800`,
-  `uses := ["p-2"]`, `options := [["p-3"], ["p-4"]]`. `delete` and a key takes the key out.
+  and every quote once, and nothing around it. A text is one line, however long it is. White space at
+  either end is not part of it. What follows `:=` is JSON, for a value that is not a string:
+  `carry := true`, `length := 800`, `uses := ["p-2"]`, `options := [["p-3"], ["p-4"]]`. `delete` and a
+  key takes the key out.
+- **The keys:** those that `docs/OUTLINE.md` has for the kind, and those the record has already, each
+  once in a change. A key of the author's own is added to a record by hand.
 - **Inside a list:** entries are counted from 1, and the next number adds one: `from[2].label = thm:1`,
-  `delete replaces[1]`. A point is no key of its paragraph: it has changes of its own.
+  `delete replaces[1]`. After a `delete` of an entry no other line of that change counts in the same
+  list: a second `@change` of the record does, and it counts the entries that are left. A point is no
+  key of its paragraph: it has changes of its own.
 - **The place:** `before` or `after` another record of the kind; `in` a section for a paragraph and
   `in` a paragraph for a point, which puts it last there. A paragraph takes the section of its place. A
   section goes after another and the sections under that one, and takes its own sections and all their
-  paragraphs along; what it is under is its `parent`.
+  paragraphs along; what it is under is its `parent`. A new section without a place goes last, also one
+  with a `parent`, so give it one.
 - **What it says:** one line for each record that changed, the directory with copies of the files as
   they were (`before-edit-1`, `before-edit-2`, … in the stage directory), and `ok outline edit: written`
   or `ok outline edit: nothing to change`. That line stands for the `ok` line of the write check: the
   outline was checked before anything was written. An `EMPTY` line means what it means there.
 - **When it refuses:** a new `id` that is in use or was in an approval, a change that names no record,
   or an outline that would not pass the check. It says which line or which records, and nothing is
-  written: correct `changes.txt` and run it again. When it finds fault with a record that no change
-  names, the outline had that fault before: show it to the author, and correct it in the same file of
-  changes with their word.
+  written: correct `changes.txt` and run it again. What the check says counts the lines of the files as
+  they would be. When it finds fault with a record that no change names, the outline had that fault
+  before: show it to the author, and correct it in the same file of changes with their word. An `id` that
+  two records have, a record without one, a key written twice in a record and a line that is not JSON
+  cannot be corrected by a change: correct that line itself with the Edit tool, with their word too.
+- **What only the author can settle:** a `uses` or a `discharges` that no longer fits after a move, a
+  merge, a split or a record that is left out. The tool writes nothing while such an entry is there, so
+  tell the author first and make the edit with what they decide. When they leave the entry open, make
+  this edit as "Without the tool" says, and run the write check after it.
+- **When it says that a file is written already:** another file could not be written. Take the edit back
+  from the copies it named, as below, before anything else.
 
-A `propositions: NOT RUN`, or a status other than 0, 1 and 2, means that nothing was done: go on as
-without the tool. To take an edit back, copy the files of its `before-edit-` directory over those of the
-outline, after the author agrees:
+A `propositions: NOT RUN`, or status 126 or 127, means that nothing was done: go on as without the tool.
+After any other status than 0, 1 and 2 the edit may be made in part: compare the files with the copies
+first. To take an edit back, copy the files of its `before-edit-` directory over those of the
+outline, after the author agrees. That also takes back every later edit and whatever was changed by hand
+since then, so say that first:
 
 ```bash
 B="$STAGE/before-edit-1"
@@ -1147,7 +1163,7 @@ while a command runs.
    to be corrected:
 
    ```bash
-   rm -f "${STAGE:?}/outline-sections.jsonl" "${STAGE:?}/outline-paragraphs.jsonl"
+   rm -f "${STAGE:?}/outline-sections.jsonl" "${STAGE:?}/outline-paragraphs.jsonl" "${STAGE:?}/outline-choices.jsonl"
    "${CLI[@]}" outline edit --new --changes="$STAGE/changes.txt" --write -- "$STAGE"
    ```
 
