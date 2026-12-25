@@ -522,8 +522,10 @@ struct RelocateOptions: ParsableCommand {
         discussion: """
             A dry run unless --write is given. Each proposition that is not retired is looked for in \
             every file of the main file's \\input tree, as written, then with runs of white space \
-            read as one. It is in place, moved (a new location), rewrapped (a new text with other \
-            line breaks, and a new location), ambiguous (in several places outside the file its \
+            read as one. A line that is all comment may stand between two lines of the text, which \
+            leaves it out; a text that holds it is found too. A proposition is in place, moved (a \
+            new location), rewrapped (a new text, with other line breaks or without its comment \
+            lines, and a new location), ambiguous (in several places outside the file its \
             location names) or missing. Only moved and rewrapped lines are written again.
             Exit codes: 0 every proposition in place, or written with nothing left; 1 something \
             would change, or a proposition is ambiguous or missing; 2 a file cannot be read, a \
@@ -663,8 +665,8 @@ struct RedirectOptions: ParsableCommand {
 struct AuditOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "audit",
-        abstract: "Cross-artifact audits of a manuscript: paths of working files, and citations.",
-        subcommands: [AuditSymbolsOptions.self, AuditCitationsOptions.self])
+        abstract: "Cross-artifact audits of a manuscript: paths of working files, citations, and names of the code.",
+        subcommands: [AuditSymbolsOptions.self, AuditCitationsOptions.self, AuditCodeOptions.self])
 }
 
 struct AuditCommonOptions: ParsableArguments {
@@ -1085,5 +1087,6 @@ struct ValidateOptions: ParsableCommand {
         abstract: "Check the ledger, its sidecars and its records.",
         subcommands: [
             ValidateStructureOptions.self,
+            CoverageOptions.self,
         ])
 }

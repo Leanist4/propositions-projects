@@ -150,6 +150,7 @@ Write `$STAGE/new.jsonl`, one proposition per line, in reading order:
 
 - `text` — copied character for character from the source, LaTeX included (`\%`, `\citep{...}`,
   `$...$`). Retyping is how paraphrase creeps in; R1 will catch it, but copying avoids the loop.
+  Leave out only a line that is all comment inside the unit (`SCHEMA.md`, field `text`).
 - `location` — `L<a>` or `L<a>-L<b>` for the main file; `<relpath>.tex:L<a>[-L<b>]` for a file
   under the main file's directory (schema v1.6+). Use the line where the unit starts.
 - `id` — `tmp:<label>` (letters, digits, `_`, `-`), unique within the batch.

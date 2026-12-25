@@ -178,6 +178,13 @@ history and the issues they name.
   gave it nothing to compare and those it passed over with the reason, whether the run was one with
   `--partial`, and the SHA-256 of every file it read. In the source at 0.9.0, which is not released, so the
   skills still run the Python script.
+- `propositions validate coverage` and `propositions audit code` are ports of
+  `check-extraction-coverage.py` and `audit-code-manuscript.py` (#68). They print what the scripts print; the
+  differences are listed in the specifications `proposition-extraction` and `manuscript-audit`. With
+  `--report <file>` each also writes, as JSON, which units its rules examined (paragraphs and propositions for the
+  coverage check; names, files and the article for the code pass), which held nothing to compare, which were
+  passed over and why, and the SHA-256 of each file read. In the source at 0.9.0, which is not released, so the
+  skills and `run-audit.sh` still call the scripts.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 - A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
@@ -312,6 +319,13 @@ history and the issues they name.
   does not hide its first line, and it gives an empty line after `\string` to `\string`, as TeX does (#250).
 - The same script reads the argument of `\nolinkurl` as that of `\url` (#252). A width or an optional argument
   that never closes is looked for up to the next empty line, not to the end of the file.
+- `propositions revise relocate` finds a sentence that has a line of comment between two of its lines (#196).
+  Until now it reported the proposition as missing, whether its text held the comment line or left it out,
+  while R1 and the coverage check found both. The schema now says which form is right, in the field `text`:
+  a line that is all comment inside the sentence is left out, as LaTeX reads it. A row of an earlier
+  ledger that holds the line keeps its text where the same line stands in the manuscript, and otherwise
+  gets the text without it. `propositions overlap` reads such a sentence in the same way. A comment at
+  the end of a line of text is read as before. In the source at 0.9.0, which is not released.
 
 ### Changed
 

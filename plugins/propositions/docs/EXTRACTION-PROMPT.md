@@ -31,7 +31,8 @@ CRITICAL RULES (heterogeneous mode):
    proposition. No skipping, no merging two sentences into one prop.
 2. **Verbatim text**: the `text` field MUST quote the source sentence
    character-for-character (including inline LaTeX math like $\xi_s(x)$).
-   Do NOT paraphrase. Do NOT remove LaTeX escapes.
+   Do NOT paraphrase. Do NOT remove LaTeX escapes. The one thing left out is
+   a line that is all comment inside the sentence (SCHEMA.md, field `text`).
 3. **Display math handling**: if a sentence ends in `:` or `,` and the next
    visual unit is `\[...\]` or `\begin{equation}...\end{equation}`, treat
    the display as part of the same proposition (concatenate text).
@@ -110,7 +111,8 @@ CRITICAL RULES (clause-level mode — strict bijection):
    (including leading whitespace if relevant for unique identification).
    Include the boundary punctuation if it's terminal (e.g. "Hence,").
    Inline math preserved as in source (`$\eta(\lambda, s)$`). DO NOT
-   paraphrase — that goes in `asserts`.
+   paraphrase — that goes in `asserts`. The one thing left out is a line
+   that is all comment inside the clause (SCHEMA.md, field `text`).
 
 4. **Display math (clause-level)**:
    - Display equation `\[...\]` standalone (no prose) → claim_type=display_equation

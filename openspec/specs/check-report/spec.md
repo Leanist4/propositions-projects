@@ -10,7 +10,7 @@ The report that a check writes with `--report <file>`: which units each of its r
 
 A command that has the option `--report <file>` SHALL, when it is given, also write one JSON object to that file, with the keys `report` (the version of the format, `1`), `tool`, `version`, `command`, `mode`, `inputs` and `rules`, in that order. The format is described in `plugins/propositions/docs/CHECK-REPORT.md`.
 
-`rules` SHALL hold one object for each rule of the command, and for a rule that judges units of several kinds one for each kind, with `id`, `unit` (`proposition`, `record`, `paragraph`, `section`, `article` or `file`), and four lists: `examined`, `nothing_to_compare`, `skipped` (each a `unit` and a `reason`) and `findings` (each a `unit`, a `severity` of `error`, `warning` or `info`, and a `message`). For each rule that ran:
+`rules` SHALL hold one object for each rule of the command, and for a rule that judges units of several kinds one for each kind, with `id`, `unit` (`proposition`, `record`, `paragraph`, `section`, `article`, `file` or `name`), and four lists: `examined`, `nothing_to_compare`, `skipped` (each a `unit` and a `reason`) and `findings` (each a `unit`, a `severity` of `error`, `warning` or `info`, and a `message`). For each rule that ran:
 
 1. Every unit of the input SHALL be in exactly one of `examined`, `nothing_to_compare` and `skipped`. `nothing_to_compare` is for a unit that the rule read and of which its criterion asks nothing; `skipped` is for a unit on which nothing was decided.
 2. A finding SHALL be on a unit in `examined`.

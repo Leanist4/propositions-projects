@@ -20,6 +20,8 @@ public struct CheckReport: Equatable, Sendable {
     /// What a rule judges one of.
     public enum Unit: String, Sendable {
         case proposition, record, paragraph, section, article, file
+        /// A name, as the code pass compares the names of the documents with those of the scripts.
+        case name
     }
 
     /// A unit a rule did not examine, and why.
