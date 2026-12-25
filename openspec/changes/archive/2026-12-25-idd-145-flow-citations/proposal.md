@@ -29,6 +29,10 @@ Five subcommands of `propositions flow`, one for each step, and the form of a re
   in the content a page or a second work that no citation of the answer names.
 - A printed page number is taken only when it, or the next number on the page beside it, stands in the text of the PDF. A
   manuscript without page numbers has no printed page to give.
+- A place no command can look up, such as a section or a chapter, is not applied: the author adds it with
+  `flow:flow-revise`. Two works of one author and year are applied only when the answer names the file.
+- The matcher of `cite-check` no longer finds a passage that is cut inside a word or a number (`0.4` in `0.45`), and the
+  specification `cite-check` says so.
 - An added pair of parentheses may hold nothing of the old text: `not` would otherwise become `(not)`.
 - `cite-apply` needs the heading of an entry of `DECISIONS.md` that is there, because a change of a flow has a tag that
   names one. It writes no entry: that is `flow:flow-revise`.

@@ -47,7 +47,7 @@ In every order, the sentences are checked against the ledger and the sources: th
 
 ## Files
 
-The format of a flow is written in one place, `docs/FLOW.md`: the flow file a reader is given, the sources file beside it, the file of positions that left the flow, the record of the author's decisions, the readers' reports the approval record and the record of the writing. `templates/flow/` holds a small fictional flow in that format. The same document defines the markers a manuscript written from a flow carries, one comment line before the text of each position, and the two deliberate differences between the text and the flow; `flow:flow-sync` refuses a manuscript without markers.
+The format of a flow is written in one place, `docs/FLOW.md`: the flow file a reader is given, the sources file beside it, the file of positions that left the flow, the record of the author's decisions, the readers' reports, the approval record and the record of the writing. `templates/flow/` holds a small fictional flow in that format. The same document defines the markers a manuscript written from a flow carries, one comment line before the text of each position, and the two deliberate differences between the text and the flow; `flow:flow-sync` refuses a manuscript without markers.
 
 The sources file can record the field of the manuscript, or the conventions the author names for it. In a field that does not accept an argument by analogy as support, such as psychology, `flow:flow-draft` and `flow:flow-revise` mark each step supported only by analogy and list it with the direct evidence that is missing, and the readers of `propositions:prop-proofread` report such steps. In other fields, and when no field is recorded, nothing is marked.
 

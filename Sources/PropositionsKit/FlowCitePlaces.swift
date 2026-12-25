@@ -141,11 +141,29 @@ extension FlowCite {
     }
 
     /// Whether the text of a page names a numbered thing: an equation by its number in parentheses, any
-    /// other by its word and its number.
+    /// other by its word and its number. `Table 3` and `TABLE III` are one table, and `Figure 2` holds its
+    /// part `2a`.
     static func stands(_ place: Place, on texts: [String]) -> Bool {
-        texts.contains { text in
-            place.kind == "equation" ? text.lowercased().contains("(\(place.number))") : places(in: text, lists: false).places.contains(place)
+        if place.kind == "equation" { return texts.contains { $0.lowercased().contains("(\(place.number))") } }
+        var numbers = [place.number]
+        if place.kind == "figure", let last = place.number.last, last.isLetter, place.number.dropLast().last?.isNumber == true { numbers.append(String(place.number.dropLast())) }
+        let values = numbers.compactMap { value($0) }
+        return texts.contains { text in
+            places(in: text, lists: false).places.contains { found in
+                found.kind == place.kind && (numbers.contains(found.number) || value(found.number).map { values.contains($0) } == true)
+            }
         }
+    }
+
+    /// The value of a number written in digits or in Roman numerals.
+    private static func value(_ number: String) -> Int? {
+        if let value = Int(number) { return value }
+        let digits: [Character: Int] = ["i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000]
+        let parts = number.compactMap { digits[$0] }
+        guard !parts.isEmpty, parts.count == number.count else { return nil }
+        var sum = 0
+        for (index, part) in parts.enumerated() { sum += index + 1 < parts.count && part < parts[index + 1] ? -part : part }
+        return sum
     }
 
     // MARK: the work a citation stands for
@@ -185,6 +203,22 @@ extension FlowCite {
         }
     }
 
+    /// For each parenthesis that has a partner, the index of the partner. One without a partner, as in
+    /// `(0, 1]`, is a mark like any other.
+    static func pairs(_ chars: [Character]) -> [Int: Int] {
+        var open: [Int] = []
+        var found: [Int: Int] = [:]
+        for (index, ch) in chars.enumerated() {
+            if ch == "(" {
+                open.append(index)
+            } else if ch == ")", let start = open.popLast() {
+                found[start] = index
+                found[index] = start
+            }
+        }
+        return found
+    }
+
     /// One part of what a pair of parentheses holds, cut at its semicolons, and the text before it.
     struct Piece {
         let text: String
@@ -193,6 +227,7 @@ extension FlowCite {
 
     static func pieces(_ content: String) -> [Piece] {
         let chars = Array(content)
+        let partner = pairs(chars)
         var found: [Piece] = []
         var depth = 0, start = 0
         func close(_ end: Int) {
@@ -200,10 +235,10 @@ extension FlowCite {
             found.append(Piece(text: text, before: String(chars[..<start])))
         }
         for (index, ch) in chars.enumerated() {
-            if ch == "(" {
+            if ch == "(", partner[index] != nil {
                 depth += 1
                 if depth == 1 { start = index + 1 }
-            } else if ch == ")", depth > 0 {
+            } else if ch == ")", partner[index] != nil {
                 depth -= 1
                 if depth == 0 { close(index) }
             } else if ch == ";", depth == 1 {
@@ -214,25 +249,176 @@ extension FlowCite {
         return found
     }
 
+    /// Words that may stand in a citation beside what was checked.
+    private static let joining: Set<String> = ["and", "et", "al", "see", "also", "cf", "e", "g"]
+
+    /// A word with a capital letter that can be a name.
+    private static func isName(_ token: Token) -> Bool {
+        !token.isNumber && token.text.first?.isUppercase == true && !joining.contains(token.key) && placeWord(token) == nil
+    }
+
+    private static func contains(_ words: [String], _ name: [String]) -> Bool {
+        guard !name.isEmpty, name.count <= words.count else { return false }
+        return (0...(words.count - name.count)).contains { Array(words[$0..<($0 + name.count)]) == name }
+    }
+
+    /// The indices, among the words of a part, of the years that stand for a work. A part that names
+    /// somebody before the year stands for the work only when it names its first author: `(Roe, 1983)` is
+    /// not the work of Doe and Roe, also after a sentence about Doe.
+    static func dated(_ work: Work, in piece: Piece, works: [Work]) -> [Int] {
+        let before = tokens(Array(piece.before)), own = tokens(Array(piece.text))
+        let name = keys(work.author ?? "")
+        return cited(work, in: before + own, works: works).filter { $0 >= before.count }.map { $0 - before.count }.filter { index in
+            let head = own[..<index]
+            return contains(head.map(\.key), name) || !head.contains(where: { isName($0) })
+        }
+    }
+
     /// Whether a part of the parentheses belongs to the citation of a work: by the year in it, or, when it
     /// holds none, because the last work cited before it is this one.
     static func names(_ work: Work, _ piece: Piece, works: [Work]) -> Bool {
-        let before = tokens(Array(piece.before)), own = tokens(Array(piece.text))
-        let at = cited(work, in: before + own, works: works)
-        if own.contains(where: { isYear($0) }) { return at.contains { $0 >= before.count } }
-        guard let last = at.last else { return false }
+        if tokens(Array(piece.text)).contains(where: { isYear($0) }) { return !dated(work, in: piece, works: works).isEmpty }
+        let before = tokens(Array(piece.before))
+        guard let last = cited(work, in: before, works: works).last else { return false }
         return works.allSatisfy { (cited($0, in: before, works: works).last ?? -1) <= last }
+    }
+
+    /// Whether the year at `index` of a part is that of a work the reader lists as missing: both give the
+    /// year and the name. A work of the table can be listed by its key.
+    static func isMissing(_ missing: [String], _ index: Int, of piece: Piece, works: [Work]) -> Bool {
+        let own = tokens(Array(piece.text)), head = own[..<index]
+        let near = head.contains(where: { isName($0) }) ? head.map(\.key) : tokens(Array(piece.before)).suffix(6).map(\.key)
+        return missing.contains { entry in
+            let known = works.first { $0.names.contains(entry) }.map { "\($0.author ?? "") \($0.year ?? "")" }
+            let words = tokens(Array(known ?? entry))
+            guard words.contains(where: { $0.key == own[index].key }), let name = words.first(where: { isName($0) }) else { return false }
+            return near.contains(name.key)
+        }
     }
 
     // MARK: what a changed citation adds
 
-    /// Words that may stand in a citation beside what was checked.
-    private static let joining: Set<String> = ["and", "et", "al", "see", "also", "cf", "e", "g"]
+    /// What a part consists of: its words and numbers, and each other character but a space.
+    private struct Item {
+        let text: String
+        let at: Int
+        /// The index of the word among the words of the part.
+        let word: Int?
+    }
+
+    private static func items(_ chars: [Character], _ words: [Token]) -> [Item] {
+        var found: [Item] = []
+        var index = 0, next = 0
+        while index < chars.count {
+            if next < words.count, words[next].range.lowerBound == index {
+                found.append(Item(text: words[next].text, at: index, word: next))
+                index = words[next].range.upperBound
+                next += 1
+            } else {
+                if chars[index] != " " { found.append(Item(text: String(chars[index]), at: index, word: nil)) }
+                index += 1
+            }
+        }
+        return found
+    }
+
+    /// Whether a year that is added stands with the first author of its work: in the part before it, or
+    /// directly before the parentheses, with nothing between but the other authors.
+    private static func follows(_ work: Work, _ year: Int, of piece: Piece, _ own: [Token]) -> Bool {
+        let name = keys(work.author ?? "")
+        guard !name.isEmpty else { return false }
+        if contains(own[..<year].map(\.key), name) { return true }
+        guard own[..<year].allSatisfy({ isYear($0) || joining.contains($0.key) }), piece.before.last == "(" else { return false }
+        let between = joining.union(["s", "colleagues"]).union(work.authors.flatMap { keys($0) })
+        var words = keys(piece.before)
+        while let last = words.last {
+            if Array(words.suffix(name.count)) == name { return true }
+            guard between.contains(last) else { return false }
+            words.removeLast()
+        }
+        return false
+    }
+
+    /// Which items of a part may be an addition to the citation of a work: the names of its authors, one
+    /// year, the places that were checked for it, joining words, and the marks that go with them. A sign
+    /// that is neither is none, since it can change a number beside it. `cites` says whether the part holds
+    /// a year of the work or a place that was checked.
+    private static func citable(_ work: Work, _ piece: Piece, _ items: [Item], _ own: [Token], locators: [String], works: [Work]) -> (allowed: [Bool], cites: Bool) {
+        let chars = Array(piece.text)
+        var places: [Range<Int>] = []
+        for locator in locators {
+            places += ranges(of: locator, in: chars).filter { range in
+                // `p. 236 days` is no place.
+                guard let next = items.first(where: { $0.at >= range.upperBound }) else { return true }
+                if let word = next.word { return joining.contains(own[word].key) }
+                return [",", ")", "&"].contains(next.text)
+            }
+        }
+        func inPlace(_ at: Int) -> Bool { places.contains { $0.contains(at) } }
+        let years = own.indices.filter { index in
+            isYear(own[index], of: work.year ?? "") && !inPlace(own[index].range.lowerBound) && (index == 0 || placeWord(own[index - 1]) == nil)
+        }
+        let year = years.count == 1 && follows(work, years[0], of: piece, own) ? years[0] : nil
+        let authors = Set((work.authors + [work.author].compactMap { $0 }).flatMap { keys($0) })
+        // An initial tells two authors of one name apart, and nobody compared it.
+        let first = keys(work.author ?? "")
+        let alone = works.allSatisfy { $0 == work || $0.isSameEntry(as: work) || keys($0.author ?? "") != first }
+        func isInitial(_ index: Int) -> Bool {
+            guard alone, own[index].text.count == 1, own[index].text.first?.isUppercase == true, index + 1 < own.count else { return false }
+            let end = own[index].range.upperBound
+            return end < chars.count && chars[end] == "." && (authors.contains(own[index + 1].key) || isInitial(index + 1))
+        }
+        let words = own.indices.map { index in
+            inPlace(own[index].range.lowerBound) || index == year || authors.contains(own[index].key) || joining.contains(own[index].key) || isInitial(index)
+        }
+        let allowed = items.indices.map { index -> Bool in
+            let item = items[index]
+            if inPlace(item.at) { return true }
+            if let word = item.word { return words[word] }
+            let last = index > 0 ? items[index - 1].word : nil, next = index + 1 < items.count ? items[index + 1].word : nil
+            switch item.text {
+            case ",", "&": return true
+            // After a short form only: `.45` is another number than `45`.
+            case ".": return last.map { words[$0] && !own[$0].isNumber && own[$0].range.upperBound == item.at } == true
+            case "(": return next.map { words[$0] } == true
+            case ")": return last.map { words[$0] } == true || (index > 0 && items[index - 1].text == ".") || (index > 0 && inPlace(items[index - 1].at))
+            // Inside a name.
+            case "-", "'", "\u{2019}", "\u{2010}", "\u{2011}":
+                guard let last, let next else { return false }
+                return own[last].range.upperBound == item.at && own[next].range.lowerBound == item.at + 1 && authors.contains(own[last].key) && authors.contains(own[next].key)
+            default: return false
+            }
+        }
+        return (allowed, !years.isEmpty || !places.isEmpty)
+    }
+
+    /// What of `items` is neither in `base`, whose items stand in it in their order, nor allowed; nil when
+    /// `base` does not stand in it.
+    private static func unexplained(_ items: [Item], _ allowed: [Bool], over base: [Item]) -> [String]? {
+        let none = Int.max / 2
+        var cost = [[Int]](repeating: [Int](repeating: none, count: base.count + 1), count: items.count + 1)
+        cost[items.count][base.count] = 0
+        for i in items.indices.reversed() {
+            for j in 0...base.count {
+                var least = cost[i + 1][j] + (allowed[i] ? 0 : 1)
+                if j < base.count, items[i].text == base[j].text { least = min(least, cost[i + 1][j + 1]) }
+                cost[i][j] = least
+            }
+        }
+        guard cost[0][0] <= items.count else { return nil }
+        var found: [String] = []
+        var j = 0
+        for i in items.indices {
+            if j < base.count, items[i].text == base[j].text, cost[i][j] == cost[i + 1][j + 1] { j += 1 } else if !allowed[i] { found.append(items[i].text) }
+        }
+        return found
+    }
 
     /// What the new content says in its parentheses that neither the old content says there nor a quotation
     /// stands for. Each part that is not a part of the old content has to belong to one of the works whose
-    /// quotations were found, and may add the names of its authors, its year and the places that were
-    /// checked for it, with a few joining words. Everything else is named.
+    /// quotations were found and to hold its year or a place that was checked, and may add the names of its
+    /// authors, one year and the places that were checked for it, with a few joining words and their marks.
+    /// Everything else is named, also a sign: any other part stays as it was.
     static func unchecked(old: String, new: String, citations: [(work: Work, locator: String?)], works: [Work]) -> [String] {
         var left = pieces(old).map(\.text)
         var changed: [Piece] = []
@@ -241,45 +427,34 @@ extension FlowCite {
         }
         var problems: [String] = []
         for piece in changed {
-            let chars = Array(piece.text), own = tokens(chars), words = own.map(\.key)
-            // The old part this one was made from: every word of it is there, in its order.
-            var base: [String] = []
-            let candidates = left.indices.filter { index in
-                var rest = keys(left[index])[...]
-                for word in words where rest.first == word { rest = rest.dropFirst() }
-                return rest.isEmpty
-            }
-            if let index = candidates.max(by: { left[$0].count < left[$1].count }) { base = keys(left.remove(at: index)) }
-
-            var fewest: [String]?
-            for (work, _) in citations where names(work, piece, works: works) {
-                var rest = base
-                func take(_ word: String) -> Bool {
-                    guard let index = rest.firstIndex(of: word) else { return false }
-                    rest.remove(at: index)
-                    return true
-                }
-                var checked = Set<Int>()
-                for citation in citations where citation.work == work {
-                    guard let locator = citation.locator else { continue }
-                    for range in ranges(of: locator, in: chars) {
-                        for (index, token) in own.enumerated() where range.contains(token.range.lowerBound) { checked.insert(index) }
-                    }
-                }
-                // What a place holds cannot stand for a second number of the old part.
-                for index in checked.sorted() { _ = take(own[index].key) }
-                let authors = Set((work.authors + [work.author].compactMap { $0 }).flatMap { keys($0) })
-                var open: [String] = []
-                for (index, token) in own.enumerated() where !checked.contains(index) && !take(token.key) {
-                    let year = isYear(token, of: work.year ?? "") && (index == 0 || placeWord(own[index - 1]) == nil)
-                    if !year, !authors.contains(token.key), !joining.contains(token.key) { open.append(token.text) }
-                }
-                if open.count < (fewest?.count ?? Int.max) { fewest = open }
-            }
-            if let fewest {
-                if !fewest.isEmpty { problems.append("no quotation stands for \(fewest.joined(separator: " ")) in (\(piece.text))") }
-            } else {
+            let chars = Array(piece.text), own = tokens(chars), parts = items(chars, own)
+            let mine = citations.filter { names($0.work, piece, works: works) }
+            guard !mine.isEmpty else {
                 problems.append("(\(piece.text)) belongs to no work with a quotation that was found")
+                continue
+            }
+            // Of the old parts it can be made from, the one that leaves least open, and of those the longest.
+            var best: (open: [String], base: Int?, length: Int)?
+            var cites = false
+            for (work, _) in mine {
+                let locators = citations.filter { $0.work == work }.compactMap { $0.locator }
+                let may = citable(work, piece, parts, own, locators: locators, works: works)
+                guard may.cites else { continue }
+                cites = true
+                let bases: [Int?] = [nil] + left.indices.map { Optional($0) }
+                for base in bases {
+                    let characters = Array(base.map { left[$0] } ?? "")
+                    let from = items(characters, tokens(characters))
+                    guard let rest = unexplained(parts, may.allowed, over: from) else { continue }
+                    if let best, (best.open.count, -best.length) <= (rest.count, -from.count) { continue }
+                    best = (rest, base, from.count)
+                }
+            }
+            if let index = best?.base { left.remove(at: index) }
+            if !cites {
+                problems.append("(\(piece.text)) was changed, and holds no year and no place that was checked")
+            } else if let best, !best.open.isEmpty {
+                problems.append("no quotation stands for \(best.open.joined(separator: " ")) in (\(piece.text))")
             }
         }
         return problems

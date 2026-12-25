@@ -145,6 +145,9 @@ struct FlowCiteTests {
         ("a ferry can run in one day is three", 2, "not found"),
         ("falls by -0.45 euros", 2, "on the page"),
         ("falls by 0.45 euros", 2, "not found"),
+        ("0.45 euros", 2, "the quotation is too short to look for"),
+        ("ings a ferry can run in one day", 2, "not found"),
+        ("one day is two (21) and the fare falls by -0.4", 2, "not found"),
         ("run in one day is two, and the fare", 2, "not found"),
         ("is two", 2, "the quotation is too short to look for"),
         ("a ferry can run in one day is two", 9, "the file has 4 pages"),
@@ -187,6 +190,10 @@ struct FlowCiteTests {
         #expect(Self.quotes(box).stderr == ["flow cite-quotes: appendix-b.json: B1.1: \"fine\" is not one of the nine verdicts", "flow cite-quotes: appendix-b.json: K3.1: no position of appendix-b"])
         #expect(try !box.names().contains("results.json"))
         // A verdict that a work supports the position rests on a quotation of it.
+        for (missing, shown) in [(#"Lost (2001)\nZed (1990)"#, #"Lost (2001)\\u{A}Zed (1990)"#), ("Lost (2001); Zed (1990)", "Lost (2001); Zed (1990)")] {
+            try box.write(Self.answer(box, "{\"id\": \"B1.1\", \"verdict\": \"no source\", \"missing\": [\"\(missing)\"]}"), to: "answers/appendix-b.json")
+            #expect(Self.quotes(box).stderr == ["flow cite-quotes: appendix-b.json: B1.1: missing holds \"\(shown)\", with a semicolon, a line break or another character that cannot stand in a source line"])
+        }
         for verdict in ["complete", "needs a citation"] {
             let content = verdict == "complete" ? "" : #", "content": "One ferry runs at most two crossings a day (Doe, 1983).""#
             try box.write(Self.answer(box, "{\"id\": \"B1.1\", \"verdict\": \"\(verdict)\"\(content)}"), to: "answers/appendix-b.json")
@@ -225,6 +232,9 @@ struct FlowCiteTests {
         #expect(try Self.first(position.replacingOccurrences(of: "PRINTED", with: "23")) == "citation | B1.1 | doe-1983, page 2 | on the page; the number 23 is not printed on the page, nor the next number on the page beside it")
         // A page without a number, beside one that has the next.
         let pages = FlowCite.Pages(layout: ["The first page", "Journal of Ferries   237", "- 238 -"], order: [])
+        // The number of all pages is not that of the page.
+        let headed = FlowCite.Pages(layout: ["Ferries   Page 3 of 12", "4/12\nThe text."], order: [])
+        #expect(headed.isPrinted("3", on: 1) && !headed.isPrinted("12", on: 1) && headed.isPrinted("4", on: 2) && !headed.isPrinted("12", on: 2))
         #expect(pages.isPrinted("236", on: 1) && pages.isPrinted("237", on: 2) && pages.isPrinted("238", on: 3) && !pages.isPrinted("235", on: 1) && !pages.isPrinted("236", on: 3))
     }
 
@@ -235,11 +245,16 @@ struct FlowCiteTests {
         let two = position.replacingOccurrences(of: "Table 3, p. 238", with: "Table 3; Zed, 1990")
         #expect(try Self.first(two) == "content | B1.1 | (Zed, 1990) cites a work without a quotation")
         #expect(try Self.first(two.replacingOccurrences(of: #""content":"#, with: #""missing": ["Zed (1990)"], "content":"#)).hasPrefix("flow cite-quotes: "))
+        // The year alone does not say which work is missing.
+        #expect(try Self.first(two.replacingOccurrences(of: #""content":"#, with: #""missing": ["Lost (1990)"], "content":"#)) == "content | B1.1 | (Zed, 1990) cites a work without a quotation")
+        // A page given for one work says nothing about the page of another.
+        let shared = #"{"id": "B1.1", "verdict": "needs a citation", "content": "One ferry runs at most two crossings a day (Doe, 1983, p. 12; Harbour Office, 2025, p. 12).", "citations": [{"work": "doe-1983", "quote": "ferry and its timetable. Table 3 lists", "page": 4}, {"work": "harbour", "quote": "The second ferry was withdrawn on 4 March", "page": 1, "printed": "12", "locator": "p. 12"}]}"#
+        #expect(try Self.first(shared) == "content | B1.1 | Page 12 is in no locator")
         // The place of another work, and a place of a kind that is not compared.
         let other = position.replacingOccurrences(of: "(Doe, 1983, Table 3, p. 238)", with: "(Doe, 1983; Harbour Office, 2025, Table 3)")
         #expect(try Self.first(other) == #"citation | B1.1 | doe-1983, page 4 | on the page; the place "Table 3" does not stand with the author and the year of the work"#)
         let section = position.replacingOccurrences(of: "Table 3, p. 238", with: "Section 3").replacingOccurrences(of: #""locator": "Table 3""#, with: #""locator": "Section 3""#)
-        #expect(try Self.first(section) == #"citation | B1.1 | doe-1983, page 4 | on the page; the place "Section 3" holds more than pages and numbered things such as tables, which are all that is checked"#)
+        #expect(try Self.first(section) == #"citation | B1.1 | doe-1983, page 4 | on the page; the place "Section 3" holds more than pages and numbered things such as tables, which are all that is checked; the author adds any other place, such as a section or a chapter, with flow:flow-revise"#)
     }
 
     @Test func `Two full texts of one work are told apart by the file`() throws {
@@ -247,6 +262,12 @@ struct FlowCiteTests {
         let second: (String) -> String = { $0.replacingOccurrences(of: "\"works\": [", with: "\"works\": [{\"file\": \"preprint.pdf\", \"sha256\": \"0\", \"citekey\": \"doe1983most\", \"bibkey\": \"doe-1983\"},") }
         #expect(try Self.first(position, works: second) == "citation | B1.1 | doe-1983, page 2 | more than one full text or work of that name: file has to say which")
         #expect(try Self.first(position.replacingOccurrences(of: #""page": 2"#, with: #""page": 2, "file": "doe.pdf""#), works: second).hasPrefix("flow cite-quotes: "))
+    }
+
+    @Test func `A page number written as a number, and null for what is not known, are taken`() throws {
+        let position = #"{"id": "B1.1", "verdict": "complete", "note": null, "citations": [{"work": "doe-1983", "quote": "a ferry can run in one day is two", "page": 2, "printed": 236, "locator": null, "file": null}]}"#
+        #expect(try Self.first(position).hasPrefix("flow cite-quotes: "))
+        #expect(try Self.first(position.replacingOccurrences(of: "236", with: "true")).isEmpty)
     }
 
     // MARK: places and works
@@ -265,6 +286,8 @@ struct FlowCiteTests {
         let theorem = FlowCite.Place(kind: "theorem", number: "3"), table = FlowCite.Place(kind: "table", number: "4")
         #expect(!FlowCite.stands(theorem, on: ["the 3 groups"]) && FlowCite.stands(theorem, on: ["THEOREM 3. Two crossings"]))
         #expect(FlowCite.stands(table, on: ["Tables 3 and 4 list"]) && !FlowCite.stands(table, on: ["Table 3, 4 ferries"]) && !FlowCite.stands(table, on: ["Table 4.1"]))
+        #expect(FlowCite.stands(table, on: ["TABLE IV"]) && !FlowCite.stands(table, on: ["TABLE VI"]))
+        #expect(FlowCite.stands(FlowCite.Place(kind: "figure", number: "2a"), on: ["Fig. 2 shows"]) && !FlowCite.stands(FlowCite.Place(kind: "table", number: "2a"), on: ["Table 2 shows"]))
     }
 
     static let doe = FlowCite.Work(file: "doe.pdf", bibkey: "doe-1983", author: "Doe", year: "1983", authors: ["Doe", "Roe"])
@@ -283,6 +306,23 @@ struct FlowCiteTests {
         ("as shown.", "as shown (Harbour Office, 2025, p. 236).", false),
         ("as shown (Doe, 1983).", "as shown (Doe, 1983, p. 236, on calm days).", false),
         ("as shown.", "as shown (p. 236).", false),
+        // A sign is no word, and it changes a number.
+        ("Doe (1983) finds a fall (b = 0.45).", "Doe (1983, p. 236) finds a fall (b = \u{2212}0.45).", false),
+        ("Doe (1983) uses f(x).", "Doe (1983, p. 236) uses f(-x).", false),
+        ("Doe (1983) finds it (p < .05).", "Doe (1983, p. 236) finds it (p !< .05).", false),
+        ("a fall (b = 0.45, Doe, 1983).", "a fall (b = \u{2212}0.45, Doe, 1983, p. 236).", false),
+        ("a fall (b = 45, Doe, 1983).", "a fall (b = .45, Doe, 1983, p. 236).", false),
+        ("a fall (b = 0.45).", "a fall (b = 0.45, Doe, 1983, p. 236).", true),
+        ("as shown (Doe, 1983, 236 days).", "as shown (Doe, 1983, p. 236 days).", false),
+        // One year, with its first author.
+        ("as shown.", "as shown (Doe, 1983a, 1983b).", false),
+        ("as shown (Doe, 1983).", "as shown (Doe, 1983, p. 236, 1983b).", false),
+        ("Doe's rule was confirmed.", "Doe's rule was confirmed (Roe, 1983).", false),
+        ("Doe and Roe prove it.", "Doe and Roe (1983, p. 236) prove it.", true),
+        ("as shown.", "as shown (J. Doe & A. Roe, 1983).", true),
+        // A parenthesis without its partner hides nothing after it.
+        ("in (0, 1] as shown (Doe, 1983).", "in (0, 1] as shown (Doe, 1983, p. 236).", true),
+        ("in (0, 1] as shown (Doe, 1983).", "in (0, 1] as shown (Doe, 1983, p. 99).", false),
     ])
     func `Only what a quotation stands for is added`(old: String, new: String, taken: Bool) {
         let citations: [(work: FlowCite.Work, locator: String?)] = [(Self.doe, "p. 236"), (Self.harbour, nil)]
@@ -335,6 +375,10 @@ struct FlowCiteTests {
         ("it is not shown.", "it is (not) shown.", false),
         ("as shown.", "as shown (Doe, 1983", false),
         ("as shown (Doe).", "as proved (Doe).", false),
+        ("in (0, 1] so.", "in (0, 1] so.", true),
+        ("in (0, 1] so.", "in (0, 1] so (Doe, 1983).", true),
+        ("in (0, 1] so.", "in (0, 1, 2] so.", false),
+        ("in (0, 1] so.", "in (0, 1] so).", false),
     ])
     func `Only additions inside parentheses are taken`(old: String, new: String, adds: Bool) {
         #expect(FlowCite.addsOnly(old, new) == adds)
@@ -375,7 +419,7 @@ struct FlowCiteTests {
             return box.run(["cite-apply", ".", "--results", "results.json", "--decisions", "decisions.json"]).stderr
         }
         #expect(try decide(#"{"apply": ["K3.2"]}"#) == ["flow cite-apply: K3.3: not decided", "flow cite-apply: K3.2: the content does more than add inside parentheses"])
-        #expect(try decide(#"{"apply": ["K3.3"], "leave": [{"id": "K3.2"}]}"#) == ["flow cite-apply: K3.2: left without a reason in why", "flow cite-apply: K3.3: 1 of its 1 quotations are not on their page, or their place does not agree"])
+        #expect(try decide(#"{"apply": ["K3.3"], "leave": [{"id": "K3.2"}]}"#) == ["flow cite-apply: K3.2: left without a reason in why", "flow cite-apply: K3.3: 1 of its 1 quotations are not on their page, or their place does not agree: not found"])
         #expect(try decide(#"{"apply": [], "leave": [{"id": "K3.2", "why": "reworded"}, {"id": "K3.3", "why": "another edition"}]}"#).isEmpty)
         let entry = box.run(["cite-apply", ".", "--results", "results.json", "--decisions", "decisions.json", "--write", "--entry", "2026-12-09, version 3"])
         #expect(entry == CommandResult(stderr: ["flow cite-apply: DECISIONS.md holds no entry headed 2026-12-09, version 3"], exitCode: 2))
@@ -393,6 +437,48 @@ struct FlowCiteTests {
         let result = try dry(#""locator": "p. 12"}"#, second)
         #expect(result.exitCode == 1 && result.stdout.first == "not recorded | K3.2 | doe-1983: the content does not cite it by its first author and year", "\(result)")
         #expect(result.stdout.contains("sources | K3.2 | cited work: harbour2025; cited work: harbour, p. 12; v3: reworded (2026-12-02, version 3)"), "\(result)")
+    }
+
+    @Test func `Two works of one author and year are told apart by the file the reader names`() throws {
+        let box = try Self.ready()
+        let twin: (String) -> String = { $0.replacingOccurrences(of: "\"works\": [", with: "\"works\": [{\"citekey\": \"doe1983other\", \"bibkey\": \"doe-1983b\", \"author\": \"Doe\", \"year\": \"1983\"},") }
+        try box.write(twin(box.text("works.json")), to: "works.json")
+        try box.write(#"{"apply": ["K3.3"], "leave": [{"id": "K3.2", "why": "later"}]}"#, to: "decisions.json")
+        let arguments = ["cite-apply", ".", "--results", "results.json", "--decisions", "decisions.json"]
+        #expect(Self.quotes(box).exitCode == 0)
+        #expect(box.run(arguments) == CommandResult(stderr: ["flow cite-apply: K3.3: doe-1983, doe-1983b have one author and year, and the content does not say which it cites: give file, the name of the PDF the quotation is from, in the citation of the reader's answer, and run cite-quotes again"], exitCode: 2))
+        try Self.answered(box, section: Self.section2.replacingOccurrences(of: #""work": "doe-1983","#, with: #""work": "doe-1983", "file": "doe.pdf","#))
+        _ = Self.quotes(box)
+        let result = box.run(arguments)
+        #expect(result.exitCode == 1 && result.stdout.first == "not told apart | K3.3 | doe-1983, doe-1983b: one author and year; the file of the quotation says doe-1983", "\(result)")
+    }
+
+    @Test func `A decision of the author that is still open is named`() throws {
+        let box = try Self.box()
+        try box.write(FlowCase.text(Self.sources).replacingOccurrences(of: "- K3.3 | ledger: 0198f3a2;", with: "- K3.3 | ledger: 0198f3a2; author to decide;"), to: "SOURCES.md")
+        #expect(box.run(["cite-works", "--library", "library.json", "--bib", "refs.bib", "--fulltext", "pdf", "--out", "works.json"]).exitCode == 0)
+        try Self.answered(box)
+        _ = Self.quotes(box)
+        try box.write(#"{"apply": ["K3.2", "K3.3"]}"#, to: "decisions.json")
+        let result = box.run(["cite-apply", ".", "--results", "results.json", "--decisions", "decisions.json"])
+        #expect(result.exitCode == 1 && result.stdout.filter { $0.hasPrefix("still open | ") } == ["still open | K3.3 | its source line holds author to decide: take the words out with flow:flow-revise when this citation is the author's decision"], "\(result)")
+    }
+
+    @Test func `Nothing is written when nothing changes, and neither file when one cannot be`() throws {
+        let box = try Self.ready()
+        #expect(Self.quotes(box).exitCode == 0)
+        let before = try [box.text("FLOW.md"), box.text("SOURCES.md")], names = try box.names()
+        func apply(_ decisions: String, _ steps: FlowWriteSteps) throws -> CommandResult {
+            try box.write(decisions, to: "decisions.json")
+            return FlowRun.citeApply(directory: ".", results: "results.json", decisions: "decisions.json", entry: Self.entry, write: true, workingDirectory: box.url, steps: steps)
+        }
+        let none = try apply(#"{"apply": [], "leave": [{"id": "K3.2", "why": "later"}, {"id": "K3.3", "why": "later"}]}"#, .system)
+        #expect(none.exitCode == 0 && none.stdout.last == "flow cite-apply: 0 positions changed, 2 left as they are; nothing to write", "\(none)")
+        var steps = FlowWriteSteps.system
+        steps.rename = { from, to in to.hasSuffix("/FLOW.md") ? false : FlowWriteSteps.system.rename(from, to) }
+        #expect(try apply(#"{"apply": ["K3.2", "K3.3"]}"#, steps) == CommandResult(stderr: ["flow cite-apply: not written: FLOW.md cannot be written; SOURCES.md was put back"], exitCode: 2))
+        #expect(try [box.text("FLOW.md"), box.text("SOURCES.md")] == before)
+        #expect(try Set(box.names()) == Set(names + ["decisions.json"]))
     }
 
     // MARK: cite-report

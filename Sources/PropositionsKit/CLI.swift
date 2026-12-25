@@ -1157,7 +1157,8 @@ struct FlowCiteQuotesOptions: ParsableCommand {
             a work supports a position without a quotation of it. The text of a page is what pdftotext of \
             Poppler gives, with its layout kept and in reading order; it is compared as cite-check compares \
             it, so that white space and the hyphens inside words do not count and every other mark does, \
-            and without regard to letter case. A quotation is on the page, on the page beside it, or not \
+            and without regard to letter case, and a quotation is not found where it cuts a word or a \
+            number. A quotation is on the page, on the page beside it, or not \
             found. The place printed in the text is compared too: its pages with the printed pages of the \
             quotations, those with the numbers that stand on the pages of the file, an equation, table or \
             theorem with the page, and the printed page less the page of the file with the other \
@@ -1195,9 +1196,12 @@ struct FlowCiteApplyOptions: ParsableCommand {
             Every changed content of the results has to be decided: the file of decisions holds the list \
             apply with position ids, and the list leave with an id and a reason in why for each. A content \
             is applied only when each of its quotations is on its page, it does nothing but add inside \
-            parentheses, and what it adds is the author, the year and the checked places of a work whose \
-            quotation was found. The source line gets the works the content cites by their first author \
-            and year, the works that were not read in full, and the tag of the entry.
+            parentheses, and what it adds is the author, one year and the checked places of a work whose \
+            quotation was found; any other word, number or sign is refused. A place no command can look \
+            up, such as a section or a chapter, is added with flow:flow-revise. Where two works have one \
+            author and year, the answer of the reader has to name the file. The source line gets the \
+            works the content cites by their first author and year, the works that were not read in full, \
+            and the tag of the entry. The two files are put in place together.
             \(flowCiteExits)
             """)
 

@@ -126,15 +126,22 @@ extension FlowRun {
             for (number, citation) in (item["citations"]?.array ?? []).enumerated() {
                 let place = "\(shown), citation \(number + 1)"
                 if citation["work"]?.nonEmptyString == nil { problems.append("\(place): work is missing") }
+                if citation.has("printed"), FlowCite.printed(citation) == nil { problems.append("\(place): printed is empty, or neither a text nor a number") }
+                for key in ["work", "printed", "locator", "file"] where citation[key]?.string.map({ FlowCite.isVisible($0) }) == false {
+                    problems.append("\(place): \(key) holds a line break or another character that cannot be seen")
+                }
                 if citation["quote"]?.nonEmptyString == nil { problems.append("\(place): quote is missing") }
                 if (FlowCite.integer(citation["page"]) ?? 0) < 1 { problems.append("\(place): page is not a page of the file, counted from 1") }
-                for key in ["printed", "locator", "file"] where citation.has(key) && citation[key]?.nonEmptyString == nil { problems.append("\(place): \(key) is empty or no text") }
+                for key in ["locator", "file"] where citation.has(key) && citation[key]?.nonEmptyString == nil { problems.append("\(place): \(key) is empty or no text") }
             }
             if FlowCite.supported.contains(verdict), item["citations"]?.array?.isEmpty != false {
                 problems.append("\(shown): \(JSONValue.quoted(verdict)) says that a work supports the position, and needs a citation with a quotation")
             }
             if item.has("citations"), item["citations"]?.array == nil { problems.append("\(shown): citations is not a list") }
             if let missing = item["missing"], missing.array?.allSatisfy({ $0.nonEmptyString != nil }) != true { problems.append("\(shown): missing is not a list of works") }
+            for work in (item["missing"]?.array ?? []).compactMap(\.string) where !FlowCite.isVisible(work) || work.contains(";") {
+                problems.append("\(shown): missing holds \(JSONValue.quoted(CiteOrder.visible(work))), with a semicolon, a line break or another character that cannot stand in a source line")
+            }
         }
         problems += section.positions.filter { seen[$0.id] == nil }.map { "\($0.id): no answer" }
         return problems
@@ -177,8 +184,8 @@ extension FlowRun {
         for section in sections {
             let file = folder.appendingPathComponent("\(section.name).json")
             guard let data = FileManager.default.contents(atPath: file.path), let text = FlowBytes.exact(data) else { wrong.append("cannot read \(section.name).json"); continue }
-            guard let answer = try? JSONValue.parse(text) else { wrong.append("\(section.name).json is not JSON"); continue }
-            let twice = CiteCheck.keysWrittenTwice(answer)
+            guard let written = try? JSONValue.parse(text) else { wrong.append("\(section.name).json is not JSON"); continue }
+            let twice = CiteCheck.keysWrittenTwice(written), answer = FlowCite.withoutNulls(written)
             guard twice.isEmpty else {
                 wrong += twice.map { "\(section.name).json: the key \(JSONValue.quoted($0)) is written twice in one object" }
                 continue
@@ -213,7 +220,7 @@ extension FlowRun {
                 let parts = FlowCite.pieces(content)
                 for citation in citations {
                     let name = citation["work"]!.string!, page = FlowCite.integer(citation["page"])!, quote = citation["quote"]!.string!
-                    let plain = FlowCite.plain(quote), printed = citation["printed"]?.string
+                    let plain = FlowCite.plain(quote), printed = FlowCite.printed(citation)
                     var result = "", problems: [String] = []
                     let found = meant(citation)
                     let work = found.count == 1 ? found[0] : nil
@@ -261,11 +268,14 @@ extension FlowRun {
                             problems.append("\(shown) does not stand with the author and the year of the work")
                         }
                         let named = FlowCite.places(in: locator, lists: true)
-                        if named.places.isEmpty || !named.other.isEmpty { problems.append("\(shown) holds more than pages and numbered things such as tables, which are all that is checked") }
+                        let marks = locator.allSatisfy { $0.isLetter || $0.isNumber || $0.isWhitespace || ".,&()-\u{2010}\u{2011}\u{2013}\u{2014}\u{2212}".contains($0) }
+                        if named.places.isEmpty || !named.other.isEmpty || !marks {
+                            problems.append("\(shown) holds more than pages and numbered things such as tables, which are all that is checked; the author adds any other place, such as a section or a chapter, with flow:flow-revise")
+                        }
                         for place in named.places {
                             if place.kind == "page" {
                                 // Every page it names is the printed page of a quotation of this work.
-                                let given = citations.filter { work != nil && meant($0) == found }.compactMap { $0["printed"]?.string?.lowercased() }
+                                let given = citations.filter { work != nil && meant($0) == found }.compactMap { FlowCite.printed($0)?.lowercased() }
                                 if printed?.lowercased() != place.number, !given.contains(place.number) { problems.append("no quotation is given from page \(place.number)") }
                             } else if let pages, !FlowCite.stands(place, on: pages.texts(page)) {
                                 problems.append("\(place.shown) is not on the page")
@@ -279,24 +289,29 @@ extension FlowRun {
                         report.append("citation | \(position.id) | \(CiteOrder.visible(name)), page \(page) | \(([result] + problems).joined(separator: "; "))")
                     }
                     results.append(FlowCite.object([
-                        ("work", .string(name)), ("file", work?.file.map { JSONValue.string($0) }), ("quote", .string(quote)), ("page", FlowCite.number(page)), ("printed", citation["printed"]),
-                        ("locator", citation["locator"]), ("result", .string(result)), ("problems", problems.isEmpty ? nil : .array(problems.map { .string($0) })),
+                        ("work", .string(name)), ("file", work?.file.map { JSONValue.string($0) }), ("quote", .string(quote)), ("page", FlowCite.number(page)), ("printed", printed.map { JSONValue.string($0) }),
+                        ("locator", citation["locator"]), ("chosen", citation.has("file") ? .bool(true) : nil), ("result", .string(result)), ("problems", problems.isEmpty ? nil : .array(problems.map { .string($0) })),
                     ]))
                 }
                 // A place in the text that no locator gives, and a work without a quotation, were compared with nothing.
                 var open: [String] = []
                 if FlowCite.supported.contains(item["verdict"]?.string ?? "") {
-                    let given = Set(citations.compactMap { $0["locator"]?.string }.flatMap { FlowCite.places(in: $0, lists: true).places })
-                    let read = citations.map { meant($0) }.filter { $0.count == 1 }.map { $0[0] }
+                    let read = citations.compactMap { citation -> (work: FlowCite.Work, places: [FlowCite.Place])? in
+                        let found = meant(citation)
+                        guard found.count == 1 else { return nil }
+                        return (found[0], citation["locator"]?.string.map { FlowCite.places(in: $0, lists: true).places } ?? [])
+                    }
                     // The works the reader says nobody could read are listed as such.
-                    let missing = (item["missing"]?.array ?? []).compactMap(\.string).map { Set(FlowCite.keys($0)) }
+                    let missing = (item["missing"]?.array ?? []).compactMap(\.string)
                     for part in parts {
-                        let before = FlowCite.tokens(Array(part.before)), own = FlowCite.tokens(Array(part.text))
+                        let own = FlowCite.tokens(Array(part.text))
                         let dated = own.contains { FlowCite.isYear($0) }
-                        let quoted = Set(read.flatMap { FlowCite.cited($0, in: before + own, works: works) })
+                        let quoted = Set(read.flatMap { FlowCite.dated($0.work, in: part, works: works) })
+                        // A place counts for the works this part cites, and not for another one beside it.
+                        let given = Set(read.filter { FlowCite.names($0.work, part, works: works) }.flatMap { $0.places })
                         let other = own.indices.contains { index in
-                            FlowCite.isYear(own[index]) && (index == 0 || FlowCite.placeWord(own[index - 1]) == nil) && !quoted.contains(before.count + index)
-                                && !missing.contains { $0.contains(own[index].key) }
+                            guard FlowCite.isYear(own[index]), index == 0 || FlowCite.placeWord(own[index - 1]) == nil, !quoted.contains(index) else { return false }
+                            return !FlowCite.isMissing(missing, index, of: part, works: works)
                         }
                         if other { open.append("(\(part.text)) cites a work without a quotation") }
                         for place in FlowCite.places(in: part.text, lists: true).places
@@ -374,6 +389,10 @@ extension FlowRun {
     }
 
     public static func citeApply(directory: String, results path: String, decisions: String, entry: String?, write: Bool, workingDirectory: URL) -> CommandResult {
+        citeApply(directory: directory, results: path, decisions: decisions, entry: entry, write: write, workingDirectory: workingDirectory, steps: .system)
+    }
+
+    static func citeApply(directory: String, results path: String, decisions: String, entry: String?, write: Bool, workingDirectory: URL, steps: FlowWriteSteps) -> CommandResult {
         let command = "cite-apply"
         let read: FlowDirectory
         switch files(of: directory, workingDirectory) {
@@ -416,18 +435,27 @@ extension FlowRun {
             let new = text.components(separatedBy: "\n"), citations = item["citations"]?.array ?? []
             let open = citations.filter { $0["result"]?.string != "on the page" || $0.has("problems") }
             if citations.isEmpty { problems.append("\(position.id): no citation was given with a quotation"); continue }
-            if !open.isEmpty { problems.append("\(position.id): \(open.count) of its \(citations.count) quotations are not on their page, or their place does not agree"); continue }
+            if !open.isEmpty {
+                var why: [String] = []
+                for citation in open {
+                    let result = citation["result"]?.string ?? "not looked for"
+                    for reason in (result == "on the page" ? [] : [result]) + (citation["problems"]?.array ?? []).compactMap(\.string) where !why.contains(reason) { why.append(reason) }
+                }
+                problems.append("\(position.id): \(open.count) of its \(citations.count) quotations are not on their page, or their place does not agree: \(CiteOrder.visible(why.joined(separator: "; ")))")
+                continue
+            }
             guard new.count == position.content.count, zip(position.content, new).allSatisfy({ FlowCite.addsOnly($0, $1) }) else {
                 problems.append("\(position.id): the content does more than add inside parentheses")
                 continue
             }
             // The work of each citation, by the file its quotation was found in: one name can stand for two.
-            var checked: [(work: FlowCite.Work, locator: String?)] = [], places: [String?] = []
+            var checked: [(work: FlowCite.Work, locator: String?)] = [], places: [String?] = [], chosen: [Bool] = []
             for citation in citations {
                 let found = works.filter { $0.file != nil && $0.file == citation["file"]?.string && $0.names.contains(citation["work"]?.string ?? "") }
                 guard found.count == 1 else { continue }
                 checked.append((found[0], citation["locator"]?.string))
                 places.append(citation["locator"]?.string ?? citation["printed"]?.string.map { "p. \($0)" })
+                chosen.append(citation.has("chosen"))
             }
             guard checked.count == citations.count else {
                 problems.append("\(position.id): the results do not say in which file a quotation was found: run cite-quotes again")
@@ -448,14 +476,22 @@ extension FlowRun {
                 }
                 let others = works.filter { !$0.isSameEntry(as: work) && FlowCite.cited($0, in: words, works: works) == cited }
                 if !others.isEmpty {
+                    let names = CiteOrder.visible(([work] + others).compactMap { $0.bibkey ?? $0.citekey }.joined(separator: ", "))
+                    guard chosen[index] else {
+                        problems.append("\(position.id): \(names) have one author and year, and the content does not say which it cites: give file, the name of the PDF the quotation is from, in the citation of the reader's answer, and run cite-quotes again")
+                        continue
+                    }
                     looked += 1
-                    report.append("not told apart | \(position.id) | \(CiteOrder.visible(([work] + others).compactMap { $0.bibkey ?? $0.citekey }.joined(separator: ", "))): one author and year")
+                    report.append("not told apart | \(position.id) | \(names): one author and year; the file of the quotation says \(CiteOrder.visible(key))")
                 }
                 let part = "cited work: \(key)" + (places[index].map { ", \($0)" } ?? "")
-                if part.contains(";") { problems.append("\(position.id): a place holds a semicolon, which separates the parts of a source line") } else if !parts.contains(part) { parts.append(part) }
+                if !parts.contains(part) { parts.append(part) }
             }
             parts += (item["missing"]?.array ?? []).compactMap(\.nonEmptyString).map { "cited work: \($0), not read in full" }
-            if parts.contains(where: { $0.contains(";") }) { problems.append("\(position.id): a work in missing holds a semicolon") }
+            // A source line is one line, whose parts a semicolon separates.
+            for part in parts where part.contains(";") || !FlowCite.isVisible(part) {
+                problems.append("\(position.id): \(CiteOrder.visible(part)) holds a semicolon, a line break or another character that cannot stand in a source line")
+            }
             for (index, line) in position.lines.enumerated() where position.content[index] != new[index] {
                 let bytes = read.flow.lines[line], old = FlowBytes.text(bytes) ?? ""
                 let head = String(old.dropLast(position.content[index].count))
@@ -472,6 +508,10 @@ extension FlowRun {
                 sources.lines[at] = Data("- \(position.id) | \(line)".utf8) + (read.sources.lines[at].last == 0x0D ? Data([0x0D]) : Data())
                 report.append("sources | \(position.id) | \(CiteOrder.visible(line))")
             }
+            if line.components(separatedBy: "; ").contains("author to decide") {
+                looked += 1
+                report.append("still open | \(position.id) | its source line holds author to decide: take the words out with flow:flow-revise when this citation is the author's decision")
+            }
         }
         report += left.map { "left | \(CiteOrder.visible($0.0)) | \(CiteOrder.visible($0.1 ?? ""))" }
         guard problems.isEmpty else { return refuse(command, problems, stdout: []) }
@@ -485,13 +525,20 @@ extension FlowRun {
               FlowBytes(decisionsFile).lines.contains(where: { FlowBytes.text($0) == "## \(entry)" }) else {
             return refuse(command, ["DECISIONS.md holds no entry headed \(CiteOrder.visible(entry))"])
         }
-        let flowURL = read.url.appendingPathComponent(FlowDirectory.flowFile), sourcesURL = read.url.appendingPathComponent(FlowDirectory.sourcesFile)
-        guard case let .data(flowNow) = FlowDirectory.file(at: flowURL), case let .data(sourcesNow) = FlowDirectory.file(at: sourcesURL),
-              flowNow == read.flow.data, sourcesNow == read.sources.data else { return refuse(command, ["the flow changed while this was running: nothing was written"]) }
-        guard (try? sources.data.write(to: sourcesURL, options: .atomic)) != nil else { return refuse(command, ["cannot write \(FlowDirectory.sourcesFile)"]) }
-        guard (try? flow.data.write(to: flowURL, options: .atomic)) != nil else {
-            let back = (try? read.sources.data.write(to: sourcesURL, options: .atomic)) != nil
-            return refuse(command, ["cannot write \(FlowDirectory.flowFile); \(FlowDirectory.sourcesFile) \(back ? "is as it was" : "is changed and could not be put back")"])
+        guard flow.data != read.flow.data || sources.data != read.sources.data else {
+            return CommandResult(stdout: report + ["flow cite-apply: \(count); nothing to write"], exitCode: looked == 0 ? 0 : 1)
+        }
+        for (file, mode) in [(FlowDirectory.flowFile, read.flowMode), (FlowDirectory.sourcesFile, read.sourcesMode)] where mode & S_IWUSR == 0 {
+            return refuse(command, ["not written: \(file) is read-only"])
+        }
+        // The two files are made beside their places first, and put in place together, as a renumbering does.
+        let outcome = FlowRenumberWrite.write(
+            directory: read.url, read: (read.flow.data, read.sources.data), modes: (read.flowMode, read.sourcesMode),
+            identities: (read.flowIdentity, read.sourcesIdentity), new: (flow.data, sources.data), mapping: nil, steps: steps)
+        switch outcome {
+        case let .refused(why): return refuse(command, ["not written: \(why)"])
+        case let .unfinished(what): return refuse(command, ["left unfinished: \(what)"])
+        case .written: break
         }
         report.append("flow cite-apply: \(count); written: \(FlowDirectory.flowFile), \(FlowDirectory.sourcesFile). The flow does not stand as approved. "
                       + "The entry still needs Applied: and, after the sequential reading of this version, its lines Read again in:")

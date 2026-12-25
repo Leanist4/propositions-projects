@@ -108,6 +108,25 @@ enum FlowCite {
 
     static func number(_ value: Int) -> JSONValue { (try? JSONValue.parse(String(value))) ?? .null }
 
+    /// A value without the members of its objects that hold `null`: a reader writes it for what is not known.
+    static func withoutNulls(_ value: JSONValue) -> JSONValue {
+        switch value {
+        case let .object(members):
+            return .object(members.compactMap { member in
+                if case .null = member.value { return nil }
+                return JSONMember(key: member.key, value: withoutNulls(member.value))
+            })
+        case let .array(items): return .array(items.map { withoutNulls($0) })
+        default: return value
+        }
+    }
+
+    /// The printed number of a page as a reader gives it, `"236"` or `236`.
+    static func printed(_ citation: JSONValue) -> String? { citation["printed"]?.nonEmptyString ?? integer(citation["printed"]).map { String($0) } }
+
+    /// Whether every character of a text can be seen: a line break in a source line would cut it in two.
+    static func isVisible(_ text: String) -> Bool { CiteOrder.visible(text).unicodeScalars.elementsEqual(text.unicodeScalars) }
+
     static func integer(_ value: JSONValue?) -> Int? {
         guard case let .number(number)? = value else { return nil }
         return Int(number.literal)
@@ -259,16 +278,18 @@ enum FlowCite {
 
     // MARK: quotations
 
-    /// A text as the matcher of `cite-check` compares it (`CiteCheck.FullTexts.normalized`): white space and
+    /// A text as the matcher of `cite-check` compares it (`CiteCheck.FullTexts.compared`): white space and
     /// the hyphens inside words do not count, and every other mark does, so that `-0.45` and `0.45`, or
     /// `12.3` and `123`, differ wherever a line ends. Here the letter case does not count either, and the
     /// marks a PDF and a typed quotation write differently have one form: a minus sign and a dash are a
     /// hyphen, and quotation marks are straight.
-    static func plain(_ text: String) -> String {
+    static func compared(_ text: String) -> CiteCheck.FullTexts.Compared {
         var scalars = String.UnicodeScalarView()
         for scalar in text.lowercased().unicodeScalars { scalars.append(marks[scalar] ?? scalar) }
-        return CiteCheck.FullTexts.normalized(String(scalars))
+        return CiteCheck.FullTexts.compared(String(scalars))
     }
+
+    static func plain(_ text: String) -> String { compared(text).text }
 
     private static let marks: [Unicode.Scalar: Unicode.Scalar] = [
         "\u{2012}": "-", "\u{2013}": "-", "\u{2014}": "-", "\u{2212}": "-",
@@ -289,11 +310,11 @@ enum FlowCite {
         var count: Int { max(layout.count, order.count) }
 
         /// The same pages as they are compared.
-        private let plain: [[String]]
+        private let plain: [[CiteCheck.FullTexts.Compared]]
 
         init(layout: [String], order: [String]) {
             (self.layout, self.order) = (layout, order)
-            plain = [layout, order].map { $0.map { FlowCite.plain($0) } }
+            plain = [layout, order].map { $0.map { FlowCite.compared($0) } }
         }
 
         func texts(_ page: Int) -> [String] { [layout, order].filter { page >= 1 && page <= $0.count }.map { $0[page - 1] } }
@@ -306,22 +327,44 @@ enum FlowCite {
             }
         }
 
-        /// Whether the page bears this printed number: it stands at the beginning or the end of a line of
-        /// the page, or the number before or after it stands so on the page before or after. The first
-        /// page of an article often has none.
+        /// Whether the page bears this printed number: it stands at the beginning or the end of one of the
+        /// first or last lines of the page, or of a part of such a line between wide spaces or bars, or the
+        /// number before or after it stands so on the page before or after. The first page of an article
+        /// often has none. Of `3 of 12` only the 3 counts.
         func isPrinted(_ number: String, on page: Int) -> Bool {
             func bears(_ number: String, _ page: Int) -> Bool {
                 texts(page).contains { text in
-                    text.split(whereSeparator: \.isNewline).contains { line in
-                        let words = line.split(whereSeparator: \.isWhitespace)
-                            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-\u{2013}\u{2014}|\u{B7}")).lowercased() }.filter { !$0.isEmpty }
-                        return words.first == number || words.last == number
-                    }
+                    let lines = text.split(whereSeparator: \.isNewline).filter { !$0.allSatisfy(\.isWhitespace) }
+                    let edges = lines.count > 8 ? Array(lines.prefix(4)) + Array(lines.suffix(4)) : lines
+                    return edges.contains { line in Self.segments(String(line)).contains { $0.first == number || $0.last == number } }
                 }
             }
             if bears(number.lowercased(), page) { return true }
             guard let value = Int(number), (1...9_999_999).contains(value), page >= 1, page <= count else { return false }
             return (value > 1 && bears(String(value - 1), page - 1)) || bears(String(value + 1), page + 1)
+        }
+
+        /// The words of each part of a line, without the number of all pages after `of` or a slash.
+        private static func segments(_ line: String) -> [[String]] {
+            var parts: [[String]] = []
+            let bars = CharacterSet(charactersIn: "|\u{B7}\u{2022}"), edges = CharacterSet(charactersIn: "-\u{2013}\u{2014}[]")
+            for wide in line.replacingOccurrences(of: "\t", with: "  ").components(separatedBy: "  ") {
+                for part in wide.components(separatedBy: bars) {
+                    var words: [String] = []
+                    for word in part.replacingOccurrences(of: "/", with: " / ").split(whereSeparator: \.isWhitespace) {
+                        let bare = word.trimmingCharacters(in: edges).lowercased()
+                        if !bare.isEmpty { words.append(bare) }
+                    }
+                    let isNumber = words.map { $0.allSatisfy(\.isNumber) }
+                    for index in words.indices.dropFirst().dropLast() where words[index] == "of" || words[index] == "/" {
+                        guard isNumber[index - 1], isNumber[index + 1] else { continue }
+                        words.removeSubrange(index...(index + 1))
+                        break
+                    }
+                    parts.append(words)
+                }
+            }
+            return parts
         }
     }
 
@@ -375,21 +418,22 @@ enum FlowCite {
     /// Whether `new` is `old` with something added inside parentheses and nothing taken out.
     ///
     /// Every character of `old` stands in `new` in its order. What is added is inside a pair of
-    /// parentheses, and never beside a letter or a digit of `old` that it would make another word or
-    /// number of. A pair that is itself added holds nothing of `old`; the space before it is added with it.
+    /// parentheses (one without its partner, as in `(0, 1]`, makes no pair), and never beside a letter or a
+    /// digit of `old` that it would make another word or number of. A pair that is itself added holds nothing of `old`; the space before it is added with it.
     static func addsOnly(_ old: String, _ new: String) -> Bool {
         let old = Array(old), new = Array(new)
+        if old == new { return true }
         guard new.count >= old.count else { return false }
         // For each character of `new`, whether it is inside parentheses or one of the pair.
+        let partner = pairs(new)
         var depth = 0
         var inside = [Bool](repeating: false, count: new.count)
         for (index, ch) in new.enumerated() {
-            if ch == "(" { depth += 1; inside[index] = true }
-            else if ch == ")" { inside[index] = depth > 0; depth = max(0, depth - 1) }
-            else { inside[index] = depth > 0 }
+            guard partner[index] != nil else { inside[index] = depth > 0; continue }
+            inside[index] = true
+            depth += ch == "(" ? 1 : -1
         }
-        guard depth == 0 else { return false }
-        for index in new.indices.dropLast() where new[index] == " " && new[index + 1] == "(" { inside[index] = true }
+        for index in new.indices.dropLast() where new[index] == " " && new[index + 1] == "(" && partner[index + 1] != nil { inside[index] = true }
         func word(_ ch: Character) -> Bool { ch.isLetter || ch.isNumber }
         // The states after each character of `new`: how much of `old` is matched, whether the last
         // character was added, and how many added parentheses are open.
