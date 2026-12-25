@@ -105,6 +105,17 @@ history and the issues they name.
   counted as outside the manuscript. For a manuscript with such a line, a file that was not read before
   can now give findings, a missing file stops the run with exit code 2, and the check of the sections no
   proposition covers names more sections.
+- `refresh-prop-locations.py` no longer moves or shortens a right location when the same text stands nearby,
+  or when the text differs from the manuscript in anything else that the comparison with the ledger
+  ignores (#248): `equation*` or `$$` for `equation`, `lemma` for `theorem`, an optional argument, `\qquad`,
+  `\,`, `&`, `\\`, `\item`, `\noindent`, `α` for `\alpha`, an empty line between items, or a label written
+  `\label {eq}` or with braces inside. Of several places it takes the nearest that holds the delimiters of the
+  proposition too, unless that one starts 40 lines or more from the nearest place that holds the words. Two
+  equal texts exactly 40 lines apart are told apart. A label between two printed parts of the text is still refused, with a message.
+- The same script does not carry out the two tokens of `\let`, so that `\let\quotecs=\string` before a display
+  does not hide its first line, and it gives an empty line after `\string` to `\string`, as TeX does (#250).
+- The same script reads the argument of `\nolinkurl` as that of `\url` (#252). A width or an optional argument
+  that never closes is looked for up to the next empty line, not to the end of the file.
 
 ### Changed
 
