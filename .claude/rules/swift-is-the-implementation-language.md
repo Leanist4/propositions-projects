@@ -9,7 +9,7 @@
 與兩支稽核（`audit symbols`、`citations`，#69）；binary 0.2.0（2026-11-21 發布）有以上這些子命令。改版重抽的四個子命令（`revise relocate`、
 `retire`、`check`、`redirect`，#56）在 binary 0.3.0 裡（2026-11-21 發布），由 `/propositions:prop-sync` 呼叫（帳冊跟上改過的稿件）。寫入一段的
 `write prepare`、`check`、`commit`（#49）在 binary 0.4.0 裡（2026-11-21 發布），由 `/propositions:prop-write` 呼叫。照綱要寫的部分（#51：`write prepare --outline`、
-`outline trace`）在 binary 0.5.0 裡（2026-11-21 發布），也由 `prop-write` 呼叫。整份重寫的 `write prepare --rewrite`（#115）在 binary 0.6.0 裡，由 `prop-reorganize` 呼叫。全文的禁用說法（`phrasing`，#118）、承諾的規劃與比對（#116）、長度（`outline length`，#119）、沒讀的檔（#117）與多份去處（#120）在 binary 0.7.0 裡（2026-11-22 發布），由 `prop-write`、`prop-reorganize` 與 `prop-outline-draft`、`prop-outline-revise` 使用。重組只讀一次暫存位元組、巢狀的重複鍵（#131），以及 `replaced_by` 指到另一份帳冊的命題（`revise retire`、`check`、`redirect` 的 `<帳冊>#<id>` 與 `--ledger-dir`，#133）在 binary 0.8.0 裡（2026-11-23 發布）；0.8.1（同日發布）補上 `redirect` 的 `--ledger-dir`，由 `prop-reorganize` 與 `prop-sync` 使用。flow 的位置 id 重新編號（`flow renumber`、`flow renumber-check`、`flow id`，#185，規格 `flow-renumber`）、flow 的格式檢查（`flow check`，#186，規格 `flow-check`）、稿件標記的檢查（`flow markers`，#191，規格 `flow-markers`）、flow 引用查核的五步（`flow cite-split`、`cite-works`、`cite-quotes`、`cite-apply`、`cite-report`，#145，規格 `flow-citations`；PDF 的文字由外部程式 `pdftotext` 抽）、單句段落的清單（`single-sentence-paragraphs`，#219，規格 `single-sentence-paragraphs`）、討論與方法兩種章節的檢查（`placement`，#60，規格 `section-placement`）與佔位的清單（`placeholders`，#81，規格 `placeholders`）與改已退役命題的取代句（`revise repoint`，#136，規格 `revise`）在 binary 0.9.0 裡；0.9.0 還沒有發布，這九個都還沒有 skill 呼叫（#184、#191、#219、#60、#81、#136）。同一版的 `cite-order` 多兩個選項：`--discourse`（#93，預告的引用另外計數）與 `--structure`（#235，摘要裡的引用另外計數，預設讀帳冊旁的 `structure.json`），也還沒有 skill 傳它們。同一版的七個檢查多一個選項 `--report`（#68，規格 `check-report`），寫出每條規則檢查過與略過的單位，也還沒有 skill 傳它。帳冊驗證器的 Swift 版 `validate ledger`（#68，規格 `ledger-validation`；連同 `view-ordinal`、`--report`
+`outline trace`）在 binary 0.5.0 裡（2026-11-21 發布），也由 `prop-write` 呼叫。整份重寫的 `write prepare --rewrite`（#115）在 binary 0.6.0 裡，由 `prop-reorganize` 呼叫。全文的禁用說法（`phrasing`，#118）、承諾的規劃與比對（#116）、長度（`outline length`，#119）、沒讀的檔（#117）與多份去處（#120）在 binary 0.7.0 裡（2026-11-22 發布），由 `prop-write`、`prop-reorganize` 與 `prop-outline-draft`、`prop-outline-revise` 使用。重組只讀一次暫存位元組、巢狀的重複鍵（#131），以及 `replaced_by` 指到另一份帳冊的命題（`revise retire`、`check`、`redirect` 的 `<帳冊>#<id>` 與 `--ledger-dir`，#133）在 binary 0.8.0 裡（2026-11-23 發布）；0.8.1（同日發布）補上 `redirect` 的 `--ledger-dir`，由 `prop-reorganize` 與 `prop-sync` 使用。flow 的位置 id 重新編號（`flow renumber`、`flow renumber-check`、`flow id`，#185，規格 `flow-renumber`）、flow 的格式檢查（`flow check`，#186，規格 `flow-check`）、稿件標記的檢查（`flow markers`，#191，規格 `flow-markers`）、flow 引用查核的五步（`flow cite-split`、`cite-works`、`cite-quotes`、`cite-apply`、`cite-report`，#145，規格 `flow-citations`；PDF 的文字由外部程式 `pdftotext` 抽）、單句段落的清單（`single-sentence-paragraphs`，#219，規格 `single-sentence-paragraphs`）、討論與方法兩種章節的檢查（`placement`，#60，規格 `section-placement`）與佔位的清單（`placeholders`，#81，規格 `placeholders`）與改已退役命題的取代句（`revise repoint`，#136，規格 `revise`）在 binary 0.9.0 裡；0.9.0 還沒有發布，這九個都還沒有 skill 呼叫（#184、#191、#219、#60、#81、#136）。同一版的 `cite-order` 多兩個選項：`--discourse`（#93，預告的引用另外計數）與 `--structure`（#235，摘要裡的引用另外計數，預設讀帳冊旁的 `structure.json`），也還沒有 skill 傳它們。同一版的 `comparison-groups`（#61，規格 `obligation-readings`）列出值得比對有沒有矛盾的命題組，也還沒有 skill 呼叫。同一版的七個檢查多一個選項 `--report`（#68，規格 `check-report`），寫出每條規則檢查過與略過的單位，也還沒有 skill 傳它。帳冊驗證器的 Swift 版 `validate ledger`（#68，規格 `ledger-validation`；連同 `view-ordinal`、`--report`
 與 R9 的逐筆清單 #63）也還沒有發布；Python 版 `validate-propositions.py` 留著，skill 呼叫的是它，兩版由
 `LedgerValidatorTests.swift` 逐位元組比對。驗證紀錄的兩支 Python 有了 Swift 版：`validate verification`（`validate-verification.py`）與 `records proofread`（`proofread-to-verification.py`），
 #62，規格 `verification-records`，也在 0.9.0 的原始碼裡，還沒有 skill 呼叫。紀錄的新欄位、判定算不算數的規則與 `--report` 只有 Swift 版有；兩支 Python 留著並且凍結，兩版由 `VerificationParityTests.swift` 比對，差異的封閉清單在同一份規格。propositions plugin 在
@@ -17,6 +17,7 @@ session 開始時用 hook 取得 `hooks/cli.lock` 鎖定的版本（現在是 0.
 `hooks/run-cli.sh` 呼叫（skill 名稱照 2026-12-02 #165 的分工）：`prop-validate` 在驗證器之後呼叫 `cite-order`，`prop-write` 與
 `prop-reorganize` 的閘門也呼叫它；`prop-annotate` 呼叫 `paragraphs`，它的分批路徑與 `prop-sync` 呼叫 `ledger-order`，`prop-audit` 讓 `run-audit.sh` 呼叫兩支稽核。綱要的 `outline check` 由 `prop-validate` 呼叫，`outline status` 與 `outline trace` 由 `prop-write` 與 `prop-reorganize` 呼叫，綱要的動作在工具是 0.9.0 以上時，用 `outline check`、`outline locators`、`outline status` 做寫入檢查、來源指標與狀態的第一段指令；同一個條件下，綱要的紀錄由 `outline edit` 照一份純文字的修改檔寫入，JSON 的跳脫由工具負責（#281），其餘的指令由 `outline begin`、`manuscript`、`ledgers`、`root`、`confirm`、`sources`、`references`、`place`、`ids`、`status --differences`、`keep`、`approve` 做（#282）；工具沒裝或較舊時用自己的 `jq` 指令，紀錄由 skill 直接寫（#102）。
 結構附檔的 S1–S9（`validate structure`，#68，規格 `article-structure`）也已移植，還沒有發布：`validate-structure.py` 因為另有腳本載入它而留著、凍結，skill 仍呼叫它，換鎖之後才改；`--report` 只有 Swift 版有。
+義務表的結果（`propositions obligations`，#71，規格 `obligation-outcomes`）只有 Swift 版，沒有對應的 Python；它也還沒有發布。讀 `catalog/` 兩份資料檔的嚴格讀取程式是 `CatalogFile.swift`，套件沒有 YAML 函式庫。
 被取代的四支 Python 版（`reorder-ledger.py`、`derive-paragraphs.py`、`audit-symbols.py`、`audit-citations.py`）
 2026-11-21 退役，見〈例外〉第 5 類。
 其餘受追蹤的可執行程式碼是 72 個 Python 檔、6 個 shell 檔，
@@ -59,7 +60,7 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 
 ## 例外：可以不是 Swift 的程式碼
 
-這是封閉列舉，只有六類，不得依性質相似類推出第七類。
+這是封閉列舉，只有五類，編號是 1、2、4、5、6，不得依性質相似類推出別的一類。
 
 1. **Swift binary 還不存在、或使用端沒有 binary 時才需要的殼層。** 這一類只有三種：
    - plugin 取得並啟動 binary 的殼層：propositions plugin 的 `hooks/fetch-cli.sh`（SessionStart hook）與
@@ -86,21 +87,9 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
    - 修 bug 時要補的回歸測試，加進已經涵蓋那支腳本的 pytest 檔。沒有任何 pytest 檔涵蓋它時（目前
      `reorder-ledger.py`、`structure-batch.py` 的案例在 `test_structure_tools.py`），加進最接近的那一個；
      不要為了它新建 `test_*.py`。
-3. **指名的守衛測試，在它讀的詞彙在 Swift 裡有來源之前。** 這是封閉清單，目前只有一組：
-   - `tests/test_plugin_payload_tracked.py` 裡名稱以 `test_obligations_` 開頭的案例（義務表的守衛，#47）。
-     它檢查的是 `plugins/propositions/catalog/obligations.yaml` 與
-     `plugins/propositions/docs/OBLIGATIONS.md` 的內容，以及 `plugins/propositions/docs/VERIFICATION.md`
-     的三個字句（一個指到義務表文件，兩個限縮它自己的說法），不是任何腳本的行為。
-
-   清單裡的這一組可以修改，也可以在同一組裡加案例；不新建 `test_*.py`，不新增腳本或 `_lib` 模組。
-   要把別的守衛加進這份清單，先在這裡加一列、寫明它檢查哪些檔，並由維護者決定。不得因為「它也是檢查
-   資料檔的守衛」就比照辦理。
-
-   **退場條件**：守衛讀的詞彙在 Swift 裡有了來源之後，把這一組連同 `spec-example:` 標記搬到
-   `tests/PropositionsKitTests/` 的 Swift Testing target，然後刪掉這一條例外。守衛直接從 Python 的驗證器讀詞彙
-   （`PROFILE_VOCABULARIES`、`KINDS`、`ROLES`、`METHODS`）。這四份在 Swift 裡都有了來源，並以測試和 Python 比對
-   （#95）：profile 的詞彙與 `METHODS` 在 `LedgerVocabulary.swift`，`KINDS`、`ROLES` 在 `StructureVocabulary.swift`。
-   守衛還沒有搬，所以這一條還在。
+3. （已退場，#95，2026-12-25。這一類點名的是義務表的守衛，它在 pytest 裡讀 Python 驗證器的詞彙；詞彙在 Swift 裡有了來源之後，
+   守衛搬到 `tests/PropositionsKitTests/ObligationGuard.swift` 與 `ObligationGuardTests.swift`。編號不重用，別處寫的第 4、5、6 類才會
+   一直指到同一條。）
 4. **指名的檔的指令區塊，在命令列工具涵蓋它們的工作之前。** 這是封閉清單，目前只有一份：
    - `plugins/propositions/docs/skill-setup/outline-actions.md` 的指令區塊（#75），整個區塊都算：交給 `jq` 執行的程式，
      以及同一個區塊裡把 `jq`、`git`、`realpath`、`find` 這些現成工具接起來的 shell 指令。它們做這些事：
@@ -204,9 +193,10 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 - 依全域 `CLAUDE.md`〈Swift / Apple App 開發〉，寫或改 `.swift`、`Package.swift` 之前，先載入
   apple-xcode-skills 裡對應的 skill。測試用 Swift Testing，從 XCTest 的寫法轉換時看
   `apple-xcode-skills:test-modernizer`。
-- 外部套件比照 AkashicKit：YAML 用 Yams，命令列用 swift-argument-parser。package 目前沒有 Yams：唯一要讀的 YAML 是
-  `catalog/vocabulary.yaml`，由 `MoveVocabulary.swift` 的嚴格讀取器讀，只收那個檔現有的寫法，其他一律連同行號拒絕，
-  測試拿它和 PyYAML 比對（#68）。要讀別的 YAML 檔時，先由維護者決定要不要加 Yams，不要把這個讀取器改寬。
+- 外部套件比照 AkashicKit：YAML 用 Yams，命令列用 swift-argument-parser。package 目前沒有 Yams：要讀的 YAML 只有
+  `catalog/` 的 `vocabulary.yaml`（#68）與 `obligations.yaml`（#71），由 `CatalogFile.swift` 的嚴格讀取器讀，只收這兩個檔現有的寫法，
+  其他一律連同行號拒絕，測試拿它和 PyYAML 比對。為第二個檔多收的寫法只在讀那個檔時接受；這一步維護者還沒有確認。要讀第三個
+  YAML 檔時，先由維護者決定要不要加 Yams，不要把這個讀取器再改寬。
 - binary 隨 GitHub release 發布，簽章並 notarize（`scripts/release-signed.sh`，流程見 `docs/RELEASE-FLOW.md`）。
   plugin 用 SessionStart hook 取得鎖定的版本，不照 Akashic-Library 放 `bin/`（〈例外〉第 1 類末段）；發布新的
   binary 之後要改 `hooks/cli.lock` 的版本與 SHA-256，plugin 才會換用它。
@@ -298,6 +288,7 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 | 2026-11-21 | binary 0.2.0 發布後，維護者決定被 Swift 取代的四支 Python 版直接退役，看到 Python 版就引導改用 Swift 版（#69 的決定） | 加〈例外〉第 5 類「退役提示」，四支換成提示並以 2 結束，`cli.lock`、skill 與 `run-audit.sh` 換到 0.2.0；Swift 的比對測試改讀退役前錄下的輸出（`tests/fixtures/retired-python/`）。**不要把退役提示改回會做事的 Python**：要的是引導，不是兩份實作 |
 | 2026-11-27 | #146 把 validator 改成只讀，`source.parts` 與 `\input` 樹不一致時改為一條計入 `--strict` 的 warning。Diagnosis 主張這只是改了既有比對的結果、不算新檢查；verify 第 1 輪的 Devil's Advocate 指出這正是第 2 類要擋的依性質相似類推 | 維護者選「記一條指名的例外」：加〈例外〉第 6 類，只涵蓋這一條。**不要因為「只是改了既有程式的結果」就認定不算新功能**：舊的比對不產生 finding、不影響結束碼，新的會 |
 | 2026-12-02 | #165 把 propositions plugin 的 skill 依使用者的請求拆開，綱要的 skill 拆成 `prop-outline-draft`、`prop-outline-revise`、`prop-approve`，前提檢查併入 `prop-proofread`，狀態留給之後的 `prop-status`。〈例外〉第 4 類點名的是那個 skill 的 SKILL.md，它一刪，那 22 段指令就得換地方 | #165 提的改法：那個 SKILL.md 的本文整份搬成 `plugins/propositions/docs/skill-setup/outline-actions.md`，拿掉 frontmatter，只改開頭、「Pick the action」那張表與已退役的 skill 名稱，指令區塊逐字不動、沒有新增；新的 skill 讀這份檔，照自己那個動作的幾節做，不各抄一份指令。第 4 類改點名這份檔，16 項工作、22 段的數目與退場條件不變，〈什麼算可執行程式碼〉第 2 類跟著改。照第 4 類，改這份清單是維護者的決定：這一列記的是 #165 的提案，維護者合併 #165 時才生效。**不要把這些指令分散到各個 skill：例外第 4 類點名的是一份檔** |
+| 2026-12-25 | #68 把驗證器移植成 Swift 之後，義務表的守衛讀的詞彙有了 Swift 的來源，〈例外〉第 3 類的退場條件成立 | 守衛與 `spec-example:` 標記搬到 Swift Testing，刪掉 pytest 的案例，第 3 類只留編號（#95）。**不要把後面幾類重新編號**：`outline-actions.md` 的說明、兩支 hook、測試與舊的留言都用編號指它們 |
 
 ## 語言組成（2026-11-21 量，只計受追蹤的檔）
 

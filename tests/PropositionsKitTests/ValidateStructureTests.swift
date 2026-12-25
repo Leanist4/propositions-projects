@@ -304,7 +304,7 @@ struct ValidateStructureTests {
         for (text, python) in zip(texts, read) {
             let written = String(decoding: try JSONSerialization.data(withJSONObject: python, options: [.fragmentsAllowed]), as: UTF8.self)
             // A key written twice is refused here before PyYAML's reading counts, and no text above has one.
-            #expect(try MoveVocabulary.parse(text) == JSONValue.parse(written), "\(text.prefix(300))")
+            #expect(try CatalogFile.parse(text) == JSONValue.parse(written), "\(text.prefix(300))")
         }
         let vocabulary = try MoveVocabulary(shipped, name: "vocabulary.yaml")
         #expect(vocabulary.moves.count == 26 && vocabulary.paragraphTypes.count == 16)

@@ -89,6 +89,7 @@ struct CheckReportCommandTests {
         ("cite-order", ["cite-order", "--jsonl", "l.jsonl", "--tex", "main.tex"], ["order:cites"]),
         ("ledger-order", ["ledger-order", "--jsonl", "l.jsonl", "--tex", "main.tex"], ["order:ledger"]),
         ("overlap", ["overlap", "--jsonl", "l.jsonl", "--tex", "main.tex"], ["overlap"]),
+        ("comparison-groups", ["comparison-groups", "--jsonl", "gone.jsonl"], ["comparison-groups"]),
         ("placement", ["placement", "--jsonl", "l.jsonl"], ["placement:hypothesis", "placement:interpretation"]),
         ("placeholders", ["placeholders", "--tex", "main.tex"], ["placeholder:left"]),
         ("audit symbols", ["audit", "symbols", "--manuscript-root", "."], ["R1"]),
