@@ -152,6 +152,13 @@ enum Placeholders {
             return Unread(line: reading.line(of: command.start), command: "\\" + command.name + names.map { "{\($0)}" }.joined())
         }
     }
+
+    /// Whether the input tree holds the file that `\input` or `\include` names.
+    static func isRead(_ name: String, in manuscript: Audit.Manuscript) -> Bool {
+        let directory = manuscript.mainDirectory
+        let child = directory.appendingPathComponent(name.hasSuffix(".tex") ? name : name + ".tex").resolvingSymlinksInPath().standardizedFileURL
+        return manuscript.order.files.contains(ReadingOrder.relativePath(of: child, from: directory))
+    }
 }
 
 private extension Array where Element == Int {
@@ -178,11 +185,6 @@ public enum PlaceholdersRun {
         } catch {
             return CommandResult(stderr: ["error: \((error as? Audit.Failure)?.message ?? CiteOrder.visible("\(error)"))"], exitCode: 2)
         }
-        let files = Set(manuscript.order.files)
-        func isRead(_ name: String) -> Bool {
-            let child = directory.appendingPathComponent(name.hasSuffix(".tex") ? name : name + ".tex").resolvingSymlinksInPath().standardizedFileURL
-            return files.contains(ReadingOrder.relativePath(of: child, from: directory))
-        }
         var found: [String] = [], comments: [String] = [], unread: [String] = []
         for (source, name) in zip(manuscript.sources, manuscript.order.files) {
             let shown = CiteOrder.visible(name), reading = Placeholders.Reading(source.lines)
@@ -193,9 +195,9 @@ public enum PlaceholdersRun {
                 return "\(shown):L\(place.line): \(what)"
             }
             comments += places.inComments.map { "in a comment, not counted: \(shown):L\($0)" }
-            unread += Placeholders.unread(in: reading, isRead: isRead).map { "not read: \(shown):L\($0.line): \(CiteOrder.visible($0.command))" }
+            unread += Placeholders.unread(in: reading, isRead: { Placeholders.isRead($0, in: manuscript) }).map { "not read: \(shown):L\($0.line): \(CiteOrder.visible($0.command))" }
         }
-        var last = "\(found.count) placeholder(s) in \(files.count) file(s)"
+        var last = "\(found.count) placeholder(s) in \(manuscript.order.files.count) file(s)"
         if !comments.isEmpty { last += ", \(comments.count) in a comment" }
         if !unread.isEmpty { last += ", \(unread.count) file(s) not read" }
         return CommandResult(stdout: found + comments + unread + [last], exitCode: found.isEmpty && unread.isEmpty ? 0 : 1)
