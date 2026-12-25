@@ -276,9 +276,9 @@ import Testing
         let unused = try outcomes(["citations"]) { $0.files["manuscript/refs.bib"]! += "@article{jones,\n title = {B}\n}\n" }
         #expect(unused.of("completeness.bibliography-entries-cited") == "passed" && unused.states("completeness.bibliography-entries-cited") == ["information"])
         #expect(unused.of("truth.cited-keys-have-entries") == "passed" && unused.states("truth.cited-keys-have-entries") == [])
-        // A file that was not read is no such entry: it counts where a finding has to be judged.
+        // A file that was not read could hold a citation of either kind, so it counts for both entries of the rule.
         let unread = try outcomes(["citations"]) { $0.tex = $0.tex.replacingOccurrences(of: "We expect", with: #"\import{x/}{y} We expect"#) }
-        #expect(unread.of("truth.cited-keys-have-entries") == "unverified" && unread.of("completeness.bibliography-entries-cited") == "passed")
+        #expect(unread.of("truth.cited-keys-have-entries") == "unverified" && unread.of("completeness.bibliography-entries-cited") == "unverified")
 
         // The code pass has a third kind of FYI: a document that names a label of the manuscript.
         func code(_ document: String, _ script: String = "") throws -> ObligationRun.Outcomes {
@@ -289,6 +289,9 @@ import Testing
         let missing = try code("Also `fit_other`.\n"), unnamed = try code("", "\ndef plot_everything():\n    pass\n")
         #expect(missing.of(references) == "failed" && missing.of(symbols) == "passed")
         #expect(unnamed.of(references) == "passed" && unnamed.of(symbols) == "passed" && unnamed.states(symbols) == ["information"])
+        // No name is taken from a script with a syntax error: what it defines is not known to either entry.
+        let broken = try code("", "\ndef broken(:\n")
+        #expect(broken.of(references) == "failed" && broken.of(symbols) == "unverified" && broken.states(symbols) == ["not_judged"])
         let label = try outcomes(["code"]) { $0.tex = $0.tex.replacingOccurrences(of: "def:threshold", with: "def_threshold"); $0.files["manuscript/docs/notes.md"]! += "`def_threshold`\n" }
         #expect(label.of(references) == "unverified" && label.states(references) == ["not_judged"] && label.of(symbols) == "passed")
     }
@@ -350,8 +353,72 @@ import Testing
         // The discourse file of another article says which citations are announced.
         article.files["old/discourse.jsonl"] = Case.json(["prop_id": Case.id(1), "opens": [["id": "a", "kind": "plan"]]] as Object) + "\n"
         #expect(try reason("cites", ["cite-order", "--discourse", "old/discourse.jsonl"]) == "it judged old/discourse.jsonl, which is no file of this article")
+        // An included file without --main: the locations would be taken from the directory of that file.
+        article.tex = article.tex.replacingOccurrences(of: "\n\\bibliography", with: "\n\\input{parts/more}\n\\bibliography")
+        article.files["manuscript/parts/more.tex"] = "Practice lowers it again.\n"
+        let part = ["validate", "coverage", "--tex", "manuscript/parts/more.tex", "--lines", "1-1", "--jsonl", ObligationRun.ledger]
+        #expect(try reason("coverage", part) == "it did not take manuscript/main.tex for the main file, which --main names")
+        #expect(try reason("coverage", part + ["--main", "manuscript/main.tex"]) == nil)
         // A report of a command that decides no entry.
         #expect(try reason("overlap", ["overlap", "--jsonl", ObligationRun.ledger, "--tex", "manuscript/main.tex"]) == nil)
+    }
+
+    /// A copy with the same bytes has another bibliography beside it, and other artifacts.
+    @Test func `A report on a copy of the article does not count`() throws {
+        var article = Case()
+        article.files["old/main.tex"] = article.tex
+        article.files["old/refs.bib"] = article.files["manuscript/refs.bib"]
+        let run = try article.write().check(["citations"], changed: ["citations": ["audit", "citations", "--manuscript-root", "old"]])
+        try run.write("manuscript/refs.bib", "@article{jones,\n  title = {Hearing}\n}\n")
+        let copy = try run.outcomes()
+        #expect(copy.uncounted("citations") == "it judged a copy of manuscript/main.tex, a file of the manuscript, and not the file itself")
+        #expect(copy.of("truth.cited-keys-have-entries") == "unverified")
+        // The run on the article itself finds the key without an entry.
+        run.check(["citations"])
+        #expect(try run.outcomes().of("truth.cited-keys-have-entries") == "failed")
+    }
+
+    @Test func `A report by another version of the tool does not count`() throws {
+        let run = try Case().write().check(["placeholders"]), path = "r/placeholders.json"
+        #expect(try run.outcomes().of("completeness.no-placeholder") == "passed")
+        let text = try String(contentsOf: run.box.root.appendingPathComponent(path), encoding: .utf8)
+        let own = "\"version\": \"\(PropositionsVersion.current)\""
+        #expect(text.contains(own))
+        try run.write(path, text.replacingOccurrences(of: own, with: "\"version\": \"0.0.1\""))
+        let found = try run.outcomes()
+        #expect(found.uncounted("placeholders") == "version 0.0.1 of the tool wrote it, and this is \(PropositionsVersion.current): run the check again")
+        #expect(found.of("completeness.no-placeholder") == "unverified")
+    }
+
+    /// `\subfile` and `\import` bring in text that no check reads.
+    @Test func `A file outside the input tree keeps the two entries on the whole text open`() throws {
+        let found = try outcomes(["ledger", "coverage"], changed: ["coverage": ["validate", "coverage", "--tex", "manuscript/main.tex", "--lines", "3-18", "--jsonl", ObligationRun.ledger]]) {
+            $0.tex = $0.tex.replacingOccurrences(of: "\n\\bibliography", with: "\n\\subfile{two}\n\\bibliography")
+        }
+        let why = #"not checked: what \subfile{two} names at main.tex:L17"#
+        for entry in ["index.extraction-covers-text", "index.sections-have-propositions"] {
+            #expect(found.of(entry) == "unverified" && found.why(entry).contains(why), "\(entry): \(found.why(entry))")
+        }
+    }
+
+    @Test func `Metadata that is a link to nothing is a file that cannot be read`() throws {
+        var article = Case()
+        article.meta = nil
+        let run = try article.write(), path = ObligationCase.directory + "/_meta.json"
+        try FileManager.default.createSymbolicLink(at: run.box.root.appendingPathComponent(path), withDestinationURL: run.box.root.appendingPathComponent("nowhere.json"))
+        #expect(run.command() == CommandResult(stderr: ["error: cannot read the metadata \(path)"], exitCode: 2))
+    }
+
+    /// The record has to name the file that the finding is in, so that a change of it opens the question again.
+    @Test func `A judgement on the text names the file that it judges`() throws {
+        let entry = "index.extraction-covers-text"
+        func judged(_ files: [String: String]) throws -> ObligationRun.Outcomes {
+            try outcomes(["coverage"]) { article in
+                article.records = [Case.record("human", "supported", on: 1, judges: ("coverage:text", Case.bibliography), inputs: try article.inputs(1, files: files))]
+            }
+        }
+        #expect(try judged(["../main.tex": "manuscript"]).of(entry) == "passed")
+        #expect(try judged(["../../manuscript/refs.bib": "manuscript"]).states(entry) == ["not_judged"])
     }
 
     @Test func `A script or a document that is new takes the report of the code pass away`() throws {
@@ -448,6 +515,21 @@ import Testing
         ] as [((inout Case, [String: Object]) throws -> [Object], String, Int, String)] {
             #expect(try run(records).why(entry, n) == words)
         }
+        // Each artifact that the proposition names has to be among what was read, whatever directory the ledger writes it from.
+        for (paths, words) in [(["code/fit.py"], ""), (["fit.py"], ""), (["../code/fit.py"], ""),
+                               (["code/fit.py", "table.csv"], "the proofread record on line 1 does not name the artifact table.csv among what it read")] as [([String], String)] {
+            let found = try outcomes([]) { article in
+                article.rows[3]["artifacts"] = paths.map { ["path": $0] }
+                let inputs = try article.inputs(4, files: ["../../code/fit.py": "artifact"])
+                article.records = [("proofread", "one"), ("cross_model", "two")].map { method, model in
+                    Case.record(method, "supported", on: 4, model: model, covers: Case.empirical, inputs: inputs)
+                }
+            }
+            #expect(found.of(numbers, 4) == (words.isEmpty ? "passed" : "unverified") && found.why(numbers, 4).hasPrefix(words), "\(paths): \(found.why(numbers, 4))")
+        }
+        // Two ways of writing one model are one model.
+        let named = try run { [changed($1["one"], "reader", ["model": "claude-opus-5-6"]), changed($1["two"], "reader", ["model": "Claude Opus 5.6"])] }
+        #expect(named.why(imply, 2) == "the cross_model record is not by another model than the proofread record")
         // L1 compares the asserts with the text of the proposition, and needs no cited one.
         #expect(try run { [changed($1["one"], "inputs", try $0.inputs(2)), $1["two"]!] }.of(faithful, 2) == "passed")
         // The walk of the ledger alone covers L1 and not L4.

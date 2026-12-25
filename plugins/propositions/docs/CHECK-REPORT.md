@@ -112,7 +112,7 @@ citation that the sentence announces, or that is made in the abstract, is then `
 `ledger-order` has `tex` when it was given the main file, and orders by the input tree and not by the line
 numbers alone. `validate structure` has `partial` for a run with `--partial`, in which an open commitment, an
 empty thesis and a pending head are no error. `validate ledger` has `strict` for a run in which a warning
-fails. `validate coverage` has `lines`, the range that was asked for.
+fails. `validate coverage` has `lines`, the range that was asked for, and `main` when `--main` was given.
 `revise check` has `ledger-dir`, the directory from which it read other ledgers.
 `audit code` has `fyi-min-length` and `latex-source-root` when they are not the default, and
 `comparison-groups` has `largest`.

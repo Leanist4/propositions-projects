@@ -12,9 +12,9 @@ struct ObligationsOptions: ResultCommand {
             for each proposition or for the article: passed, failed, unverified or not_applicable. An \
             article is sound when every outcome is passed or not_applicable. docs/OBLIGATIONS.md says what \
             each outcome means and, under "Computing the outcomes", which runs are needed.
-            A report counts only when every file it judged is as it was, when it judged the files of this \
-            article, and when its run asked for no less than the rule does; the others are listed with the \
-            reason. The paths in a report are taken from the working directory, so run this command where \
+            A report counts only when this version of the tool wrote it, when every file it judged is as it \
+            was, when it judged the files of this article and not a copy of them, and when its run asked for \
+            no less than the rule does; the others are listed with the reason. The paths in a report are taken from the working directory, so run this command where \
             the checks were run. Nothing is written.
             Printed are the reports that do not count, each entry that is failed or unverified with its \
             units and the reasons, and the count of each outcome. --json prints every outcome of every unit.

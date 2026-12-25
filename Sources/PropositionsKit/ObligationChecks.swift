@@ -25,8 +25,8 @@ enum ObligationChecks {
         // `partial` accepts what a finished article may not have.
         Command(name: "validate structure", needs: [.ledger, .structure, .discourse], readsOthers: true),
         Command(name: "validate verification", needs: [.ledger, .records], readsOthers: true),
-        // `lines` is always there; `ObligationOutcomes` asks for every line of the body.
-        Command(name: "validate coverage", modes: ["lines"], needs: [.ledger]),
+        // `lines` is always there; `ObligationOutcomes` asks for every line of the body. `ObligationReports` looks at `main`.
+        Command(name: "validate coverage", modes: ["lines", "main"], needs: [.ledger]),
         // Without `tex` it goes by the line numbers alone, and has not judged the tree.
         Command(name: "ledger-order", modes: ["tex"], needs: [.ledger, .tree]),
         // The two files by which a forward citation is one that the criterion allows.
@@ -146,6 +146,8 @@ enum ObligationChecks {
         /// Whether the code pass has it from the names that the code defines.
         let isOfDefinition: Bool
 
+        /// It says that the check left out a file or a part of one, so every entry of the check rests on less.
+        var isUnread: Bool { finding.message.hasPrefix("not read: ") || finding.message.hasPrefix("no name taken from ") }
         fileprivate var isThesis: Bool { finding.message.hasPrefix("thesis ") }
         /// S4 writes the kind of the commitment after its id, which holds no space.
         fileprivate var isSetup: Bool { finding.message.contains("` (setup) opened here was never discharged") }
