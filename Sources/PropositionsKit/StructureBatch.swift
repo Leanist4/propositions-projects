@@ -2,10 +2,9 @@ import ArgumentParser
 import Foundation
 
 /// The sidecars of a long ledger cut into batches for its annotators, and their answers put together: the port
-/// of `structure-batch.py` (issue 179). The files and the lines are those of the Python. Four things it does
-/// not have: the moves alone are refused while the tree is not in place, the section list has to begin at the
-/// first proposition and follow the reading order, the batches of a merge have to cover the ledger once, and
-/// a value of the wrong type is named where the Python ends in a traceback.
+/// of `structure-batch.py` (issue 179). The files and the lines are those of the Python, except for the
+/// differences that the specification `paragraph-moves` lists: the first is that the moves alone are refused
+/// while the tree is not in place.
 struct StructureBatch {
     struct Failure: Error {
         let lines: [String]
@@ -26,6 +25,7 @@ struct StructureBatch {
     let records: [JSONValue]
     let paragraphs: [Unit]
     let sections: [Unit]
+    let names: (structure: String, discourse: String)
 
     // MARK: - Reading
 
@@ -60,6 +60,7 @@ struct StructureBatch {
             return units
         }
         (self.live, self.positions, self.structure, self.records) = (live, positions, article, records)
+        names = (name.structure, name.discourse)
         paragraphs = try units("paragraphs")
         sections = try units("sections")
     }
@@ -77,8 +78,13 @@ struct StructureBatch {
     // MARK: - Whether the tree is in place
 
     /// Refuses the moves alone when the tree is not in place: it is when no head is `pending` and no rule other
-    /// than S9, which is the one on moves and types, finds an error in the sidecars read as a draft.
+    /// than S9, which is the one on moves and types, finds an error in the sidecars read as a draft. Sidecars of
+    /// another version are none that the validator reads, so they are an input that cannot be used.
     func requireTree(ledger: String, discourse: String) throws {
+        guard structure["structure_version"]?.string == "2.0" else {
+            throw Failure("\(names.structure): structure_version \(PythonText.repr(structure["structure_version"])) is not '2.0'; "
+                + "migrate version 1.0 sidecars with migrate-structure-v2.py")
+        }
         func bare(_ value: JSONValue, _ keys: [String]) -> JSONValue {
             value.members.map { .object($0.filter { member in !keys.contains(member.key) }) } ?? value
         }
@@ -88,7 +94,7 @@ struct StructureBatch {
         }
         do {
             let rows = try StructureCheck.ledger(ledger)
-            let read = try StructureCheck.records(discourse, file: "the discourse file", positions: rows.positions)
+            let read = try StructureCheck.records(discourse, file: names.discourse, positions: rows.positions)
                 .map { StructureCheck.Record(index: $0.index, line: $0.line, data: bare($0.data, ["move"]), position: $0.position) }
             let article = JSONValue.object((structure.members ?? []).map { member in
                 guard member.key == "paragraphs", let entries = member.value.array else { return member }
@@ -153,6 +159,9 @@ struct StructureBatch {
         case let .array(items): cited = items
         default: throw Failure("the ledger's line \(live[position - 1].line) has a `cites` that is not a list")
         }
+        if cited.contains(where: { $0.isObject || $0.array != nil }) {
+            throw Failure("the ledger's line \(live[position - 1].line) has a `cites` that holds a list or an object")
+        }
         var members = [
             JSONMember(key: "position", value: PythonFiles.number(position)),
             JSONMember(key: "paragraph", value: .string(paragraph)),
@@ -173,14 +182,20 @@ struct StructureBatch {
 
     // MARK: - Merge
 
-    /// One batch as it was given out, and its answer.
+    /// What one batch gave out.
+    struct Batch {
+        let positions: [Int]
+        let paragraphs: [String]
+    }
+
+    /// One batch with its answer.
     struct Answer {
         let name: String
         let propositions: [(position: Int, value: JSONValue)]
         let paragraphs: [(id: String, value: JSONValue)]
     }
 
-    static func answer(input: JSONValue, output: JSONValue, inputName: String, name: String) throws -> Answer {
+    static func batch(_ input: JSONValue, inputName: String) throws -> Batch {
         guard let given = input["propositions"]?.array, let units = input["paragraphs"]?.array else { throw Failure("\(inputName): is not a batch of `structure split`") }
         let positions = try given.map { entry -> Int in
             guard case let .number(number)? = entry["position"], let position = Int(number.literal) else { throw Failure("\(inputName): has a proposition without a position") }
@@ -190,6 +205,27 @@ struct StructureBatch {
             guard let id = entry["id"]?.string else { throw Failure("\(inputName): has a paragraph without an id") }
             return id
         }
+        return Batch(positions: positions, paragraphs: ids)
+    }
+
+    /// Stops a merge whose batches do not cover the ledger once. It looks at the batches alone, so that one an
+    /// earlier split left there is named as that, and not as one whose answer is missing.
+    func requireCover(_ batches: [Batch]) throws {
+        var times: [Int: Int] = [:]
+        for position in batches.flatMap(\.positions) { times[position, default: 0] += 1 }
+        let missing = (1...max(live.count, 1)).filter { times[$0] == nil }, twice = times.filter { $0.value > 1 }.keys.sorted()
+        let strange = times.keys.filter { $0 < 1 || $0 > live.count }.sorted()
+        for (positions, what) in [(strange, "are in a batch and not in the ledger"), (missing, "are in no batch"), (twice, "are in more than one batch, so the directory holds batches of two splits")]
+        where !positions.isEmpty {
+            throw Failure("the propositions \(positions.map { "#\($0)" }.joined(separator: ", ")) \(what)")
+        }
+        let given = Set(batches.flatMap(\.paragraphs).map { JSONKey($0) })
+        let left = paragraphs.map(\.id).filter { !given.contains(JSONKey($0)) }
+        if !left.isEmpty { throw Failure("the paragraphs \(left.map { PythonText.repr(.string($0)) }.joined(separator: ", ")) are in no batch") }
+    }
+
+    static func answer(_ batch: Batch, output: JSONValue, name: String) throws -> Answer {
+        let positions = batch.positions, ids = batch.paragraphs
         guard output["propositions"]?.isObject == true, output["paragraphs"]?.isObject == true else {
             throw Failure("\(name): needs `propositions` and `paragraphs` objects")
         }
@@ -209,14 +245,6 @@ struct StructureBatch {
 
     /// The two sidecars with the answers in them: the text of `discourse.jsonl` and of `structure.json`.
     func merged(_ answers: [Answer], movesOnly: Bool) throws -> (discourse: String, structure: String) {
-        var times: [Int: Int] = [:]
-        for position in answers.flatMap({ $0.propositions.map(\.position) }) { times[position, default: 0] += 1 }
-        let missing = (1...max(live.count, 1)).filter { times[$0] == nil }, twice = times.filter { $0.value > 1 }.keys.sorted()
-        let strange = times.keys.filter { $0 < 1 || $0 > live.count }.sorted()
-        for (positions, what) in [(strange, "are in a batch and not in the ledger"), (missing, "are in no batch"), (twice, "are in more than one batch, so the directory holds batches of two splits")]
-        where !positions.isEmpty {
-            throw Failure("the propositions \(positions.map { "#\($0)" }.joined(separator: ", ")) \(what)")
-        }
         var records = self.records
         var entries = structure["paragraphs"]?.array ?? []
         for answer in answers {
@@ -266,8 +294,15 @@ struct StructureBatch {
         return live[position - 1].id
     }
 
-    private func tree(_ record: JSONValue, _ item: JSONValue, _ place: String) throws -> JSONValue {
+    /// An answer about the tree is an object with a `head`: without one, as in an answer about moves, the head
+    /// that stands there would be lost.
+    private static func requireHead(_ item: JSONValue, _ place: String) throws {
         guard item.isObject else { throw Failure("\(place): the answer is not an object") }
+        guard item.has("head") else { throw Failure("\(place): the answer has no head; it is null for a root") }
+    }
+
+    private func tree(_ record: JSONValue, _ item: JSONValue, _ place: String) throws -> JSONValue {
+        try Self.requireHead(item, place)
         var record = Self.removing(["head", "relation", "also", "note"], from: record)
         if let head = Self.given(item, "head") {
             record = Self.set(record, ["head": try id(head, "\(place) head"), "relation": item["relation"] ?? .null])
@@ -288,7 +323,7 @@ struct StructureBatch {
     }
 
     private func paragraph(_ entry: JSONValue, _ item: JSONValue, _ place: String) throws -> JSONValue {
-        guard item.isObject else { throw Failure("\(place): the answer is not an object") }
+        try Self.requireHead(item, place)
         let entry = Self.removing(["head", "relation"], from: entry)
         guard let head = Self.given(item, "head") else { return entry }
         guard let id = head.string, paragraphs.contains(where: { JSONKey($0.id) == JSONKey(id) }) else {
@@ -341,10 +376,29 @@ struct StructureBatchFiles: ParsableArguments {
 
     func directory(_ workingDirectory: URL) -> URL { PythonFiles.url(PythonText.path(outDir), workingDirectory) }
 
+    /// Writes every file beside its place and then puts them all in place, so that one that cannot be written
+    /// leaves the others as they were. A link is followed, and a file keeps its permissions.
     static func write(_ files: [(name: String, text: String)], to directory: URL) throws {
+        func failure(_ name: String) -> StructureBatch.Failure { StructureBatch.Failure("cannot write \(name) in \(directory.path)") }
+        var ready: [(name: String, temporary: String, target: String)] = []
+        defer { for file in ready { unlink(file.temporary) } }
         for file in files {
-            do { try Data(file.text.utf8).write(to: directory.appendingPathComponent(file.name), options: .atomic) }
-            catch { throw StructureBatch.Failure("cannot write \(file.name) in \(directory.path)") }
+            let target = directory.appendingPathComponent(file.name).resolvingSymlinksInPath().path
+            var info = stat()
+            let exists = stat(target, &info) == 0
+            if exists {
+                guard info.st_mode & S_IFMT == S_IFREG, access(target, W_OK) == 0 else { throw failure(file.name) }
+            }
+            let temporary = target + "." + UUID().uuidString + ".tmp"
+            ready.append((name: file.name, temporary: temporary, target: target))
+            do { try Data(file.text.utf8).write(to: URL(fileURLWithPath: temporary), options: .withoutOverwriting) }
+            catch { throw failure(file.name) }
+            if exists {
+                guard chmod(temporary, info.st_mode & 0o7777) == 0 else { throw failure(file.name) }
+            }
+        }
+        for file in ready {
+            guard rename(file.temporary, file.target) == 0 else { throw failure(file.name) }
         }
     }
 
@@ -366,7 +420,8 @@ struct StructureSplitOptions: ResultCommand {
             With --moves-only the command refuses while the tree is not in place: a head is still \
             pending, or the sidecars, read as a draft, have an error of a rule other than S9 \
             (`propositions validate structure --partial`). It names each such place, and a full \
-            annotation does the whole then.
+            annotation does the whole then. Sidecars whose structure_version is not 2.0 are an invalid \
+            input.
             Exit codes: 0 the batches are written; 1 the tree is not in place, nothing is written; 2 \
             an input is missing or invalid, or an argument is wrong.
             """)
@@ -401,10 +456,11 @@ struct StructureMergeOptions: ResultCommand {
             "paragraphs": {"<id>": {"head": <paragraph id>|null, "relation": <name>|null}}}, where \
             "also" and "note" are optional; with --moves-only it is \
             {"propositions": {"<position>": {"move": <name>}}, "paragraphs": {"<id>": {"type": <name>}}}, \
-            and only `move` and `type` change. The shape of the answers is checked and not the tree: \
+            and only `move` and `type` change. Without --moves-only an answer that has no `head` is \
+            refused; it is null for a root. The shape of the answers is checked and not the tree: \
             run `propositions validate structure` on the result.
-            Nothing is written unless every batch answers all it was given and the batches cover the \
-            ledger once.
+            Nothing is written unless every batch answers all it was given, the batches cover the \
+            ledger once and hold every paragraph, and both files can be written.
             Exit codes: 0 the two files are written; 1 the tree is not in place (--moves-only); 2 an \
             input is missing or invalid, an answer is incomplete, or an argument is wrong.
             """)
@@ -426,9 +482,11 @@ struct StructureMergeOptions: ResultCommand {
                 guard let text = FilesRead.text(data), let value = try? JSONValue.parse(text) else { throw StructureBatch.Failure("\(name): invalid JSON") }
                 return value
             }
-            let answers = try inputs.map { input in
+            let batches: [StructureBatch.Batch] = try inputs.map { input in try StructureBatch.batch(json(input), inputName: input) }
+            try batch.requireCover(batches)
+            let answers: [StructureBatch.Answer] = try zip(inputs, batches).map { input, given in
                 let output = "output-" + input.dropFirst("input-".count)
-                return try StructureBatch.answer(input: json(input), output: json(output), inputName: input, name: output)
+                return try StructureBatch.answer(given, output: json(output), name: output)
             }
             let merged = try batch.merged(answers, movesOnly: files.movesOnly)
             try StructureBatchFiles.write([("discourse.jsonl", merged.discourse), ("structure.json", merged.structure)], to: directory)

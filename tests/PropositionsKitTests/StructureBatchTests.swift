@@ -110,7 +110,7 @@ struct StructureBatchTests {
                 } else if python.exitCode == 0 {
                     let why = swift.stderr[0]
                     #expect(why.contains("the tree is not in place") || why.contains("sections must start") || why.contains("is not a list with an entry")
-                        || why.contains("not a string") || why.contains("no `id`") || why.contains("two entries of") || why.contains("is not a list"), "\(run.test.name): \(why)")
+                        || why.contains("structure_version") || why.contains("not a string") || why.contains("no `id`") || why.contains("two entries of") || why.contains("is not a list"), "\(run.test.name): \(why)")
                 }
             }
             return exits
@@ -146,6 +146,7 @@ struct StructureBatchTests {
         ("a head in the first paragraph is `pending`", 1, "  #2 \(StructureCase.id(2)): `head` is still `pending`"),
         ("a head names no proposition", 1, "  [S2] #2 \(StructureCase.id(2)): head 'nobody' is not a non-retired ledger proposition or `pending`"),
         ("the paragraphs have no heads", 1, nil),
+        ("`structure.json` has no `structure_version`", 2, nil),
     ]
 
     // spec-example: paragraph-moves / when the moves are annotated alone
@@ -158,6 +159,7 @@ struct StructureBatchTests {
             case "the last head is `pending`": $0.record(4, ["head": "pending", "relation": nil])
             case "a head in the first paragraph is `pending`": $0.record(2, ["head": "pending", "relation": nil])
             case "a head names no proposition": $0.record(2, ["head": "nobody"])
+            case "`structure.json` has no `structure_version`": $0.structure["structure_version"] = nil
             case "the paragraphs have no heads": for number in 1...4 { $0.record(number, ["head": nil, "relation": nil]) }
             default: break
             }
@@ -166,7 +168,8 @@ struct StructureBatchTests {
         let box = try Manuscript(test.files)
         let result = Self.swift(box, Self.arguments("split", movesOnly: true))
         #expect(result.exitCode == Int32(code), "\(result)")
-        #expect(Self.files(box, "out").isEmpty == (code == 1))
+        #expect(Self.files(box, "out").isEmpty == (code != 0))
+        if code == 2 { #expect(result.stderr == ["error: structure.json: structure_version None is not '2.0'; migrate version 1.0 sidecars with migrate-structure-v2.py"]) }
         if code == 1 {
             #expect(result.stderr.first == "error: the tree is not in place, so the moves are not annotated alone:")
             #expect(result.stderr.last == "Nothing was written. Do everything that is missing by one full annotation.")
@@ -210,7 +213,7 @@ struct StructureBatchTests {
     // spec-example: paragraph-moves / answers that stop a merge
     @Test func `A merge writes nothing unless the batches answer the ledger once`() throws {
         let rows = try SecondReading.specExample("paragraph-moves", "answers that stop a merge")
-        let test = Case("", 4, starts: [1, 3])
+        let test = Case("", 4, starts: [1, 3]), grown = Case("", 4, starts: [1, 3, 4])
         func run(_ movesOnly: Bool, _ change: @escaping (inout [String: Any], inout [String: Any]) -> Void, _ after: (URL) throws -> Void = { _ in }) throws -> String {
             let box = try Manuscript(test.files)
             #expect(Self.swift(box, Self.arguments("split", movesOnly: movesOnly, ["--max-props", "2"])).exitCode == 0)
@@ -221,18 +224,70 @@ struct StructureBatchTests {
             #expect(Self.files(box, "out")["discourse.jsonl"] == nil && Self.files(box, "out")["structure.json"] == nil)
             return result.stderr.joined(separator: "\n")
         }
-        let found: [String: String] = [
-            "`output-02.json` is not there": try run(false, { _, _ in }) { try FileManager.default.removeItem(at: $0.appendingPathComponent("output-02.json")) },
-            "no answer for #2": try run(false, { props, _ in props["2"] = nil }),
-            "the head of #2 is 99": try run(false, { props, _ in if props["2"] != nil { props["2"] = ["head": 99, "relation": "continue"] } }),
-            "the move of #2 is empty": try run(true, { props, _ in if props["2"] != nil { props["2"] = ["move": " "] } }),
-            "`p-2` hangs on `p-9`": try run(false, { _, pars in if pars["p-2"] != nil { pars["p-2"] = ["head": "p-9", "relation": "addition"] } }),
-            "`input-02.json` and its answer are not there": try run(false, { _, _ in }) { for name in ["input-02.json", "output-02.json"] { try FileManager.default.removeItem(at: $0.appendingPathComponent(name)) } },
-            "`input-03.json`, left by an earlier split, gives #1 and #2 again": try run(false, { _, _ in }) { for name in ["put-01.json"] { for kind in ["in", "out"] {
-                try FileManager.default.copyItem(at: $0.appendingPathComponent(kind + name), to: $0.appendingPathComponent(kind + "put-03.json")) } } },
-        ]
+        func duplicate(_ out: URL, _ from: String, _ to: String) throws {
+            try FileManager.default.copyItem(at: out.appendingPathComponent(from), to: out.appendingPathComponent(to))
+        }
+        func takeAway(_ out: URL, _ names: [String]) throws {
+            for name in names { try FileManager.default.removeItem(at: out.appendingPathComponent(name)) }
+        }
+        var found: [String: String] = [:]
+        found["`output-02.json` is not there"] = try run(false, { _, _ in }) { try takeAway($0, ["output-02.json"]) }
+        found["no answer for #2"] = try run(false, { props, _ in props["2"] = nil })
+        found["the head of #2 is 99"] = try run(false, { props, _ in if props["2"] != nil { props["2"] = ["head": 99, "relation": "continue"] as [String: Any] } })
+        found["the move of #2 is empty"] = try run(true, { props, _ in if props["2"] != nil { props["2"] = ["move": " "] } })
+        found["`p-2` hangs on `p-9`"] = try run(false, { _, pars in if pars["p-2"] != nil { pars["p-2"] = ["head": "p-9", "relation": "addition"] } })
+        found["the answer about #2 has no `head`"] = try run(false, { props, _ in if props["2"] != nil { props["2"] = ["move": "define"] } })
+        found["the answer about `p-2` has no `head`"] = try run(false, { _, pars in if pars["p-2"] != nil { pars["p-2"] = ["type": "setup"] } })
+        found["`input-02.json` and its answer are not there"] = try run(false, { _, _ in }) { try takeAway($0, ["input-02.json", "output-02.json"]) }
+        found["`structure.json` has a paragraph `p-3` since the split"] = try run(false, { _, _ in }) {
+            let staged = $0.deletingLastPathComponent().appendingPathComponent("structure.json")
+            try grown.files["structure.json"]!.write(to: staged, atomically: true, encoding: .utf8)
+        }
+        found["`input-03.json`, left by an earlier split, gives #1 and #2 again"] = try run(false, { _, _ in }) {
+            try duplicate($0, "input-01.json", "input-03.json")
+            try duplicate($0, "output-01.json", "output-03.json")
+        }
+        found["the same `input-03.json` without an answer"] = try run(false, { _, _ in }) { try duplicate($0, "input-01.json", "input-03.json") }
         #expect(rows.count == found.count)
         for row in rows { #expect(found[row[0]] == row[1].replacingOccurrences(of: "`", with: ""), "\(row[0]): \(found[row[0]] ?? "no such case")") }
+    }
+
+    // spec-example: paragraph-moves / a merge that cannot write one of its files
+    @Test func `A merge replaces no file when one cannot be written`() throws {
+        let test = Case("", 4, starts: [1, 3])
+        let box = try Manuscript(test.files), out = box.root.appendingPathComponent("out")
+        #expect(Self.swift(box, Self.arguments("split")).exitCode == 0)
+        try Self.answer(box, "out", test: test, movesOnly: false)
+        try "old\n".write(to: out.appendingPathComponent("discourse.jsonl"), atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: out.appendingPathComponent("structure.json"), withIntermediateDirectories: false)
+        let result = Self.swift(box, Self.arguments("merge"))
+        #expect(result.exitCode == 2 && result.stderr.first?.hasPrefix("error: cannot write structure.json in ") == true, "\(result)")
+        #expect(Self.files(box, "out")["discourse.jsonl"] == "old\n")
+        #expect(Self.files(box, "out").keys.sorted() == ["discourse.jsonl", "input-01.json", "output-01.json", "structure.json"])
+        // With the directory out of the way the same answers go in, over the older file.
+        try FileManager.default.removeItem(at: out.appendingPathComponent("structure.json"))
+        #expect(Self.swift(box, Self.arguments("merge")).exitCode == 0)
+        #expect(Self.files(box, "out")["discourse.jsonl"]?.hasPrefix("{") == true)
+    }
+
+    // spec-example: paragraph-moves / a key that is written twice
+    @Test(.enabled(if: ParityTests.interpreter != nil))
+    func `A key written twice stands once in the files of both`() throws {
+        var test = Case("", 4, starts: [1, 3])
+        let once = try #require(test.files["structure.json"])
+        let twice = once.replacingOccurrences(of: #""heading":"Heading""#, with: #""heading":"One","heading":"Two""#)
+        #expect(once != twice)
+        test.raw["structure.json"] = twice
+        let box = try Manuscript(test.files)
+        for command in ["split", "merge"] {
+            let python = try Self.python([(box.root.path, Self.arguments(command, out: "python"))])
+            #expect(python[0].exitCode == 0, "\(python[0].stderr)")
+            #expect(Self.swift(box, Self.arguments(command, out: "swift")).exitCode == 0)
+            #expect(Self.files(box, "swift") == Self.files(box, "python"))
+            if command == "split" { for directory in ["python", "swift"] { try Self.answer(box, directory, test: test, movesOnly: false) } }
+        }
+        let merged = try JSONValue.parse(try #require(Self.files(box, "swift")["structure.json"]))
+        #expect(merged["sections"]?.array?.first?.members?.filter { $0.key == "heading" }.map(\.value) == [.string("Two")])
     }
 
     // MARK: - Inputs
@@ -251,6 +306,9 @@ struct StructureBatchTests {
         #expect(try run { $0.paragraph(1, ["first_prop": "nobody"]) } == "error: structure.json names an unknown proposition or lacks a field: 'nobody'")
         #expect(try run { $0.structure["sections"] = [Case.section("sec-1", 2)] } == "error: sections must start at the first proposition and follow reading order")
         #expect(try run { $0.rows[0]["cites"] = "x" } == "error: the ledger's line 3 has a `cites` that is not a list")
+        #expect(try run { $0.rows[0]["cites"] = [[Case.id(1)]] } == "error: the ledger's line 3 has a `cites` that holds a list or an object")
         #expect(try run { $0.raw["structure.json"] = "{" } == "error: structure.json: invalid JSON")
+        // `split` passes over a comment line of the discourse file; the validator, and so the moves alone, do not.
+        #expect(try run({ $0.raw["discourse.jsonl"] = "// a comment\n" + $0.files["discourse.jsonl"]! }, ["--moves-only"]) == "error: discourse.jsonl line 1: invalid JSON")
     }
 }

@@ -107,7 +107,8 @@ enum PythonFiles {
 
     static func hex(_ byte: UInt8) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16) }
 
-    /// `json.dumps(value, indent=indent, ensure_ascii=False)`, as lines.
+    /// `json.dumps(value, indent=indent, ensure_ascii=False)`, as lines. A key written twice in one object
+    /// stands once, as in the dictionary that Python makes of it.
     static func dumps(_ value: JSONValue, indent: Int) -> [String] {
         func write(_ value: JSONValue, _ level: Int) -> String {
             let inner = "\n" + String(repeating: " ", count: indent * (level + 1)), outer = "\n" + String(repeating: " ", count: indent * level)
@@ -115,7 +116,7 @@ enum PythonFiles {
             case let .array(items) where !items.isEmpty:
                 return "[" + inner + items.map { write($0, level + 1) }.joined(separator: "," + inner) + outer + "]"
             case let .object(members) where !members.isEmpty:
-                return "{" + inner + members.map { Revise.quoted($0.key) + ": " + write($0.value, level + 1) }.joined(separator: "," + inner) + outer + "}"
+                return "{" + inner + Revise.deduplicated(members).map { Revise.quoted($0.key) + ": " + write($0.value, level + 1) }.joined(separator: "," + inner) + outer + "}"
             default: return Revise.dumps(value)
             }
         }

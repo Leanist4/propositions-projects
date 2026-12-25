@@ -171,15 +171,19 @@ A record in `discourse.jsonl` MAY have a string field `move`, and a paragraph in
 
 `propositions structure split` and `propositions structure merge` SHALL be the port of `structure-batch.py split` and `structure-batch.py merge`: with the same options they SHALL write the same files with the same bytes. `split` SHALL cut the staged sidecars at the ends of paragraphs into `input-NN.json`, and `merge` SHALL put the answers `output-NN.json` into copies of the staged sidecars in `--out-dir`.
 
-With `--moves-only` both commands SHALL refuse, with exit code 1 and without writing a file, while the tree is not in place, and SHALL name each place that shows it. The tree is in place when no head is `pending` and the sidecars, read as a draft (`propositions validate structure --partial`), have no error of a rule other than S9; what they already hold of moves and types SHALL NOT count. Without `--moves-only` the state of the tree SHALL NOT be asked, since making it is what the batches are then for.
+With `--moves-only` both commands SHALL refuse, with exit code 1 and without writing a file, while the tree is not in place, and SHALL name each place that shows it. The tree is in place when no head is `pending` and the sidecars, read as a draft (`propositions validate structure --partial`), have no error of a rule other than S9; what they already hold of moves and types SHALL NOT count. Sidecars whose `structure_version` is not `"2.0"`, which that validator does not read, SHALL be an input that cannot be used, with exit code 2. Without `--moves-only` the state of the tree SHALL NOT be asked, since making it is what the batches are then for.
 
 The two tools SHALL differ in these places and in no other. This is a closed list:
 
-1. The refusal above; the Python tool carries a `pending` head into the batch as the string `pending`.
-2. The list `sections` has to begin at the first proposition and follow the reading order, as `paragraphs` has to in both; the ids of the entries of a list have to be strings, each once.
-3. A merge has to cover the ledger once: a proposition in no batch, or in more than one, stops it.
-4. A value of a type that the Python tool cannot use, which ends in a traceback there, is named, with exit code 2; so is an `id` of a proposition that is not a string, which the Python tool takes.
-5. The last words of the line that `merge` prints name `propositions validate structure`.
+1. The two refusals above; the Python tool carries a `pending` head into the batch as the string `pending`, and reads no version.
+2. In `split` and in `merge`, each of the lists `sections` and `paragraphs` has to have an entry, begin at the first proposition, follow the reading order and name propositions of the ledger, and the ids of its entries have to be strings, each once. The Python tool asks the order of `paragraphs` alone and does so in `split`; its `merge` asks none of this.
+3. A merge has to cover the ledger once: a proposition in no batch or in more than one, and a paragraph in no batch, stop it. This is looked at before the answers are.
+4. What ends in a traceback of the Python tool is named, with exit code 2: a value of a type that it cannot use, a `cites` that holds a list or an object among it, a file that is not UTF-8, and one that cannot be read or written. So are some values that the Python tool takes: an `id` of a proposition that is not a string; a `cites` that is neither a list nor null; an `also` that is neither a list nor null; a `note` that is neither a string nor null.
+5. Without `--moves-only`, an answer about a proposition or a paragraph that has no `head` is refused. The Python tool takes it for a root, so that answers about moves would take every head away.
+6. No file is replaced when one of the files cannot be written; the Python tool writes one after the other.
+7. A number that is carried over stays as it is written (`1.10`, `1e3`); the Python tool writes `1.1` and `1000.0`.
+8. `NaN`, `Infinity`, an escaped surrogate that has no partner, a value nested more than 512 deep and a number whose exponent has more than 15 digits are not JSON for the Swift command. A whole number may have any count of digits; the Python stops at more than 4,300.
+9. The words differ for a file that is not JSON, for a wrong argument and in the help, an option of the Swift command cannot be shortened, and the line that `merge` prints names `propositions validate structure`. When the inputs have more than one fault, the two can name different ones.
 
 #### Scenario: A head is still pending
 
@@ -197,6 +201,7 @@ The two tools SHALL differ in these places and in no other. This is a closed lis
 | a head in the first paragraph is `pending` | 1 |
 | a head names no proposition | 1 |
 | the paragraphs have no heads | 1 |
+| `structure.json` has no `structure_version` | 2 |
 
 #### Scenario: Both tools make the same batches
 
@@ -229,8 +234,24 @@ The two tools SHALL differ in these places and in no other. This is a closed lis
 | the head of #2 is 99 | `error: output-01.json #2 head: 99 is not a position in the ledger` |
 | the move of #2 is empty | `error: output-01.json #2 move: ' ' is not a non-empty string` |
 | `p-2` hangs on `p-9` | `error: output-02.json p-2: unknown head paragraph 'p-9'` |
+| the answer about #2 has no `head` | `error: output-01.json #2: the answer has no head; it is null for a root` |
+| the answer about `p-2` has no `head` | `error: output-02.json p-2: the answer has no head; it is null for a root` |
 | `input-02.json` and its answer are not there | `error: the propositions #3, #4 are in no batch` |
+| `structure.json` has a paragraph `p-3` since the split | `error: the paragraphs 'p-3' are in no batch` |
 | `input-03.json`, left by an earlier split, gives #1 and #2 again | `error: the propositions #1, #2 are in more than one batch, so the directory holds batches of two splits` |
+| the same `input-03.json` without an answer | `error: the propositions #1, #2 are in more than one batch, so the directory holds batches of two splits` |
+
+##### Example: a merge that cannot write one of its files
+
+- **GIVEN** answers without a fault, a `discourse.jsonl` of an earlier merge in the directory, and a directory called `structure.json` beside it
+- **WHEN** `propositions structure merge` runs
+- **THEN** it exits with 2, names `structure.json`, and the `discourse.jsonl` is as it was
+
+##### Example: a key that is written twice
+
+- **GIVEN** a section of the staged `structure.json` with `"heading": "One"` and after it `"heading": "Two"`
+- **WHEN** both tools split and merge
+- **THEN** the files have the same bytes, and the merged section has the one heading `Two`
 
 <!-- @trace
 source: idd-179-moves-only

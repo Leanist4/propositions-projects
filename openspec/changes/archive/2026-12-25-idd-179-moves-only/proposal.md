@@ -20,8 +20,11 @@ The path that annotates only moves is for sidecars whose tree is in place, and o
 - "In place" is what the text of `propositions:prop-annotate` has said since #274: no error of a rule other than S9 in the
   sidecars read as a draft, and no head that is `pending`. The two commands of the skill become one.
 - The exit code of the refusal is 1, so that a skill can tell it from an input that cannot be read, and take the full annotation.
-- A merge has to cover the ledger once. The Python tool takes every `input-NN.json` of the directory, also one that an
-  earlier split left there.
+- A merge has to cover the ledger once, and every paragraph. The Python tool takes every `input-NN.json` of the directory,
+  also one that an earlier split left there.
+- An answer without a `head` is refused when the tree is annotated: the Python tool takes it for a root, so answers about
+  moves, merged without `--moves-only`, would take every head away.
+- Sidecars of another `structure_version` are an invalid input for the moves alone, as for the validator that the skill runs.
 
 ## Not in this change
 
