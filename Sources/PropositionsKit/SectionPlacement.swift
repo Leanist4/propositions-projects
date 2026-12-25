@@ -10,10 +10,7 @@ public enum SectionPlacement {
     struct Failure: Error { let message: String }
 
     // These three are the vocabularies of the two Python validators; a test compares them.
-    static let empiricalClaimTypes: Set<String> = [
-        "axiom", "definition", "hypothesis", "claim", "case_split", "display_equation", "restatement", "commentary",
-        "example", "connective", "reference", "scope_qualifier", "result", "interpretation",
-    ]
+    static let empiricalClaimTypes = Set(LedgerVocabulary.profiles.first { $0.name == "empirical" }!.claimTypes)
     static let commitmentKinds = Set(StructureVocabulary.kinds)
     static let sectionRoles = Set(StructureVocabulary.roles)
 
