@@ -130,6 +130,16 @@ public enum SectionPlacement {
         return plan
     }
 
+    /// The ids of the propositions of the abstract, none when the article has no such section, or a
+    /// failure when the ledger's ids or the section list are not usable. `cite-order` reads them.
+    static func abstract(structure text: String, ledger: String) throws -> Set<String> {
+        let live = try propositions(ledger: ledger).filter(\.isLive)
+        let plan = try sections(structure: text, live: live)
+        // Only the first section can have this role.
+        guard plan[0].role == "abstract" else { return [] }
+        return Set(live[..<(plan.count > 1 ? plan[1].start : live.count)].map(\.id))
+    }
+
     /// The profile that `_meta.json` declares; nil stands for a ledger without that file.
     static func profile(meta text: String?) -> Profile {
         guard let text else { return .byDefault }
@@ -290,6 +300,14 @@ public enum SectionPlacement {
 
 /// `propositions placement`.
 public enum SectionPlacementRun {
+    /// The file, nil when it is not UTF-8, with a byte-order mark kept, so that the JSON reader refuses it as the
+    /// validators do; `String(contentsOf:encoding:)` drops it.
+    static func text(of file: URL) -> String? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        let text = String(decoding: data, as: UTF8.self)
+        return text.utf8.elementsEqual(data) ? text : nil
+    }
+
     public static func run(jsonl: String, structure: String?, discourse: String?, workingDirectory: URL) -> CommandResult {
         func resolve(_ path: String) -> URL {
             path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
@@ -297,13 +315,6 @@ public enum SectionPlacementRun {
         let ledger = resolve(jsonl)
         func beside(_ given: String?, _ name: String) -> URL {
             given.map(resolve) ?? ledger.deletingLastPathComponent().appendingPathComponent(name)
-        }
-        /// The file, nil when it is not UTF-8, with a byte-order mark kept, so that the JSON reader refuses it as the
-        /// validators do; `String(contentsOf:encoding:)` drops it.
-        func text(of file: URL) -> String? {
-            guard let data = try? Data(contentsOf: file) else { return nil }
-            let text = String(decoding: data, as: UTF8.self)
-            return text.utf8.elementsEqual(data) ? text : nil
         }
         func refuse(_ message: String) -> CommandResult {
             CommandResult(stderr: ["error: \(message)"], exitCode: 2)
