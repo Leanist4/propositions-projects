@@ -16,6 +16,9 @@ public struct CiteOrderReport: Equatable, Sendable {
     /// The forward citations that the sentence making them announces, because it opens a plan or an
     /// announcement; nil when no discourse file was given, so that none was looked for.
     public let announced: [ForwardCitation]?
+    /// The forward citations made in the abstract, announced ones included; nil when the section list
+    /// was not there or could not be used, so that the abstract is not known.
+    public let abstract: [ForwardCitation]?
     /// What could not be read. When this is not empty the check is incomplete.
     public let unreadable: [String]
 
@@ -24,10 +27,14 @@ public struct CiteOrderReport: Equatable, Sendable {
 
 /// The check behind the obligation `dependence.cites-backward`: every proposition a
 /// proposition cites comes earlier in reading order. A roadmap or a promissory note may point
-/// forward. Which sentence is one is read from the discourse sidecar, when it is given: a sentence
-/// that opens a `plan` or an `announcement` (issue 93). Without it every forward citation is a warning.
+/// forward, and so may the abstract, which states results before the article gives them. Which
+/// sentence is a roadmap or a note is read from the discourse sidecar, when it is given: a sentence
+/// that opens a `plan` or an `announcement` (issue 93). Which propositions the abstract holds is read
+/// from the structure sidecar, when it is there (issue 235). Any other forward citation is a warning.
 public enum CiteOrder {
-    public static func check(ledger: Ledger, order: ReadingOrder, announcers: Announcers? = nil) -> CiteOrderReport {
+    /// `abstract` holds the ids of the propositions of the abstract; nil when they are not known.
+    public static func check(ledger: Ledger, order: ReadingOrder, announcers: Announcers? = nil,
+                             abstract: Set<String>? = nil) -> CiteOrderReport {
         var unreadable = ledger.unreadable + (announcers?.unreadable ?? [])
         var positions: [String: [Int]] = [:]
         var shown: [String: String] = [:]
@@ -57,6 +64,7 @@ public enum CiteOrder {
         var checked = 0
         var forward: [ForwardCitation] = []
         var announced: [ForwardCitation] = []
+        var inAbstract: [ForwardCitation] = []
         for (proposition, here) in active {
             for cited in proposition.cites {
                 // An id the ledger does not hold, a retired one, or one whose position is unknown.
@@ -66,7 +74,9 @@ public enum CiteOrder {
                     let citation = ForwardCitation(
                         from: proposition.id, fromLocation: proposition.rawLocation ?? "",
                         to: cited, toLocation: shown[cited] ?? "")
-                    if announcers?.ids.contains(proposition.id) == true {
+                    if abstract?.contains(proposition.id) == true {
+                        inAbstract.append(citation)
+                    } else if announcers?.ids.contains(proposition.id) == true {
                         announced.append(citation)
                     } else {
                         forward.append(citation)
@@ -75,13 +85,15 @@ public enum CiteOrder {
             }
         }
         return CiteOrderReport(checked: checked, forward: forward,
-                               announced: announcers == nil ? nil : announced, unreadable: unreadable)
+                               announced: announcers == nil ? nil : announced,
+                               abstract: abstract == nil ? nil : inAbstract, unreadable: unreadable)
     }
 
     /// The lines the command prints: one per unreadable item, one per warning, then the count.
     public static func render(_ report: CiteOrderReport) -> [String] {
         var lines = report.unreadable.map { "UNREADABLE cite-order: \(visible($0))" }
-        for (word, citations) in [("WARN", report.forward), ("ANNOUNCED", report.announced ?? [])] {
+        for (word, citations) in [("WARN", report.forward), ("ANNOUNCED", report.announced ?? []),
+                                  ("ABSTRACT", report.abstract ?? [])] {
             lines += citations.map {
                 "\(word) cite-order: \(visible($0.from)) (\(visible($0.fromLocation))) cites \(visible($0.to)) (\(visible($0.toLocation))), which comes later"
             }
@@ -89,6 +101,9 @@ public enum CiteOrder {
         lines.append("cite-order: \(report.forward.count) forward citation(s) among \(report.checked) citation(s) checked")
         if let announced = report.announced {
             lines.append("cite-order: \(announced.count) more forward citation(s) announced by the sentence that makes them")
+        }
+        if let abstract = report.abstract {
+            lines.append("cite-order: \(abstract.count) more forward citation(s) made in the abstract")
         }
         if !report.isComplete {
             lines.append("cite-order: incomplete, \(report.unreadable.count) item(s) could not be read")
@@ -123,6 +138,7 @@ public enum CiteOrder {
             "checked": report.checked, "forward": rows(report.forward), "unreadable": report.unreadable,
         ]
         if let announced = report.announced { object["announced"] = rows(announced) }
+        if let abstract = report.abstract { object["abstract"] = rows(abstract) }
         let data = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
         return String(decoding: data, as: UTF8.self)
     }

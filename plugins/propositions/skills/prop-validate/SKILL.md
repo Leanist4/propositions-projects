@@ -135,8 +135,9 @@ Only exit 0 means that the citation direction was checked.
 
 | Result | Action |
 |--------|--------|
-| exit 0, no warning | report that no proposition cites a later one |
-| exit 0, warnings | list them. A warning does not fail the validation: a roadmap or a promissory note may point forward, and the author judges each one |
+| exit 0, no warning | report that no forward citation is left to judge, with the counts the command printed |
+| exit 0, warnings | list them. A warning does not fail the validation: a roadmap or a promissory note may point forward, and so may the abstract; the author judges each one |
+| exit 0, a `[warn]` line on standard error | show that line too: `structure.json` could not be used to tell the abstract's citations apart |
 | exit 1 | the check is incomplete: show what it could not read, and report the citation direction as **not checked** |
 | exit 3 (`NOT RUN`) | report the citation direction as **not checked**, with the reason printed |
 | exit 2, or any other result (the command could not start, or was stopped) | report the citation direction as **not checked**, and show what was printed |

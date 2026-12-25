@@ -3,19 +3,27 @@ import Foundation
 /// Rules R2 and R2-bis: a label of another document leaked into a citation, and the keys the
 /// manuscript cites against the entries of its bibliography.
 ///
-/// The Swift successor of `audit-citations.py`. It reads every file of the input tree and the
-/// bibliography files the manuscript declares (`\bibliography`, `\addbibresource` and the like);
-/// only when it declares none does it read `refs.bib` in the manuscript root, as the Python tool did.
+/// The Swift successor of `audit-citations.py`. It reads every file of the input tree, the entries
+/// written there with `\bibitem`, and the bibliography files the manuscript declares
+/// (`\bibliography`, `\addbibresource` and the like); only when it declares none and holds no
+/// `\bibitem` does it read `refs.bib` in the manuscript root, as the Python tool did.
 enum AuditCitations {
     struct Entry {
         let key: String
         let file: String
         let line: Int
+        /// Whether it is a `\bibitem` of the manuscript, not an entry of a bibliography file.
+        var isItem = false
+        /// The entry as it is written, each run of white space one space.
+        var text = ""
     }
 
     struct Bibliography {
-        /// Each file read, as a report names it.
+        /// Each bibliography file read, as a report names it. A file of the manuscript that holds
+        /// `\bibitem` is not among them.
         var files: [String] = []
+        /// The files of the manuscript that hold a `\bibitem`.
+        var itemFiles: [String] = []
         /// Every entry, in the order of the files and of the entries in them.
         var entries: [Entry] = []
         var keys: Set<[UInt32]> = []
@@ -24,9 +32,18 @@ enum AuditCitations {
     /// A label: a word with at least one underscore, escaped or not.
     static let label = try! NSRegularExpression(pattern: #"\A[a-zA-Z][a-zA-Z0-9]*(?:\\?_[a-zA-Z0-9]+)+\z"#)
     static let directives: Set<String> = ["string", "comment", "preamble"]
-    /// Commands that have "cite" in their name and take no keys. `\citetext` holds text, and the
-    /// citations inside it are read on their own.
-    static let notCiting: Set<String> = ["citestyle", "citeindextrue", "citeindexfalse", "citeindextype", "citesetup", "citetext"]
+    /// Commands that have "cite" in their name and take no keys. `\citetext` and the hooks of
+    /// biblatex hold text or code, and the citations inside it are read on their own.
+    static let notCiting: Set<String> = [
+        "citestyle", "citeindextrue", "citeindexfalse", "citeindextype", "citesetup", "citetext", "citenamefont",
+        "citereset", "citetrackertrue", "citetrackerfalse", "AtEveryCite", "AtEveryCitekey", "AtNextCite", "AtNextCitekey",
+    ]
+    /// The commands and environments of csquotes that quote a work and cite it. Those whose name
+    /// begins with `foreign`, `hyphen` or `hybrid` take a language in braces first.
+    static let quoting: Set<String> = [
+        "textcquote", "foreigntextcquote", "hyphentextcquote", "blockcquote", "foreignblockcquote", "hyphenblockcquote",
+        "hybridblockcquote", "displaycquote", "foreigndisplaycquote", "hyphendisplaycquote",
+    ]
 
     static func scalars(_ text: String) -> [UInt32] { text.unicodeScalars.map(\.value) }
 
@@ -40,6 +57,7 @@ enum AuditCitations {
         let start: Int
         /// The index after the name, and after a `*`.
         let nameEnd: Int
+        /// What stands inside each `[…]`, `<…>` and `(…)`, and the volume of `\volcite`.
         let optionals: [Range<Int>]
         /// Each `{…}` of keys, braces included.
         let keyGroups: [Range<Int>]
@@ -51,12 +69,47 @@ enum AuditCitations {
 
     static func isCitation(_ name: String) -> Bool {
         let lower = name.lowercased()
-        return lower.contains("cite") && !notCiting.contains(name) && !defining.contains { lower.hasPrefix($0) }
+        // `\newcite` cites, in the styles of the ACL; `\newcites` of multibib defines.
+        return lower.contains("cite") && !notCiting.contains(name) && (name == "newcite" || !defining.contains { lower.hasPrefix($0) })
     }
 
-    /// Reads a citation command: up to two optional arguments before its keys; a command whose
-    /// name ends in `s` (`\cites`, `\parencites` …) may have up to two `(…)` notes and then several
-    /// groups. `nil` when no group of keys follows.
+    /// The name of a command that cites, and the index after what comes before its optional
+    /// arguments; `nil` for any other command.
+    static func citing(_ chars: [Character], _ command: (start: Int, name: String, end: Int)) -> (name: String, end: Int)? {
+        if isCitation(command.name) { return (command.name, command.end) }
+        var name = command.name, shown = command.name, end = command.end
+        if name == "begin", let (environment, after) = LatexText.environmentName(chars, from: end) {
+            name = environment
+            shown = "begin{\(environment)}"
+            end = after
+        }
+        guard quoting.contains(name) else { return nil }
+        if ["foreign", "hyphen", "hybrid"].contains(where: { name.hasPrefix($0) }) {
+            var at = LatexText.skipSpace(chars, from: end)
+            if at < chars.count, chars[at] == "*" { at = LatexText.skipSpace(chars, from: at + 1) }
+            if at < chars.count, chars[at] == "{", let language = LatexText.group(chars, at: at) { end = language.end }
+        }
+        return (shown, end)
+    }
+
+    /// The citation commands a text uses: not the name in a definition, and not what a style writes
+    /// into the label of a `\bibitem` (`\citeauthoryear`). The syntax is `nil` when no keys can be read.
+    static func commands(citingIn chars: [Character]) -> [(start: Int, name: String, syntax: Syntax?)] {
+        let commands = LatexText.commands(chars)
+        let labels = commands.filter { $0.name == "bibitem" }.compactMap { item -> Range<Int>? in
+            let at = LatexText.skipSpace(chars, from: item.end)
+            return at < chars.count && chars[at] == "[" ? LatexText.group(chars, at: at)?.range : nil
+        }
+        return commands.compactMap { command in
+            guard let (name, end) = citing(chars, command), !LatexReading.isDefined(chars, at: command.start),
+                  !labels.contains(where: { $0.contains(command.start) }) else { return nil }
+            return (command.start, name, syntax(chars, start: command.start, name: name, end: end))
+        }
+    }
+
+    /// Reads a citation command: a note in `<…>` (apacite) and up to two optional arguments before its
+    /// keys; a command whose name ends in `s` (`\cites`, `\parencites` …) may have up to two `(…)`
+    /// notes and then several groups. `nil` when no group of keys follows.
     static func syntax(_ chars: [Character], start: Int, name: String, end: Int) -> Syntax? {
         var at = end
         let starred = LatexText.skipSpace(chars, from: end)
@@ -79,6 +132,11 @@ enum AuditCitations {
             var next = LatexText.skipSpace(chars, from: at)
             var count = 0
             var round: [Range<Int>] = []
+            if groups.isEmpty, next < chars.count, chars[next] == "<", let group = LatexText.group(chars, at: next) {
+                round.append(group.range)
+                at = group.end
+                next = LatexText.skipSpace(chars, from: at)
+            }
             if volume {
                 if next < chars.count, chars[next] == "[", let group = LatexText.group(chars, at: next) {
                     round.append(group.range)
@@ -225,8 +283,52 @@ enum AuditCitations {
         return found
     }
 
-    /// The bibliography the declarations name. Their warnings are the caller's to print, before
-    /// a file that cannot be read stops the audit.
+    /// White space collapsed, so that an entry reads as one line.
+    static func collapsed(_ chars: some Sequence<Character>) -> String {
+        String(Array(chars)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The text of the file that a range of its source stands for: what the source holds as opaque,
+    /// such as the address of `\url`, as it is written.
+    static func written(_ source: Audit.Source, _ piece: Audit.Piece, _ range: Range<Int>) -> String {
+        collapsed(range.flatMap { index -> [Character] in
+            guard piece.chars[index] == LatexText.opaque else { return [piece.chars[index]] }
+            let start = piece.offsets[index], next = index + 1 < piece.offsets.count ? piece.offsets[index + 1] : start + 1
+            return Array(source.text[start..<max(start + 1, next)])
+        })
+    }
+
+    /// The key of a `\bibitem` whose name ends at `end`, past its label, and the index after it.
+    static func itemKey(_ chars: [Character], from end: Int) -> (key: String, end: Int)? {
+        var at = LatexText.skipSpace(chars, from: end)
+        if at < chars.count, chars[at] == "[", let label = LatexText.group(chars, at: at) {
+            at = LatexText.skipSpace(chars, from: label.end)
+        }
+        guard at < chars.count, chars[at] == "{", let group = LatexText.group(chars, at: at) else { return nil }
+        let key = LedgerOrder.stripped(String(chars[group.range]))
+        return key.isEmpty || key.contains("#") ? nil : (key, group.end)
+    }
+
+    /// The entries the manuscript writes itself: each `\bibitem[label]{key}`, with the text up to the
+    /// next one or the end of the list. A key with `#` is the parameter of a definition, and the name
+    /// that a definition gives (`\renewcommand\bibitem{…}`) is no entry.
+    static func items(_ manuscript: Audit.Manuscript) -> [Entry] {
+        manuscript.sources.flatMap { source -> [Entry] in
+            let chars = source.code.chars
+            let commands = LatexText.commands(chars)
+            return commands.enumerated().compactMap { index, command in
+                guard command.name == "bibitem", !LatexReading.isDefined(chars, at: command.start),
+                      let item = itemKey(chars, from: command.end) else { return nil }
+                let end = commands[(index + 1)...].first { $0.name == "bibitem" || $0.name == "end" }?.start ?? chars.count
+                return Entry(key: item.key, file: source.shown, line: source.line(of: source.code.offsets[command.start]), isItem: true,
+                             text: item.end < end ? written(source, source.code, item.end..<end) : "")
+            }
+        }
+    }
+
+    /// The entries the manuscript writes itself, and the bibliography its declarations name. The
+    /// warnings of the declarations are the caller's to print, before a file that cannot be read
+    /// stops the audit.
     static func bibliography(_ manuscript: Audit.Manuscript, declared: Declared) throws -> Bibliography {
         var bibliography = Bibliography()
         var urls: [(url: URL, place: String?)] = declared.names.map { item in
@@ -234,7 +336,12 @@ enum AuditCitations {
                 : manuscript.mainDirectory.appendingPathComponent(item.name)
             return (url.standardizedFileURL, item.place)
         }
-        if declared.names.isEmpty && declared.remote == 0 {
+        for item in items(manuscript) {
+            bibliography.entries.append(item)
+            bibliography.keys.insert(scalars(item.key))
+            if !bibliography.itemFiles.contains(item.file) { bibliography.itemFiles.append(item.file) }
+        }
+        if declared.names.isEmpty && declared.remote == 0 && bibliography.entries.isEmpty {
             let fallback = manuscript.root.appendingPathComponent("refs.bib")
             if FileManager.default.fileExists(atPath: fallback.path) { urls = [(fallback.standardizedFileURL, nil)] }
         }
@@ -251,7 +358,9 @@ enum AuditCitations {
             for (offset, ch) in text.enumerated() where ch == "\n" { starts.append(offset + 1) }
             for entry in entries(in: text) {
                 let line = starts.lastIndex { $0 <= entry.offset }.map { $0 + 1 } ?? 1
-                bibliography.entries.append(Entry(key: entry.key, file: shown, line: line))
+                let open = text[entry.offset...].firstIndex { $0 == "{" || $0 == "(" }!
+                let end = record(text, at: open)?.end ?? text.count
+                bibliography.entries.append(Entry(key: entry.key, file: shown, line: line, text: collapsed(text[entry.offset..<end])))
                 bibliography.keys.insert(scalars(entry.key))
             }
         }
@@ -259,6 +368,19 @@ enum AuditCitations {
     }
 
     // MARK: the citations
+
+    /// The keys of a citation command as they are written, a macro's parameter among them.
+    static func writtenKeys(_ chars: [Character], _ syntax: Syntax) -> [String] {
+        syntax.keyGroups.flatMap { group in
+            String(chars[(group.lowerBound + 1)..<(group.upperBound - 1)]).split(separator: ",")
+                .map { LedgerOrder.stripped(String($0)) }.filter { !$0.isEmpty }
+        }
+    }
+
+    /// The keys of a citation command. A key with `#` is a macro's parameter, in a definition, not a key.
+    static func keys(_ chars: [Character], _ syntax: Syntax) -> [String] {
+        writtenKeys(chars, syntax).filter { !$0.contains("#") }
+    }
 
     struct Citation {
         let name: String
@@ -274,31 +396,29 @@ enum AuditCitations {
         var leaks: [(place: (position: [Int], offset: Int), finding: Audit.Finding)] = []
         var citations: [Citation] = []
         for (sourceIndex, source) in manuscript.sources.enumerated() {
-            let chars = source.code.chars
-            for command in LatexText.commands(chars) where isCitation(command.name) {
-                guard let syntax = syntax(chars, start: command.start, name: command.name, end: command.end) else { continue }
-                let offset = source.code.offsets[command.start]
-                let line = source.line(of: offset)
-                // A key with `#` is a macro's parameter, in a definition, not a key.
-                let keys = syntax.keyGroups.flatMap { group in
-                    String(chars[(group.lowerBound + 1)..<(group.upperBound - 1)]).split(separator: ",")
-                        .map { LedgerOrder.stripped(String($0)) }.filter { !$0.isEmpty && !$0.contains("#") }
-                }
-                let position = manuscript.position(source: sourceIndex, offset: offset)
-                citations.append(Citation(name: command.name, keys: keys, source: sourceIndex, offset: offset, position: position))
-                var leaked = syntax.optionals.contains { holdsLabel(chars, $0, only: false) }
-                var end = syntax.end
-                let next = LatexText.skipSpace(chars, from: syntax.end)
-                if next < chars.count, chars[next] == "(", let group = LatexText.group(chars, at: next),
-                   holdsLabel(chars, group.range, only: true) {
-                    leaked = true
-                    end = group.end
-                }
-                if leaked {
-                    leaks.append(((position, offset), Audit.Finding(
-                        rule: "R2", severity: "likely", file: source.shown, line: line,
-                        match: String(chars[command.start..<end]), context: Audit.context(source.lines, line: line),
-                        proposedFix: "替換 snake_case label 為 content-based 描述,e.g. `Theorem on $\\eta = f(s)$ case`")))
+            for piece in [source.code] + source.options {
+                let chars = piece.chars
+                for command in commands(citingIn: chars) {
+                    guard let syntax = command.syntax else { continue }
+                    let offset = piece.offsets[command.start]
+                    let line = source.line(of: offset)
+                    let keys = keys(chars, syntax)
+                    let position = manuscript.position(source: sourceIndex, offset: offset)
+                    citations.append(Citation(name: command.name, keys: keys, source: sourceIndex, offset: offset, position: position))
+                    var leaked = syntax.optionals.contains { holdsLabel(chars, $0, only: false) }
+                    var end = syntax.end
+                    let next = LatexText.skipSpace(chars, from: syntax.end)
+                    if next < chars.count, chars[next] == "(", let group = LatexText.group(chars, at: next),
+                       holdsLabel(chars, group.range, only: true) {
+                        leaked = true
+                        end = group.end
+                    }
+                    if leaked {
+                        leaks.append(((position, offset), Audit.Finding(
+                            rule: "R2", severity: "likely", file: source.shown, line: line,
+                            match: String(chars[command.start..<end]), context: Audit.context(source.lines, line: line),
+                            proposedFix: "替換 snake_case label 為 content-based 描述,e.g. `Theorem on $\\eta = f(s)$ case`")))
+                    }
                 }
             }
         }
@@ -311,7 +431,8 @@ enum AuditCitations {
                 if first[scalars(key)] == nil { first[scalars(key)] = (key, citation) }
             }
         }
-        let bibNames = bibliography.files.isEmpty ? "the bibliography (none was read)" : bibliography.files.joined(separator: ", ")
+        let listed = bibliography.files + bibliography.itemFiles
+        let bibNames = listed.isEmpty ? "the bibliography (none was read)" : listed.joined(separator: ", ")
         var findings = leaks.sorted { Audit.Manuscript.precedes($0.place, $1.place) }.map(\.finding)
         for key in sortedKeys(first.values.map(\.key)) where !bibliography.keys.contains(scalars(key)) {
             let citation = first[scalars(key)]!.citation
@@ -328,7 +449,7 @@ enum AuditCitations {
                 let shown = CiteOrder.visible(entry.key)
                 findings.append(Audit.Finding(
                     rule: "R2-bis", severity: "FYI", file: entry.file, line: entry.line, match: entry.key,
-                    context: "@type{\(shown), ...} in \(entry.file) but never cited",
+                    context: (entry.isItem ? "\\bibitem{\(shown)}" : "@type{\(shown), ...}") + " in \(entry.file) but never cited",
                     proposedFix: "考慮刪除 \(shown) 條目,或確認是否預期但漏 cite"))
             }
         }
