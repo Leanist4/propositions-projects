@@ -69,6 +69,7 @@ steps here:
 - "Resolve paths", with "The root is the repository of the outline directory" and "The lines
   that begin every call";
 - "Pick the action": derive or draft, as its table says, and the command that starts both;
+- "The plugin's tool";
 - "The write check";
 - "Locators: do they resolve";
 - "References to another outline: do they resolve";

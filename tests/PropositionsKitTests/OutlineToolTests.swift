@@ -64,6 +64,26 @@ struct OutlineToolTests {
         #expect(PropositionsCLI.run(["outline", "check", "o"], workingDirectory: twice.url).stdout.contains(#"outline-paragraphs.jsonl: id "p-1" is on lines 1, 2"#))
     }
 
+    /// What only the tool reports does not stop an approval: the skill's own commands decide.
+    // spec-example: article-outline / what the tool reports and the skill's commands do not
+    @Test func `What the tool reports and the skill's commands do not`() throws {
+        guard OutlineActionCommands.available else { return }
+        let box = try Box()
+        let old = #"{"id":"s-a","role":"intro","heading":"A","says":"Section A says this."}"#
+        let directory = try Self.write([Self.section], [Self.paragraph("p-1", #","uses":["p-9"]"#)], to: box)
+        _ = try box.write(#"{"approved_at":"2026-11-13T16:30:00+08:00","statement":"Yes.","sections":[{"section":\#(old),"paragraphs":[\#(Self.paragraph("p-1"))]}]}"# + "\n",
+                          to: "o/outline-approvals.jsonl")
+        let found = PropositionsCLI.run(["outline", "check", "o"], workingDirectory: box.url)
+        #expect(found.exitCode == 1)
+        #expect(found.stdout.contains { $0.hasPrefix("outline-approvals.jsonl line 1: ") } && found.stdout.contains { $0.contains(#"uses names "p-9""#) }, "\(found)")
+        for file in [Outline.sectionFile, Outline.paragraphFile] {
+            #expect(try OutlineActionCommands.writeCheck(file, in: directory) == ["ok write check: 1 records"])
+        }
+        let own = try OutlineActionCommands.status(in: directory)
+        #expect(own.last == "ok status")
+        #expect(PropositionsCLI.run(["outline", "status", "o"], workingDirectory: box.url).stdout == own)
+    }
+
     @Test func `The skill's count of the locators and the tool agree`() throws {
         guard OutlineActionCommands.available else { return }
         let box = try Box()

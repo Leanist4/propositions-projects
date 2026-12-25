@@ -204,4 +204,22 @@ struct WriteFromOutlineTests {
         #expect(result.stdout.contains { $0.contains("nobody is no proposition of the ledger") })
         #expect(result.stdout.contains { $0.contains("line 4: not a record") })
     }
+
+    // spec-example: article-outline / the trace names a paragraph the author did not keep
+    @Test func `The trace names a paragraph the author did not keep`() throws {
+        let box = try base.setUp()
+        let two = [Self.paragraph("p-1", "s-a"), Self.paragraph("p-2", "s-a")]
+        _ = try box.write(Self.sectionA + "\n", to: "paper/outline/outline-sections.jsonl")
+        _ = try box.write(two.map { $0 + "\n" }.joined(), to: "paper/outline/outline-paragraphs.jsonl")
+        _ = try box.write(#"{"outline": "p-1", "first_prop": "019a3c5e-7a00-7000-8000-00000000000c", "section": "s-a", "approval_line": 1}"# + "\n",
+                          to: "paper/outline/outline-trace.jsonl")
+        func trace(_ chosen: String) throws -> CommandResult {
+            _ = try box.write(#"{"id":"g-1","options":[["p-1"],["p-2"]]\#(chosen)}"# + "\n", to: "paper/outline/outline-choices.jsonl")
+            return PropositionsCLI.run(["outline", "trace", "paper/outline", "--jsonl", "paper/propositions/main.jsonl"], workingDirectory: box.url)
+        }
+        #expect(try trace(#","chosen":1"#).exitCode == 0)
+        let given = try trace(#","chosen":2"#)
+        #expect(given.exitCode == 1)
+        #expect(given.stdout.contains { $0.contains("line 1: p-1 is in an option that was not chosen, and its paragraph is still in the manuscript") }, "\(given)")
+    }
 }
