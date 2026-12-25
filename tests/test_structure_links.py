@@ -187,6 +187,15 @@ def test_unseen_in_reverse_next_offers_start(tmp_path: Path) -> None:
     assert "START" in unseen and "END" not in unseen and "state-goal" not in unseen
 
 
+@pytest.mark.parametrize("flags", [("--from", "raise-objection", "--kind", "next"), ("--from", "illustration", "--kind", "paragraph")])
+def test_the_shipped_catalog_answers_for_the_values_of_issue_126(flags: tuple[str, ...]) -> None:
+    """No annotated manuscript has them yet, so nothing is seen, and the query is not refused."""
+    result = subprocess.run([sys.executable, str(SCRIPT), "catalog", *flags, "--unseen", "--format", "json"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["seen"] == [] and data["unseen"]
+
+
 def test_text_output_lists_seen_and_unseen(tmp_path: Path) -> None:
     out = catalog(tmp_path, "--from", "state-goal", "--kind", "next", "--unseen").stdout
     assert "state-baseline" in out and "specification" in out and "define" in out

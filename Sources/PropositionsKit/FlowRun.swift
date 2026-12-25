@@ -102,7 +102,7 @@ public enum FlowRun {
             directory: read.url, read: (read.flow.data, read.sources.data), modes: (read.flowMode, read.sourcesMode),
             identities: (read.flowIdentity, read.sourcesIdentity),
             new: (new.flow.data, new.sources.data),
-            mappingName: mappingName, mapping: FlowRenumberWrite.mapping(plan.entries), steps: steps)
+            mapping: (mappingName, FlowRenumberWrite.mapping(plan.entries)), steps: steps)
         switch outcome {
         case let .refused(why): return refuse("renumber", ["not written: \(why)"], stdout: report)
         case let .unfinished(what): return refuse("renumber", ["left unfinished: \(what)"], stdout: report)

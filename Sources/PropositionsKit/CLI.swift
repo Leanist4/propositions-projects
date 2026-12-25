@@ -129,6 +129,23 @@ public enum PropositionsCLI {
             if let id = command as? FlowIDOptions {
                 return FlowRun.id(directory: id.directory, id: id.id, fromVersion: id.fromVersion, workingDirectory: workingDirectory)
             }
+            if let split = command as? FlowCiteSplitOptions {
+                return FlowRun.citeSplit(directory: split.directory, out: split.out, workingDirectory: workingDirectory)
+            }
+            if let works = command as? FlowCiteWorksOptions {
+                return FlowRun.citeWorks(library: works.library, bib: works.bib, fulltext: works.fulltext, out: works.out, workingDirectory: workingDirectory)
+            }
+            if let quotes = command as? FlowCiteQuotesOptions {
+                return FlowRun.citeQuotes(directory: quotes.directory, works: quotes.works, fulltext: quotes.fulltext, answers: quotes.answers,
+                                          sections: quotes.section, out: quotes.out, workingDirectory: workingDirectory)
+            }
+            if let apply = command as? FlowCiteApplyOptions {
+                return FlowRun.citeApply(directory: apply.directory, results: apply.results, decisions: apply.decisions, entry: apply.entry,
+                                         write: apply.write, workingDirectory: workingDirectory)
+            }
+            if let report = command as? FlowCiteReportOptions {
+                return FlowRun.citeReport(results: report.results, workingDirectory: workingDirectory)
+            }
             // No subcommand, or help was asked for (the parser hands back its help command for
             // `--help`, `-h` and `help`): print the help of the command that was named.
             return CommandResult(stdout: lines(help(for: arguments)), exitCode: 0)
@@ -170,7 +187,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self, ValidateOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, LocationsOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self, ValidateOptions.self, RecordsOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -522,8 +539,10 @@ struct RelocateOptions: ParsableCommand {
         discussion: """
             A dry run unless --write is given. Each proposition that is not retired is looked for in \
             every file of the main file's \\input tree, as written, then with runs of white space \
-            read as one. It is in place, moved (a new location), rewrapped (a new text with other \
-            line breaks, and a new location), ambiguous (in several places outside the file its \
+            read as one. A line that is all comment may stand between two lines of the text, which \
+            leaves it out; a text that holds it is found too. A proposition is in place, moved (a \
+            new location), rewrapped (a new text, with other line breaks or without its comment \
+            lines, and a new location), ambiguous (in several places outside the file its \
             location names) or missing. Only moved and rewrapped lines are written again.
             Exit codes: 0 every proposition in place, or written with nothing left; 1 something \
             would change, or a proposition is ambiguous or missing; 2 a file cannot be read, a \
@@ -663,8 +682,8 @@ struct RedirectOptions: ParsableCommand {
 struct AuditOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "audit",
-        abstract: "Cross-artifact audits of a manuscript: paths of working files, and citations.",
-        subcommands: [AuditSymbolsOptions.self, AuditCitationsOptions.self])
+        abstract: "Cross-artifact audits of a manuscript: paths of working files, citations, and names of the code.",
+        subcommands: [AuditSymbolsOptions.self, AuditCitationsOptions.self, AuditCodeOptions.self])
 }
 
 struct AuditCommonOptions: ParsableArguments {
@@ -686,8 +705,8 @@ struct AuditSymbolsOptions: ParsableCommand {
         abstract: "Rule R1: a path to a working file written in the manuscript.",
         discussion: """
             Reads every file of the main file's \\input tree, and looks for a path with a code \
-            or note extension in \\texttt, \\url, \\path, \\href, \\verb, \\lstinline, \
-            verbatim-like environments and running text. Comments are not read.
+            or note extension in \\texttt, \\url, \\path, \\href, \\verb, \\Verb, \
+            \\lstinline, \\mintinline, verbatim-like environments and running text. Comments are not read.
             Exit codes: 0 no finding; 1 at least one finding; 2 a file cannot be read, or an \
             argument is wrong.
             """)
@@ -915,8 +934,9 @@ struct OutlineLocatorsOptions: ParsableCommand {
 struct FlowOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "flow",
-        abstract: "Check the format of a flow and the markers of its manuscript, renumber its position ids, and find a position under an earlier id.",
-        subcommands: [FlowCheckOptions.self, FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self, FlowMarkersOptions.self])
+        abstract: "Check the format of a flow, the markers of its manuscript and its citations, renumber its position ids, and find a position under an earlier id.",
+        subcommands: [FlowCheckOptions.self, FlowRenumberOptions.self, FlowRenumberCheckOptions.self, FlowIDOptions.self, FlowMarkersOptions.self,
+                      FlowCiteSplitOptions.self, FlowCiteWorksOptions.self, FlowCiteQuotesOptions.self, FlowCiteApplyOptions.self, FlowCiteReportOptions.self])
 }
 
 struct FlowCheckOptions: ParsableCommand {
@@ -1078,11 +1098,153 @@ struct FlowMarkersOptions: ParsableCommand {
     var ideas: String?
 }
 
+private let flowCiteExits = """
+    Exit codes: 0 done, with nothing to report; 1 done, and something is reported that a person has \
+    to look at; 2 a file cannot be read or is not in its form, an argument is wrong, or a step is \
+    refused, and nothing was written.
+    """
+
+struct FlowCiteSplitOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "cite-split",
+        abstract: "Write one file for each section of a flow, for the readers who check its citations.",
+        discussion: """
+            Each file holds the ideas of one section with their points, every position with all its \
+            lines and its source line, and the SHA-256 of FLOW.md. The files are named section-2.md, \
+            appendix-b.md; the answer of a reader goes to section-2.json. A reader writes it to \
+            section-2.json.partial and renames it when it is finished.
+            \(flowCiteExits)
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
+
+    @Option(help: "The directory to write to: one that is not there, or an empty one.")
+    var out: String
+}
+
+struct FlowCiteWorksOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "cite-works",
+        abstract: "Match the full texts at hand with the entries of a library and of the bibliography of the article.",
+        discussion: """
+            A PDF belongs to the entry of the library that names its SHA-256 among its sources, and that \
+            entry to the one of the bibliography with the same DOI, or, without one, with the same title \
+            and year. Two different DOIs are two works, whatever their titles say. A key is never compared: \
+            one key can stand for another work. Prints the table, and what could not be matched.
+            \(flowCiteExits)
+            """)
+
+    @Option(help: "The entries as the command line of the library prints them (akashic get-entry --json): a list, or one object on each line.")
+    var library: String
+
+    @Option(help: "The BibTeX file of the article; may be given more than once.")
+    var bib: [String]
+
+    @Option(help: "The directory that holds the PDF files.")
+    var fulltext: String
+
+    @Option(help: "Write the table to this new file, which cite-quotes reads.")
+    var out: String?
+}
+
+struct FlowCiteQuotesOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "cite-quotes",
+        abstract: "Look for each quotation the readers gave on the page they gave for it.",
+        discussion: """
+            Reads one answer for each section and refuses while one is missing or unfinished, or says that \
+            a work supports a position without a quotation of it. The text of a page is what pdftotext of \
+            Poppler gives, with its layout kept and in reading order; it is compared as cite-check compares \
+            it, so that white space and the hyphens inside words do not count and every other mark does, \
+            and without regard to letter case, and a quotation is not found where it cuts a word or a \
+            number. A quotation is on the page, on the page beside it, or not \
+            found. The place printed in the text is compared too: its pages with the printed pages of the \
+            quotations, those with the numbers that stand on the pages of the file, an equation, table or \
+            theorem with the page, and the printed page less the page of the file with the other \
+            quotations of the work. A place or a work in the text that no answer gives is named.
+            Whether a quotation supports the position is not judged.
+            When the file of --out is there, what the answers say now is compared with it, and it is \
+            replaced; with --section it is not replaced when it holds the results of other sections.
+            \(flowCiteExits)
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
+
+    @Option(help: "The table cite-works wrote.")
+    var works: String
+
+    @Option(help: "The directory that holds the PDF files.")
+    var fulltext: String
+
+    @Option(help: "The directory that holds the answers of the readers, section-2.json and so on.")
+    var answers: String
+
+    @Option(help: "Take the answer for this section only; may be given more than once.")
+    var section: [String] = []
+
+    @Option(help: "Write the results to this file.")
+    var out: String
+}
+
+struct FlowCiteApplyOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "cite-apply",
+        abstract: "Add the citations the author decided on to a flow; a dry run unless --write is given.",
+        discussion: """
+            Every changed content of the results has to be decided: the file of decisions holds the list \
+            apply with position ids, and the list leave with an id and a reason in why for each. A content \
+            is applied only when each of its quotations is on its page, it does nothing but add inside \
+            parentheses, and what it adds is the author, one year and the checked places of a work whose \
+            quotation was found; any other word, number or sign is refused. A place no command can look \
+            up, such as a section or a chapter, is added with flow:flow-revise. Where two works have one \
+            author and year, the answer of the reader has to name the file. The source line gets the \
+            works the content cites by their first author and year, the works that were not read in full, \
+            and the tag of the entry. The two files are put in place together.
+            \(flowCiteExits)
+            """)
+
+    @Argument(help: "The directory that holds the flow.")
+    var directory: String
+
+    @Option(help: "The results cite-quotes wrote.")
+    var results: String
+
+    @Option(help: "The decisions, as JSON.")
+    var decisions: String
+
+    @Option(help: "The heading of the entry of DECISIONS.md that records the change, such as '2026-12-02 16:20 +08:00, version 3'.")
+    var entry: String?
+
+    @Flag(help: "Write FLOW.md and SOURCES.md.")
+    var write = false
+}
+
+struct FlowCiteReportOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "cite-report",
+        abstract: "Print the results of a check of the citations as Markdown for the author.",
+        discussion: """
+            Prints the positions that say more than their source, what was not checked against a full text, \
+            a table of the positions, a table of the citations, and the works. The first two, and a \
+            quotation or a place that was not found, are what a person has to look at.
+            \(flowCiteExits)
+            """)
+
+    @Option(help: "The results cite-quotes wrote.")
+    var results: String
+}
+
 /// The validators that were Python scripts (issues 62 and 68), one subcommand each, one to a line.
 struct ValidateOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "validate",
         abstract: "Check the ledger, its sidecars and its records.",
         subcommands: [
+            ValidateStructureOptions.self,
+            CoverageOptions.self,
+            ValidateLedgerOptions.self,
+            ValidateVerificationOptions.self,
         ])
 }

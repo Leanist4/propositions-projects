@@ -38,6 +38,12 @@ struct OverlapTests {
         #expect(twice.exitCode == 1)
     }
 
+    // spec-example: ledger-overlap / a sentence with a comment line in it
+    @Test func `A comment line inside a sentence hides no overlap`() throws {
+        let rows = [Self.row("a", "main.tex:L1-L3", "The map is\nopen."), Self.row("b", "main.tex:L3", "open.")]
+        #expect(try run("The map is\n% why\nopen.\n", rows).stdout.first == "overlap a and b: main.tex:L3: open.")
+    }
+
     // spec-example: ledger-overlap / a short text that is repeated
     @Test func `A repeated text is placed by its location, or named in a warning`() throws {
         let manuscript = "This is clear. So we stop.\nOther words.\nThis is clear.\nThis is clear. This is clear.\n"

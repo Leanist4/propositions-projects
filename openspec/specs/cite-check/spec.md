@@ -119,12 +119,18 @@ Exit codes: 0, everything was read; 1, something was not read; 2, an input canno
 | `\cite\thekey`, `\cite[a][b][c]{K}` | `\cite` |
 | `\newcommand{\entry}[1]{\bibitem{#1}}` | `\bibitem` |
 | `\newcommand{\bc}{\begin{comment}}`, and `\cite{K}` on the next line | `\cite` |
-| `\Verb\|50%\| \cite{K}` | `\cite` |
+| `\url\|50%\| \cite{K}` | `\cite` |
+
+##### Example: a command that is typeset
+
+- **GIVEN** the manuscript of the example "what is not read"
+- **WHEN** `Type \string\cite{K}.` is added
+- **THEN** `check` prints what it printed before: nothing is cited there
 
 ##### Example: citations in rare forms
 
 - **GIVEN** the manuscript of the example "what is not read"
-- **WHEN** one of these is added: `\cite<see>[p.~4]{K}`, `\citeA<compare>{K}`, `\newcite{K}`, `\textcquote[4]{K}{text}`, `\foreigntextcquote{german}[4]{K}{text}`, `\begin{displaycquote}[4]{K}`, a `lstlisting` whose caption holds `\cite{K}`, `\begin{comment} old \end{comment}` on one line and `\cite{K}` on the next
+- **WHEN** one of these is added: `\Verb|50%| \cite{K}`, `\cite<see>[p.~4]{K}`, `\citeA<compare>{K}`, `\newcite{K}`, `\textcquote[4]{K}{text}`, `\foreigntextcquote{german}[4]{K}{text}`, `\begin{displaycquote}[4]{K}`, a `lstlisting` whose caption holds `\cite{K}`, `\begin{comment} old \end{comment}` on one line and `\cite{K}` on the next
 - **THEN** the citation is listed, and `check` asks for its record with `C3`
 
 
@@ -181,7 +187,7 @@ tests:
 - `C5`: a judgment lacks what it has to give.
 - `C6`: something of the manuscript was not read: what `list` names as not read.
 
-A passage is compared with the text after compatibility forms are resolved and white space is left out. A hyphen right after a letter with a letter as the next character that is no white space is left out in both, because a line of the work can end inside a word; every other hyphen counts.
+A passage is compared with the text after compatibility forms are resolved and white space is left out. A hyphen right after a letter with a letter as the next character that is no white space is left out in both, because a line of the work can end inside a word; every other hyphen counts. A passage SHALL NOT be found where it cuts a word or a number of the text: beside it stands no letter next to its letter and no digit next to its digit, no point or comma that goes on with its number, and no minus sign or range before its first digit. White space, and a hyphen between two parts of a word on one line, end a word; a hyphen at the end of a line does not. Letters are compared so only in scripts with capital letters, since others part no words by spaces, and a digit after a letter can be the mark of a note.
 
 After these it SHALL print a table with a row for each record that waits for the author, or with `--all` for every record, and last the line with the counts. The last line begins `cite-check: CLEAR` only when there is no problem and nothing waits for the author.
 
@@ -236,6 +242,18 @@ Exit codes: 0, clear; 1, not clear; 2, an input cannot be read or an argument is
 | `The items 10-19 were left out` | `The items 1019 were left out` | no |
 | `The difference a - b is positive` | `The difference a b is positive` | no |
 | `A two-parameter mo-`, a line end, `del of responses` | `A two-parameter model of responses` | yes |
+
+##### Example: a passage that is cut inside a word or a number
+
+| The text holds | The record quotes | Found |
+|---|---|---|
+| `The slope was 0.45 in both samples.` | `The slope was 0.4` | no |
+| `The slope was 0.45 in both samples.` | `The slope was 0.45` | yes |
+| `The slope was -0.45 in both samples.` | `0.45 in both samples` | no |
+| `An insignificant difference was found.` | `significant difference was found` | no |
+| `A non-significant difference was found.` | `significant difference was found` | yes |
+| `The crossings of two ferries` with the mark of a note, `were counted.` | `The crossings of two ferries` | yes |
+| `渡し船は一日に二回走る` | `船は一日に二回` | yes |
 
 ##### Example: texts that are no full text
 

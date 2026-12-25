@@ -1,0 +1,81 @@
+## MODIFIED Requirements
+
+### Requirement: Each proposition is found again in a revised manuscript
+
+The command-line tool SHALL have a subcommand `propositions revise relocate --jsonl <ledger> --tex <main file> [--write]` that looks for the text of each proposition of the ledger that has no key `retired`, in every file of the main file's input tree (read by the rules of the capability `citation-order`, lines counted as the tool that writes `location` counts them). Without `--write` it writes nothing.
+
+A text is first looked for as it is written, Unicode scalar by scalar (a letter with an accent written as one scalar is not the letter followed by a combining accent). A place counts only when the text stands there whole and outside a `%` comment: not where its first or last character continues a word (`A is prime` does not stand in `A is primeval`), and not where any of it is commented out. A line that is all comment (the first character after its white space starts a comment) is passed over when it stands between two lines of the text, so that a text which leaves it out, as the schema asks, is found there as it is written, and the lines of its place include the comment line. A text that itself holds such a line between two of its lines stands as it is written where the manuscript holds the same line. Where it stands nowhere, it is looked for with every run of white space, in the text and in the manuscript, read as one space, and the white space at its two ends left out, and without the comment lines between two lines of the text. Each proposition SHALL come out in exactly one of these kinds:
+
+| Kind | When |
+| ---- | ---- |
+| in place | its text stands at the lines its `location` names (`L5` and `main.tex:L5` are the same lines) |
+| moved | its text, as written, stands elsewhere: in the file its `location` names, at the one place nearest the line it names; or, when it does not stand in that file, at the one place in the manuscript it stands |
+| rewrapped | its text stands only with other white space, or without a comment line that it holds; the place is chosen as for moved |
+| ambiguous | two places in the file its `location` names are equally near the line it names, or its text does not stand in that file and stands at two places or more elsewhere |
+| missing | its text stands nowhere, with either reading |
+
+A text that the ledger validator matches only after its normalisation (of math, macros, or a comment at the end of a line) is missing here. The command does not decide what to do with a missing proposition: retiring it is another operation.
+
+The command SHALL print one line for each proposition that is moved (`moved <id>: <old> -> <new>`), rewrapped (`rewrapped <id>: <old> -> <new>`), ambiguous (`ambiguous <id>: <old>; its text stands at <place>, <place>`) or missing (`missing <id>: <old>`), in the order of the ledger, then the count of each kind. A new location is written `<file>:L<a>` or `<file>:L<a>-L<b>`, with `main.tex` for the main file, as the location refresh writes it. A `location` that names a file of the tree in another letter case names that file (the capability `citation-order`), and is written again with the tree's name, as a moved one.
+
+With `--write` the command SHALL write again only the lines of the moved and rewrapped propositions: a new `location`, and for a rewrapped one a new `text` that is the manuscript's text at that place, line breaks included and lines that are all comment left out. Such a line is written as the Python tools write a ledger line (`json.dumps(…, ensure_ascii=False)`): a key written twice keeps its first place and its last value, and a number keeps the way it was written. Every other line keeps its bytes, a last line without a line feed included, and a line written again keeps the line ending it had. The ledger is replaced as `propositions ledger-order` replaces it (the capability `ledger-order`); as there, two programs that write the same ledger at the same moment are not kept apart. A location names the main file by `main.tex` or by no file at all, whatever the main file is called, as everywhere in this plugin.
+
+It exits with 0 when every proposition is in place, or when `--write` wrote every one that was moved or rewrapped and none is ambiguous or missing; with 1 when a dry run would change something or a proposition is ambiguous or missing; with 2, and one line on standard error that starts with `error: `, when the ledger or a file of the manuscript cannot be read, a line is not JSON, a proposition has no text, or an argument is wrong. When it exits with 2 the ledger is as it was.
+
+#### Scenario: A revision is read against the ledger
+
+- **WHEN** the command runs on a ledger and the manuscript it was extracted from, after the manuscript was revised
+- **THEN** it says for each proposition whether its text stands where the ledger says, elsewhere, with other line breaks, in several places, or nowhere
+
+##### Example: each proposition is found in place, moved, rewrapped, ambiguous or missing
+
+- **GIVEN** a main file that reads `sections/a`, and a ledger with: two propositions whose text stands at line 1 of the main file, one located `main.tex:L1` and one `L1`; one located at line 2 whose text now stands at line 4; one located at line 9 whose text now stands at line 1 of `sections/a`; one whose text stands at lines 5 and 6 with another line break; one located in the main file whose text stands twice in `sections/a`; one whose text stands nowhere; a retired proposition; and a comment line
+- **WHEN** `propositions revise relocate` runs without `--write`
+- **THEN** it prints `moved m: main.tex:L2 -> main.tex:L4`, `moved f: main.tex:L9 -> sections/a.tex:L1`, `rewrapped w: main.tex:L5 -> main.tex:L5-L6`, `ambiguous t: main.tex:L3; its text stands at sections/a.tex:L2, sections/a.tex:L3`, `missing x: main.tex:L7` and `2 in place, 2 moved, 1 rewrapped, 1 ambiguous, 1 missing`, exits with 1, and the ledger is unchanged
+
+##### Example: a location in another letter case is written as the tree has it
+
+- **GIVEN** a volume that ignores letter case, a main file that holds `\input{Chapter}`, a file `chapter.tex` with one text on line 1 and another on both line 3 and line 5, and propositions with these texts at `chapter.tex:L1` and `chapter.tex:L5`
+- **WHEN** `revise relocate --write` runs, and then `revise relocate`
+- **THEN** the locations are `Chapter.tex:L1` and `Chapter.tex:L5`, and the second run finds both in place
+
+##### Example: only the moved and rewrapped lines are written again
+
+- **GIVEN** the same ledger and manuscript
+- **WHEN** the command runs with `--write`
+- **THEN** the lines of the two moved propositions have their new `location`, the line of the rewrapped one its new `location` and the text with the manuscript's line break, every other line is as it was, the command prints `written: main.jsonl` and exits with 1, and a second dry run counts five in place, one ambiguous and one missing
+
+##### Example: a line is written again as the Python tools write it
+
+- **GIVEN** a ledger line with a quote, a backslash, a tab, control characters, a Unicode line separator, a delete character, characters outside ASCII, numbers and nested values; one with a key written twice; and an empty object
+- **WHEN** it is written again
+- **THEN** it is, byte for byte, the string `json.dumps(json.loads(line), ensure_ascii=False)` gives for it; a number that Python would write otherwise (`1.00`, `-0`, `1E2`) keeps the way it was written
+
+#### Scenario: A comment line stands inside a sentence
+
+- **WHEN** a line of the manuscript that is all comment stands between two lines of a proposition's text
+- **THEN** the proposition is found, whether its text leaves the line out or holds it
+
+##### Example: a comment line between two lines of a sentence
+
+- **GIVEN** a main file whose lines 2 to 4 are `The sample was large,`, `% check the number` and `and the effect was small.`, and propositions located at line 9, one with the two lines of text and a line break between them, one with a space between them
+- **WHEN** `revise relocate --write` runs
+- **THEN** the first is moved to `main.tex:L2-L4` with its text unchanged, and the second is rewrapped to `main.tex:L2-L4` with the line break and without the comment; with several comment lines, and with Windows line ends, the answer is the same but for the lines
+
+##### Example: a row that holds the comment line
+
+- **GIVEN** the same main file, and a proposition of an earlier ledger whose text holds all three lines
+- **WHEN** `revise relocate --write` runs
+- **THEN** it is in place, or moved with its text unchanged; after the comment in the manuscript was changed or taken out, it is rewrapped, and its new text holds no comment line
+
+##### Example: a sentence that stands twice, once with a comment line
+
+- **GIVEN** a sentence on lines 1 and 2, and again on lines 5 and 7 with a comment line between them
+- **WHEN** `revise relocate` runs on propositions with that text at lines 1, 5, 6 and 3
+- **THEN** the first two are in place, the third is moved to `main.tex:L5-L7`, and the fourth is ambiguous
+
+##### Example: comments the rule does not cover
+
+- **GIVEN** a sentence whose first line ends in a comment, one whose first line begins with `\%`, and a sentence that stands only in comments
+- **WHEN** `revise relocate` runs on propositions with these texts
+- **THEN** the second is in place, and the others are missing, with the comment in the text or without it

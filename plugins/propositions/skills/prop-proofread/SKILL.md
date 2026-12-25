@@ -872,4 +872,4 @@ the ROI numbers above.
 - `/propositions:prop-fix` — fixes the findings of the walk and the stumbles of the sweep that the author names
 - `/flow:flow-draft`, `/flow:flow-revise`, `/flow:flow-approve`, `/flow:flow-status`, `/flow:flow-sync` — the skills of the `flow` plugin that lay out, revise, approve, report on and sync a flow; a flow is judged here
 - Rule [`../../rules/manuscript-jsonl-sync.md`](../../rules/manuscript-jsonl-sync.md) — sync discipline for L1/L3/L4 fixes
-- [`../../docs/VERIFICATION.md`](../../docs/VERIFICATION.md) — record walk results as `method=proofread` verdicts via `scripts/proofread-to-verification.py`
+- [`../../docs/VERIFICATION.md`](../../docs/VERIFICATION.md) — record walk results as `method=proofread` verdicts via `scripts/proofread-to-verification.py`. The fields that say which walk a record comes from, what it read and who read it are described there; they come with the next release of the `propositions` command-line tool, and until this plugin pins it the walk writes its checklist and records without them

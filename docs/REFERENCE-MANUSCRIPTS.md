@@ -115,7 +115,7 @@ Spectra change `add-article-construction-model` 以期刊版全文做了一次�
 
 `add-paragraph-moves` 在格式 2.0 之上多標一層：每一句在做什麼（`move`）、每一段在做什麼（`type`）。依存樹原封不動，兩篇附檔拿掉這兩個欄位後與先前完全相同。
 
-做法：先試標兩篇各一節定出慣例，再由 subagent 分批全篇標註；標完後依回報補上 `recap` 這個步驟與 `abstract`、`limitations` 兩個段落類型，只針對受影響的標籤修正（30 句、5 段）。詞彙最後是 24 個步驟、15 個段落類型，見 `plugins/propositions/catalog/vocabulary.yaml`。各種連結的次數見 `plugins/propositions/catalog/links.csv`，只含次數（見下方「連結清單」）。
+做法：先試標兩篇各一節定出慣例，再由 subagent 分批全篇標註；標完後依回報補上 `recap` 這個步驟與 `abstract`、`limitations` 兩個段落類型，只針對受影響的標籤修正（30 句、5 段）。詞彙最後是 24 個步驟、15 個段落類型，見 `plugins/propositions/catalog/vocabulary.yaml`（#126 之後是 25 個步驟、16 個段落類型；兩篇沒有依新增的值重標，本節的數字都照當時的詞彙）。各種連結的次數見 `plugins/propositions/catalog/links.csv`，只含次數（見下方「連結清單」）。
 
 | 項目 | 實證稿 | 數學稿 |
 |---|---|---|

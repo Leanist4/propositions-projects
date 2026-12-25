@@ -76,6 +76,9 @@ struct PlaceholdersTests {
         ("\\subfile{part}", [#"L1: \subfile{part}"#]),
         ("% \\subfile{part}\n\\verb|\\input part|", []),
         ("\\input{part}\n\\input part\n", []),
+        ("\\let\\read=\\input{part}", []),
+        ("\\let\\oldinput\\input\n\\section{A}", []),
+        ("\\let\\read=\\input\n\\read{part}\\read part", [#"L2: \read{part}"#, #"L2: \read{part}"#]),
     ] as [(String, [String])])
     func `A file that is not read is not passed over`(text: String, lines: [String]) throws {
         let result = try Self.run(["main.tex": text, "part.tex": "{PENDING: a}"])

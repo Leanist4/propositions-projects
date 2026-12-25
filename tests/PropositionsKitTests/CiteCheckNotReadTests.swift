@@ -96,7 +96,7 @@ struct CiteCheckNotReadTests {
         ("\\newcommand{\\bc}{\\begin{comment}}\nFails \\cite{Right2001}.", "\\cite at main.tex:3, which may stand in a comment or in text that is printed as it is written"),
         ("\\begin{comment} old \\end{comment}\n\\cite{Right2001}\n\\begin{comment}\n\\end{comment}",
          "\\cite at main.tex:3, which may stand in a comment or in text that is printed as it is written"),
-        ("\\Verb|50%| \\cite{Right2001}", "\\cite at main.tex:2, which may stand in a comment or in text that is printed as it is written"),
+        ("\\url|50%| \\cite{Right2001}", "\\cite at main.tex:2, which may stand in a comment or in text that is printed as it is written"),
     ])
     func `A citation or an entry that cannot be read is named`(extra: String, note: String) throws {
         let result = try Self.check(extra: extra)
@@ -104,8 +104,15 @@ struct CiteCheckNotReadTests {
         #expect(Self.isStop(result))
     }
 
+    // spec-example: cite-check / a command that is typeset
+    @Test func `A citation command after string is no citation`() throws {
+        let plain = try Self.check(extra: "Type it.")
+        #expect(try Self.check(extra: "Type \\string\\cite{Right2001}.") == plain)
+    }
+
     // spec-example: cite-check / citations in rare forms
     @Test(arguments: [
+        ("\\Verb|50%| \\cite{Right2001}", "", 2),
         ("The converse fails \\cite<see>[p.~4]{Right2001}.", "<see>[p.~4]", 2),       // apacite
         ("\\citeA<compare>{Right2001} proves the converse.", "<compare>", 2),         // apacite
         ("\\newcite{Right2001} proves the converse.", "", 2),                         // the ACL styles
@@ -165,6 +172,21 @@ struct CiteCheckNotReadTests {
         #expect(try problems("The difference a - b is positive.\n", "The difference a b is positive") == missing)
         #expect(try problems("A two-parameter mo-\ndel of re\u{AD}sponses.\n", "A two-parameter model of responses") == [])
         #expect(try problems("A two-param\u{2010}\neter model.\n", "A two-parameter model") == [])
+    }
+
+    // spec-example: cite-check / a passage that is cut inside a word or a number
+    @Test(arguments: [
+        ("The slope was 0.45 in both samples.", "The slope was 0.4", false),
+        ("The slope was 0.45 in both samples.", "The slope was 0.45", true),
+        ("The slope was -0.45 in both samples.", "0.45 in both samples", false),
+        ("An insignificant difference was found.", "significant difference was found", false),
+        ("A non-significant difference was found.", "significant difference was found", true),
+        ("The crossings of two ferries\u{B9} were counted.", "The crossings of two ferries", true),
+        ("\u{6E21}\u{3057}\u{8239}\u{306F}\u{4E00}\u{65E5}\u{306B}\u{4E8C}\u{56DE}\u{8D70}\u{308B}", "\u{8239}\u{306F}\u{4E00}\u{65E5}\u{306B}\u{4E8C}\u{56DE}", true),
+    ])
+    func `A passage is not cut inside a word or a number`(text: String, quote: String, found: Bool) {
+        let page = CiteCheck.FullTexts.compared(text)
+        #expect(CiteCheck.FullTexts.pages(holding: CiteCheck.FullTexts.normalized(quote), in: [page]).isEmpty != found)
     }
 
     @Test func `A word divided between two pages is found on the first`() throws {

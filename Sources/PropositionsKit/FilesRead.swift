@@ -16,6 +16,9 @@ final class FilesRead {
         return read
     }
 
+    /// The bytes of a file that was read before, nil for one that was not.
+    func known(_ url: URL) -> Data? { bytes[url.resolvingSymlinksInPath().standardizedFileURL.path] ?? nil }
+
     /// Bytes that were read in another way.
     func take(_ data: Data, from url: URL) { keep(data, url, url.resolvingSymlinksInPath().standardizedFileURL.path) }
 

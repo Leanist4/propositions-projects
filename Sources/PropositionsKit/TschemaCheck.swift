@@ -245,7 +245,7 @@ enum TschemaCheck {
         return problems
     }
 
-    private static func isUUID7(_ text: String) -> Bool {
+    static func isUUID7(_ text: String) -> Bool {
         let bytes = Array(text.utf8)
         guard bytes.count == 36 else { return false }
         return bytes.enumerated().allSatisfy { index, byte in

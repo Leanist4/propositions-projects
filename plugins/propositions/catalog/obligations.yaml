@@ -684,9 +684,8 @@ entries:
     class: obligation
     group: truth
     unit: proposition
-    criterion: "No method's most recent verdict on the proposition is refuted or partial; an unresolved or not_attempted record replaces no earlier verdict."
-    check: gap
-    owner: 62
+    criterion: "No verdict on the proposition that counts now, of any method and any reading, is refuted or partial; docs/VERIFICATION.md says which verdict counts."
+    check: records:not-refuted
     verified_by: [mechanical]
     on_warning: judge
 

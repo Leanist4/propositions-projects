@@ -11,6 +11,20 @@ history and the issues they name.
 
 ### Added
 
+- `propositions flow cite-split`, `cite-works`, `cite-quotes`, `cite-apply` and `cite-report` make the mechanical steps of a
+  check of the citations of a flow (#145): one file for each section for the readers, the table of the full texts, the
+  library and the bibliography, each quotation looked for on its page with `pdftotext`, citations added inside parentheses
+  only, from what a quotation was found for, and with their tag, and a report. A sign, a second year or a place nobody
+  checked is refused, and the two files are put in place together. What a work says is judged by the readers. The commands are in the source at 0.9.0,
+  which is not released, so no skill runs them.
+- `flow:flow-write` writes the sentences of an article from its flow, and rewrites a manuscript that exists to follow its flow
+  by the same procedure (#189). It asks once for a closed list of style rules, makes the table of environments once, writes
+  one section as a trial, shows each section before it is written, and leaves the check of its text to the agreement check of
+  `propositions:prop-proofread`. `WRITING.md` beside the flow keeps the record. `docs/FLOW.md` says what follows the flow and
+  what follows the manuscript, how a paragraph with its topic sentence and a destination are recorded, and that a statement
+  stands once. After the flow changed, the skill takes the positions named in the entries of `DECISIONS.md` since each
+  section was written, those of the same version included. The agreement check no longer takes a placeholder `{PENDING: …}`
+  or a topic sentence for a difference, and `flow:flow-sync` keeps the paragraph notes in line with the positions it changes.
 - Where the plugin's tool is installed and is version 0.9.0 or later, the outline skills no longer run
   shell and `jq` commands of their own (#282). `propositions outline` has a command for each: `begin`,
   `manuscript`, `ledgers`, `root` and `confirm` for the paths, `sources`, `references`, `ids`, `place`,
@@ -59,6 +73,12 @@ history and the issues they name.
   `flow:flow-draft` and `flow:flow-revise` write the tables when the author asks (#148).
 - The README of the `flow` plugin explains by an analogy with Schenker's analysis why the flow comes before the sentences.
   The format is unchanged by it (#144).
+- The vocabulary of moves and paragraph types has the move `raise-objection` and the paragraph type
+  `illustration`, for an article that answers objections or works through a constructed case (#126).
+  `rule-out` now covers an objection as well as a competing explanation, and `discussion` says that it
+  covers a paragraph that raises an objection and answers it; there is no separate move for a reply
+  and no paragraph type for objections. Sidecars that are annotated already stay valid. The Python tools
+  read the file, so they accept the values at once.
 - A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
   the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
   lists the entries that differ from what the work prints, works that were withdrawn, retracted or
@@ -70,7 +90,8 @@ history and the issues they name.
   lists every entry and every citation, `cite-check pages` prints a full text with its page numbers for
   the readers, and `cite-check check` says whether the records of a check cover
   the manuscript, whether each passage is on the page of the full text that the record names, and what
-  waits for the author. It ends with `cite-check: CLEAR` or `cite-check: STOP`, by which a skill that
+  waits for the author. A passage that is cut inside a word or a number is not found: `0.4` is not in `0.45`, nor
+  `0.45` in `-0.45`. It ends with `cite-check: CLEAR` or `cite-check: STOP`, by which a skill that
   makes a manuscript public can tell whether to go on. It is never `CLEAR` while something of the
   manuscript was not read: a file (`\input a` without braces, the packages `import` and `subfiles`, a
   second bibliography), a citation or an entry whose key it cannot find, or a macro whose uses it does
@@ -84,11 +105,30 @@ history and the issues they name.
   `\bibitem`, or the hooks of biblatex (`\AtEveryCitekey`). A `comment` environment that ends on the line
   on which it begins no longer hides the rest of the file. `refs.bib` is no longer read beside such a
   list when the manuscript declares no bibliography file. In the source at 0.9.0, which is not released.
+- `propositions validate ledger` is the ledger validator in Swift: the rules R1 to R13, the profile, the
+  `source.parts` check and `view-ordinal`, with the options, the output and the exit codes of
+  `validate-propositions.py` (#68). Where the two differ is a closed list in the specification
+  `ledger-validation`; a test runs both on every fixture and on several hundred ledgers. It is not in a
+  released binary, and the skills still run the Python script.
+- `propositions validate ledger --report <file>` writes, for each rule, which propositions it examined,
+  which gave it nothing to compare and which it skipped, with the reason, and the SHA-256 of every file it
+  read (#68). What is printed does not change.
+- `propositions validate ledger` lists each proposition that R9 did not examine, with the reason (#63).
+  `validate-propositions.py` gives two counts, and none for a `containing_block` that no environment has.
+- Ledger schema version 1.10: every proposition has a `claim_type`, and an `evidence_class` unless its
+  `claim_type` is `connective`, `reference`, `scope_qualifier` or `commentary` (#70). `propositions validate
+  ledger` reports a missing `claim_type` as an error and a missing `evidence_class` as a warning. A ledger
+  of an older version is not asked for either. Until the skills run that command, a new ledger still
+  starts at 1.9.
 - `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
   (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
   the format, with their line numbers (#186). `flow renumber` already refused such lines. It is not in a
   released binary, and the `flow` skills still check by reading (#184).
+- `propositions locations` is the port of `refresh-prop-locations.py` (#158): the same options, output, exit
+  codes and written ledger; the specification `location-refresh` lists where the two differ. It writes the
+  ledger unless `--dry-run` is given, as the script does. A ledger of 5,000 rows takes seconds. In the
+  source at 0.9.0, which is not released, so the skills still call the script.
 - `propositions cite-order --discourse <discourse.jsonl>` counts apart the forward citations made by a
   sentence whose record opens a `plan` or an `announcement`, and lists them: a roadmap or a promissory
   note is no warning (#93). `claim_type` is not read, and without the option no citation is announced.
@@ -166,6 +206,41 @@ history and the issues they name.
   text that lies in no marker's text. A file that a command names and that is not read is reported too. It does not
   judge what the text says. It is in the source at 0.9.0, which is
   not released, so the agreement check still has its agent read the markers.
+- `propositions validate structure` makes the checks S1 to S9 of `validate-structure.py` on the structure
+  sidecars, with the same options, output and exit codes; the specification `article-structure` lists the
+  differences (#68). With `--report <file>` it also writes, for each rule, the units it examined, those that
+  gave it nothing to compare and those it passed over with the reason, whether the run was one with
+  `--partial`, and the SHA-256 of every file it read. In the source at 0.9.0, which is not released, so the
+  skills still run the Python script.
+- `propositions validate coverage` and `propositions audit code` are ports of
+  `check-extraction-coverage.py` and `audit-code-manuscript.py` (#68). They print what the scripts print; the
+  differences are listed in the specifications `proposition-extraction` and `manuscript-audit`. With
+  `--report <file>` each also writes, as JSON, which units its rules examined (paragraphs and propositions for the
+  coverage check; names, files and the article for the code pass), which held nothing to compare, which were
+  passed over and why, and the SHA-256 of each file read. In the source at 0.9.0, which is not released, so the
+  skills and `run-audit.sh` still call the scripts.
+- A verification record can say what it counts for (#62): `covers` names the checks the reading did, so that
+  the derivation walk and the empirical walk are told apart; `inputs` holds the SHA-256 of each thing that was read
+  (the proposition, those it cites, files); `reader` the model and the run; `read_at` the day of the reading;
+  `judges` the warning it judges; `supersedes` the records it replaces, by their digest; and `concerns` further
+  propositions. All are optional, and a record without them stays valid. `docs/VERIFICATION.md` describes them, what
+  `supported` means after an empirical walk, and which verdict counts: methods and readings are kept apart, a
+  record on earlier inputs does not count, and of two readings of one text the unfavourable one stands unless
+  the later one names it. A verdict against a proposition on earlier inputs is settled only by one that names it
+  or lists everything it had read; until then the validator says that it was set aside (`set-aside`).
+- `propositions validate verification` and `propositions records proofread` are the Swift versions of
+  `validate-verification.py` and `proofread-to-verification.py` (#62). On records of the earlier format they
+  print the same, except that the validator names each proposition a verdict stands against (`not-refuted`)
+  where the Python version warned only of two methods that disagree. The validator also reports records whose
+  inputs have changed (`stale`) and a second reading by the model of the first (`same-model`), and `--report`
+  writes which units each rule examined and which it skipped. The converter fills in the new fields from its
+  options or from a note in the checklist. The obligations table names the check `records:not-refuted` for
+  `truth.not-refuted`, which was a gap. Both commands are in the source at 0.9.0, which is not released, so no
+  skill runs them and the Python versions stay.
+- `docs/VERIFICATION.md` and the format document of `tschema-check` say which status a `source_support` has as a
+  verification record: `attested` and `doc` are `supported`, `inferred` is `partial`, and `unsupported` is
+  `unresolved`, because a silent source shows nothing false (#22). There is no exporter: a claim does not say
+  which proposition of a ledger it is about.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 - A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
@@ -186,6 +261,10 @@ history and the issues they name.
 
 ### Fixed
 
+- The Swift commands end a `verbatim`, `lstlisting` or `comment` environment at `\\end{verbatim}`, a backslash
+  before the command, as LaTeX and the Python tools do (#68). They took it for a line break and passed over
+  the rest of the file, its `\input` and `\section` commands included. In the source at 0.9.0, which is
+  not released.
 - An outline derived from a manuscript (`prop-outline-draft`) no longer holds a made-up sentence where the
   manuscript gives nothing to state one from (#89). For a section that is a heading with nothing under it, and for a figure, a table or another block
   whose content was not read and that has no caption, it asks the author, together with what it asks for a
@@ -216,6 +295,9 @@ history and the issues they name.
   two obligations of discussion and method sections, which were gaps (#60). For a ledger with the
   default profile the obligation of method sections is an entry of its own, a gap that needs a
   reading (#222).
+- `refresh-prop-locations.py` no longer takes the word "display" or "environment" in the manuscript for a
+  delimiter: a proposition that begins with `\[` was placed one line early when that word stood right before
+  its formula and the `\[` was gone (#158).
 - `refresh-prop-locations.py` no longer takes the token after `\string` for a delimiter: a line that
   ends with `\string\[` typesets the two characters and opens no display (#157).
 - `refresh-prop-locations.py` reads the text of a box in a formula by the same rules as other text: its
@@ -306,6 +388,13 @@ history and the issues they name.
   does not hide its first line, and it gives an empty line after `\string` to `\string`, as TeX does (#250).
 - The same script reads the argument of `\nolinkurl` as that of `\url` (#252). A width or an optional argument
   that never closes is looked for up to the next empty line, not to the end of the file.
+- `propositions revise relocate` finds a sentence that has a line of comment between two of its lines (#196).
+  Until now it reported the proposition as missing, whether its text held the comment line or left it out,
+  while R1 and the coverage check found both. The schema now says which form is right, in the field `text`:
+  a line that is all comment inside the sentence is left out, as LaTeX reads it. A row of an earlier
+  ledger that holds the line keeps its text where the same line stands in the manuscript, and otherwise
+  gets the text without it. `propositions overlap` reads such a sentence in the same way. A comment at
+  the end of a line of text is read as before. In the source at 0.9.0, which is not released.
 
 ### Changed
 
@@ -318,6 +407,12 @@ history and the issues they name.
   also when no position changes (#202).
 - `flow`: a flow written in an earlier format is not converted. `flow:flow-draft` takes it as a base text for a new flow
   at version 1, and `docs/FLOW.md` says what is carried over (#178).
+- The Swift commands have one list of the LaTeX commands and environments whose text is not carried out
+  (#158); the reader of the input tree and the reader of the audits each had their own. The audits,
+  `cite-check` and `single-sentence-paragraphs` now take what `\Verb` and `\mintinline` quote, and the token
+  after `\string`, for text, so that `cite-check` lists a citation after `\Verb|50%|`, which it named as not
+  read before; and no command follows an `\input` that `\let` names (`\let\read=\input`):
+  those that say which files were not read name each use of the new name.
 - The descriptions of `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize` send a
   request to outline or reorder the paper to `prop-outline-draft`, and those of `prop-outline-draft` and
   `prop-outline-revise` send the order of the ledger's lines to `prop-annotate` (#82).
