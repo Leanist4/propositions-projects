@@ -21,6 +21,8 @@ public enum WriteRewrite {
         var traceHash: String?
         /// The parts whose document is rewritten, when `article.json` names destinations (issue 120).
         var parts: [String]? = nil
+        /// A preview (issue 134): the outline did not have to be approved, and nothing is ever written back.
+        var preview: Bool? = nil
     }
 
     /// The ids of the sections that go to one of `parts`; nil when the run has no destinations.
@@ -31,11 +33,14 @@ public enum WriteRewrite {
     /// Refuses unless the outline passes `outline check` and stands as approved as a whole: every
     /// section, the order of sections, no section removed since its approval waiting, no paragraph
     /// record outside a section, no group that waits for a choice. Judged from `bytes`, the files read once.
-    static func gate(directory: URL, bytes: [Data]) throws -> Plan {
+    /// For a `preview` the outline only has to pass `outline check`: what is made from it is a set of
+    /// copies for the author to read, and `commit` refuses them.
+    static func gate(directory: URL, bytes: [Data], preview: Bool = false) throws -> Plan {
         let outline = Outline(files: bytes)
         if let first = OutlineCheck.findings(outline).first {
             throw fail("the outline does not pass outline check: \(first)")
         }
+        if preview { return Plan(directory: directory.path, traceHash: nil, preview: true) }
         let status: [String]
         do { status = try OutlineStatus.lines(outline) } catch { throw fail("\(error)") }
         let summary = ["order of sections", "sections removed since their approval", "paragraph records that name no section",
@@ -63,6 +68,25 @@ public enum WriteRewrite {
         let trace = directory.appendingPathComponent(WriteFromOutline.traceFile)
         let hash = try WriteFromOutline.absent(trace) ? nil : WriteParagraph.sha256(try WriteFromOutline.regular(trace).data)
         return Plan(directory: directory.path, traceHash: hash)
+    }
+
+    // MARK: preview
+
+    /// The live propositions whose text is not in the staged tree, in the order of the ledger, and how
+    /// many live ones there are. A text whose white space alone differs is there, and so is one that
+    /// stands in several places (`Relocate`). `known` says whether the manuscript itself has the text.
+    static func missing(ledger: Data, original: [Revise.ManuscriptFile], staged: [Revise.ManuscriptFile]) throws
+        -> (rows: [(id: String, location: String, text: String, known: Bool)], live: Int)
+    {
+        let now = try Relocate.plan(ledger: ledger, files: staged, named: { $0 })
+        let before = try Relocate.plan(ledger: ledger, files: original, named: { $0 })
+        let gone = Set(before.filter { $0.kind == .missing }.map(\.line))
+        let lines = Revise.lines(ledger)
+        let rows = now.filter { $0.kind == .missing }.map { result in
+            let text = (try? JSONValue.parse(LedgerOrder.stripped(String(decoding: lines[result.line - 1], as: UTF8.self))))?["text"]?.string ?? ""
+            return (result.id, result.old, text, !gone.contains(result.line))
+        }
+        return (rows, now.count)
     }
 
     // MARK: check

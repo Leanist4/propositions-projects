@@ -103,7 +103,7 @@ public enum WriteParagraph {
 
     static func prepare(ledger: URL, main: URL, structure: URL, discourse: URL, stage: URL,
                         heading: Bool = false, outline: (directory: URL, paragraph: String)? = nil,
-                        rewrite: URL? = nil) throws -> (Manifest, [String]) {
+                        rewrite: URL? = nil, preview: Bool = false) throws -> (Manifest, [String]) {
         let fm = FileManager.default
         var isDirectory: ObjCBool = false
         if fm.fileExists(atPath: stage.path, isDirectory: &isDirectory) {
@@ -141,7 +141,7 @@ public enum WriteParagraph {
         let outlineDirectory = outline?.directory ?? rewrite
         let outlineBytes = try outlineDirectory.map { try WriteFromOutline.read($0) }
         var plan = try outline.map { try WriteFromOutline.gate(directory: $0.directory, paragraph: $0.paragraph, bytes: outlineBytes!) }
-        var rewritePlan = try rewrite.map { try WriteRewrite.gate(directory: $0, bytes: outlineBytes!) }
+        var rewritePlan = try rewrite.map { try WriteRewrite.gate(directory: $0, bytes: outlineBytes!, preview: preview) }
         // When article.json names destinations, the files given have to be the document the text goes to (issue 120).
         // What is true of the whole article: beside the outline when the run has one, else beside the ledger. Read once.
         let articleFound = try Article.read(in: outlineDirectory ?? ledger.deletingLastPathComponent())
@@ -403,7 +403,7 @@ public enum WriteParagraph {
                     let recorded = manifest.inputs.first { $0.original == directory.appendingPathComponent(name).path }
                     guard recorded?.hash == sha256(data) else { throw Failure(message: "\(name) is not as prepare recorded it") }
                 }
-                _ = try WriteRewrite.gate(directory: directory, bytes: bytes)
+                _ = try WriteRewrite.gate(directory: directory, bytes: bytes, preview: plan.preview == true)
                 // The parts of the document rewritten are those the destinations give for its files, as at prepare.
                 let parts = payload.article?.destinations == nil ? nil
                     : payload.article?.parts(tex: URL(fileURLWithPath: manifest.originals["manuscript"]!),
@@ -430,6 +430,13 @@ public enum WriteParagraph {
         var heading: String?
         /// The id of the first proposition added to the ledger.
         var firstNew: String?
+        var preview: Preview?
+    }
+
+    /// Of a preview: the number of live propositions, and a line for each whose text is not in it.
+    struct Preview {
+        let live: Int
+        let missing: [String]
     }
 
     /// A line that is one sectioning command and nothing else: `\part`, `\chapter`, `\section`,
@@ -634,6 +641,8 @@ public enum WriteParagraph {
     /// The check of a rewrite: every file of the tree may change (and has to be UTF-8); the ledger
     /// keeps every proposition (see `WriteRewrite.ledger`); the sidecars are JSON and left to the
     /// structure validator; `outline-map.jsonl` lists every paragraph record of the outline.
+    /// Of a preview (issue 134) only what the author reads is checked, the staged tree; the ledger and
+    /// the sidecars are not brought up for it, and `outline-map.jsonl` is not asked for.
     static func rewriteCheck(_ manifest: Manifest, _ payload: Payload) -> Report {
         var report = Report()
         report.problems += payload.changedInputs
@@ -665,6 +674,17 @@ public enum WriteParagraph {
             guard let text = String(data: data, encoding: .utf8) else { continue }
             report.problems += Phrasing.occurrences(in: LatexLine.splitLines(text), file: name, banned: payload.banned)
         }
+        report.inserted = (payload.staged["manuscript"]! != payload.originals["manuscript"]!.data ? 1 : 0)
+            + payload.rewriteStaged.filter { payload.rewriteOriginals[$0.key]?.data != $0.value }.count
+        if manifest.rewrite?.preview == true {
+            // A copy that the staged manuscript no longer includes is not part of what the author reads.
+            let order = try? ReadingOrder(mainFile: URL(fileURLWithPath: manifest.stagedMain), source: source)
+            let read = tree.enumerated().filter { item in
+                item.offset == 0 || order?.files.contains { order!.isOneFile($0, item.element.0) } ?? true
+            }.map(\.element)
+            previewCheck(manifest, payload, tree: read, into: &report)
+            return report
+        }
         let ledger = WriteRewrite.ledger(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!)
         report.problems += ledger.problems
         report.problems += WriteRewrite.replacements(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!,
@@ -691,10 +711,32 @@ public enum WriteParagraph {
         }
         report.problems += WriteRewrite.locations(stagedMain: URL(fileURLWithPath: manifest.stagedMain), source: source,
                                                    ledger: payload.staged["ledger"]!, mapped: mapped)
-        let changed = (payload.staged["manuscript"]! != payload.originals["manuscript"]!.data ? 1 : 0)
-            + payload.rewriteStaged.filter { payload.rewriteOriginals[$0.key]?.data != $0.value }.count
-        report.inserted = changed
         return report
+    }
+
+    /// Which propositions the preview no longer says word for word, against the ledger as it is.
+    private static func previewCheck(_ manifest: Manifest, _ payload: Payload, tree: [(String, Data)], into report: inout Report) {
+        if let problem = payload.outlineProblem { report.problems.append(problem) }
+        // The preview is of the manuscript as it was at prepare: a change since then is not in it.
+        for role in ["manuscript", "ledger"] where sha256(payload.originals[role]!.data) != manifest.hashes[role] {
+            report.problems.append("\(CiteOrder.visible(manifest.originals[role]!)) changed after prepare: the preview is of the text before")
+        }
+        for file in manifest.rewriteFiles ?? [] where sha256(payload.rewriteOriginals[file.original]!.data) != file.hash {
+            report.problems.append("\(CiteOrder.visible(file.original)) changed after prepare: the preview is of the text before")
+        }
+        func files(_ parts: [(String, Data)]) -> [Revise.ManuscriptFile] {
+            parts.map { Revise.ManuscriptFile(name: $0.0, content: String(decoding: $0.1, as: UTF8.self)) }
+        }
+        let originals = [("main.tex", payload.originals["manuscript"]!.data)] + (manifest.rewriteFiles ?? []).map { ($0.original, payload.rewriteOriginals[$0.original]!.data) }
+        do {
+            let found = try WriteRewrite.missing(ledger: payload.originals["ledger"]!.data, original: files(originals), staged: files(tree))
+            report.preview = Preview(live: found.live, missing: found.rows.map { row in
+                "not in the preview\t\(CiteOrder.visible(row.id))\t\(row.location.isEmpty ? "-" : CiteOrder.visible(row.location))\t\(CiteOrder.visible(row.text))"
+                    + (row.known ? "" : "\t(the manuscript does not have it word for word either)")
+            })
+        } catch {
+            report.problems.append((error as? Revise.Failure)?.message ?? "the ledger could not be read")
+        }
     }
 
     // MARK: commit
@@ -703,6 +745,9 @@ public enum WriteParagraph {
     /// reports a problem, keeps a copy of each original in a new `backup/`, then writes the
     /// checked bytes in the order manuscript, ledger, discourse, structure.
     static func commit(_ manifest: Manifest, stage: URL) throws -> [String] {
+        guard manifest.rewrite?.preview != true else {
+            throw Failure(message: "this is a preview: nothing is written from it. Approve the outline, then prepare --rewrite without --preview")
+        }
         let payload = try load(manifest)
         for role in roles where sha256(payload.originals[role]!.data) != manifest.hashes[role] {
             throw Failure(message: "\(CiteOrder.visible(manifest.originals[role]!)) changed after prepare; nothing was written. Prepare again")
@@ -809,7 +854,8 @@ public enum WriteParagraphRun {
 
     public static func prepare(jsonl: String, tex: String, structure: String, discourse: String, stage: String,
                                heading: Bool = false, outline: String? = nil, outlineParagraph: String? = nil,
-                               rewrite: Bool = false, workingDirectory: URL) -> CommandResult {
+                               rewrite: Bool = false, preview: Bool = false, workingDirectory: URL) -> CommandResult {
+        guard !preview || rewrite else { return CommandResult(stderr: ["error: --preview goes with --rewrite"], exitCode: 2) }
         if rewrite {
             guard outline != nil, outlineParagraph == nil, !heading else {
                 return CommandResult(stderr: ["error: --rewrite takes --outline, and neither --outline-paragraph nor --heading"], exitCode: 2)
@@ -823,8 +869,9 @@ public enum WriteParagraphRun {
                 structure: resolve(structure, workingDirectory), discourse: resolve(discourse, workingDirectory),
                 stage: resolve(stage, workingDirectory), heading: heading,
                 outline: rewrite ? nil : outline.map { (resolve($0, workingDirectory), outlineParagraph!) },
-                rewrite: rewrite ? outline.map { resolve($0, workingDirectory) } : nil)
-            let first = manifest.rewrite != nil
+                rewrite: rewrite ? outline.map { resolve($0, workingDirectory) } : nil, preview: preview)
+            let first = preview ? "preview: every file of the input tree may change in the copies; nothing is written back, and the outline was not asked to be approved"
+                : manifest.rewrite != nil
                 ? "rewrite: every file of the input tree may change; list the outline records in \(CiteOrder.visible(resolve(stage, workingDirectory).appendingPathComponent(WriteRewrite.mapFile).path))"
                 : "the new paragraph goes after line \(manifest.after) of \(CiteOrder.visible(manifest.file))"
             return CommandResult(stdout: [
@@ -846,6 +893,11 @@ public enum WriteParagraphRun {
             let report = WriteParagraph.check(manifest, try WriteParagraph.load(manifest))
             var out = report.problems
             if let heading = report.heading { out.append("heading: \(heading)") }
+            if let preview = report.preview {
+                out += preview.missing
+                out.append("preview: \(report.inserted) file(s) changed, \(preview.missing.count) of \(preview.live) live proposition(s) not in it word for word")
+            }
+            if manifest.rewrite?.preview == true { return CommandResult(stdout: out, exitCode: report.problems.isEmpty ? 0 : 1) }
             if manifest.rewrite != nil {
                 out.append("rewrite: \(report.inserted) file(s) changed, \(report.newPropositions) new proposition(s), \(report.newRecords) outline record(s) listed")
                 return CommandResult(stdout: out, exitCode: report.problems.isEmpty ? 0 : 1)

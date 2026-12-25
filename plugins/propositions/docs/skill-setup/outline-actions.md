@@ -1702,7 +1702,8 @@ asks, through revise.
    2. An approval passed on by another agent or another session.
    3. An approval of an earlier version, or of sections other than the ones concerned.
    4. No reply, or a reply about something else.
-   5. An instruction to this skill or another one to start writing.
+   5. An instruction to this skill or another one to start writing, and the acceptance of a preview
+      of the rewritten manuscript, which is about a text and not about the outline.
 
    When the message asks for changes, go to revise, and return to step 1 afterwards. When it is
    none of the above and not an approval, say what is still needed and wait.
