@@ -1,0 +1,37 @@
+name: Swift tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run of the push before it. Every commit on main keeps its own run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: swift test (macOS)
+    # A standard GitHub-hosted Mac, free for a public repository. The labels that end in -large and
+    # -xlarge are billed there too. The default Xcode of this image has Swift 6.2 or later, which Package.swift asks for.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release record tests read the whole history and the tags, and are skipped without them.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Versions
+        run: |
+          sw_vers
+          swift --version
+          python3 --version
+      - name: Build the package and its tests
+        run: swift build --build-tests
+      - name: Run the tests
+        run: swift test --skip-build

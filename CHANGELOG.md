@@ -29,6 +29,8 @@ history and the issues they name.
   in every file of the input tree (#220). Until now each citation of such a manuscript was reported as
   one without an entry. `refs.bib` is no longer read beside such a list when the manuscript declares no
   bibliography file. In the source at 0.9.0, which is not released.
+- `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
+  (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
   the format, with their line numbers (#186). `flow renumber` already refused such lines. It is not in a
   released binary, and the `flow` skills still check by reading (#184).
