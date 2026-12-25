@@ -11,12 +11,19 @@ public enum OutlineStatus {
 
     /// The three files read as records: what both `outline status` and `outline show` go by.
     struct Reading {
-        struct Entry { let section: JSONValue; let paragraphs: [JSONValue] }
+        struct Entry {
+            let section: JSONValue
+            let paragraphs: [JSONValue]
+            /// The groups of the approval that name one of the paragraphs.
+            let choices: [JSONValue]
+        }
         let sections: [JSONValue]
         let paragraphs: [JSONValue]
         let approvals: [JSONValue]
         /// The entries of each approval record, in the order of the file.
         let entries: [[Entry]]
+        /// The groups of paragraphs of which only some will stay.
+        let choices: [JSONValue]
 
         init(_ outline: Outline) throws {
             func records(_ lines: [OutlineLine], _ name: String) throws -> [JSONValue] {
@@ -31,6 +38,8 @@ public enum OutlineStatus {
             paragraphs = try records(outline.paragraphs, Outline.paragraphFile)
             approvals = try records(outline.approvals ?? [], Outline.approvalFile)
 
+            choices = try records(outline.choices ?? [], Outline.choiceFile)
+
             var entries: [[Entry]] = []
             for approval in approvals {
                 guard let list = approval["sections"]?.array else {
@@ -41,7 +50,8 @@ public enum OutlineStatus {
                           copies.allSatisfy(\.isObject) else {
                         throw Failure(description: "a record of the approvals file does not hold a list of sections, each with its section and its paragraphs")
                     }
-                    return Entry(section: section, paragraphs: copies)
+                    return Entry(section: section, paragraphs: copies,
+                                 choices: OutlineChoices.records(approval["choices"]?.array ?? [], naming: copies.map(Self.id)))
                 })
             }
             self.entries = entries
@@ -50,6 +60,16 @@ public enum OutlineStatus {
         static func id(_ record: JSONValue) -> JSONValue { record["id"] ?? .null }
 
         func records(of section: JSONValue) -> [JSONValue] { paragraphs.filter { ($0["section"] ?? .null) == Self.id(section) } }
+
+        /// The groups that name one of `records`.
+        func choices(of records: [JSONValue]) -> [JSONValue] { OutlineChoices.records(choices, naming: records.map(Self.id)) }
+
+        /// Whether a section, its records and the groups that name them are as in the approved copy.
+        func stands(_ section: JSONValue, _ entry: Entry) -> Bool {
+            let records = records(of: section)
+            return entry.section == section && entry.paragraphs == records
+                && OutlineChoices.stand(approved: entry.choices, now: choices(of: records))
+        }
 
         /// The latest approved copy of a section.
         func latest(_ id: JSONValue) -> Entry? { entries.joined().last { Self.id($0.section) == id } }
@@ -96,10 +116,8 @@ public enum OutlineStatus {
 
         var out: [String] = []
         for section in sections {
-            let current = reading.records(of: section)
             if let latest = reading.latest(id(section)) {
-                let stands = latest.section == section && latest.paragraphs == current
-                out.append("\(shown(id(section)))\t\(stands ? "stands as approved" : "differs from its latest approved copy")")
+                out.append("\(shown(id(section)))\t\(reading.stands(section, latest) ? "stands as approved" : "differs from its latest approved copy")")
             } else {
                 out.append("\(shown(id(section)))\tnever approved")
             }
@@ -125,6 +143,8 @@ public enum OutlineStatus {
         out.append("records that carry dropped\t\((sections + paragraphs).filter { $0.has("dropped") }.count)")
         let unread = sections.filter { $0.has("unread") && !$0.has("dropped") }.map(id)
         out.append("sections that carry unread\t\(unread.count)" + (unread.isEmpty ? "" : "\t[" + unread.map(shown).joined(separator: ",") + "]"))
+        let waiting = reading.choices.filter { !$0.has("chosen") }.map(id)
+        out.append("groups that wait for a choice\t\(waiting.count)" + (waiting.isEmpty ? "" : "\t[" + waiting.map(shown).joined(separator: ",") + "]"))
         out.append("ok status")
         return out
     }

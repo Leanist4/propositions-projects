@@ -1,0 +1,3 @@
+- [x] 1. `outline edit`, with `--new`, `--backup` and `--write`
+- [x] 2. The shared file, the two skills that write records, and the document of the format
+- [x] 3. Tests, among them the example and the blocks of the shared file
