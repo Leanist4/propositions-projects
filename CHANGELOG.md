@@ -268,6 +268,12 @@ history and the issues they name.
   texts find a phrase over a line break and do not take a heading for an opening (#203).
 - The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
   installs `propositions`.
+- `prop-proofread`: the walk of an empirical manuscript reads all ten layers. It has two passes: E6, E8 and E10
+  are read across propositions, and no line is marked before that. `[x]` in Mode B now stands for E1 to E10 and
+  the location. The layer L5 has a test for each evidence class. The obligations table counts E8, E9 and E10 as
+  checks (#57). The layers L1, L2, L3 and L5 of an empirical section are read in a second walk with a checklist of
+  its own, `.proofread/ledger/<file>.md`; `prop-fix` takes its findings too, and it is not converted to
+  verification records.
 
 ## [0.24.5] - 2026-12-22
 

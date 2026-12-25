@@ -527,23 +527,21 @@ OBL_INVENTORY = (
     "placeholder:left",
     *(f"audit:R{n}" for n in range(1, 4)),
     *(f"proofread:L{n}" for n in range(1, 6)),
-    *(f"proofread:E{n}" for n in range(1, 8)),
+    *(f"proofread:E{n}" for n in range(1, 11)),
 )
-OBL_EMPIRICAL_LAYERS = tuple(f"proofread:E{n}" for n in range(1, 8))
-OBL_UNWALKED_LAYERS_OWNER = 57
-# The three proofread layers that are defined but not walked, by entry. The data
-# file has no field for the layer, so the guard pins which entry stands for which.
-OBL_UNWALKED_LAYERS = {
-    "consistency.variable-roles": "E8",
-    "truth.composite-holds-per-component": "E9",
-    "support.exposures-separable": "E10",
-}
+OBL_EMPIRICAL_LAYERS = tuple(f"proofread:E{n}" for n in range(1, 11))
 # The empirical layers apply where a claim rests on data: these classes, in an
 # empirical ledger. Anything wider reaches propositions the walk cannot check
 # (an `external` one, or one with no artifact), which then stay unverified.
 OBL_EMPIRICAL_APPLIES = {
     "profile": ["empirical"],
     "evidence_class": ["measured", "tested", "descriptive", "not_computable"],
+}
+# The entries of the layers that the walk reads across propositions or for composites: which entry stands for which.
+OBL_LAYER_ENTRIES = {
+    "consistency.variable-roles": "proofread:E8",
+    "truth.composite-holds-per-component": "proofread:E9",
+    "support.exposures-separable": "proofread:E10",
 }
 # Gaps the spec pins by entry: (class, owner).
 OBL_PINNED_GAPS = {
@@ -573,10 +571,9 @@ OBL_OUTCOMES = ("`not_applicable`", "`unverified`", "`failed`", "`passed`")
 OBL_DOC_ISSUES = ("#21", "#50", "#62", "#63", "#66", "#68", "#70", "#71")
 # The key the document has to explain besides the ones its own table lists.
 OBL_DOC_WORDS = ("`external_source`",)
-# Four statements the document has to make, each by the phrases that carry it.
-# A layer name or the word "owner" somewhere in the text does not make them.
+# Three statements the document has to make, each by the phrases that carry it.
+# The word "owner" somewhere in the text does not make the first.
 OBL_DOC_STATEMENTS = {
-    "why the layers E8, E9 and E10 are gaps": ("layers E8, E9 and E10", "walk does not list them"),
     "that a gap is owned by the issue in its `owner`": ("Its `owner` is the issue that will supply the check",),
     "how the code pass runs without analysis code": ("no analysis code the audit's code pass runs on an empty directory",),
     "what the code pass does not read": ("reads only `.py` files", "analysis code in other files those entries are unverified"),
@@ -723,7 +720,7 @@ def _entry_problems(entry: dict, vocabulary, methods) -> list[str]:
         problems.append("a gap needs an owner, the number of the issue that will supply the check")
     if not is_gap and "owner" in entry:
         problems.append("owner is allowed only when check is gap")
-    if check in OBL_EMPIRICAL_LAYERS or owner == OBL_UNWALKED_LAYERS_OWNER:
+    if check in OBL_EMPIRICAL_LAYERS:
         stated = {key: sorted(values, key=repr) for key, values in (applies or {}).items() if isinstance(values, list)}
         if stated != {key: sorted(values, key=repr) for key, values in OBL_EMPIRICAL_APPLIES.items()}:
             problems.append(
@@ -885,10 +882,9 @@ def _reviewed_problems(table) -> list[str]:
     if not {"obligation", "precondition"} <= {str(e.get("class")) for e in with_check("structure:S5")}:
         problems.append("the entries whose check is structure:S5 include an obligation and a precondition")
 
-    unwalked = [entry for entry in entries if entry.get("owner") == OBL_UNWALKED_LAYERS_OWNER]
-    if {str(entry.get("id")) for entry in unwalked} != set(OBL_UNWALKED_LAYERS):
-        expected = ", ".join(f"{entry_id} ({layer})" for entry_id, layer in OBL_UNWALKED_LAYERS.items())
-        problems.append(f"the entries owned by issue {OBL_UNWALKED_LAYERS_OWNER} are not exactly: {expected}")
+    for entry_id, check in OBL_LAYER_ENTRIES.items():
+        if by_id.get(entry_id, {}).get("check") != check:
+            problems.append(f"entry {entry_id!r}: the spec asks for check {check!r}")
     for entry_id, (kind, owner) in OBL_PINNED_GAPS.items():
         entry = by_id.get(entry_id)
         if entry is None:
@@ -901,14 +897,6 @@ def _reviewed_problems(table) -> list[str]:
     motivation = by_id.get("motivation.called-for-by-prefix")
     if motivation is not None and motivation.get("applies") != OBL_MOTIVATION_APPLIES:
         problems.append(f"entry 'motivation.called-for-by-prefix': applies is not {OBL_MOTIVATION_APPLIES}")
-    for entry in unwalked:
-        verified_by = entry.get("verified_by")
-        verified_by = verified_by if isinstance(verified_by, list) else []
-        if entry.get("check") != "gap" or "proofread" not in verified_by or "cross_model" not in verified_by:
-            problems.append(
-                f"entry {entry.get('id')!r}: an entry owned by issue {OBL_UNWALKED_LAYERS_OWNER} is a gap "
-                "verified by proofread and cross_model"
-            )
     for entry_id in OBL_EVERY_PROPOSITION_ENTRIES:
         entry = by_id.get(entry_id)
         if entry is not None and (entry.get("unit") != "proposition" or "applies" in entry):
@@ -1174,8 +1162,8 @@ def test_obligations_unconstrained_item_is_checked(item, needles):
 
 def test_obligations_reviewed_entries_are_required():
     problems = _reviewed_problems(_small_table())
-    for entry_id in OBL_UNWALKED_LAYERS:
-        assert _names(problems, ["57", entry_id]), problems
+    for entry_id, check in OBL_LAYER_ENTRIES.items():
+        assert _names(problems, [entry_id, check]), problems
     for entry_id in OBL_PINNED_GAPS:
         assert _names(problems, [entry_id, "gap owned by issue"]), problems
     assert _names(problems, ["structure:S6"]), problems
@@ -1187,6 +1175,19 @@ def test_obligations_reviewed_entries_are_required():
         assert _names(problems, [f"owner {owner}"]), problems
     for entry_id in OBL_EXTERNAL_SOURCE_ENTRIES:
         assert _names(problems, [entry_id, "external_source"]), problems
+
+
+def test_obligations_inventory_has_the_size_the_spec_gives():
+    spec = (PROPOSITIONS_PLUGIN.parents[1] / "openspec/specs/article-obligations/spec.md").read_text(encoding="utf-8")
+    assert f"The inventory is closed, has {len(OBL_INVENTORY)} ids" in spec
+
+
+# spec-example: article-obligations / the entry for E9 pointed at E10
+def test_obligations_layer_entry_cannot_point_at_another_layer():
+    table = _load_obligations_text(OBLIGATIONS.read_text(encoding="utf-8"))
+    assert not _names(_reviewed_problems(table), ["truth.composite-holds-per-component"])
+    _obl_entry(table, "truth.composite-holds-per-component")["check"] = "proofread:E10"
+    assert _names(_reviewed_problems(table), ["truth.composite-holds-per-component", "proofread:E9"])
 
 
 def test_obligations_reviewed_entry_cannot_be_changed():
@@ -1242,7 +1243,7 @@ def test_obligations_document_cannot_copy_the_table():
 
 def test_obligations_document_has_to_say_the_essentials():
     problems = _document_problems("An empty document.", _small_table())
-    for needle in (*OBL_OUTCOMES, *OBL_DOC_ISSUES, *OBL_DOC_WORDS, "E8, E9 and E10", "`owner`",
+    for needle in (*OBL_OUTCOMES, *OBL_DOC_ISSUES, *OBL_DOC_WORDS, "`owner`",
                    "without analysis code", "does not read"):
         assert _names(problems, [needle]), (needle, problems)
 
@@ -1250,19 +1251,19 @@ def test_obligations_document_has_to_say_the_essentials():
 # spec-example: article-obligations / an issue number inside a longer one
 def test_obligations_document_terms_are_matched_whole():
     text = (
-        "See #210 and #5000. The layers E1-E8 are walked. The owner of a gap is someone. "
+        "See #210 and #5000. The owner of a gap is someone. "
         "An entry passed, failed or went unverified, or was not_applicable. external_source is a key."
     )
     problems = _document_problems(text, _small_table())
-    for needle in ("issue #21", "issue #50", "E8, E9 and E10", "`owner`", "outcome `passed`", "`external_source`"):
+    for needle in ("issue #21", "issue #50", "`owner`", "outcome `passed`", "`external_source`"):
         assert _names(problems, [needle]), (needle, problems)
     # An entry id counts when it stands alone, not as part of a longer id.
     table = _small_table()
     longer = " ".join(f"{entry['id']}-more" for entry in table["entries"])
     assert not _names(_document_problems(longer, table), ["entry ids"])
     # A statement is not made by a phrase that runs on into a longer term.
-    longer_layer = "The proofread layers E8, E9 and E100: the walk does not list them."
-    assert _names(_document_problems(longer_layer, _small_table()), ["E8, E9 and E10"])
+    longer_word = "Its `owner` is the issue that will supply the checks."
+    assert _names(_document_problems(longer_word, _small_table()), ["`owner`"])
 
 
 # spec-example: article-obligations / a verification document without the pointer

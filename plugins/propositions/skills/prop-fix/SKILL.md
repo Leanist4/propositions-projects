@@ -35,7 +35,9 @@ The findings come from these five sources and no other:
 1. Findings of the per-proposition walk of `propositions:prop-proofread` (Mode A: L1-L5 and
    location; Mode B: E1-E10 and location), as the § Findings table of its
    `.proofread/<file>.md` checklist records each one, or the `audit-finding` issue the walk
-   escalated it to (its Step 4).
+   escalated it to (its Step 4). The second walk of an empirical section (L1, L2, L3, L5 and
+   location) records its findings in the table of a checklist of its own,
+   `.proofread/ledger/<file>.md`.
 2. Findings of the premise check of an outline.
 3. Stumbles from the readability sweep of `propositions:prop-proofread`, each with its category
    and its place.

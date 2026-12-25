@@ -132,7 +132,7 @@ struct ProofreadJudgesOnlyTests {
     /// Mode A walks six layers; the Mode B walk has its own list. The clean mark names both.
     @Test func `A clean mark means all six layers in Mode A`() throws {
         let step3 = LedgerSkill.flat(try LedgerSkill.section(try LedgerSkill.text("prop-proofread"), from: "### Step 3:", to: "### Step 4:"))
-        #expect(step3.contains("CLEAN on all six layers in Mode A, or on every layer of the Mode B walk"), "\(step3)")
+        #expect(step3.contains("CLEAN on all six layers in Mode A; in Mode B, CLEAN on E1 to E10 and location"), "\(step3)")
     }
 
     /// Daily micro-edits are the sync rule's, with the skills that validate and that bring a
