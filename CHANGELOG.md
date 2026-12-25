@@ -20,7 +20,9 @@ history and the issues they name.
   option, so a choice made later needs no new one, and sections that share an open group are approved
   together. `outline status` prints one more line, `groups that wait for a choice`. The old key
   `alternative_to` is in no format; an author converts it once. In the source at 0.9.0, which is not
-  released: until then `prop-write` and `prop-reorganize` look at the file themselves.
+  released: until then `prop-write` and `prop-reorganize` look at the file themselves. When the author takes
+  another option after a paragraph of the first was written, `outline trace` reports that paragraph
+  until it is taken out of the manuscript; no command takes it out.
 - A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
   the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
   lists the entries that differ from what the work prints, works that were withdrawn, retracted or

@@ -460,7 +460,9 @@ written on a record. While `chosen` is missing the group is *open*, and each of
 its paragraphs may still go. Once it is there, the records of the other options
 are out of the article: they stay on their lines unchanged, and are treated as a
 record that carries `dropped` is, in what follows from them. Taking another
-option later is a change of one number.
+option later is a change of one number in this file. A paragraph of the option
+given up that was already written stays in the manuscript until the author takes
+it out: `propositions outline trace` reports it until then.
 
 - **Relying on such a paragraph.** A record can name in `uses` a paragraph of an
   open group. It cannot name one of another option of its own group, nor, once
@@ -1008,7 +1010,7 @@ notices it.
 
 The skill's `allowed-tools` name the tools it can use without a permission
 prompt in the turn that starts it. That allowance limits none of them: that
-the skill writes only the three files, and starts no agent other than the
+the skill writes only the outline files, and starts no agent other than the
 checker, is kept by the guard of its commands and by its rules, and for the
 tools that write files directly by its rules alone. Whether the allowance
 should be narrower is open for the whole plugin (issue #85).
@@ -1454,10 +1456,12 @@ This file is the only tie between a paragraph record and text. The id of a parag
 the id of a paragraph in `structure.json` have the same shape (`p-1`) and say nothing about each
 other: `p-1` here is not `p-1` there. Neither the ledger nor the structure sidecars change format
 for it. No skill writes the file except through `write commit`; the skills of the outline actions read
-and write only the three files. `propositions outline trace <directory> --jsonl <ledger>` lists the
+and write only the three files and `outline-choices.jsonl`. `propositions outline trace <directory> --jsonl <ledger>` lists the
 records with the location of each proposition and reports a record that names no paragraph
-record, a proposition that is not exactly one live proposition of the ledger, or a proposition
-recorded twice.
+record, a proposition that is not exactly one live proposition of the ledger, a proposition
+recorded twice, or a paragraph that is still in the manuscript although its record is in an option
+that was not chosen. Once such a paragraph is taken out and its proposition is retired, its line is
+no problem any more.
 
 A finished manuscript is reorganised by rewriting it from its revised outline (issue #115):
 derive the outline, revise it and approve it as a whole, then `write prepare --rewrite --outline

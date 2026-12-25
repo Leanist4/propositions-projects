@@ -248,7 +248,16 @@ the trace does not name. When the directory holds `outline-choices.jsonl` (`docs
 "Paragraphs of which only some will stay"), read it: a record that an option of a group without
 `chosen` names, and a record of an option other than the one `chosen` counts, is not written. Name
 the group to the author when it waits; the choice is made with `/propositions:prop-outline-revise`.
-The installed command may not know that file yet and then does not refuse such a record. Tell the author which record that is, and stop when there is none: a
+The installed command may not know that file yet: `outline status` then prints no line that begins
+`groups that wait for a choice`, and `write prepare` does not refuse such a record. In that case take
+what stands as approved from the first command under "status" in
+`${CLAUDE_PLUGIN_ROOT}/docs/skill-setup/outline-actions.md`, run as that file says: the installed one
+does not see a choice that was changed after its approval. When the trace names a record of an option
+that was not chosen and its proposition is not retired, that paragraph is still in the manuscript
+(`outline trace` reports it when it knows the file): tell the author to take it out, and to retire its
+propositions with `/propositions:prop-sync`, before another option is written.
+
+Tell the author which record is to be written, and stop when there is none: a
 section that does not stand as approved is approved first, with `/propositions:prop-approve`. Text is
 written in the order of the paragraph file; a record further down is written only when the author
 asks for it by its id.
@@ -287,7 +296,8 @@ heading line, written from the section record's `heading`.
 The record can plan commitments: `opens` lists the commitments its paragraph opens, each with an
 id and a kind, and `discharges` the ids it discharges. The paragraph then does exactly that, and
 in W6 its records carry those ids and kinds as written, on the propositions that open or
-discharge them. When any record of the outline that is not dropped carries either key and this
+discharge them. When any record of the outline that is in the article (not dropped, and not in an option that was
+not chosen) carries either key and this
 one carries neither, its paragraph opens and discharges nothing. When no record carries either,
 the commitments are chosen as in W2. `write check` compares the staged records with the plan and
 reports each difference (W7): fix the paragraph or its records; a plan that is wrong is changed
@@ -303,7 +313,8 @@ WRITE_STAGE=$(mktemp -d)/write; echo "WRITE_STAGE=$WRITE_STAGE"
 ```
 
 Exit 2 names why the record cannot be written from: the outline does not pass `outline check`,
-the id names no record or a dropped one, or the section does not stand as approved.
+the id names no record or a dropped one, the record waits for a choice or is in an option that was
+not chosen, or the section does not stand as approved.
 
 With `destinations` in `$OUTDIR/article.json`, exit 2 can also say that the section goes to a
 part and name the `--tex` and `--jsonl` to give: that part is another document. Run `prepare`

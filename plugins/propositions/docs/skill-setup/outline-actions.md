@@ -30,7 +30,8 @@ outline files (where they are, that none is a symbolic link, who writes them) ho
 
 ## What the outline actions write
 
-In the repository that holds the manuscript the outline actions write the three outline files and nothing else (and `outline-choices.jsonl`, which only revise writes).
+In the repository that holds the manuscript the outline actions write the outline files and nothing else: the three, and
+`outline-choices.jsonl`, which only revise writes.
 They do not write the manuscript, the ledger, the structure sidecars or the verification records,
 and they do not change or remove a line of `outline-approvals.jsonl`. The check and status
 actions write nothing to the repository. Temporary files go to the stage directory, which is
@@ -38,7 +39,7 @@ outside it.
 
 The `allowed-tools` of this skill spare the author a permission prompt for the tools they
 list, in the turn that starts the skill. They do not limit what those tools can do. That the
-outline actions write only the three files, and start no agent but the checker, are rules this skill follows;
+outline actions write only these files, and start no agent but the checker, are rules this skill follows;
 the guard that begins every Bash call keeps the first for the commands, and nothing but the
 rules keeps it for the Write and Edit tools (issue 85 asks whether the list should be
 narrower).
@@ -52,8 +53,8 @@ Do not write the text.
 
 This skill keeps three things, and its rules and commands are there for them.
 
-1. In the repository the outline actions together write the three outline files and no other
-   file; each skill's own text says which of them it writes.
+1. In the repository the outline actions together write the outline files (the three, and
+   `outline-choices.jsonl`) and no other file; each skill's own text says which of them it writes.
 2. It reads no file outside the repository, other than its own (the temporary files it made
    in the stage directory, and the files of this plugin), the ledgers' `_meta.json` files of
    the outermost repository the manuscript is checked out in, which it reads to find the
@@ -681,6 +682,11 @@ if [ ! -e "$C" ]; then echo 'ok no paragraph waits for a choice: the outline has
       (.[] | select(.r | type == "object")
            | select(.v | gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
            | "line \(.l): a value is not written as JSON"),
+      (.[] | select(.r | type == "object")
+           | select([.r | .. | numbers | select(isinfinite)] | length > 0)
+           | "line \(.l): a number is too large for jq to keep"),
+      (.[] | . as $g | "id", "options", "chosen" | . as $k | select([$g.v | scan("\"" + $k + "\"\\s*:")] | length > 1)
+           | "line \($g.l): the key \($k) is there more than once"),
       (.[] | select(.r | type == "object") | select(.r.id | type != "string" or length == 0)
            | "line \(.l): a group has no id"),
       (.[] | select(.r | type == "object") | select(.r | good | not)
@@ -698,7 +704,8 @@ if [ ! -e "$C" ]; then echo 'ok no paragraph waits for a choice: the outline has
 ' "$C"; fi
 ```
 
-It confirms that each group has an `id` of its own and two or more options, that every option names
+It confirms that each group has an `id` of its own and two or more options, that no key of a group
+is there twice, that every option names
 paragraph records of the file that do not carry `dropped`, that no paragraph is named twice, and
 that `chosen` is the number of an option. When it prints anything other than an `ok` line, treat it
 as the write check of the paragraph file. A file without a group prints `ok choices: 0 groups`.
@@ -1112,14 +1119,15 @@ is the author's decision (case 2 of "Resolve paths").
 ## revise — the author's edits
 
 Change the files only as the author instructs. Start every revise with this call, and read
-and edit the two outline files under the directory it prints, by that path and no other
+and edit the section file, the paragraph file and, when there is one,
+`outline-choices.jsonl` under the directory it prints, by that path and no other
 spelling of it:
 
 ```bash
 printf 'ok outline directory: %s\n' "$O"
 ```
 
-Read both outline files first, and edit the lines concerned with the Edit tool. A file the
+Read those files first, and edit the lines concerned with the Edit tool. A file the
 author points to during a revision (a note a point now rests on) is read under the rule of
 draft, step 2: only after the manuscript check accepts it. Run the call
 again after every reply of the author, before the next edit: the reply arrives in a later
@@ -1193,7 +1201,8 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   <kind>}`, and `discharges`, a list of commitment ids (`docs/OUTLINE.md`, "Planned
   commitments"). An id is lower-case letters, digits and hyphens, as the structure sidecars
   write it (`c-q-spacing`); choose one that no record opens yet. A commitment is opened by one
-  record; a discharge names a commitment that the same record or a record on an earlier line
+  record, except that paragraphs in different options of one group can each open it (command 0.8.1
+  does not know the groups and reports the second); a discharge names a commitment that the same record or a record on an earlier line
   opens; a record of the abstract opens none. Do not plan a commitment the author did not ask
   for: derive writes neither key, and an outline with neither key on any record is not compared
   with the text. A record that is given `dropped` loses both keys: ask the author first which
@@ -1202,8 +1211,8 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   replaces the merged records carries the `opens` and the `discharges` of all of them, each
   commitment once; in a split, ask which of the new records carries each. After any change to
   these keys, read the paragraph file once more for the two rules the write check does not
-  test: no commitment is opened by two records that are not dropped, and every discharge is on
-  the line of its opening or after it. Correct what breaks them before showing the outline.
+  test: no commitment is opened by two records that are not dropped, unless they are in different
+  options of one group, and every discharge is on the line of its opening or after it. Correct what breaks them before showing the outline.
 - **What a paragraph is for.** When the author says what question a reader brings to a paragraph,
   or what the paragraph hands on to the next, write `enters_with` and `hands_on` on its record,
   each one sentence that states no result, number or citation; and `"order": "free"` when the
@@ -1235,7 +1244,11 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   chooses, add `"chosen"`, the number of the option counted from 1, and change nothing else: the
   other paragraphs stay on their lines and are no longer in the article. Never write `chosen` without
   the author's word, and ask when it is not clear which option is meant. When the author changes the
-  choice, change the number. Tell the author about each record that names, in `uses` or `discharges`,
+  choice, change the number. First look at `outline-trace.jsonl` in the outline directory, when it is
+  there: a line of it that names a paragraph of the option given up means that this paragraph was
+  written. Name each such paragraph, and tell the author that its text is taken out of the
+  manuscript first, and its propositions retired with `/propositions:prop-sync`: no command removes
+  it, and until then the article holds both. Tell the author about each record that names, in `uses` or `discharges`,
   something of a paragraph that is now out.
   A paragraph that an option names is not merged, split, left out or moved out of the option, and
   does not lose its last point, while the group is there. Before such a change ask the author to settle
@@ -1746,7 +1759,7 @@ manuscript).
 
 ## Hard rules
 
-- Write only the three outline files. Never the manuscript, the ledger or the sidecars.
+- Write only the three outline files and `outline-choices.jsonl`, which only revise writes. Never the manuscript, the ledger or the sidecars.
 - Never read or write an outline file outside the repository, or one that is itself a
   symbolic link.
 - Never read a manuscript for which the manuscript check did not print its `ok` line: one

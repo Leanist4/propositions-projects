@@ -27,6 +27,6 @@ An outline that carries the old key is converted once by its author.
 
 ## Impact
 
-- Affected specs: `article-outline`, `write`.
+- Affected specs: `article-outline`, `write`, `article-construction`.
 - The binary the plugin fetches (0.8.1) does not know the file. Until 0.9.0 is released, `prop-write` and
   `prop-reorganize` look at it themselves.

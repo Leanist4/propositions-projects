@@ -1319,7 +1319,7 @@ tests:
 
 The outline directory MAY hold a fourth file, `outline-trace.jsonl`, written only by `propositions write commit` (the capability `write`). Each line is one paragraph written from the outline: `outline`, the id of the paragraph record; `first_prop`, the id of the first proposition of the written paragraph; `section`, the id of the record's section; and `approval_line`, the line of `outline-approvals.jsonl` that held the approval the section stood on. When `article.json` names destinations, a line also holds `part`, the part its section went to; a line without it belongs to `main`. It is the only tie between a paragraph record and written text: the ids of paragraph records and the ids of paragraphs in `structure.json` have the same shape and are unrelated. The ledger and the structure sidecars do not change format for it.
 
-`propositions outline trace <directory> --jsonl <ledger>` SHALL print, for each record, the paragraph record's id, the proposition's id and its location, tab-separated, then the problems and a count, and exit with 1 when any record is not an object with exactly those four keys (`outline`, `first_prop`, `section` strings, `approval_line` a number) and optionally `part` (one of `main`, `appendix`, `supplement`), names no paragraph record of the outline, names a proposition that is not exactly one live proposition of the ledger, or names a proposition an earlier record names; with 0 otherwise; and with 2 when a file cannot be read. When `article.json` names destinations, only the records of the parts whose destination names the ledger are checked this way; the others are listed as belonging to another document, as the requirement on destinations says.
+`propositions outline trace <directory> --jsonl <ledger>` SHALL print, for each record, the paragraph record's id, the proposition's id and its location, tab-separated, then the problems and a count, and exit with 1 when any record is not an object with exactly those four keys (`outline`, `first_prop`, `section` strings, `approval_line` a number) and optionally `part` (one of `main`, `appendix`, `supplement`), names no paragraph record of the outline, names a proposition that is not exactly one live proposition of the ledger, names a proposition an earlier record names, or names a paragraph record that is in an option that was not chosen (`outline-choices.jsonl`) while its proposition is live, so that the paragraph is still in the manuscript; with 0 otherwise; and with 2 when a file cannot be read. For a record in an option that was not chosen, a retired proposition is no problem: its paragraph was taken out. When `article.json` names destinations, only the records of the parts whose destination names the ledger are checked this way; the others are listed as belonging to another document, as the requirement on destinations says.
 
 #### Scenario: The trace is checked
 
@@ -1331,6 +1331,12 @@ The outline directory MAY hold a fourth file, `outline-trace.jsonl`, written onl
 - **GIVEN** the structure fixture and the outline of the previous example, and a trace whose lines are a valid record for `p-1`, the same record again, a record naming `p-9` and the proposition `nobody`, and `{"outline": "p-1"}`
 - **WHEN** `propositions outline trace` runs
 - **THEN** it exits with 1 and reports that line 2 records a proposition already recorded on line 1, that `p-9` is no paragraph record, that `nobody` is no proposition of the ledger, and that line 4 is not a record
+
+##### Example: the trace names a paragraph the author did not keep
+
+- **GIVEN** `p-1` and `p-2` as the two options of a group, and a trace that says `p-1` was written
+- **WHEN** `propositions outline trace` runs with option 1 chosen, and again with option 2 chosen
+- **THEN** the first exits with 0, and the second with 1 and says that `p-1` is in an option that was not chosen and its paragraph is still in the manuscript
 
 ---
 
@@ -1430,13 +1436,13 @@ An outline MAY have a file `outline-choices.jsonl` beside its other files (issue
 
 Which records are in the article SHALL be worked out from the groups: a record of an option that was not chosen stays on its line unchanged and is not in the article. It SHALL NOT be written, listed in the map of a rewrite, counted as planned, or counted as opening or discharging a commitment, as a record that carries `dropped` is not.
 
-`propositions outline check` SHALL report a group that breaks the format; a `uses` entry of a record that names a record, or a point of a record, in another option of its own group; one of a record in the article that names a record that is not in it because of a choice; and a commitment discharged that only such a record opens. A commitment opened in two options of one group SHALL NOT be reported as opened twice.
+`propositions outline check` SHALL report a group that breaks the format; a `uses` entry of a record that names a record, or a point of a record, in another option of its own group; one of a record in the article that names a record that is not in it because of a choice; and a commitment discharged that only such a record opens, or only a record in another option of the discharging record's own group. A commitment opened in two options of one group SHALL NOT be reported as opened twice.
 
 An approval record SHALL hold in `choices` the groups that name one of the paragraphs it covers. A section stands as approved only while the groups that name one of its paragraphs are the approved ones, compared by `id` and as JSON values, with one exception: a `chosen` that the approved group did not have is no difference, because the approval covered every option. The approve action SHALL append no record while an open group names a paragraph of a section approved and one of a section that is not. It SHALL show each group that names a paragraph of a section shown. The status action and `propositions outline status` SHALL list the groups that are open.
 
 `propositions outline length` SHALL give the number of records a section plans as two numbers, the least and the most over the options, when a group is open and the two differ.
 
-The revise action SHALL write a group only when the author says that a paragraph is undecided, and `chosen` only when the author names the option. A record that an option names SHALL NOT be merged, split or left out, nor lose its last point, before the author settled the group: the line of the group is removed, and the records that do not stay are left out as any other record. The key `alternative_to`, which earlier outlines carry, is in no format and no command SHALL read it; the revise action tells the author and converts it only with the author's word.
+The revise action SHALL write a group only when the author says that a paragraph is undecided, and `chosen` only when the author names the option. Before it changes a choice, it SHALL name each paragraph of the option given up that `outline-trace.jsonl` says was written, and say that its text is taken out of the manuscript first; no command removes it. Mode W of `prop-write` SHALL say the same before it writes a paragraph of another option. A record that an option names SHALL NOT be merged, split or left out, nor lose its last point, before the author settled the group: the line of the group is removed, and the records that do not stay are left out as any other record. The key `alternative_to`, which earlier outlines carry, is in no format and no command SHALL read it; the revise action tells the author and converts it only with the author's word.
 
 The premise check SHALL examine no record that a choice took out of the article for a kind other than the sixth, and SHALL judge an open group with each option in place, naming the option a finding depends on.
 
@@ -1469,7 +1475,13 @@ The premise check SHALL examine no record that a choice took out of the article 
 
 - **GIVEN** `p-2` and `p-3` that both open `c-1`, and `p-4` that discharges it
 - **WHEN** the format check reads the outline with the group, open and chosen, and without it
-- **THEN** it reports nothing with the group, and the second opening without it; when only `p-2` opens `c-1` and option 2 is chosen, the discharge is reported
+- **THEN** it reports nothing with the group, and the second opening without it; when only `p-2` opens `c-1` and option 2 is chosen, the discharge is reported; and so is one by `p-3` of a commitment that only `p-2` opens
+
+##### Example: sections with options are put in another order
+
+- **GIVEN** `p-2` and `p-3`, the options of an open group in two sections, that both open `c-1`
+- **WHEN** `propositions outline reorder` puts the second section first
+- **THEN** it writes the order, because the outline is checked with its groups
 
 ##### Example: an approval covers the options
 
@@ -1965,7 +1977,7 @@ code:
 `propositions outline show <directory> [--copies <directory>] [--sections <file>] [--out <file.md>]` SHALL make a Markdown page of the sections named by the JSON list of ids in `--sections`, or of every section. With `--copies` it reads `shown-sections.jsonl` and `shown-paragraphs.jsonl` there, and `shown-choices.jsonl` when it is there, and the approvals of `<directory>`; without it, the three files of `<directory>`. Whether a section stands as approved SHALL be decided as `outline status` decides it.
 
 - A section that was never approved SHALL be shown in full: every key of its record and of each paragraph record that names it.
-- A section that differs from its latest approved copy SHALL be shown by each record that was changed (as approved, and now), added, removed or put in another order, with the sentence that the rest is as approved; when a record was added, also by the ids of all its records in their order now, which show where it stands.
+- A section that differs from its latest approved copy SHALL be shown by each record that was changed (as approved, and now), added, removed or put in another order, with the sentence that the rest is as approved; when the groups that name its paragraphs were changed, also by each record that is in a group now; when a record was added, also by the ids of all its records in their order now, which show where it stands.
 - A section that stands as approved SHALL be one sentence.
 - When every section is shown, the page SHALL begin with the order of the sections, when it does not stand as approved, beside the approved order when there is one; and with each section removed since its approval, as it was last approved. A section that is not in the last approval of the whole outline is said to be added and shown in full. When fewer are shown and the order does not stand as approved or a section was removed, the page SHALL say that this is not part of the approval.
 - Paragraph records that name no section SHALL be shown first, with the sentence that no approval can be recorded while they are there.
