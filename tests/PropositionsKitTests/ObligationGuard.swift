@@ -51,20 +51,38 @@ enum ObligationGuard {
 
     /// The closed inventory of implemented checks (requirement "A check is named only when it is implemented"). A
     /// change that implements a check adds its id here.
-    static let inventory: [String] = [
-        ["1", "1.5", "2", "3", "4", "7", "8", "9", "10", "11", "12", "13"].map { "ledger:R\($0)" },
-        ["ledger:profile"],
-        (1...9).map { "structure:S\($0)" },
-        (1...6).map { "records:V\($0)" },
-        ["records:not-refuted", "coverage:text", "order:ledger", "order:cites", "ledger:replaced-by",
-         "placement:hypothesis", "placement:interpretation", "placeholder:left"],
-        (1...3).map { "audit:R\($0)" },
-        (1...5).map { "proofread:L\($0)" },
-        empiricalLayers,
-        ["contradiction", "structure", "profile", "data-class", "interpretation"].map { "proofread:\($0)" },
-    ].flatMap { $0 }
+    /// It is put together from lists with a type of their own: the compiler gives up on one literal of them all.
+    static let inventory: [String] = {
+        var all: [String] = ledgerChecks
+        all += structureChecks
+        all += recordChecks
+        all += otherChecks
+        all += auditChecks
+        all += derivationLayers
+        all += empiricalLayers
+        all += readings
+        return all
+    }()
 
-    static let empiricalLayers = (1...7).map { "proofread:E\($0)" }
+    private static func numbered(_ prefix: String, _ numbers: ClosedRange<Int>) -> [String] {
+        numbers.map { (number: Int) -> String in "\(prefix)\(number)" }
+    }
+
+    private static let ledgerRules: [String] = ["1", "1.5", "2", "3", "4", "7", "8", "9", "10", "11", "12", "13"]
+    private static let ledgerChecks: [String] = ledgerRules.map { (rule: String) -> String in "ledger:R\(rule)" }
+    private static let structureChecks: [String] = numbered("structure:S", 1...9)
+    private static let recordChecks: [String] = numbered("records:V", 1...6)
+    private static let otherChecks: [String] = [
+        "ledger:profile", "records:not-refuted", "coverage:text", "order:ledger", "order:cites", "ledger:replaced-by",
+        "placement:hypothesis", "placement:interpretation", "placeholder:left",
+    ]
+    private static let auditChecks: [String] = numbered("audit:R", 1...3)
+    private static let derivationLayers: [String] = numbered("proofread:L", 1...5)
+    static let empiricalLayers: [String] = numbered("proofread:E", 1...7)
+    private static let readings: [String] = [
+        "proofread:contradiction", "proofread:structure", "proofread:profile", "proofread:data-class", "proofread:interpretation",
+    ]
+
     /// The empirical layers apply where a claim rests on data: these classes, in an empirical ledger. Anything wider
     /// reaches propositions the walk cannot check (an `external` one, or one with no artifact), which then stay unverified.
     static let empiricalApplies = json(#"{"profile": ["empirical"], "evidence_class": ["measured", "tested", "descriptive", "not_computable"]}"#)
@@ -90,35 +108,30 @@ enum ObligationGuard {
 
     /// The entries that the specification pins, with the keys that it pins; `null` is a key that the entry does not have.
     static let reviewed: [String: JSONValue] = {
-        func row(_ text: String) -> JSONValue { json("{" + text + "}") }
-        let judge = #""owner": null, "verified_by": ["mechanical"], "on_warning": "judge", "external_source": null"#
-        let read = #""owner": null, "verified_by": ["proofread", "cross_model"], "on_warning": null, "external_source": null"#
+        func row(_ parts: String...) -> JSONValue { json("{" + parts.joined() + "}") }
+        let judge: String = #""owner": null, "verified_by": ["mechanical"], "on_warning": "judge", "external_source": null"#
+        let read: String = #""owner": null, "verified_by": ["proofread", "cross_model"], "on_warning": null, "external_source": null"#
         func obligation(_ group: String, _ unit: String = "proposition") -> String { #""class": "obligation", "group": "\#(group)", "unit": "\#(unit)", "# }
-        let precondition = #""class": "precondition", "group": null, "unit": "proposition", "#
-        var rows = [
-            "dependence.cites-backward": row(obligation("dependence") + #""applies": {"cites": ["present"]}, "check": "order:cites", "# + judge),
-            "placement.discussion-opens-no-hypothesis":
-                row(obligation("placement") + #""applies": {"section_role": ["discussion"]}, "check": "placement:hypothesis", "# + judge),
-            "placement.method-does-not-interpret":
-                row(obligation("placement") + #""applies": {"profile": ["empirical"], "section_role": ["method"]}, "check": "placement:interpretation", "# + judge),
-            "completeness.no-placeholder": row(obligation("completeness", "article") + #""applies": null, "check": "placeholder:left", "# + judge),
-            // A verdict against a proposition from a method that no entry lists (a Lean refutation, a human review)
-            // counts through this entry, so that soundness stays "every entry passes" with no condition outside the table.
-            "truth.not-refuted": row(obligation("truth") + #""applies": null, "check": "records:not-refuted", "# + judge),
-            // The entries that a reading of docs/READINGS.md decides, each for one proposition, because its record names one.
-            "consistency.no-contradiction": row(obligation("consistency") + #""applies": null, "check": "proofread:contradiction", "# + read),
-            "index.structure-faithful": row(precondition + #""applies": null, "check": "proofread:structure", "# + read),
-            "index.profile-fits-manuscript": row(precondition + #""applies": {"profile": ["default"]}, "check": "proofread:profile", "# + read),
-            "index.data-claims-carry-data-class": row(precondition + #""applies": {"profile": ["empirical"]}, "check": "proofread:data-class", "# + read),
-            "placement.method-does-not-interpret-default":
-                row(obligation("placement") + #""applies": {"profile": ["default"], "section_role": ["method"]}, "check": "proofread:interpretation", "# + read),
-            // The two gaps that the specification pins by name. The entry on cited works is decided for every proposition:
-            // only the empirical profile has an evidence class for support outside the paper, so `applies` would leave
-            // the propositions of a default ledger out.
-            "truth.cited-work-agrees": row(obligation("truth") + #""applies": null, "check": "gap", "owner": 50, "external_source": true"#),
-            "motivation.called-for-by-prefix":
-                row(obligation("motivation") + #""applies": {"claim_type": ["definition", "example", "result"]}, "check": "gap", "owner": 141"#),
-        ]
+        let precondition: String = #""class": "precondition", "group": null, "unit": "proposition", "#
+        var rows: [String: JSONValue] = [:]
+        rows["dependence.cites-backward"] = row(obligation("dependence"), #""applies": {"cites": ["present"]}, "check": "order:cites", "#, judge)
+        rows["placement.discussion-opens-no-hypothesis"] = row(obligation("placement"), #""applies": {"section_role": ["discussion"]}, "check": "placement:hypothesis", "#, judge)
+        rows["placement.method-does-not-interpret"] = row(obligation("placement"), #""applies": {"profile": ["empirical"], "section_role": ["method"]}, "check": "placement:interpretation", "#, judge)
+        rows["completeness.no-placeholder"] = row(obligation("completeness", "article"), #""applies": null, "check": "placeholder:left", "#, judge)
+        // A verdict against a proposition from a method that no entry lists (a Lean refutation, a human review)
+        // counts through this entry, so that soundness stays "every entry passes" with no condition outside the table.
+        rows["truth.not-refuted"] = row(obligation("truth"), #""applies": null, "check": "records:not-refuted", "#, judge)
+        // The entries that a reading of docs/READINGS.md decides, each for one proposition, because its record names one.
+        rows["consistency.no-contradiction"] = row(obligation("consistency"), #""applies": null, "check": "proofread:contradiction", "#, read)
+        rows["index.structure-faithful"] = row(precondition, #""applies": null, "check": "proofread:structure", "#, read)
+        rows["index.profile-fits-manuscript"] = row(precondition, #""applies": {"profile": ["default"]}, "check": "proofread:profile", "#, read)
+        rows["index.data-claims-carry-data-class"] = row(precondition, #""applies": {"profile": ["empirical"]}, "check": "proofread:data-class", "#, read)
+        rows["placement.method-does-not-interpret-default"] = row(obligation("placement"), #""applies": {"profile": ["default"], "section_role": ["method"]}, "check": "proofread:interpretation", "#, read)
+        // The two gaps that the specification pins by name. The entry on cited works is decided for every proposition:
+        // only the empirical profile has an evidence class for support outside the paper, so `applies` would leave
+        // the propositions of a default ledger out.
+        rows["truth.cited-work-agrees"] = row(obligation("truth"), #""applies": null, "check": "gap", "owner": 50, "external_source": true"#)
+        rows["motivation.called-for-by-prefix"] = row(obligation("motivation"), #""applies": {"claim_type": ["definition", "example", "result"]}, "check": "gap", "owner": 141"#)
         for (id, check) in reviewedForInformation {
             rows[id] = row(#""class": "\#(id.hasPrefix("index.") ? "precondition" : "obligation")", "check": "\#(check)", "on_warning": "info""#)
         }
@@ -146,7 +159,10 @@ enum ObligationGuard {
 
     /// Every problem of a table.
     static func problems(_ table: JSONValue, vocabulary: [String: [String]] = vocabulary) -> [Problem] {
-        format(table, vocabulary) + accounting(table, vocabulary) + reviewedProblems(table)
+        var all: [Problem] = format(table, vocabulary)
+        all += accounting(table, vocabulary)
+        all += reviewedProblems(table)
+        return all
     }
 
     private struct List {
@@ -258,7 +274,11 @@ enum ObligationGuard {
         if !isGap, entry["owner"] != nil { list.add(.ownerWithoutGap, "owner is allowed only when check is gap") }
         if empiricalLayers.contains(check) || owner(entry) == unwalkedLayersOwner {
             func sorted(_ value: JSONValue?) -> [String: [String]] {
-                Dictionary(uniqueKeysWithValues: (value?.members ?? []).compactMap { item in item.value.array.map { (item.key, $0.map { PythonText.repr($0) }.sorted()) } })
+                var lists: [String: [String]] = [:]
+                for item in value?.members ?? [] {
+                    if let values = item.value.array { lists[item.key] = values.map { (value: JSONValue) -> String in PythonText.repr(value) }.sorted() }
+                }
+                return lists
             }
             if sorted(entry["applies"]) != sorted(empiricalApplies) {
                 let classes = empiricalApplies["evidence_class"]!.array!.compactMap(\.string).joined(separator: ", ")
@@ -366,7 +386,10 @@ enum ObligationGuard {
 
         let unwalked = entries.filter { owner($0) == unwalkedLayersOwner }
         if Set(unwalked.map { PythonText.repr($0["id"]) }) != Set(unwalkedLayers.keys.map { "'\($0)'" }) {
-            let expected = unwalkedLayers.sorted { $0.value.count == $1.value.count ? $0.value < $1.value : $0.value.count < $1.value.count }.map { "\($0.key) (\($0.value))" }
+            let inOrder = unwalkedLayers.sorted { (one, other) -> Bool in
+                one.value.count == other.value.count ? one.value < other.value : one.value.count < other.value.count
+            }
+            let expected: [String] = inOrder.map { (id, layer) -> String in "\(id) (\(layer))" }
             list.add(.unwalkedLayers, "the entries owned by issue \(unwalkedLayersOwner) are not exactly: \(expected.joined(separator: ", "))")
         }
         for entry in unwalked {
@@ -394,7 +417,7 @@ enum ObligationGuard {
     static let documentWords = ["`external_source`"]
     /// Four statements the document has to make, each by the phrases that carry it. A layer name or the word "owner"
     /// somewhere in the text does not make them.
-    static let documentStatements = [
+    static let documentStatements: [(String, [String])] = [
         ("why the layers E8, E9 and E10 are gaps", ["layers E8, E9 and E10", "walk does not list them"]),
         ("that a gap is owned by the issue in its `owner`", ["Its `owner` is the issue that will supply the check"]),
         ("how the code pass runs without analysis code", ["no analysis code the audit's code pass runs on an empty directory"]),
@@ -407,7 +430,8 @@ enum ObligationGuard {
     /// Whether the text holds the term whole, not as part of a longer id, number or word.
     static func mentions(_ text: String, _ term: String) -> Bool {
         func isWord(_ byte: UInt8, _ more: String) -> Bool {
-            (0x30...0x39).contains(byte) || (0x41...0x5A).contains(byte) || (0x61...0x7A).contains(byte) || more.utf8.contains(byte)
+            let isDigit: Bool = (0x30...0x39).contains(byte), isCapital: Bool = (0x41...0x5A).contains(byte), isSmall: Bool = (0x61...0x7A).contains(byte)
+            return isDigit || isCapital || isSmall || more.utf8.contains(byte)
         }
         let bytes = text.utf8
         return text.ranges(of: term).contains { range in

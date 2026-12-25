@@ -38,8 +38,8 @@ import Testing
     }
 
     @Test func `The two documents have no problem`() throws {
-        let problems = Guard.documentProblems(try Self.text("docs/OBLIGATIONS.md"), try Self.committed.get())
-            + Guard.verificationProblems(try Self.text("docs/VERIFICATION.md"))
+        var problems: [Guard.Problem] = Guard.documentProblems(try Self.text("docs/OBLIGATIONS.md"), try Self.committed.get())
+        problems += Guard.verificationProblems(try Self.text("docs/VERIFICATION.md"))
         #expect(problems.isEmpty, "\(problems.map(\.message).joined(separator: "\n"))")
     }
 
@@ -98,9 +98,13 @@ import Testing
     }
 
     /// A precondition decided by a script, a gap, and an obligation decided by a reading.
-    static let index = "index.text-in-manuscript", gap = "dependence.symbols-introduced", model = "support.cites-imply"
+    static let index: String = "index.text-in-manuscript", gap: String = "dependence.symbols-introduced", model: String = "support.cites-imply"
 
-    static let ofTheTopLevel = [
+    // The cases stand in lists of one kind, each with its type written: the compiler gives up on a long
+    // expression that mixes literals and closures.
+    static let ofTheTopLevel: [Case] = ofTheKeysAndGroups + ofTheEntryList
+
+    private static let ofTheKeysAndGroups: [Case] = [
         Case("unknown top-level key", .topLevelKeyUnknown, ["'notes'"]) { $0["notes"] = .array([]) },
         Case("no unconstrained", .topLevelKeyMissing, ["'unconstrained'"]) { $0["unconstrained"] = nil },
         Case("no groups", .groupsAreNoList, ["groups is not a list"]) { $0["groups"] = .null },
@@ -120,11 +124,25 @@ import Testing
             $0.editGroup(1) { $0["axiom"] = .string("academic-writing/A1_no_forward_dependence") }
         },
         Case("motivation names no axiom", .axiomOfGroupChanged, ["'motivation'", "A2_motivated_by_prefix"]) { $0.editGroup(1) { $0["axiom"] = nil } },
+    ]
+
+    private static let ofTheEntryList: [Case] = [
         Case("entries is a number", .entriesAreNoList, ["entries is not a list"]) { $0["entries"] = Guard.json("1") },
         Case("an entry that is text", .entryIsNoMapping, ["entry 1 is not a mapping"]) { $0["entries"] = .array([.string("x")] + $0["entries"]!.array!) },
     ]
 
-    static let ofAnEntry: [Case] = [
+    static let ofAnEntry: [Case] = {
+        var all: [Case] = ofTheEntryKeys
+        all += ofTheApplicability
+        all += ofTheCheck
+        all += ofTheVerification
+        all += Guard.requiredKeys.map { (key: String) -> Case in
+            Case.set("no \(key)", .entryKeyMissing, [key == "id" ? "entry 1" : index, "\(key) is missing"], index, key, nil)
+        }
+        return all
+    }()
+
+    private static let ofTheEntryKeys: [Case] = [
         Case("repeated id", .idRepeated, [gap]) { $0.append("entries", $0.entry(gap)) },
         // spec-example: article-obligations / an entry key outside the closed set
         .set("unknown entry key", .entryKeyUnknown, [index, "'example'"], index, "example", "\"x\""),
@@ -143,6 +161,9 @@ import Testing
         .set("two-line criterion", .criterionNotOneLine, [index], index, "criterion", #""One thing.\nAnother.""#),
         .set("criterion over 200 characters", .criterionNotOneLine, [index], index, "criterion", "\"\(String(repeating: "x", count: 201))\""),
         .set("blank criterion", .criterionNotOneLine, [index], index, "criterion", "\" \""),
+    ]
+
+    private static let ofTheApplicability: [Case] = [
         .set("applies given as null", .appliesIsNoMapping, [index], index, "applies", "null"),
         .set("optional sidecar field as a key", .appliesKeyUnknown, [index, "'move'"], index, "applies", #"{"move": ["define"]}"#),
         .set("empty value list", .appliesValuesAreNoList, [index, "claim_type"], index, "applies", #"{"claim_type": []}"#),
@@ -152,6 +173,9 @@ import Testing
         Case("article unit keyed on a proposition field", .articleAppliesByMore, [index, "claim_type"]) {
             $0.edit(index) { $0["unit"] = .string("article"); $0["applies"] = Guard.json(#"{"claim_type": ["claim"]}"#) }
         },
+    ]
+
+    private static let ofTheCheck: [Case] = [
         .set("check outside the inventory", .checkUnknown, [index, "'ledger:R6'"], index, "check", "\"ledger:R6\""),
         .set("gap without an owner", .gapWithoutOwner, [gap], gap, "owner", nil),
         .set("gap whose owner is no issue number", .gapWithoutOwner, [gap], gap, "owner", "0"),
@@ -164,6 +188,9 @@ import Testing
             $0.edit(model) { $0["check"] = .string("proofread:E3"); $0["applies"] = Guard.json(#"{"profile": ["empirical"]}"#) }
         },
         .set("unwalked layer without the profile limit", .empiricalLayerApplies, ["support.exposures-separable"], "support.exposures-separable", "applies", nil),
+    ]
+
+    private static let ofTheVerification: [Case] = [
         .set("verified_by is text", .verifiedByIsNoList, [model], model, "verified_by", "\"proofread\""),
         .set("unknown method", .methodUnknown, [model, "'oracle'"], model, "verified_by", #"["proofread", "cross_model", "oracle"]"#),
         .set("proofread without cross_model", .proofreadAlone, [model], model, "verified_by", #"["proofread"]"#),
@@ -177,21 +204,35 @@ import Testing
         .set("another entry of a reviewed check passing on a warning", .informationNotReviewed, ["dependence.cites-acyclic"], "dependence.cites-acyclic", "on_warning", "\"info\""),
         .set("reviewed entry pointed at another check", .informationNotReviewed, ["index.arcs-do-not-cross"], "index.arcs-do-not-cross", "check", "\"structure:S8\""),
         Case("info on an entry with no id", .informationNotReviewed, ["entry 1"]) { $0.edit(index) { $0["on_warning"] = .string("info"); $0["id"] = .array([.string("a")]) } },
-    ] + Guard.requiredKeys.map { .set("no \($0)", .entryKeyMissing, [$0 == "id" ? "entry 1" : index, "\($0) is missing"], index, $0, nil) }
+    ]
 
-    static let ofTheAccount: [Case] = Guard.inventory.map { check in
-        // Every check that is implemented, one at a time.
-        Case("no entry for \(check)", .checkNamedByNoEntry, ["'\(check)'"]) { table in
-            table["entries"] = .array(table["entries"]!.array!.filter { $0["check"]?.string != check })
-        }
-    } + Guard.accountedFields.flatMap { field -> [Case] in
+    static let ofTheAccount: [Case] = {
+        var all: [Case] = ofEachCheck
+        all += ofEachField
+        all += ofTheUnconstrained
+        return all
+    }()
+
+    /// The table without the entries that name a check.
+    private static func without(_ check: String, _ table: inout JSONValue) {
+        table["entries"] = .array(table["entries"]!.array!.filter { (entry: JSONValue) -> Bool in entry["check"]?.string != check })
+    }
+
+    /// Every check that is implemented, one at a time.
+    private static let ofEachCheck: [Case] = Guard.inventory.map { (check: String) -> Case in
+        Case("no entry for \(check)", .checkNamedByNoEntry, ["'\(check)'"]) { without(check, &$0) }
+    }
+
+    private static let ofEachField: [Case] = Guard.accountedFields.map { (field: String) -> Case in
         // spec-example: article-obligations / a claim type added to the ledger validator
         // spec-example: article-obligations / a section role added to the structure validator
-        let word = ["claim_type": "conjecture", "section_role": "afterword"][field] ?? "new_value"
-        var more = Guard.vocabulary
+        let word: String = ["claim_type": "conjecture", "section_role": "afterword"][field] ?? "new_value"
+        var more: [String: [String]] = Guard.vocabulary
         more[field]!.append(word)
-        return [Case("new value of \(field)", .valueNotPlaced, [field, "'\(word)'"], vocabulary: more) { _ in }]
-    } + [
+        return Case("new value of \(field)", .valueNotPlaced, [field, "'\(word)'"], vocabulary: more) { _ in }
+    }
+
+    private static let ofTheUnconstrained: [Case] = [
         Case("value named and listed", .valuePlacedTwice, ["section_role", "'appendix'", "both"]) { $0.edit(index) { $0["applies"] = Guard.json(#"{"section_role": ["appendix"]}"#) } },
         Case("value no longer listed", .valueNotPlaced, ["section_role", "'appendix'"]) { table in
             table["unconstrained"] = .array(table["unconstrained"]!.array!.filter { $0["value"]?.string != "appendix" })
@@ -208,40 +249,69 @@ import Testing
 
     /// Every pinned entry, gone and with each of its pinned keys changed. The two that are still gaps are among them
     /// by name: `truth.cited-work-agrees` (#50) and `motivation.called-for-by-prefix` (#141).
-    static let ofTheReview: [Case] = Guard.reviewed.sorted { $0.key < $1.key }.flatMap { id, pinned -> [Case] in
-        [Case("\(id) is gone", .reviewedEntryMissing, ["'\(id)'"]) { $0.remove(id) }]
-            + pinned.members!.map { .set("\(id), another \($0.key)", .reviewedEntryChanged, ["'\(id)'", "\($0.key) is 'other'"], id, $0.key, "\"other\"") }
-    } + Guard.externalSourceEntries.map { .set("\($0) without its mark", .externalSourceMissing, ["'\($0)'"], $0, "external_source", nil) }
-        + Guard.unwalkedLayers.keys.sorted().flatMap { id -> [Case] in [
+    static let ofTheReview: [Case] = {
+        var all: [Case] = Guard.reviewed.sorted { $0.key < $1.key }.flatMap { (row) -> [Case] in ofAPinnedEntry(row.key, row.value) }
+        all += Guard.externalSourceEntries.map { (id: String) -> Case in
+            Case.set("\(id) without its mark", .externalSourceMissing, ["'\(id)'"], id, "external_source", nil)
+        }
+        all += Guard.unwalkedLayers.keys.sorted().flatMap { (id: String) -> [Case] in ofAnUnwalkedLayer(id) }
+        all += Guard.requiredOwners.map { (number: Int) -> Case in ofAnOwner(number) }
+        all += ofSinglePins
+        all += ofTheReviewedChecks
+        return all
+    }()
+
+    private static func ofAPinnedEntry(_ id: String, _ pinned: JSONValue) -> [Case] {
+        var all: [Case] = [Case("\(id) is gone", .reviewedEntryMissing, ["'\(id)'"]) { $0.remove(id) }]
+        for member in pinned.members! {
+            all.append(.set("\(id), another \(member.key)", .reviewedEntryChanged, ["'\(id)'", "\(member.key) is 'other'"], id, member.key, "\"other\""))
+        }
+        return all
+    }
+
+    private static func ofAnUnwalkedLayer(_ id: String) -> [Case] {
+        [
             Case("\(id) is gone", .unwalkedLayers, [id, "57"]) { $0.remove(id) },
             .set("\(id) names a check", .unwalkedLayerIsNoGap, ["'\(id)'"], id, "check", "\"proofread:L1\""),
             .set("\(id) read by one model", .unwalkedLayerIsNoGap, ["'\(id)'"], id, "verified_by", #"["proofread"]"#),
             .set("\(id) without a reading", .unwalkedLayerIsNoGap, ["'\(id)'"], id, "verified_by", #"["cross_model"]"#),
-        ] }
-        + Guard.requiredOwners.map { number in
-            Case("no gap owned by \(number)", .ownerNamedByNoEntry, ["owner \(number) "]) { table in
-                table["entries"] = .array(table["entries"]!.array!.filter { $0["owner"] != Guard.json("\(number)") })
-            }
-        } + [
-            // The round-1 regression of #139: `claim` added to the motivation entry.
-            .set("motivation asked of every claim", .reviewedEntryChanged, ["'motivation.called-for-by-prefix'", "applies"], "motivation.called-for-by-prefix", "applies",
-                 #"{"claim_type": ["definition", "example", "result", "claim"]}"#),
-            .set("cited works asked of external propositions only", .reviewedEntryChanged, ["'truth.cited-work-agrees'", "applies"], "truth.cited-work-agrees", "applies", #"{"evidence_class": ["external"]}"#),
-            .set("cited works owned by another issue", .reviewedEntryChanged, ["'truth.cited-work-agrees'", "owner is 49", "50"], "truth.cited-work-agrees", "owner", "49"),
-            .set("a fourth entry owned by 57", .unwalkedLayers, ["57", "E8", "E9", "E10"], gap, "owner", "57"),
-            .set("a mark that the specification does not name", .externalSourceNotNamed, ["'\(index)'"], index, "external_source", "true"),
-            Case("no entry on announcements", .announcementRule, ["structure:S6"]) { table in
-                table["entries"] = .array(table["entries"]!.array!.filter { $0["check"]?.string != "structure:S6" })
-            },
-            .check("announcements that are information", .announcementRule, ["structure:S6"], "structure:S6", "on_warning", "\"info\""),
-            .check("announcements as a precondition", .announcementRule, ["structure:S6"], "structure:S6", "class", "\"precondition\""),
-            .set("a cycle that is information", .cycleEntry, ["ledger:R3"], "dependence.cites-acyclic", "on_warning", "\"info\""),
-            .set("a cycle in another group", .cycleEntry, ["ledger:R3"], "dependence.cites-acyclic", "group", "\"support\""),
-            .set("a cycle as a precondition", .cycleEntry, ["ledger:R3"], "dependence.cites-acyclic", "class", "\"precondition\""),
-            .set("the thesis as a precondition", .sectionPlanEntries, ["structure:S5"], "completeness.thesis-stated", "class", "\"precondition\""),
         ]
+    }
 
-    static let cases = ofTheTopLevel + ofAnEntry + ofTheAccount + ofTheReview
+    private static func ofAnOwner(_ number: Int) -> Case {
+        Case("no gap owned by \(number)", .ownerNamedByNoEntry, ["owner \(number) "]) { table in
+            let owner = Guard.json("\(number)")
+            table["entries"] = .array(table["entries"]!.array!.filter { (entry: JSONValue) -> Bool in entry["owner"] != owner })
+        }
+    }
+
+    private static let ofSinglePins: [Case] = [
+        // The round-1 regression of #139: `claim` added to the motivation entry.
+        .set("motivation asked of every claim", .reviewedEntryChanged, ["'motivation.called-for-by-prefix'", "applies"], "motivation.called-for-by-prefix", "applies",
+             #"{"claim_type": ["definition", "example", "result", "claim"]}"#),
+        .set("cited works asked of external propositions only", .reviewedEntryChanged, ["'truth.cited-work-agrees'", "applies"], "truth.cited-work-agrees", "applies", #"{"evidence_class": ["external"]}"#),
+        .set("cited works owned by another issue", .reviewedEntryChanged, ["'truth.cited-work-agrees'", "owner is 49", "50"], "truth.cited-work-agrees", "owner", "49"),
+        .set("a fourth entry owned by 57", .unwalkedLayers, ["57", "E8", "E9", "E10"], gap, "owner", "57"),
+        .set("a mark that the specification does not name", .externalSourceNotNamed, ["'\(index)'"], index, "external_source", "true"),
+    ]
+
+    private static let ofTheReviewedChecks: [Case] = [
+        Case("no entry on announcements", .announcementRule, ["structure:S6"]) { without("structure:S6", &$0) },
+        .check("announcements that are information", .announcementRule, ["structure:S6"], "structure:S6", "on_warning", "\"info\""),
+        .check("announcements as a precondition", .announcementRule, ["structure:S6"], "structure:S6", "class", "\"precondition\""),
+        .set("a cycle that is information", .cycleEntry, ["ledger:R3"], "dependence.cites-acyclic", "on_warning", "\"info\""),
+        .set("a cycle in another group", .cycleEntry, ["ledger:R3"], "dependence.cites-acyclic", "group", "\"support\""),
+        .set("a cycle as a precondition", .cycleEntry, ["ledger:R3"], "dependence.cites-acyclic", "class", "\"precondition\""),
+        .set("the thesis as a precondition", .sectionPlanEntries, ["structure:S5"], "completeness.thesis-stated", "class", "\"precondition\""),
+    ]
+
+    static let cases: [Case] = {
+        var all: [Case] = ofTheTopLevel
+        all += ofAnEntry
+        all += ofTheAccount
+        all += ofTheReview
+        return all
+    }()
 
     /// The unchanged table gives no such message, and the changed one exactly one.
     // spec-example: article-obligations / a value of the wrong type
@@ -257,7 +327,9 @@ import Testing
     /// A refusal that is added to the guard needs a case that fails without it.
     // spec-example: article-obligations / a refusal without a case
     @Test func `Every refusal of the guard has a case`() {
-        let tried = Set(Self.cases.map(\.refusal) + Self.ofTheDocuments.map(\.refusal) + [.tableIsNoMapping])
+        var tried: Set<Guard.Refusal> = [.tableIsNoMapping]
+        for one in Self.cases { tried.insert(one.refusal) }
+        for one in Self.ofTheDocuments { tried.insert(one.refusal) }
         #expect(Set(Guard.Refusal.allCases).subtracting(tried).map(\.rawValue) == [])
         #expect(Set(Self.cases.map(\.name)).count == Self.cases.count)
     }
@@ -305,12 +377,17 @@ import Testing
         var testDescription: String { "\(refusal.rawValue): \(without)" }
     }
 
-    static let ofTheDocuments = Guard.outcomes.map { DocumentCase(refusal: .documentLacksOutcome, without: $0, words: [$0]) }
-        + Guard.documentIssues.map { DocumentCase(refusal: .documentLacksIssue, without: $0, words: ["issue " + $0]) }
-        + Guard.documentWords.map { DocumentCase(refusal: .documentLacksWord, without: $0, words: [$0]) }
-        + Guard.documentStatements.flatMap { statement, phrases in phrases.map { DocumentCase(refusal: .documentLacksStatement, without: $0, words: [statement, "'\($0)'"]) } }
-        + Guard.verificationPhrases.map { DocumentCase(refusal: .verificationDocumentLacksPhrase, without: $0, words: ["'\($0)'"]) }
-        + [DocumentCase(refusal: .documentCopiesTheTable, without: "", words: ["3 entry ids"])]
+    static let ofTheDocuments: [DocumentCase] = {
+        var all: [DocumentCase] = Guard.outcomes.map { (word: String) -> DocumentCase in DocumentCase(refusal: .documentLacksOutcome, without: word, words: [word]) }
+        for issue in Guard.documentIssues { all.append(DocumentCase(refusal: .documentLacksIssue, without: issue, words: ["issue " + issue])) }
+        for word in Guard.documentWords { all.append(DocumentCase(refusal: .documentLacksWord, without: word, words: [word])) }
+        for (statement, phrases) in Guard.documentStatements {
+            for phrase in phrases { all.append(DocumentCase(refusal: .documentLacksStatement, without: phrase, words: [statement, "'\(phrase)'"])) }
+        }
+        for phrase in Guard.verificationPhrases { all.append(DocumentCase(refusal: .verificationDocumentLacksPhrase, without: phrase, words: ["'\(phrase)'"])) }
+        all.append(DocumentCase(refusal: .documentCopiesTheTable, without: "", words: ["3 entry ids"]))
+        return all
+    }()
 
     /// The committed document without the thing gives exactly one message that names it.
     @Test(arguments: ofTheDocuments) func `A document that lacks what it has to say is refused`(one: DocumentCase) throws {
@@ -380,7 +457,11 @@ import Testing
         let block = try #require(try Self.text("docs/READINGS.md").components(separatedBy: "```json\n").dropFirst().first?.components(separatedBy: "```").first)
         let records = try block.split(separator: "\n").map { try JSONValue.parse(String($0)) }
         #expect(Set(records.compactMap { $0["method"]?.string }) == ["proofread", "cross_model"])
-        let ids = Set(records.flatMap { [$0["prop_id"]?.string] + ($0["concerns"]?.array ?? []).map(\.string) }.compactMap { $0 })
+        var ids: Set<String> = []
+        for record in records {
+            if let id = record["prop_id"]?.string { ids.insert(id) }
+            for other in record["concerns"]?.array ?? [] { if let id = other.string { ids.insert(id) } }
+        }
         let box = try Manuscript(["main.jsonl": ids.sorted().map { "{\"id\": \"\($0)\"}\n" }.joined(), "verification.jsonl": block])
         let run = try #require(try VerificationParityTests.python("validate-verification.py", ["--records", "verification.jsonl", "--ledger", "main.jsonl"], in: [box.root.path]).first)
         #expect(run.code == 0 && run.err.isEmpty, "\(run)")
