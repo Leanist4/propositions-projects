@@ -231,11 +231,13 @@ Some cases that follow from the table, since they have been misread before:
   evidence classes `measured`, `tested`, `descriptive`, `not_computable` and
   `external`, and the claim types `result` and `interpretation`, are values of
   the empirical profile only. Every value of the default profile is also a
-  value of the empirical profile. `SCHEMA.md` requires `claim_type` and leaves
-  `evidence_class` optional, and no validator reports a proposition that
-  leaves either out. Issue #70 settles what a field that is left out means,
-  also for the two preconditions that ask for a known value. Until then such
-  a field cannot be read.
+  value of the empirical profile. From schema version 1.10 on, `SCHEMA.md`
+  requires `claim_type`, and `evidence_class` unless the `claim_type` is
+  `connective`, `reference`, `scope_qualifier` or `commentary`, which assert
+  nothing. `propositions validate ledger` reports a proposition of such a
+  ledger that leaves one out; the Python validator, which the skills run,
+  reports none. Whatever the version is, a field that is left out cannot be
+  read.
 - `cites`: `null` and a string cannot be read. A proposition without the field
   cites nothing; whether it relies on something it does not declare is what
   the entry for the layer L3 asks.

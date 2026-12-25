@@ -51,6 +51,23 @@ history and the issues they name.
   `\bibitem`, or the hooks of biblatex (`\AtEveryCitekey`). A `comment` environment that ends on the line
   on which it begins no longer hides the rest of the file. `refs.bib` is no longer read beside such a
   list when the manuscript declares no bibliography file. In the source at 0.9.0, which is not released.
+  one without an entry. `refs.bib` is no longer read beside such a list when the manuscript declares no
+  bibliography file. In the source at 0.9.0, which is not released.
+- `propositions validate ledger` is the ledger validator in Swift: the rules R1 to R13, the profile, the
+  `source.parts` check and `view-ordinal`, with the options, the output and the exit codes of
+  `validate-propositions.py` (#68). Where the two differ is a closed list in the specification
+  `ledger-validation`; a test runs both on every fixture and on several hundred ledgers. It is not in a
+  released binary, and the skills still run the Python script.
+- `propositions validate ledger --report <file>` writes, for each rule, which propositions it examined,
+  which gave it nothing to compare and which it skipped, with the reason, and the SHA-256 of every file it
+  read (#68). What is printed does not change.
+- `propositions validate ledger` lists each proposition that R9 did not examine, with the reason (#63).
+  `validate-propositions.py` gives two counts, and none for a `containing_block` that no environment has.
+- Ledger schema version 1.10: every proposition has a `claim_type`, and an `evidence_class` unless its
+  `claim_type` is `connective`, `reference`, `scope_qualifier` or `commentary` (#70). `propositions validate
+  ledger` reports a missing `claim_type` as an error and a missing `evidence_class` as a warning. A ledger
+  of an older version is not asked for either. Until the skills run that command, a new ledger still
+  starts at 1.9.
 - `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
   (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
