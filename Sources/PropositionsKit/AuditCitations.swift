@@ -193,6 +193,17 @@ enum AuditCitations {
         return false
     }
 
+    /// Whether the text holds a macro's parameter: a `#` that no backslash escapes.
+    static func holdsParameter(_ chars: [Character], _ range: Range<Int>) -> Bool {
+        var at = range.lowerBound
+        while at < range.upperBound {
+            if chars[at] == "\\" { at += 2; continue }
+            if chars[at] == "#" { return true }
+            at += 1
+        }
+        return false
+    }
+
     // MARK: the bibliography
 
     struct Declared {
@@ -441,6 +452,8 @@ enum AuditCitations {
         var keyless: [String] = []
         /// Citations whose key is a macro's parameter: the keys given to the macro are not read there.
         var parameters: [String] = []
+        /// Citations with a note that holds a macro's parameter: the notes given to the macro are not read there.
+        var notes: [String] = []
         var keys = 0
         /// The places of `\nocite{*}`, by which every entry counts as cited.
         var everything: [String] = []
@@ -468,13 +481,17 @@ enum AuditCitations {
                     let position = manuscript.position(source: sourceIndex, offset: offset)
                     citations.append(Citation(name: command.name, keys: keys, source: sourceIndex, offset: offset, position: position))
                     var leaked = syntax.optionals.contains { holdsLabel(chars, $0, only: false) }
+                    var parameter = syntax.optionals.contains { holdsParameter(chars, $0) }
                     var end = syntax.end
                     let next = LatexText.skipSpace(chars, from: syntax.end)
-                    if next < chars.count, chars[next] == "(", let group = LatexText.group(chars, at: next),
-                       holdsLabel(chars, group.range, only: true) {
-                        leaked = true
-                        end = group.end
+                    if next < chars.count, chars[next] == "(", let group = LatexText.group(chars, at: next) {
+                        if holdsParameter(chars, group.range) { parameter = true }
+                        if holdsLabel(chars, group.range, only: true) {
+                            leaked = true
+                            end = group.end
+                        }
                     }
+                    if parameter { looked.notes.append(place) }
                     if leaked {
                         leaks.append(((position, offset), Audit.Finding(
                             rule: "R2", severity: "likely", file: source.shown, line: line,
@@ -525,6 +542,9 @@ enum AuditCitations {
         var labels = CheckReport.Rule("R2", unit: .article)
         labels.scope = ["the notes in square brackets of \(looked.commands) citation command(s), and a parenthesis that follows one"]
         if looked.commands == 0 { labels.nothingToCompare = [article] } else { labels.examined = [article] }
+        labels.findings = looked.notes.map {
+            CheckReport.Finding(article, "warning", "not read: the notes given to a macro that holds \($0)")
+        }
         var keys = CheckReport.Rule("R2-bis", unit: .article)
         keys.scope = ["\(looked.keys) cited key(s) against \(bibliography.entries.count) entr\(bibliography.entries.count == 1 ? "y" : "ies") of the bibliography, and each entry against the cited keys"]
         if !looked.everything.isEmpty { keys.scope.append("every entry counts as cited: \(looked.everything.joined(separator: ", "))") }
