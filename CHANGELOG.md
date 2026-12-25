@@ -19,6 +19,31 @@ history and the issues they name.
   what it takes over from the main sections. `flow:flow-status` lists what does not agree with the flow (#148).
 - The README of the `flow` plugin explains by an analogy with Schenker's analysis why the flow comes before the sentences.
   The format is unchanged by it (#144).
+- A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
+  the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
+  lists the entries that differ from what the work prints, works that were withdrawn, retracted or
+  corrected, citations the work does not bear out or that name the wrong place, works readers cannot
+  get, and entries and citations that do not match. A second reader tries to overturn each verdict. A
+  work whose full text was not read is `unconfirmed`, never supported. It needs no ledger and changes
+  nothing in the manuscript. The plugin is not released: its version is 0.0.0 until then.
+- The `cite-check` executable of the Swift package makes the mechanical part (#220): `cite-check list`
+  lists every entry and every citation, `cite-check pages` prints a full text with its page numbers for
+  the readers, and `cite-check check` says whether the records of a check cover
+  the manuscript, whether each passage is on the page of the full text that the record names, and what
+  waits for the author. It ends with `cite-check: CLEAR` or `cite-check: STOP`, by which a skill that
+  makes a manuscript public can tell whether to go on. It is never `CLEAR` while something of the
+  manuscript was not read: a file (`\input a` without braces, the packages `import` and `subfiles`, a
+  second bibliography), a citation or an entry whose key it cannot find, or a macro whose uses it does
+  not list. Each is named with its place. The executable is not released; without it the skill checks
+  by reading, and says so.
+- `propositions audit citations` (rule R2) reads the entries a manuscript writes itself with `\bibitem`,
+  in every file of the input tree (#220). Until now each citation of such a manuscript was reported as
+  one without an entry. It also reads the citations of apacite (`\cite<see>[p.~4]{K}`), `\newcite`, the
+  quotations of csquotes that cite (`\textcquote` and its kin) and those in the options of a listing, and
+  no longer takes for a citation the name in a definition, what a style writes into the label of a
+  `\bibitem`, or the hooks of biblatex (`\AtEveryCitekey`). A `comment` environment that ends on the line
+  on which it begins no longer hides the rest of the file. `refs.bib` is no longer read beside such a
+  list when the manuscript declares no bibliography file. In the source at 0.9.0, which is not released.
 - `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
   (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
@@ -26,8 +51,16 @@ history and the issues they name.
   released binary, and the `flow` skills still check by reading (#184).
 - `propositions cite-order --discourse <discourse.jsonl>` counts apart the forward citations made by a
   sentence whose record opens a `plan` or an `announcement`, and lists them: a roadmap or a promissory
-  note is no warning (#93). Those made in the abstract stay warnings (#235). `claim_type` is not read, and without the option every forward citation is a warning,
-  as before. In the source at 0.9.0, which is not released, so no skill passes the option yet.
+  note is no warning (#93). `claim_type` is not read, and without the option no citation is announced.
+  In the source at 0.9.0, which is not released, so no skill passes the option yet.
+- `propositions cite-order` counts apart the forward citations made in the abstract, and lists them on
+  lines that start with `ABSTRACT`: an abstract states results before the article gives them (#235). It
+  finds the abstract by the section role `abstract` in `structure.json`, taken from the ledger's
+  directory or from `--structure <file>`. Without that file the output is as before. When its section
+  list cannot be used, the citations of the abstract stay warnings and standard error says why; only a
+  sentence of the abstract that opens a `plan` or an `announcement`, which check S5 forbids, is then
+  listed as `ANNOUNCED` with `--discourse` (#236). The obligation `dependence.cites-backward` names the
+  abstract as its third exception. In the source at 0.9.0, which is not released.
 - The `tschema-check` executable of the Swift package makes the checks of `validate-tschema.py` (#96).
   A test compares what the two print, byte for byte. The executable is not released, and the plugin
   still runs the Python script.
@@ -89,6 +122,10 @@ history and the issues they name.
 
 ### Fixed
 
+- `propositions phrasing --help` and `propositions outline length --help` print the help of those two
+  commands; they printed that of the whole tool and of `outline` (#230). The help is now looked up in the
+  list of commands the parser reads, and a test asks every command of that list for its help. In the
+  source at 0.9.0, which is not released.
 - The command blocks of ten skills, and of the file `prop-status` and `prop-all` share, no longer rely
   on shell variables of an earlier Bash call, which is a new shell each time: `scripts-and-paths.md`
   says which lines begin every call, and a stage directory is printed when it is made. The checks at

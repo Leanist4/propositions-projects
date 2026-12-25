@@ -1421,6 +1421,9 @@ def test_obligations_forward_citation_entry(obligations):
     entry = _obl_entry(obligations, "dependence.cites-backward")
     stated = {key: entry.get(key) for key in OBL_REVIEWED_BACKWARD}
     assert stated == OBL_REVIEWED_BACKWARD
+    for exception in ("roadmap", "promissory note", "abstract"):
+        assert exception in entry["criterion"], entry["criterion"]
+    assert f'criterion: "{entry["criterion"]}"' in OBLIGATIONS_DOC.read_text(encoding="utf-8")
 
 
 # spectra-scenario: article-obligations / An id outside the inventory is refused / the placement obligations

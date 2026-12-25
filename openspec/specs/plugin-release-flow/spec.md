@@ -62,7 +62,7 @@ tests:
 
 Consumers that pin this repository by tag (e.g. CI workflows checking out the audit chain) SHALL be bumped deliberately: each release's notes SHALL state whether the pinned entry-point contract (root `scripts/` paths, report format, exit codes) changed, so downstream maintainers can decide when to move their pin.
 
-The release notes of a plugin version are its section of `CHANGELOG.md`. A statement is a line that starts with `Pinned entry-point contract unchanged` or with `Pinned entry-point contract changed:`. The tests of the repository SHALL fail while the section of a release does not have exactly one, except that 0.23.0 and 0.24.1, which are older than this rule, may have none. They SHALL also fail while a version of a plugin is named in no release section, and while a version has no annotated tag `<plugin>-v<X.Y.Z>` in the clone. The versions are those the top-level `version` of each plugin's manifest has had on the main line of the history (the commits reached by first parents, where a pull request is one commit) and has in the working tree, so that one released beside `propositions` is among them, from `propositions` 0.24.0, `flow` 0.1.0 and `tschema-check` 0.1.1 on; older ones are not checked. A section names a version of `propositions` by its number in the heading, and one of another plugin by name and number in the heading or, white space apart, by ``The `<plugin>` plugin (`plugins/<plugin>/`) is <X.Y.Z> with this release`` or `` `<plugin>` <X.Y.Z> (`plugins/<plugin>/`) `` in its text. The newest release is the one whose section comes first; its versions are not checked for their tags, because the tests run before the tags are made. In a shallow clone and in a copy that is no repository the checks that need the history SHALL be reported as skipped, and in a clone without any plugin tag the check of the tags; a `git` that fails SHALL fail the test.
+The release notes of a plugin version are its section of `CHANGELOG.md`. A statement is a line that starts with `Pinned entry-point contract unchanged` or with `Pinned entry-point contract changed:`. The tests of the repository SHALL fail while the section of a release does not have exactly one, except that 0.23.0 and 0.24.1, which are older than this rule, may have none. They SHALL also fail while a version of a plugin is named in no release section, and while a version has no annotated tag `<plugin>-v<X.Y.Z>` in the clone. The versions are those the top-level `version` of each plugin's manifest has had on the main line of the history (the commits reached by first parents, where a pull request is one commit) and has in the working tree, so that one released beside `propositions` is among them, from `propositions` 0.24.0, `flow` 0.1.0, `tschema-check` 0.1.1 and `cite-check` 0.1.0 on; older ones are not checked. A section names a version of `propositions` by its number in the heading, and one of another plugin by name and number in the heading or, white space apart, by ``The `<plugin>` plugin (`plugins/<plugin>/`) is <X.Y.Z> with this release`` or `` `<plugin>` <X.Y.Z> (`plugins/<plugin>/`) `` in its text. The newest release is the one whose section comes first; its versions are not checked for their tags, because the tests run before the tags are made. In a shallow clone and in a copy that is no repository the checks that need the history SHALL be reported as skipped, and in a clone without any plugin tag the check of the tags; a `git` that fails SHALL fail the test.
 
 #### Scenario: Release notes state entry-point compatibility
 
@@ -92,5 +92,15 @@ The release notes of a plugin version are its section of `CHANGELOG.md`. A state
 - **GIVEN** a manifest whose `dependencies` hold an object with `"version": "^0.25.0"`, over several lines and before the plugin's own `"version": "0.1.5"`
 - **WHEN** the tests read the version of the plugin
 - **THEN** it is 0.1.5, and no section or tag is asked for `^0.25.0`
+
+
+<!-- @trace
+source: idd-220-cite-check
+updated: 2026-12-25
+code:
+  - docs/RELEASE-FLOW.md
+tests:
+  - tests/PropositionsKitTests/ReleaseRecordTests.swift
+-->
 
 ---

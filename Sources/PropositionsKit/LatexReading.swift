@@ -133,7 +133,28 @@ enum LatexReading {
         var first = at
         while first >= 0, code[first].isLetter { first -= 1 }
         guard first >= 0, first < at, code[first] == "\\" else { return false }
-        return ["newcommand", "renewcommand", "providecommand", "def", "let"].contains(String(code[(first + 1)...at]))
+        return definers.contains(String(code[(first + 1)...at]))
+    }
+
+    /// Commands after which the name of the command they define stands.
+    static let definers: Set<String> = [
+        "newcommand", "renewcommand", "providecommand", "DeclareRobustCommand", "def", "gdef", "edef", "xdef", "let",
+        "NewDocumentCommand", "RenewDocumentCommand", "ProvideDocumentCommand", "DeclareDocumentCommand",
+    ]
+
+    /// The name that `\let\name=` or `\newcommand\name` before `start` gives the command there.
+    static func alias(_ code: [Character], of start: Int) -> String? {
+        func back(_ index: Int) -> Int {
+            var at = index
+            while at >= 0, code[at].isWhitespace { at -= 1 }
+            return at
+        }
+        var last = back(start - 1)
+        if last >= 0, code[last] == "=" { last = back(last - 1) }
+        var first = last
+        while first >= 0, code[first].isLetter { first -= 1 }
+        guard first >= 0, first < last, code[first] == "\\", isDefined(code, at: first) else { return nil }
+        return String(code[(first + 1)...last])
     }
 
     /// Whether math ends with a period once what prints nothing after it is taken away. The period
