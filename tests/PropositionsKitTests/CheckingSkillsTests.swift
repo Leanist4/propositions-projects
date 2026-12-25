@@ -63,19 +63,20 @@ struct ProofreadJudgesOnlyTests {
     /// flow (idd-142, task 4.1).
     @Test func `It names its five procedures`() throws {
         let text = try LedgerSkill.text("prop-proofread")
-        #expect(text.contains("It hosts these five procedures:"))
+        #expect(text.contains("It hosts these six procedures:"))
         #expect(text.contains("**The per-proposition semantic walk**"))
         #expect(text.contains("**The readability sweep**"))
         #expect(text.contains("**The premise check**"))
         #expect(text.contains("**The sequential reading**"))
         #expect(text.contains("**The sentence check**"))
+        #expect(text.contains("**The agreement check**"))
         #expect(text.contains("\n## Readability sweep\n"))
         #expect(text.contains("\n## Premise check of an outline\n"))
         #expect(text.contains("\n## Judging a flow\n"))
         let description = try #require(SkillDivision.frontmatter(text)["description"])
         #expect(description.contains("per-proposition semantic walk") && description.contains("readability sweep")
                 && description.contains("premise check") && description.contains("sequential reading")
-                && description.contains("sentence check"), "\(description)")
+                && description.contains("sentence check") && description.contains("agreement check"), "\(description)")
     }
 
     /// Claude Code shows a skill's description in its skill listing cut at 1,536 characters
@@ -84,7 +85,8 @@ struct ProofreadJudgesOnlyTests {
     @Test func `The request of each procedure is within the part of the description the listing shows`() throws {
         let description = try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["description"])
         let late = ["per-proposition semantic walk", "where does a reader stall", "check this outline", "審綱要",
-                    "read this flow", "找沒看過的人讀這份 flow", "check every sentence of the flow", "逐句檢查這份 flow"].filter { phrase in
+                    "read this flow", "找沒看過的人讀這份 flow", "check every sentence of the flow", "逐句檢查這份 flow",
+                    "does the manuscript still say what the flow says"].filter { phrase in
             guard let found = description.range(of: phrase) else { return true }
             return description.distance(from: description.startIndex, to: found.upperBound) > 1536
         }

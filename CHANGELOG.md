@@ -58,6 +58,19 @@ history and the issues they name.
   `propositions:prop-proofread` has its two flow agents report such steps: the reader as a `GAP`, the sentence
   checker by a sixth item. No step is removed or reworded for it. A flow without the line is treated as before.
   The flow commands in the source at 0.9.0, which is not released, accept the line.
+- `flow:flow-sync`, the fifth skill of the `flow` plugin, brings a flow into line with its manuscript after the
+  text was edited (#190). From an agreement report it sorts each difference into a closed list of kinds, shows
+  the change of the flow for each, numbered, and writes only the changes the author agrees to, recorded in
+  `DECISIONS.md` as a change of the current version. The author can give a difference another kind. It refuses a
+  manuscript without markers, lists the parts of the manuscript the flow does not cover, says after any change
+  that the flow does not stand as approved, and does not write the manuscript.
+- `propositions:prop-proofread` has a sixth procedure, the agreement check of a manuscript with its flow, judged by
+  the new agent `propositions:flow-agreement-checker`, whose only tool is Read (#190). Its report under `readers/`
+  gives every position one of seven results, and lists markers out of order, marker problems and text outside the
+  flow.
+- `plugins/flow/docs/FLOW.md` defines how the text of a LaTeX manuscript is linked to the positions of its flow: the
+  marker `% flow: <position id>`, alone on its line before the text, and `% flow: end` (#190). It also names the two
+  deliberate differences between text and flow, a locator kept for checking and a typesetting choice.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 
