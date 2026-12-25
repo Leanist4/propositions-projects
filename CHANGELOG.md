@@ -246,6 +246,13 @@ history and the issues they name.
   does not hide its first line, and it gives an empty line after `\string` to `\string`, as TeX does (#250).
 - The same script reads the argument of `\nolinkurl` as that of `\url` (#252). A width or an optional argument
   that never closes is looked for up to the next empty line, not to the end of the file.
+- `propositions revise relocate` finds a sentence that has a line of comment between two of its lines (#196).
+  Until now it reported the proposition as missing, whether its text held the comment line or left it out,
+  while R1 and the coverage check found both. The schema now says which form is right, in the field `text`:
+  a line that is all comment inside the sentence is left out, as LaTeX reads it. A row of an earlier
+  ledger that holds the line keeps its text where the same line stands in the manuscript, and otherwise
+  gets the text without it. `propositions overlap` reads such a sentence in the same way. A comment at
+  the end of a line of text is read as before. In the source at 0.9.0, which is not released.
 
 ### Changed
 
