@@ -96,7 +96,7 @@ struct CiteCheckNotReadTests {
         ("\\newcommand{\\bc}{\\begin{comment}}\nFails \\cite{Right2001}.", "\\cite at main.tex:3, which may stand in a comment or in text that is printed as it is written"),
         ("\\begin{comment} old \\end{comment}\n\\cite{Right2001}\n\\begin{comment}\n\\end{comment}",
          "\\cite at main.tex:3, which may stand in a comment or in text that is printed as it is written"),
-        ("\\Verb|50%| \\cite{Right2001}", "\\cite at main.tex:2, which may stand in a comment or in text that is printed as it is written"),
+        ("\\url|50%| \\cite{Right2001}", "\\cite at main.tex:2, which may stand in a comment or in text that is printed as it is written"),
     ])
     func `A citation or an entry that cannot be read is named`(extra: String, note: String) throws {
         let result = try Self.check(extra: extra)
@@ -104,8 +104,15 @@ struct CiteCheckNotReadTests {
         #expect(Self.isStop(result))
     }
 
+    // spec-example: cite-check / a command that is typeset
+    @Test func `A citation command after string is no citation`() throws {
+        let plain = try Self.check(extra: "Type it.")
+        #expect(try Self.check(extra: "Type \\string\\cite{Right2001}.") == plain)
+    }
+
     // spec-example: cite-check / citations in rare forms
     @Test(arguments: [
+        ("\\Verb|50%| \\cite{Right2001}", "", 2),
         ("The converse fails \\cite<see>[p.~4]{Right2001}.", "<see>[p.~4]", 2),       // apacite
         ("\\citeA<compare>{Right2001} proves the converse.", "<compare>", 2),         // apacite
         ("\\newcite{Right2001} proves the converse.", "", 2),                         // the ACL styles

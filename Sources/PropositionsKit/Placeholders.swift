@@ -86,6 +86,12 @@ enum Placeholders {
                 if at < text.count, text[at] == "*" { at += 1 }
                 option()
                 if name == "mintinline", at < text.count, text[at] == "{", let language = LatexText.group(text, at: at) { at = language.end }
+            case "string":
+                // A command after it is typeset.
+                let (starts, stop) = LatexLiteral.tokens(1, in: text, from: nameEnd)
+                guard let token = starts.first, text[token] == "\\" else { return nameEnd }
+                literal.append(token..<stop)
+                return stop
             case "url", "path", "nolinkurl", "href":
                 option()
                 at = LatexText.skipSpace(text, from: at)

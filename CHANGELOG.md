@@ -71,6 +71,10 @@ history and the issues they name.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
   the format, with their line numbers (#186). `flow renumber` already refused such lines. It is not in a
   released binary, and the `flow` skills still check by reading (#184).
+- `propositions locations` is the port of `refresh-prop-locations.py` (#158): the same options, output, exit
+  codes and written ledger; the specification `location-refresh` lists where the two differ. It writes the
+  ledger unless `--dry-run` is given, as the script does. A ledger of 5,000 rows takes seconds. In the
+  source at 0.9.0, which is not released, so the skills still call the script.
 - `propositions cite-order --discourse <discourse.jsonl>` counts apart the forward citations made by a
   sentence whose record opens a `plan` or an `announcement`, and lists them: a roadmap or a promissory
   note is no warning (#93). `claim_type` is not read, and without the option no citation is announced.
@@ -210,6 +214,9 @@ history and the issues they name.
   two obligations of discussion and method sections, which were gaps (#60). For a ledger with the
   default profile the obligation of method sections is an entry of its own, a gap that needs a
   reading (#222).
+- `refresh-prop-locations.py` no longer takes the word "display" or "environment" in the manuscript for a
+  delimiter: a proposition that begins with `\[` was placed one line early when that word stood right before
+  its formula and the `\[` was gone (#158).
 - `refresh-prop-locations.py` no longer takes the token after `\string` for a delimiter: a line that
   ends with `\string\[` typesets the two characters and opens no display (#157).
 - `refresh-prop-locations.py` reads the text of a box in a formula by the same rules as other text: its
@@ -308,6 +315,11 @@ history and the issues they name.
   also when no position changes (#202).
 - `flow`: a flow written in an earlier format is not converted. `flow:flow-draft` takes it as a base text for a new flow
   at version 1, and `docs/FLOW.md` says what is carried over (#178).
+- The Swift commands have one list of the LaTeX commands and environments whose text is not carried out
+  (#158); the reader of the input tree and the reader of the audits each had their own. The audits,
+  `cite-check` and `single-sentence-paragraphs` now take what `\Verb` and `\mintinline` quote, and the token
+  after `\string`, for text, so that `cite-check` lists a citation after `\Verb|50%|`, which it named as not
+  read before; and no command follows an `\input` that `\let` names (`\let\read=\input`).
 - The descriptions of `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize` send a
   request to outline or reorder the paper to `prop-outline-draft`, and those of `prop-outline-draft` and
   `prop-outline-revise` send the order of the ledger's lines to `prop-annotate` (#82).
