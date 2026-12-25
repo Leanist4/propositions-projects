@@ -151,6 +151,26 @@ does not say which walk produced it. How a record counts toward an article being
 sound is not settled yet: `docs/OBLIGATIONS.md` says why no record can make an
 entry pass today and which issues own what is missing.
 
+### Records from a source-fidelity review
+
+The `tschema-check` plugin gives each statement a `source_support`: what an
+external source gives it. Written as a verification record, it is:
+
+| `source_support` | `status` | What the record also says |
+|---|---|---|
+| `attested` | `supported` | `evidence_ref` names the primary source and the place in it |
+| `doc` | `supported` | `evidence_ref` names the document, and `notes` says that it is not the primary source |
+| `inferred` | `partial` | `notes` says what was inferred |
+| `unsupported` | `unresolved` | `notes` says which source was searched: a source that is silent does not show the statement false, so it is not `refuted` |
+
+`method` is a custom value, `x-source-check`. There is no exporter, because a
+claim of `tschema.jsonl` does not say which proposition it is about. Its `id` is
+the claim's own, not an id of a ledger, and its `text` and `location` belong to
+the checked document. Matching the two by their text would hand a verdict to
+another proposition, for the reasons given under
+[proofread](#proofread). Write such a record only for a claim whose proposition
+you name by its full id.
+
 ## Which verdict counts
 
 This rule is applied by `propositions validate verification`, and the outcome

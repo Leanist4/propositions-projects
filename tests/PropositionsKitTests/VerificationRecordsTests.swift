@@ -163,6 +163,21 @@ struct VerificationRecordsTests {
         #expect(CheckReport.digest(printed) == CanonicalJSON.digest(ofRow: try JSONValue.parse(Case.ledger[0])))
     }
 
+    // MARK: - Records from a source-fidelity review (issue 22)
+
+    // spec-example: verification-records / the status of each source_support
+    /// The two documents give the same status for every value of the vocabulary, and each status is one a record can have.
+    @Test func `Each level of source support has its status in both documents`() throws {
+        for path in ["plugins/propositions/docs/VERIFICATION.md", "plugins/tschema-check/docs/SCHEMA.md"] {
+            let document = try String(contentsOf: repositoryRoot.appendingPathComponent(path), encoding: .utf8)
+            for (support, status) in [("attested", "supported"), ("doc", "supported"), ("inferred", "partial"), ("unsupported", "unresolved")] {
+                #expect(document.contains("| `\(support)` | `\(status)` |"), "\(path): \(support)")
+                #expect(TschemaCheck.sourceSupport.contains(support) && VerificationRecord.statuses.contains(status))
+            }
+        }
+        #expect(TschemaCheck.sourceSupport.count == 4 && VerificationCheck.isMethod("x-source-check"))
+    }
+
     // MARK: - The reader
 
     // spec-example: verification-records / a second reading by the same model

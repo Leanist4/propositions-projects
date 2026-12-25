@@ -178,6 +178,10 @@ history and the issues they name.
   options or from a note in the checklist. The obligations table names the check `records:not-refuted` for
   `truth.not-refuted`, which was a gap. Both commands are in the source at 0.9.0, which is not released, so no
   skill runs them and the Python versions stay.
+- `docs/VERIFICATION.md` and the format document of `tschema-check` say which status a `source_support` has as a
+  verification record: `attested` and `doc` are `supported`, `inferred` is `partial`, and `unsupported` is
+  `unresolved`, because a silent source shows nothing false (#22). There is no exporter: a claim does not say
+  which proposition of a ledger it is about.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 

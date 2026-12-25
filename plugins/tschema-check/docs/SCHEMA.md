@@ -41,7 +41,18 @@ A source file is third-party raw material (transcripts, recordings, emails). Kee
 
 ### Why `source_support` is not `evidence_class`
 
-The propositions ledger's `evidence_class` records how the **manuscript** states a claim. `source_support` records what an **external source** gives it. They answer different questions, so they are separate fields. The four levels are also kept apart from the verdict vocabulary of verification records (`supported` / `refuted` / …): `attested` and `doc` would both become `supported`, and `unsupported` ("the source is silent") is not `refuted` ("shown false"). How to export tschema results as verification records is still open.
+The propositions ledger's `evidence_class` records how the **manuscript** states a claim. `source_support` records what an **external source** gives it. They answer different questions, so they are separate fields. The four levels are also kept apart from the verdict vocabulary of verification records (`supported` / `refuted` / …): `attested` and `doc` would both become `supported`, and `unsupported` ("the source is silent") is not `refuted` ("shown false").
+
+When a result is written as a verification record of the propositions plugin (its `docs/VERIFICATION.md`), the status is:
+
+| `source_support` | `status` | What the record also says |
+|---|---|---|
+| `attested` | `supported` | `evidence_ref` names the primary source and the place in it |
+| `doc` | `supported` | `evidence_ref` names the document, and `notes` says that it is not the primary source |
+| `inferred` | `partial` | `notes` says what was inferred |
+| `unsupported` | `unresolved` | `notes` says which source was searched |
+
+There is no exporter. A verification record names a proposition of a ledger by its full id, and a claim does not say which proposition it is about: its `id` is its own, and its `text` and `location` belong to the checked document. Matching by text would hand a verdict to another proposition. `semantic_distance` and `drift_type` have no counterpart in a verdict; they stay here.
 
 ## `relation` — how two statements relate
 
@@ -90,5 +101,4 @@ Exit code: `0` no errors, `1` at least one error, `2` usage or I/O error.
 
 ## Open questions
 
-- Exporting to verification records: how the four `source_support` levels map to `supported` / `refuted` / `partial` / `unresolved`.
 - A mechanical relation rule (for example, a `conditional` source relation rendered as `none`).
