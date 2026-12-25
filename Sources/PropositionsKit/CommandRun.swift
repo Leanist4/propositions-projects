@@ -93,36 +93,43 @@ public enum OutlineRun {
         path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
     }
 
-    private static func read(_ directory: String, _ workingDirectory: URL, _ name: String)
+    /// The outline of a directory, or, with `copies`, the copies the approve action keeps of what it
+    /// shows with the approvals of that directory.
+    static func read(_ directory: String, copies: String? = nil, _ workingDirectory: URL, _ name: String)
         -> (Outline?, CommandResult?)
     {
         do {
-            return (try Outline(directory: resolve(directory, workingDirectory)), nil)
+            let place = resolve(directory, workingDirectory)
+            guard let copies else { return (try Outline(directory: place), nil) }
+            return (try Outline(shownIn: resolve(copies, workingDirectory), approvalsOf: place), nil)
         } catch {
-            return (nil, CommandResult(stderr: ["outline \(name): \(error) in \(CiteOrder.visible(directory))"], exitCode: 2))
+            return (nil, CommandResult(stderr: ["outline \(name): \(error) in \(CiteOrder.visible(copies ?? directory))"], exitCode: 2))
         }
     }
 
-    public static func check(directory: String, workingDirectory: URL) -> CommandResult {
-        let (outline, failure) = read(directory, workingDirectory, "check")
+    public static func check(directory: String, copies: String? = nil, workingDirectory: URL) -> CommandResult {
+        let (outline, failure) = read(directory, copies: copies, workingDirectory, "check")
         guard let outline else { return failure! }
         let findings = OutlineCheck.findings(outline)
         if findings.isEmpty { return CommandResult(stdout: ["ok outline check"], exitCode: 0) }
         return CommandResult(stdout: findings, exitCode: 1)
     }
 
-    public static func status(directory: String, workingDirectory: URL) -> CommandResult {
+    public static func status(directory: String, differences: Bool = false, workingDirectory: URL) -> CommandResult {
         let (outline, failure) = read(directory, workingDirectory, "status")
         guard let outline else { return failure! }
         do {
-            return CommandResult(stdout: try OutlineStatus.lines(outline), exitCode: 0)
+            return CommandResult(stdout: try differences ? OutlineActions.differences(outline) : OutlineStatus.lines(outline), exitCode: 0)
         } catch {
             return CommandResult(stderr: ["outline status: \(error)"], exitCode: 2)
         }
     }
 
-    public static func locators(directory: String, root: String, workingDirectory: URL) -> CommandResult {
-        let (outline, failure) = read(directory, workingDirectory, "locators")
+    /// With `list`, the files that were read are written there, one JSON object a line, for the
+    /// premise check: its agent reads those files and no other. The file is written anew, also when
+    /// it holds no line.
+    public static func locators(directory: String, copies: String? = nil, root: String, list: String? = nil, workingDirectory: URL) -> CommandResult {
+        let (outline, failure) = read(directory, copies: copies, workingDirectory, "locators")
         guard let outline else { return failure! }
         let rootURL = resolve(root, workingDirectory)
         var isDirectory: ObjCBool = false
@@ -132,7 +139,21 @@ public enum OutlineRun {
         guard OutlineLocators.isWorkTreeRoot(rootURL) else {
             return CommandResult(stderr: ["outline locators: the root \(CiteOrder.visible(root)) is not the root of a git repository"], exitCode: 2)
         }
-        let findings = OutlineLocators.findings(paragraphs: outline.paragraphs, root: rootURL)
+        let (findings, files) = OutlineLocators.resolve(paragraphs: outline.paragraphs, root: rootURL)
+        if let list {
+            let target = resolve(list, workingDirectory)
+            func refuse(_ why: String) -> CommandResult { CommandResult(stderr: ["outline locators: \(CiteOrder.visible(list)) \(why)"], exitCode: 2) }
+            // A list and nothing else is written over: a file of the outline or a source is not one.
+            if let type = (try? FileManager.default.attributesOfItem(atPath: target.path))?[.type] as? FileAttributeType {
+                guard type == .typeRegular else { return refuse("is there and is not a regular file") }
+                let held = Outline.lines(of: FileManager.default.contents(atPath: target.path) ?? Data([0]))
+                guard held.allSatisfy({ line in line.value?.members.map { $0.map(\.key) == ["file", "path"] } ?? false }) else {
+                    return refuse("is there and is not a list this command made")
+                }
+            }
+            let text = files.map { "{\"file\": \(JSONValue.quoted($0.file)), \"path\": \(JSONValue.quoted($0.path))}\n" }.joined()
+            do { try Data(text.utf8).write(to: target, options: .atomic) } catch { return refuse("cannot be written") }
+        }
         if findings.isEmpty { return CommandResult(stdout: ["ok locators"], exitCode: 0) }
         return CommandResult(stdout: findings, exitCode: 1)
     }
