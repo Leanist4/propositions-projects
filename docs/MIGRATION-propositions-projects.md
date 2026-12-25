@@ -44,6 +44,6 @@ verification, Lean bridging); this marketplace does not publish such a plugin to
 - **D2 probe result (rename semantics, probed 2026-08-01)**: old-slug `marketplace add` works via GitHub redirect; `claude plugin marketplace update` follows the rename (name refreshes from the manifest); registered Source keeps the old slug until a one-time remove + re-add (recommended, documented in README Migration notes)
 - Step 5 (cross-repo: psychquant-claude-plugins deprecation, downstream pin bump): NOT here — coordinated via ManuscriptTools/manuscript-tools#2
 
-### vNext release-notes draft (per docs/RELEASE-FLOW.md step 5)
+### vNext release-notes draft (per docs/RELEASE-FLOW.md step 3)
 
 > Pinned entry-point contract unchanged — root scripts/ paths, audit report format, and exit codes are identical for pinned consumers (root entries are byte-transparent forwarding shims into plugins/propositions/scripts/, guarded by tests/test_root_shims.py).
