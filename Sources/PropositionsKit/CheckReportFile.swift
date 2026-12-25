@@ -41,8 +41,8 @@ extension CheckReport {
     }
 
     /// The report of a run that stopped before its rules judged anything.
-    static func stopped(_ command: String, rules: [(id: String, unit: Unit)], reason: String) -> CheckReport {
-        CheckReport(command: command, rules: rules.map { item in
+    static func stopped(_ command: String, mode: [String: String] = [:], rules: [(id: String, unit: Unit)], reason: String) -> CheckReport {
+        CheckReport(command: command, mode: mode, rules: rules.map { item in
             var rule = Rule(item.id, unit: item.unit)
             rule.notRun = reason
             return rule
@@ -67,14 +67,15 @@ extension CheckReport {
         }
         return propositions.map { item in
             let byLine = "line \(item.line)"
-            guard let id = item.id, !id.isEmpty, !readsAsLine(id) else { return byLine }
+            guard let id = item.id, !id.isEmpty, !readsAsPlace(id, "line") else { return byLine }
             let sharers = item.retired ? (live[JSONKey(id)] ?? 0) + (retired[JSONKey(id)] ?? 0) : live[JSONKey(id)] ?? 0
             return sharers == 1 ? id : byLine
         }
     }
 
-    private static func readsAsLine(_ id: String) -> Bool {
-        let scalars = Array(id.unicodeScalars), prefix = Array("line ".unicodeScalars)
+    /// Whether an id reads like the place of a unit in its list: the word, a space and digits.
+    static func readsAsPlace(_ id: String, _ word: String) -> Bool {
+        let scalars = Array(id.unicodeScalars), prefix = Array("\(word) ".unicodeScalars)
         return scalars.count > prefix.count && scalars.starts(with: prefix)
             && scalars[prefix.count...].allSatisfy { ("0"..."9").contains($0) }
     }

@@ -59,6 +59,12 @@ history and the issues they name.
   `flow:flow-draft` and `flow:flow-revise` write the tables when the author asks (#148).
 - The README of the `flow` plugin explains by an analogy with Schenker's analysis why the flow comes before the sentences.
   The format is unchanged by it (#144).
+- The vocabulary of moves and paragraph types has the move `raise-objection` and the paragraph type
+  `illustration`, for an article that answers objections or works through a constructed case (#126).
+  `rule-out` now covers an objection as well as a competing explanation, and `discussion` says that it
+  covers a paragraph that raises an objection and answers it; there is no separate move for a reply
+  and no paragraph type for objections. Sidecars that are annotated already stay valid. The Python tools
+  read the file, so they accept the values at once.
 - A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
   the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
   lists the entries that differ from what the work prints, works that were withdrawn, retracted or
@@ -166,6 +172,12 @@ history and the issues they name.
   text that lies in no marker's text. A file that a command names and that is not read is reported too. It does not
   judge what the text says. It is in the source at 0.9.0, which is
   not released, so the agreement check still has its agent read the markers.
+- `propositions validate structure` makes the checks S1 to S9 of `validate-structure.py` on the structure
+  sidecars, with the same options, output and exit codes; the specification `article-structure` lists the
+  differences (#68). With `--report <file>` it also writes, for each rule, the units it examined, those that
+  gave it nothing to compare and those it passed over with the reason, whether the run was one with
+  `--partial`, and the SHA-256 of every file it read. In the source at 0.9.0, which is not released, so the
+  skills still run the Python script.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 - A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader

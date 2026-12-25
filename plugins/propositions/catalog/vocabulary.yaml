@@ -18,7 +18,7 @@ moves:
   - id: identify-gap
     does: Says what is wrong, missing or unresolved in what came before.
     zh: 指出缺口
-    not: A limit on this article's own claim is qualify.
+    not: A limit on this article's own claim is qualify. An objection to this article's own claim is raise-objection.
   - id: state-goal
     does: States what this article or section sets out to do or answer.
     zh: 說目的
@@ -65,9 +65,13 @@ moves:
   - id: explain-why
     does: Gives the reason or mechanism behind a statement.
     zh: 解釋原因
+  - id: raise-objection
+    does: States an objection to the article's own claim, as an objector would put it, for the text to answer.
+    zh: 提出反對意見
+    not: The sentence that sets the objection aside is rule-out. A sentence that narrows the article's claim because of the objection is qualify.
   - id: rule-out
-    does: Uses evidence or argument to set aside a competing explanation.
-    zh: 排除對立解釋
+    does: Uses evidence or argument to set aside a competing explanation or an objection.
+    zh: 排除對立解釋或反對意見
   - id: interpret
     does: Says what a result means for the question.
     zh: 詮釋
@@ -132,8 +136,13 @@ paragraph_types:
     does: Establishes a formal result step by step.
     zh: 證明段
   - id: discussion
-    does: Says what the findings mean and how far they reach.
+    does: Says what the findings or claims mean and how far they reach, or raises objections to them and answers them.
     zh: 討論段
+    not: A paragraph that tests a competing explanation of a finding is alternative-test.
+  - id: illustration
+    does: Works through a concrete example or a constructed case to show what an earlier claim or distinction amounts to.
+    zh: 示例段
+    not: A paragraph that fixes definitions or assumptions for later use is setup. A one-sentence instance inside another paragraph is the move give-example. An example that the argument does not need is remark.
   - id: limitations
     does: Says what the study cannot show or where it falls short.
     zh: 研究限制段

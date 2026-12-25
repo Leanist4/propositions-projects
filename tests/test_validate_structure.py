@@ -826,6 +826,18 @@ def test_s9_default_vocabulary_ships_with_the_plugin(tmp_path: Path) -> None:
     assert status(result.stdout, "S9") == "PASS", result.stdout + result.stderr
 
 
+def test_s9_accepts_objections_and_illustrations(tmp_path: Path) -> None:
+    """Issue 126: the values an article that answers objections needs are in the shipped vocabulary."""
+    ledger = write_case(
+        tmp_path, 4, with_changes(4, {1: {"move": "raise-objection"}, 2: {"move": "rule-out"}, 3: {"move": "give-example"}}, (1, 3)),
+        paragraphs=[{"id": "p-1", "first": 1, "type": "discussion"},
+                    {"id": "p-2", "first": 3, "type": "illustration", "head": "p-1", "relation": "instance"}],
+    )
+    result = run(ledger)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert status(result.stdout, "S9") == "PASS"
+
+
 def test_fixture_notes_mark_close_calls_only() -> None:
     """The shipped fixture is the example annotators copy: a `note` names a runner-up (#34)."""
     records = [json.loads(line) for line in (FIXTURE / "discourse.jsonl").read_text().splitlines() if line.strip()]
