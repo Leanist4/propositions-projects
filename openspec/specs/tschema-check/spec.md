@@ -205,6 +205,7 @@ These are the differences, and the list is closed:
 7. Each follows the version of Unicode it was built with, so a character added to Unicode later than one of them can be normalized, or written in a message, in two ways.
 8. On a disk that ignores the case of letters, the Swift command takes a path in the case the disk has, and the Python validator in the case that is written. When one of the two, `--records` or a symbolic link that names the records' directory (as an absolute link does), writes that directory in another case than the disk has, and the other does not write it in the same way, the Swift command reads the source and the Python validator reports T4.
 9. An argument that begins with `-` and is a negative number, as in `--document -5`, or holds a space, is the name of a file for the Python validator; the Swift command exits with 2. Both take `--document=-5`. A trailing `--` after the two files changes nothing for the Swift command; the Python validator exits with 2.
+10. A source behind a chain of more symbolic links than the system follows is T4 for the Swift command; the Python validator, which follows the links one by one, reads it.
 
 #### Scenario: A change to one validator
 
