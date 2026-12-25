@@ -87,11 +87,17 @@ struct TschemaCheckTests {
         Case(name: "a quote that was not said", records: claim(["evidence": #""我們決定擴大收案""#]), codes: ["T4"], exit: 1),
         Case(name: "a number that was said", records: claim(["evidence": #""要不要擴大1996""#])),
         Case(name: "a quote too short", records: claim(["evidence": #""先 用 手""#]), codes: ["T4"], exit: 1),
+        Case(name: "a quote of exactly 4 characters", records: claim(["evidence": #""我 們先用""#])),
         Case(name: "a source that is not there", records: claim(["source_locator": #"{"type": "email", "ref": "x", "path": "sources/none.txt"}"#]),
              codes: ["T4"], exit: 1),
         Case(name: "a source that is a directory", records: claim(["source_locator": #"{"type": "email", "ref": "x", "path": "./sources"}"#]),
              codes: ["T4"], exit: 1),
         Case(name: "a source outside, by a link", records: claim(["source_locator": #"{"type": "email", "ref": "x", "path": "sources/link.srt"}"#]),
+             codes: ["T4"], exit: 1),
+        Case(name: "a source that is a loop of links", records: claim(["source_locator": #"{"type": "email", "ref": "x", "path": "sources/loop.srt"}"#]),
+             codes: ["T4"], exit: 1),
+        // The file begins with the evidence, so that only its size makes it T4.
+        Case(name: "a source over 50 MB", records: claim(["source_locator": #"{"type": "email", "ref": "x", "path": "sources/large.txt"}"#]),
              codes: ["T4"], exit: 1),
         Case(name: "a source that is not UTF-8", records: claim(["source_locator": #"{"type": "email", "ref": "x", "path": "sources/bytes.txt"}"#]),
              codes: ["T4"], exit: 1),
@@ -112,6 +118,8 @@ struct TschemaCheckTests {
             record("logic", #""target": "\#(two)", "drift_type": "tautology""#, id: "01920000-0000-7000-8000-000000000006"),
             record("logic", #""target": 7, "drift_type": "typo""#, id: "01920000-0000-7000-8000-000000000007"),
         ].joined(separator: "\n"), codes: ["T1", "T6"], exit: 1),
+        Case(name: "a relation that names a claim with a T1 finding", records: [claim(), claim(["id": "\"\(two)\"", "semantic_distance": #""close""#]),
+            record("relation", #""pair": ["\#(one)", "\#(two)"], "# + relation)].joined(separator: "\n"), codes: ["T1", "T6"], exit: 1),
         Case(name: "a failure phrase", records: claim(), document: minutes + "出處未能查得，也未能確認。\n", codes: ["T7"]),
         Case(name: "a failure phrase after a percent sign in Markdown", records: claim(), document: minutes + "50% 未能查得\n", codes: ["T7"]),
         Case(name: "a failure phrase in a TeX comment", records: claim(), document: minutes + "x % 未能查得\n", documentName: "minutes.TEX"),
@@ -123,23 +131,32 @@ struct TschemaCheckTests {
         Case(name: "a letter before a combining mark", records: claim(["text": #""abcq""#, "location": #""L1""#]), document: "abcq\u{0323}\n"),
     ]
 
-    /// The directory of one case, with its sources.
-    func project(_ test: Case) throws -> Manuscript {
-        let box = try Manuscript([test.documentName: test.document, "tschema.jsonl": test.records + "\n",
-                                  "sources/meeting.srt": Self.subtitles])
-        let sources = box.root.appendingPathComponent("sources")
-        try Data([0x61, 0xFF, 0x62]).write(to: sources.appendingPathComponent("bytes.txt"))
-        try FileManager.default.createSymbolicLink(atPath: sources.appendingPathComponent("link.srt").path, withDestinationPath: "/etc/hosts")
-        try Self.subtitles.write(to: box.root.appendingPathComponent("\u{301}f.SRT"), atomically: true, encoding: .utf8)
-        // `<root>-2` begins with the path of the records' directory and is not inside it.
-        let beside = URL(fileURLWithPath: box.root.path + "-2")
-        try FileManager.default.createDirectory(at: beside, withIntermediateDirectories: true)
-        try Self.subtitles.write(to: beside.appendingPathComponent("s.srt"), atomically: true, encoding: .utf8)
-        try FileManager.default.createSymbolicLink(at: box.root.appendingPathComponent("beside.srt"), withDestinationURL: beside.appendingPathComponent("s.srt"))
-        return box
+    /// The records' directory of one case, and beside it `records-2`, whose path begins alike and which
+    /// is not inside it. Both are in one temporary directory, which goes when the case ends.
+    struct Project {
+        let box: Manuscript
+        var root: URL { box.root.appendingPathComponent("records") }
     }
 
-    func swift(_ test: Case, in box: Manuscript) -> CommandResult {
+    func project(_ test: Case) throws -> Project {
+        let project = Project(box: try Manuscript([
+            "records/\(test.documentName)": test.document, "records/tschema.jsonl": test.records + "\n",
+            "records/sources/meeting.srt": Self.subtitles, "records/\u{301}f.SRT": Self.subtitles, "records-2/s.srt": Self.subtitles]))
+        let sources = project.root.appendingPathComponent("sources")
+        try Data([0x61, 0xFF, 0x62]).write(to: sources.appendingPathComponent("bytes.txt"))
+        for (name, target) in [("sources/link.srt", "/etc/hosts"), ("sources/loop.srt", "again.srt"), ("sources/again.srt", "loop.srt"),
+                               ("beside.srt", project.box.root.path + "/records-2/s.srt")] {
+            try FileManager.default.createSymbolicLink(atPath: project.root.path + "/" + name, withDestinationPath: target)
+        }
+        if test.records.contains("sources/large.txt") {
+            let large = sources.appendingPathComponent("large.txt")
+            try "我們先用手上的資料看看可不可行".write(to: large, atomically: true, encoding: .utf8)
+            #expect(truncate(large.path, 50 * 1024 * 1024 + 1) == 0)
+        }
+        return project
+    }
+
+    func swift(_ test: Case, in box: Project) -> CommandResult {
         TschemaCheckCLI.run(["--records", "./tschema.jsonl", "--document", test.documentName], workingDirectory: box.root)
     }
 
@@ -185,11 +202,14 @@ struct TschemaCheckTests {
                 == "Records:  /dev/null (0 line(s))")
     }
 
-    func python(_ test: Case, in box: Manuscript) throws -> (output: String, exitCode: Int32) {
+    func python(_ test: Case, in box: Project) throws -> (output: String, exitCode: Int32) {
+        try python(["--records", "./tschema.jsonl", "--document", test.documentName], in: box)
+    }
+
+    func python(_ arguments: [String], in box: Project) throws -> (output: String, exitCode: Int32) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: try #require(ParityTests.interpreter))
-        process.arguments = [repositoryRoot.appendingPathComponent("plugins/tschema-check/scripts/validate-tschema.py").path,
-                             "--records", "./tschema.jsonl", "--document", test.documentName]
+        process.arguments = [repositoryRoot.appendingPathComponent("plugins/tschema-check/scripts/validate-tschema.py").path] + arguments
         process.currentDirectoryURL = box.root
         process.environment = ProcessInfo.processInfo.environment.merging(["PYTHONIOENCODING": "utf-8"]) { $1 }
         let output = Pipe()
@@ -239,6 +259,22 @@ struct TschemaCheckTests {
                           ["--records", "a", "--document", "b", "--version"], ["--generate-completion-script", "zsh"], ["--experimental-dump-help"]] {
             let result = TschemaCheckCLI.run(arguments, workingDirectory: here)
             #expect(result.exitCode == 2 && result.stdout.isEmpty && !result.stderr.isEmpty, "\(arguments)")
+        }
+    }
+
+    // spec-example: tschema-check / arguments the two validators read differently
+    @Test func `Arguments that only one of the two takes`() throws {
+        let box = try project(Self.cases[2])
+        for name in ["-5", "-a b"] {
+            try Self.minutes.write(to: box.root.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+        for (arguments, swiftCode, pythonCode) in [(["--document", "-5"], 2, 0), (["--document", "-a b"], 2, 0), (["--document=-5"], 0, 0),
+                                                   (["--document", "minutes.md", "--"], 0, 2)] as [([String], Int32, Int32)] {
+            let arguments = ["--records", "tschema.jsonl"] + arguments
+            #expect(TschemaCheckCLI.run(arguments, workingDirectory: box.root).exitCode == swiftCode, "\(arguments)")
+            if ParityTests.interpreter != nil {
+                #expect(try python(arguments, in: box).exitCode == pythonCode, "\(arguments)")
+            }
         }
     }
 
