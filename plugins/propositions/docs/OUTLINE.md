@@ -508,7 +508,8 @@ takes it back into the article, `dropped` and `moved_to` are removed together.
 
 **Which part.** A section record can carry `part`: `main`, `appendix` or
 `supplement`. It says which part of this article the section is in; it does
-not change the order of the sections or what the premise check does. `role`
+not change the order of the sections or what the premise check does, except
+that its eighth kind does not compare across parts. `role`
 says what a section does in the argument and `part` where it is printed: an
 appendix of proofs has the `role` `proofs` and the `part` `appendix`.
 
@@ -1083,12 +1084,12 @@ its include command stands in, one entry for each include command (issue
 when it is a file the skill reads, and the skill does not look for it
 anywhere else. On a file system that ignores letter case the same file in
 another letter case is the same file. A manuscript can be compiled from the
-root of the repository instead: when not one include names a file the skill
-reads from the directory of the main file, and at least one does from the root,
-the names of all of them are taken from the root, and the skill tells the
-author. `propositions write` takes them from the directory of the main file, so
-text cannot be written from the outline into the included files of such a
-manuscript. Derive reads from `\begin{document}` on, and before it only the title and an abstract
+root of the repository instead: when not one include names a file that is
+there from the directory of the main file, a file the skill does not read included, and at
+least one names a file it reads from the root, the names of all of them are
+taken from the root, and the skill tells the author. `propositions write` takes
+them from the directory of the main file and refuses such a manuscript, so no
+paragraph can be written into it from the outline. Derive reads from `\begin{document}` on, and before it only the title and an abstract
 given as the argument of `\abstract{…}` (the apa7 class). A command inside a LaTeX comment includes nothing. When the files
 derive read hold no paragraph and no block at all (a paragraph counts when
 derive read any of its text; a block, which is a theorem-like statement, a

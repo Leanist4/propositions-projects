@@ -29,6 +29,7 @@ moves:
   - id: preview
     does: Announces what comes next in the text.
     zh: 預告
+    not: A sentence that says what its own paragraph is for, or links it to its neighbours, is transition.
   - id: define
     does: Introduces a term, symbol or formal object and says what it means.
     zh: 定義
