@@ -263,11 +263,13 @@ Some cases that follow from the table, since they have been misread before:
   evidence classes `measured`, `tested`, `descriptive`, `not_computable` and
   `external`, and the claim types `result` and `interpretation`, are values of
   the empirical profile only. Every value of the default profile is also a
-  value of the empirical profile. `SCHEMA.md` requires `claim_type` and leaves
-  `evidence_class` optional, and no validator reports a proposition that
-  leaves either out. Issue #70 settles what a field that is left out means,
-  also for the two preconditions that ask for a known value. Until then such
-  a field cannot be read.
+  value of the empirical profile. From schema version 1.10 on, `SCHEMA.md`
+  requires `claim_type`, and `evidence_class` unless the `claim_type` is
+  `connective`, `reference`, `scope_qualifier` or `commentary`, which assert
+  nothing. `propositions validate ledger` reports a proposition of such a
+  ledger that leaves one out; the Python validator, which the skills run,
+  reports none. Whatever the version is, a field that is left out cannot be
+  read.
 - `cites`: `null` and a string cannot be read. A proposition without the field
   cites nothing; whether it relies on something it does not declare is what
   the entry for the layer L3 asks.
@@ -387,7 +389,7 @@ findings, or leaves records, about units under an id of its own.
 
 | Ids | Reported by | Defined in |
 |---|---|---|
-| `ledger:R1`, `R1.5`, `R2`, `R3`, `R4`, `R7` to `R13` | `validate-propositions.py` | The copy of `SCHEMA.md` pinned next to each ledger |
+| `ledger:R1`, `R1.5`, `R2`, `R3`, `R4`, `R7` to `R13` | `validate-propositions.py`; `propositions validate ledger` makes the same checks, in the source of the next binary | The copy of `SCHEMA.md` pinned next to each ledger |
 | `ledger:profile` | `validate-propositions.py`, its check that a profile declared in `_meta.json` is one it accepts under the ledger's schema version. It reports nothing for a ledger that declares none | The same |
 | `structure:S1` to `S9` | `validate-structure.py`; `propositions validate structure`, a command of the Swift package at the root of the repository, makes the same checks and with `--report` names the units that each rule examined, gave nothing to compare or skipped. It is in the source of the next binary, which is not released | `docs/STRUCTURE.md` |
 | `records:V1` to `V6` | `validate-verification.py` | `docs/VERIFICATION.md` |
