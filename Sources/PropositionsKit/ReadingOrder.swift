@@ -329,16 +329,23 @@ enum LatexLine {
     }
 
     /// Reads one line. `environment` is the verbatim-like environment the line starts inside, and
-    /// is left as the one it ends inside. An environment ends only at its own `\end`; a `%`
-    /// starts a comment only outside one; text before and after an environment on the same line
-    /// is read like any other.
+    /// is left as the one it ends inside.
     static func scan(_ raw: String, environment: inout String?) -> Found {
         var found = Found()
+        for piece in visible(raw, environment: &environment) { read(piece, into: &found) }
+        return found
+    }
+
+    /// The pieces of one line outside comments and verbatim-like environments. An environment ends
+    /// only at its own `\end`; a `%` starts a comment only outside one; text before and after an
+    /// environment on the same line is read like any other.
+    static func visible(_ raw: String, environment: inout String?) -> [String] {
+        var pieces: [String] = []
         var rest = raw[...]
         while true {
             if let inside = environment {
                 // Only its own \end closes it: `verbatim*` does not end at `\end{verbatim}`.
-                guard let end = command("\\end{\(inside)}", in: rest) else { return found }
+                guard let end = command("\\end{\(inside)}", in: rest) else { return pieces }
                 environment = nil
                 rest = rest[end.upperBound...]
                 continue
@@ -352,13 +359,13 @@ enum LatexLine {
                 }
             }
             if let begin, comment == nil || begin.range.lowerBound < comment! {
-                read(String(rest[..<begin.range.lowerBound]), into: &found)
+                pieces.append(String(rest[..<begin.range.lowerBound]))
                 environment = begin.name
                 rest = rest[begin.range.upperBound...]
                 continue
             }
-            read(String(comment.map { rest[..<$0] } ?? rest), into: &found)
-            return found
+            pieces.append(String(comment.map { rest[..<$0] } ?? rest))
+            return pieces
         }
     }
 

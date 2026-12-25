@@ -1016,5 +1016,6 @@ struct ValidateOptions: ParsableCommand {
         subcommands: [
             ValidateStructureOptions.self,
             CoverageOptions.self,
+            ValidateLedgerOptions.self,
         ])
 }
