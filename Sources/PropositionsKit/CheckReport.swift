@@ -15,6 +15,11 @@ public struct CheckReport: Equatable, Sendable {
             self.path = path
             sha256 = CheckReport.digest(bytes)
         }
+
+        init(path: String, sha256: String) {
+            self.path = path
+            self.sha256 = sha256
+        }
     }
 
     /// What a rule judges one of.
@@ -69,6 +74,8 @@ public struct CheckReport: Equatable, Sendable {
         }
     }
 
+    /// The version of the tool that made the run.
+    public var version: String = PropositionsVersion.current
     public let command: String
     /// The options that change what a rule asks for, as `name: value`; empty for the default.
     public var mode: [String: String]
@@ -113,7 +120,7 @@ public struct CheckReport: Equatable, Sendable {
             return ["\(indent)\(q(key)): ["] + items.enumerated().map { "\(indent)  \($1)" + ($0 == items.count - 1 ? "" : ",") }
                 + ["\(indent)]\(end)"]
         }
-        var out = ["{", "  \"report\": 1,", "  \"tool\": \(q("propositions")),", "  \"version\": \(q(PropositionsVersion.current)),",
+        var out = ["{", "  \"report\": 1,", "  \"tool\": \(q("propositions")),", "  \"version\": \(q(version)),",
                    "  \"command\": \(q(command)),",
                    "  \"mode\": {" + mode.sorted { $0.key < $1.key }.map { "\(q($0.key)): \(q($0.value))" }.joined(separator: ", ") + "},"]
         out += block("inputs", inputs.map { "{\"path\": \(q($0.path)), \"sha256\": \(q($0.sha256))}" }, last: false, indent: "  ")

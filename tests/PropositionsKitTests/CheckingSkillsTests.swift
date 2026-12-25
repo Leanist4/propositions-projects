@@ -58,25 +58,28 @@ struct ProofreadJudgesOnlyTests {
         #expect(flat.contains("Fixing the findings the author names is `propositions:prop-fix`"))
     }
 
-    /// The five procedures of the requirement: the walk, the readability sweep, the premise check
+    /// The procedures of the requirement: the walk, the readability sweep, the premise check
     /// of an outline (added in task 5.1), and the sequential reading and the sentence check of a
-    /// flow (idd-142, task 4.1).
-    @Test func `It names its five procedures`() throws {
+    /// flow (idd-142, task 4.1), the agreement check (issue 190) and the readings (issues 61, 66, 70, 222).
+    @Test func `It names its seven procedures`() throws {
         let text = try LedgerSkill.text("prop-proofread")
-        #expect(text.contains("It hosts these six procedures:"))
+        #expect(text.contains("It hosts these seven procedures:"))
         #expect(text.contains("**The per-proposition semantic walk**"))
         #expect(text.contains("**The readability sweep**"))
         #expect(text.contains("**The premise check**"))
         #expect(text.contains("**The sequential reading**"))
         #expect(text.contains("**The sentence check**"))
         #expect(text.contains("**The agreement check**"))
+        #expect(text.contains("**The readings for the obligations table**"))
         #expect(text.contains("\n## Readability sweep\n"))
         #expect(text.contains("\n## Premise check of an outline\n"))
         #expect(text.contains("\n## Judging a flow\n"))
+        #expect(text.contains("\n## Readings for the obligations table\n"))
         let description = try #require(SkillDivision.frontmatter(text)["description"])
         #expect(description.contains("per-proposition semantic walk") && description.contains("readability sweep")
                 && description.contains("premise check") && description.contains("sequential reading")
-                && description.contains("sentence check") && description.contains("agreement check"), "\(description)")
+                && description.contains("sentence check") && description.contains("agreement check")
+                && description.contains("readings for the obligations table"), "\(description)")
     }
 
     /// Claude Code shows a skill's description in its skill listing cut at 1,536 characters

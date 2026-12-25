@@ -392,7 +392,10 @@ enum CoverageCheck {
 enum CoverageRun {
     static func run(tex: String, lines spec: String, jsonl: String, main: String?, json: Bool, report path: String?,
                     workingDirectory: URL) -> CommandResult {
-        let command = "validate coverage", mode = ["lines": spec], files = FilesRead()
+        let command = "validate coverage", files = FilesRead()
+        var mode: [String: String] = ["lines": spec]
+        // The file from whose directory the locations of the ledger were taken.
+        if let main { mode["main"] = main }
         let result: CommandResult, report: CheckReport
         do throws(CoverageCheck.Failure) {
             let judged = try judge(tex: tex, spec: spec, jsonl: jsonl, main: main, json: json, files, workingDirectory: workingDirectory)

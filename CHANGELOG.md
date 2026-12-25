@@ -11,6 +11,12 @@ history and the issues they name.
 
 ### Added
 
+- `propositions structure split` and `merge` are the port of `structure-batch.py` (#179): the same options and the same files.
+  With `--moves-only` they refuse while the tree is not in place, that is while a head is `pending` or the sidecars have an
+  error of a rule other than S9, and name each such place; the script carries a `pending` head along. A merge also refuses
+  batches that do not cover the ledger once, such as one an earlier split left in the directory, and an answer about the tree
+  that has no `head`, and replaces neither sidecar when one cannot be written. In the source at 0.9.0,
+  which is not released, so `propositions:prop-annotate` still calls the script and runs its two checks before it.
 - `propositions flow cite-split`, `cite-works`, `cite-quotes`, `cite-apply` and `cite-report` make the mechanical steps of a
   check of the citations of a flow (#145): one file for each section for the readers, the table of the full texts, the
   library and the bibliography, each quotation looked for on its page with `pdftotext`, citations added inside parentheses
@@ -237,6 +243,21 @@ history and the issues they name.
   options or from a note in the checklist. The obligations table names the check `records:not-refuted` for
   `truth.not-refuted`, which was a gap. Both commands are in the source at 0.9.0, which is not released, so no
   skill runs them and the Python versions stay.
+- `propositions obligations` says for each entry of the obligations table whether an article keeps it, and
+  whether the article is sound (#71). It reads the table, the reports that the checks write with `--report`, and
+  the verification records, and gives each entry one of `passed`, `failed`, `unverified` and `not_applicable`
+  for each proposition or for the article; what is failed or unverified is printed with the reason. A report
+  counts only when this version of the tool wrote it, when every file it judged is as it was, when it judged the
+  files of this article and not a copy of them, and when the run asked for no less than the rules do, so not after
+  `--partial`. A warning has to be judged by a record; a
+  favourable reading counts for the checks it covers, on the version it read, with a second one by another
+  model. A verdict against a proposition that is about an earlier version fails nothing and keeps the entry
+  `unverified` until a record answers it. It runs no check itself. The rules are in the specification `obligation-outcomes`, and
+  `docs/OBLIGATIONS.md` says which runs are needed. In the source at 0.9.0, which is not released; no skill calls
+  it yet.
+- `propositions revise check` takes `--report <file>` like the other checks (#71): the obligation on replacements
+  could not be shown to hold without it. The report of `propositions validate coverage` says in `mode` which file
+  `--main` named.
 - `docs/VERIFICATION.md` and the format document of `tschema-check` say which status a `source_support` has as a
   verification record: `attested` and `doc` are `supported`, `inferred` is `partial`, and `unsupported` is
   `unresolved`, because a silent source shows nothing false (#22). There is no exporter: a claim does not say
@@ -258,6 +279,24 @@ history and the issues they name.
   about the propositions of a ledger, and a record cannot say yet which obligation it covers (#62).
 - When it drafts an outline, `prop-outline-draft` asks once what the article promises its reader and where each
   promise is kept, and writes the answers as `opens` and `discharges` (#52, #140).
+- `propositions:prop-proofread` has a seventh procedure, the readings for the obligations table, described in
+  `docs/READINGS.md`: whether a proposition contradicts another one (`proofread:contradiction`, #61), whether the
+  structure sidecars say what it does in the text (`proofread:structure`, #66), whether it reports a result of the
+  manuscript's own data in a ledger that does not say so (`proofread:profile` and `proofread:data-class`, #70), and
+  whether a method section interprets results in a ledger with the default profile (`proofread:interpretation`,
+  #222). A fresh reader answers, a second model repeats the reading without seeing the first, and each leaves a
+  verification record for each proposition. The five entries of the obligations table were gaps and now name these
+  checks. `consistency.no-contradiction` and `index.profile-fits-manuscript` are decided for each proposition
+  instead of the article, because a record is about one proposition. `propositions obligations` counts a favourable
+  record only when it names everything it read: the files of the manuscript, the sidecars, and for contradictions
+  every proposition that shares something with it. The reading of contradictions waits for the release of the next
+  command; the others run now.
+- `propositions comparison-groups` lists the propositions worth comparing for a contradiction, in groups with the
+  reason of each: those that list the same mathematical object, a proposition with those that cite it, and those
+  whose artifacts name the same file (#61). The number of groups does not follow the number of pairs. A group of
+  more than 20 propositions (`--largest`) is left out and named, and so is every proposition that is in no listed
+  group. A connective or a reference without `asserts` is listed apart, for the reader to say whether it states
+  anything. It judges nothing. In the source at 0.9.0, which is not released, so no skill calls it.
 
 ### Fixed
 
@@ -400,6 +439,11 @@ history and the issues they name.
 
 ### Changed
 
+- The guard of the obligations table is Swift, `ObligationGuard.swift` and its tests, and the pytest cases
+  `test_obligations_…` are gone (#95). It reads the vocabularies from the lists of the Swift validators and
+  the table with the reader of `propositions obligations`, so it no longer needs PyYAML. Every refusal has a
+  case that fails when the guard no longer reports it; eleven had none when #47 counted them. The Swift rule
+  loses its third exception.
 - `flow`: open rule questions are decided and written (#179). Words of the author that settle a conflict and also ask
   for a change follow one rule; one of two items for a position can be kept; a finding of severity `HIGH` is answered
   at a point as at a position. "The tree is in place" now has a test in `prop-annotate`, by two scripts it already

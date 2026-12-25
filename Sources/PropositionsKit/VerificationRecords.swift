@@ -149,7 +149,7 @@ public struct VerificationRecord: Sendable {
     /// Why the id is no check that a reading can cover, or nil.
     private static func problem(ofCheck id: String) -> String? {
         if !isCheck(id) { return "\(PythonText.repr(.string(id))) is not a check id such as 'proofread:L1'" }
-        if id.hasPrefix("proofread:"), !Reading.everyLayer.contains(id) { return "\(PythonText.repr(.string(id))) is no layer of the proofread walk" }
+        if id.hasPrefix("proofread:"), !Reading.everyLayer.contains(id) { return "\(PythonText.repr(.string(id))) is no layer of the proofread walk and no reading of docs/READINGS.md" }
         return nil
     }
 
@@ -238,7 +238,11 @@ enum Reading: String, CaseIterable {
         }
     }
 
-    static let everyLayer = Set(Reading.derivation.checks + Reading.empirical.checks)
+    /// The readings for the obligations table (docs/READINGS.md), each a check of its own: a record covers one.
+    static let ofTheTable = ["contradiction", "structure", "interpretation", "profile", "data-class"].map { "proofread:\($0)" }
+
+    /// Every check that a reading of the proofread skill can cover.
+    static let everyLayer: Set<String> = Set(Reading.derivation.checks).union(Reading.empirical.checks).union(Reading.ofTheTable)
 
     /// Covered checks as a message names them.
     static func name(of covers: [String]) -> String {

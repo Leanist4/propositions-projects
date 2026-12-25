@@ -62,6 +62,8 @@ extension ReviseLedger {
         let directory: URL
         let itself: Itself
         private var read: [String: Other] = [:]
+        /// Those that could be read, by the first path that names each.
+        private(set) var ledgers: [(path: String, url: URL, data: Data)] = []
 
         /// The places that are this ledger itself, by path and by file (device and inode, so that a
         /// hard link counts too).
@@ -95,8 +97,8 @@ extension ReviseLedger {
             case census(live: [[UInt32]: Int], retired: [[UInt32]: Int])
             case unusable(String)
 
-            init(_ url: URL) {
-                guard let data = LedgerOrder.read(url)?.data else {
+            init(_ data: Data?) {
+                guard let data else {
                     self = .unusable("is in a ledger that is not there, is no regular file or cannot be opened")
                     return
                 }
@@ -134,9 +136,12 @@ extension ReviseLedger {
             if itself.holds(url) { return "names this ledger: write the id alone" }
             let size = (try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path))?[.size] as? NSNumber
             if let size, size.int64Value > Int64(Self.maximumBytes) { return "is in a ledger larger than 64 MiB, which is not read" }
-            let other = read[place] ?? Other(url)
-            read[place] = other
-            switch other {
+            if read[place] == nil {
+                let data = LedgerOrder.read(url)?.data
+                if let data { ledgers.append((path, url, data)) }
+                read[place] = Other(data)
+            }
+            switch read[place]! {
             case let .unusable(why): return why
             case let .census(live, retired): return ReviseLedger.state(id, (live, retired))?.message("that ledger")
             }

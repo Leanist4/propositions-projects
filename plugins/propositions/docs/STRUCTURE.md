@@ -710,8 +710,9 @@ model fits the article. Same inputs and exit codes as the state query. Reported:
 The validator checks that the annotation is structurally consistent, not that
 it is right. Whether `consequence` was the right relation, whether a
 proposition really hangs on the head it names, or whether it really answers the
-question it claims to discharge, is a matter for a human reader, in the same
+question it claims to discharge, is a matter for a reader, in the same
 way that `validate-propositions.py` checks the ledger's form and
-`propositions:prop-proofread` checks its meaning. When the ledger gains or loses
+`propositions:prop-proofread` checks its meaning. That skill also reads the
+sidecars against the text ([`READINGS.md`](READINGS.md), "Faithful sidecars"). When the ledger gains or loses
 propositions, the sidecars are not updated automatically; S1 reports every
 record that no longer matches.
