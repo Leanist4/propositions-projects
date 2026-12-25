@@ -14,8 +14,8 @@ struct ReleaseRecord {
     /// Released before the statement was a rule of the changelog; closed.
     static let olderThanTheRule = ["0.24.1", "0.23.0"]
     /// The first version of each plugin that has a tag of the form `<plugin>-v<X.Y.Z>` by rule; closed.
-    /// `tschema-check` 0.1.0 is older than the rule.
-    static let firstTagged = ["propositions": "0.24.0", "flow": "0.1.0", "tschema-check": "0.1.1"]
+    /// `tschema-check` 0.1.0 is older than the rule; `cite-check` has 0.0.0 until its first release.
+    static let firstTagged = ["propositions": "0.24.0", "flow": "0.1.0", "tschema-check": "0.1.1", "cite-check": "0.1.0"]
 
     let changelog: String
     let versions: [Version]

@@ -1,0 +1,10 @@
+{
+  "name": "cite-check",
+  "version": "0.0.0",
+  "description": "Check the citations of a LaTeX manuscript against the cited works themselves: whether each entry of the bibliography says what the work prints, whether a preprint was withdrawn or an article retracted or corrected, whether each citation says what the passage it points at says, which works readers cannot get, and which entries and citations do not match. Reads the works, needs no ledger, and changes nothing in the manuscript.",
+  "author": {
+    "name": "Che Cheng"
+  },
+  "license": "MIT",
+  "keywords": ["citation", "bibliography", "manuscript", "latex"]
+}
