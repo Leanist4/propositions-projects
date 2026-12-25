@@ -104,6 +104,12 @@ history and the issues they name.
 - `plugins/flow/docs/FLOW.md` defines how the text of a LaTeX manuscript is linked to the positions of its flow: the
   marker `% flow: <position id>`, alone on its line before the text, and `% flow: end` (#190). It also names the two
   deliberate differences between text and flow, a locator kept for checking and a typesetting choice.
+- `propositions flow markers <directory> --tex <main file>` checks the markers that link a LaTeX manuscript to the
+  positions of its flow (#191): markers of neither form, ids that `FLOW.md` lacks or that two markers name, the
+  fewest positions whose markers stand out of order, with `--ideas` the positions that no marker names, and the
+  text that lies in no marker's text. A file that a command names and that is not read is reported too. It does not
+  judge what the text says. It is in the source at 0.9.0, which is
+  not released, so the agreement check still has its agent read the markers.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 
