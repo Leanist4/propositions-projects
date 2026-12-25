@@ -11,6 +11,14 @@ history and the issues they name.
 
 ### Added
 
+- `flow`: the order of a flow has six properties, written in `docs/FLOW.md` and reported by the sequential reading with the
+  kinds it has: cases are framed, a topic is treated once, the reader is not left with a question, the general case comes
+  first, and a complete example that comes later can be announced. Three operations change the order without changing the
+  argument; another move needs the author's word (#149).
+- `flow`: two tables can stand beside a flow, `CONTRIBUTIONS.md` and `DISPLAYS.md`, and an appendix records at its beginning
+  what it takes over from the main sections. `flow:flow-status` lists what does not agree with the flow (#148).
+- The README of the `flow` plugin explains by an analogy with Schenker's analysis why the flow comes before the sentences.
+  The format is unchanged by it (#144).
 - `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
   (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside

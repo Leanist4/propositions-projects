@@ -9,7 +9,8 @@ A flow lives in a directory of its own. The directory holds:
 - `REMOVED.md`, the positions that have left the flow;
 - `DECISIONS.md`, the author's decisions and what was done with them;
 - `readers/`, one report per reading;
-- `APPROVALS.md`, the author's approvals, one entry per approval.
+- `APPROVALS.md`, the author's approvals, one entry per approval;
+- `CONTRIBUTIONS.md` and `DISPLAYS.md`, when the author wants them: two tables the flow is checked against, which are no part of it.
 
 A manuscript written from the flow is not in the directory of the flow; the section on the manuscript says how its text is linked to the positions.
 
@@ -122,6 +123,44 @@ The line after an idea line:
 | a blank line, then the point line | the idea has no point: the point line is the line immediately after |
 | `> point: — (function: summary)` | a format problem: not one of the two function points |
 
+## The order of a flow
+
+A flow is judged by its order as well as by its sentences. These six properties hold of the order, and each can be decided for a flow. A seventh rule, one version at a time, is the last section of this document.
+
+1. **Cases are framed.** When the argument proceeds by cases, the reader is told first which cases there are and in which order they come; the cases then follow in that order, each one named is discussed, and together they cover every case the claim is about.
+2. **A topic is treated once.** What is said about a case or a topic stands in one idea or in ideas next to each other. A later idea does not take it up again, unless it does something else with it. A discussion section that recalls a result to interpret it, to compare it or to limit it does something else with it, and is not a return.
+3. **The reader is not left with a question.** At every position, a question the reader would ask there is answered before the flow goes on to a step that depends on the answer. When three quantities are introduced and the next theorem compares two of them, what became of the third is said before the theorem.
+4. **An order can be changed in named ways.** The three operations below leave the argument as it is.
+5. **The general case comes first.** The general case is stated, then a claim that a simpler case stands for it, and then only the simpler case is discussed. The simpler case comes first only when the two differ in kind and not in size, and the flow says in what they differ.
+6. **A complete example that comes later can be announced.** An idea can say that a worked example or a full analysis of data comes later, in which section it stands and what it will do. This is a kind of road map: it tells the reader where something is, and gives nothing that a step before that section needs.
+
+Whether an order has a property:
+
+| In the flow | Property | Holds |
+| ----------- | -------- | ----- |
+| `K2` names calm days, windy days and storms; `K3` treats calm days, `K4` windy days and `K5` storms | 1 | yes |
+| `K2` names calm days, windy days and storms; `K3` treats windy days and `K4` calm days | 1 | no: another order, and no idea treats storms |
+| `K3` treats the fare, `K4` the timetable, and `K5` gives a further reason for the fare | 2 | no: the fare is taken up again |
+| `K3` gives the change of the fare in the Results, and `K9` compares it in the Discussion with an earlier study | 2 | yes |
+| `K2` introduces the fare, the time and the distance; `K3` compares the fare and the time, and no position before it says that the distance is the time | 3 | no |
+| `K3` treats an island with one ferry, and `K4` extends it to any number of ferries, with nothing that differs in kind | 5 | no: the general case comes second |
+| `K1` says that Section 5 works through one winter timetable from the data to the decision | 6 | yes |
+| `K1` uses the fare that only Section 5 derives | 6 | no: a step uses what comes later |
+
+### Changing the order
+
+An idea can be moved in these three ways without changing the argument:
+
+| Operation | Allowed when |
+| --------- | ------------ |
+| exchange two ideas that stand next to each other | neither uses anything the other gives |
+| merge an idea into the idea next to it | both are about the same topic, and one point covers the positions of both |
+| move an idea earlier | everything it uses has been given before its new place |
+
+An idea uses what its positions name: a term or symbol, a result, a claim or a question of another idea. An operation moves positions with their ids and their sources and changes no claim. After it, the point of a merged idea is written again, and every `transition` that stood at the old or the new place, and every position that says "the next section" or "as above", is read again and reworded where it no longer holds. Any other move, such as one that puts a step before something it uses, can change the argument: it is made only on the author's word for that move.
+
+`flow:flow-draft` uses these operations to arrange the ideas of a base text and lists every idea it moved. `flow:flow-revise` uses them when a comment asks for an order, and names the operation in the tag and under `Applied:`, as in `K5 merged into K3`.
+
 ## The sources file, SOURCES.md
 
 `FLOW.md` holds nothing that a reader of the flow is not to see: no source of a position, no note about a section, no version, no field, no record of a decision. Those are kept in `SOURCES.md` beside it, which consists only of lines of these five kinds:
@@ -143,6 +182,14 @@ The version line is the first line. Blank lines are allowed between the lines of
 The sources of a position name where its content comes from: a ledger proposition id (`ledger: <id>`), a place in the manuscript, or a cited work with its page. They hold the word `new` when the content is in no base text, the words `author to decide` while the author has a decision to make about it, a part `analogy: <the direct evidence that is missing>` when the section "Support by analogy" has the step marked, and one tag `v<integer>: <what changed>` for each version that changed it. The parts of a source line are separated by semicolons. When the author has decided, the words `author to decide` are taken out of the source line. Taking them out is not a change of the position: it has no tag, is not an item under `Applied:` and calls for no line `Read again in:`; a change that the decision makes to the position has its own.
 
 A section note is one of four: `enters with` says what the reader holds on entering the section, `hands on` what the section gives to a later section, `note` anything else the writer records about the section, and `displays` which figure, table or appendix serves the section.
+
+What the appendices take over from the main sections is recorded in one place, at the beginning of the appendix: directly after the line of an appendix, `SOURCES.md` holds one note of the form `> note: takes over: <idea id of the main sections>: <what the appendix gives for it>` for each idea of the main sections that the appendix serves. The main sections hold no such note, so that there are not two lists to keep the same. An appendix is part of the article, and its ideas are part of the same flow. An appendix that takes over nothing says so, `> note: takes over: nothing: <why it is there>`.
+
+```
+# Appendix B. Proofs
+> note: takes over: K3: the proof that two crossings a day are the most one ferry can run
+> note: takes over: K7: the table of all winter crossings
+```
 
 A reader of the flow is given `FLOW.md` and is never given `SOURCES.md`. No command is needed to prepare what the reader is given: the reader gets `FLOW.md` itself.
 
@@ -193,6 +240,48 @@ The mark is one part of the source line of the step, `analogy: <the direct evide
 A mark changes no line of `FLOW.md`. It is not a change of the position: it has no tag, it is not an item under `Applied:`, and it calls for no line `Read again in:`. A step is not removed, moved or reworded because of its mark without the author's word.
 
 A mark is open until the author settles it, in one of two ways. The author has the step changed so that it no longer rests only on analogy, and the change takes the mark out of the source line; or the author says that the step stays as it is, and an entry of `DECISIONS.md` records those words and names the position under `Read as:`. In the second case the mark stays in the source line and is no longer open. When the field line is changed or taken out so that it no longer says that analogy is not accepted, every mark is taken out in the same run. An open mark is not one of the conditions of a complete version and does not prevent an approval: `flow:flow-status` lists the open marks, and `flow:flow-approve` shows them before it asks.
+
+## The tables beside the flow, CONTRIBUTIONS.md and DISPLAYS.md
+
+Two tables can stand beside the flow. They are for checking it: neither is above the flow or made from it, and where a table and the flow differ, the author says which of the two is changed. A flow without them is in the format. A reader of the flow is given neither, they are not covered by an approval, and a directory that holds only these two holds no flow, so that the author can write them first.
+
+`CONTRIBUTIONS.md` lists what the article claims to have done, one row each:
+
+```
+| Id | Contribution | Where it holds | Status | Ideas |
+| -- | ------------ | -------------- | ------ | ----- |
+| C1 | The island lost its midday crossing because the second ferry was withdrawn. | Section 2 | shown by the data here | B1 |
+| C2 | One ferry can run at most two crossings a day. | Appendix B | proved here | B1, B4 |
+
+Ideas that serve no contribution:
+
+- A1: the road map
+```
+
+The status is one of these five: `proved here`, `computed here`, `shown by the data here`, `published elsewhere` for a result that the article cites, and `from another manuscript` for a result that is neither published nor shown in this article. Four things are checked:
+
+- every contribution has at least one idea of the flow, and every idea named is in `FLOW.md`;
+- every contribution that the introduction or the discussion states is in the table, and every row of the table is stated there;
+- every idea of the main sections serves a contribution or stands in the list below the table with the reason it is there;
+- a contribution whose status is `published elsewhere` or `from another manuscript` is not stated in the flow as a result of this article.
+
+`DISPLAYS.md` lists the figures and tables, one row each:
+
+```
+| Display | What it shows | Idea | State |
+| ------- | ------------- | ---- | ----- |
+| Figure 1 | the timetable before and after March | B1 | exists |
+| Table 1 | the crossings of every winter day | B1b | to be made |
+```
+
+The state is `exists`, `to be made` or `to be redrawn`. Two things are checked: every display named in `FLOW.md`, or in a note `> displays:` of `SOURCES.md`, has a row and serves an idea of the flow; and no display is `to be made` or `to be redrawn` that the flow already speaks of as if the reader could see it, unless the row is listed for the author.
+
+Whether an idea needs a display is decided by these rules, which are this format's own. Their source is the *Publication Manual of the American Psychological Association* (7th ed., 2020), Chapter 7, on tables and figures, whose checklists begin by asking whether the table or figure is necessary; the manual is named here and not quoted.
+
+- A display is there because the reader understands the idea better with it, and not to fill space or to show that work was done.
+- A few numbers go into the sentence. Numbers that the reader compares across rows and columns go into a table. A course, a shape or a relation, which the reader sees and does not look up, goes into a figure.
+- A display adds to the text and does not repeat it: the text says what to see in it, and does not list its numbers again.
+- A result that can be computed for every case is often read more easily as one figure than as a list of statements.
 
 ## The removed file, REMOVED.md
 

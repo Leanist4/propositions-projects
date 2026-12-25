@@ -50,6 +50,27 @@ The format of a flow is written in one place, `docs/FLOW.md`: the flow file a re
 
 The sources file can record the field of the manuscript, or the conventions the author names for it. In a field that does not accept an argument by analogy as support, such as psychology, `flow:flow-draft` and `flow:flow-revise` mark each step supported only by analogy and list it with the direct evidence that is missing, and the readers of `propositions:prop-proofread` report such steps. In other fields, and when no field is recorded, nothing is marked.
 
+## The order, and the tables beside it
+
+`docs/FLOW.md` gives six properties that the order of a flow has: cases are framed, a topic is treated once, the reader is not left with a question, an order is changed only in named ways, the general case comes first, and a complete example that comes later can be announced. The skills arrange a flow by them, and the sequential reading reports where one does not hold.
+
+Three things about an article are not in its reading order. Two are tables the author can keep beside the flow, `CONTRIBUTIONS.md` for what the article claims to have done and `DISPLAYS.md` for its figures and tables; the flow is checked against them. The third, what each appendix takes over from the main sections, is recorded at the beginning of the appendix.
+
+## Why the flow comes before the sentences
+
+An analogy can help here. In Schenker's analysis of tonal music, a piece is heard as a simple structure, the *Ursatz* or fundamental structure, that is unfolded level by level until the notes are reached. Each level only adds events inside those of the level above it and leaves their order as it is.
+
+| In the analysis of music | In an article |
+|---|---|
+| the fundamental structure, one of a few forms shared by all pieces | the form the kind of article gives, such as Introduction, Method, Results and Discussion for an empirical article |
+| the first unfolding of it, by which a piece is this piece | the argument of this article: the points of the flow in order |
+| the levels below | the positions of the flow under each point |
+| the notes | the sentences |
+
+Two things follow from it. Writing the sentences unfolds the positions of the flow and does not change their order or their claims. And a mistake in the order is easier to see, and cheaper to repair, on the level where the order is made.
+
+The analogy is about structure alone. Music has nothing like the truth of a claim, so nothing in it replaces the check of the claims against the sources. It adds nothing to the format either: a flow has one level of ideas and one of positions, and there is no file for the others.
+
 ## A flow written in an earlier format
 
 A flow that was written before this format, with the version and the sources inside `FLOW.md` and no `SOURCES.md`, is not converted. It is a base text: `flow:flow-draft` lays out a new flow from it in a directory of its own, beginning at version 1, and the earlier files stay as they are. The section "A flow in an earlier format" of `docs/FLOW.md` says what is carried over and what is listed for the author.
