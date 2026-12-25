@@ -1,6 +1,7 @@
 import Foundation
 
-/// `propositions flow check`, `flow renumber`, `flow renumber-check` and `flow id`.
+/// `propositions flow check`, `flow renumber`, `flow renumber-check` and `flow id`; `flow markers` is in
+/// `FlowMarkers.swift`.
 ///
 /// `flow check` exits with 1 for a problem in the format, which is what it is asked to find. Exit
 /// codes of the other three: 0 nothing to report, or written; 1 something is reported (ids that
@@ -8,17 +9,17 @@ import Foundation
 /// the directory cannot be read or is not in the format, an argument is wrong, or a write is
 /// refused or left unfinished.
 public enum FlowRun {
-    private static func resolve(_ path: String, _ workingDirectory: URL) -> URL {
+    static func resolve(_ path: String, _ workingDirectory: URL) -> URL {
         path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
     }
 
-    private static func refuse(_ command: String, _ messages: [String], stdout: [String] = []) -> CommandResult {
+    static func refuse(_ command: String, _ messages: [String], stdout: [String] = []) -> CommandResult {
         CommandResult(stdout: stdout, stderr: messages.map { "flow \(command): \($0)" }, exitCode: 2)
     }
 
     /// The two files of the directory an argument names. An empty argument names no directory: it is
     /// a wrong argument, and not the working directory.
-    private static func files(of directory: String, _ workingDirectory: URL) -> Result<FlowDirectory, FlowDirectory.Failure> {
+    static func files(of directory: String, _ workingDirectory: URL) -> Result<FlowDirectory, FlowDirectory.Failure> {
         guard !directory.isEmpty else { return .failure(FlowDirectory.Failure(messages: ["the directory argument is empty"])) }
         return FlowDirectory.read(resolve(directory, workingDirectory))
     }
