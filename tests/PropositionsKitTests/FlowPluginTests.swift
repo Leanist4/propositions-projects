@@ -649,7 +649,7 @@ struct FlowPluginTreeTests {
             // flow-status says of the same directory (G1); flow-revise has no rule for it.
             "When the directory of the flow already holds FLOW.md, it writes nothing, says which files of a flow it found, and names flow:flow-revise",
             "When the directory holds another file of a flow but no FLOW.md, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory",
-            "When FLOW.md is among them, say that a flow exists in that directory and name flow:flow-revise, the skill that makes its next version",
+            "When FLOW.md and SOURCES.md are among them, say that a flow exists in that directory and name flow:flow-revise, the skill that makes its next version",
             "When FLOW.md is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory",
             // Every file that appeared is named, and the skill is named from all of them (finding 10).
             "say which of them appeared, and name a skill or none as step 2 says, from all the files of a flow the directory then holds",

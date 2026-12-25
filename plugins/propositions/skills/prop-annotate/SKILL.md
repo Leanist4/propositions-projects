@@ -136,7 +136,8 @@ everything that is missing is done by one full annotation. A tree with a head st
 not in place and does not already exist in the sense used here: it gets one full annotation.
 
 Whether the tree is in place is read from two commands, not judged: `validate-structure.py --partial`
-exits with 0, and `structure-metrics.py` gives 0 for `pending` under `heads`. `structure-batch.py split
+reports no error of a rule other than S9, the rule on the moves and types that this path writes anyway,
+and `structure-metrics.py` gives 0 for `pending` under `heads`. `structure-batch.py split
 --moves-only` does not refuse a `pending` head, so run these before taking the moves-only path, and
 take the full annotation when either says otherwise:
 
