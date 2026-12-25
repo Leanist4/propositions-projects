@@ -114,11 +114,12 @@ def find_prop_spans(
     `starts` collects every 1-indexed line whose MAX_SPAN-window contains the
     prop. Distinct occurrences are then separated:
 
-    - Common case — no window contains the prop more than once: each maximal
-      contiguous run of `starts` is exactly one occurrence, and its MAX is the
-      true start line (a window starting at `s` contains the prop iff `s` is at
-      or before the start, so the largest such `s` is the start). No extra
-      normalization — fast.
+    - Common case — no window contains the prop more than once: the MAX of a
+      maximal contiguous run of `starts` is the true start line of an occurrence
+      (a window starting at `s` contains the prop iff `s` is at or before the
+      start, so the largest such `s` is the start). That occurrence, which ends at
+      `e`, is seen from `e - MAX_SPAN + 1` on; a run that begins earlier also holds
+      the one before it, whose windows end where these begin.
     - Duplicate case — some window contains the prop twice (a verbatim repeat
       within MAX_SPAN lines, which may overlap the first): each `start` is
       resolved to the minimal end line of its span via `_grow_end`. One distinct
@@ -148,21 +149,22 @@ def find_prop_spans(
                 by_end[e] = t
         occurrences = sorted((t, e) for e, t in by_end.items())
     elif starts:
-        # Each contiguous run of `starts` is one occurrence; run-max is the
-        # true start line.
-        occ_starts: list[int] = []
-        run_max = starts[0]
-        for s in starts[1:]:
-            if s == run_max + 1:
-                run_max = s
+        # The max of each contiguous run is a true start line.
+        runs: list[list[int]] = []
+        for s in starts:
+            if runs and s == runs[-1][1] + 1:
+                runs[-1][1] = s
             else:
-                occ_starts.append(run_max)
-                run_max = s
-        occ_starts.append(run_max)
-        occurrences = [
-            (t, _grow_end(normalized_prop, tex_lines, normalize_fn, t))
-            for t in occ_starts
-        ]
+                runs.append([s, s])
+        occurrences = []
+        for first, t in reversed(runs):
+            while t >= first:
+                e = _grow_end(normalized_prop, tex_lines, normalize_fn, t)
+                occurrences.append((t, e))
+                if e is None:
+                    break
+                t = min(t - 1, e - MAX_SPAN)
+        occurrences.reverse()
     else:
         return []
 
@@ -491,7 +493,7 @@ _TEXT_ENVS = ("itemize", "enumerate", "center", "tabular", "lemma", "theorem", "
 # last group leave their argument.
 _SILENT = re.compile(
     r"\s+|[{}]|\.(?=\})|\$\$|(?P<soft>[$&]|\\\\|\\[,;:!]|\\(?:item|noindent|quad|qquad)\b)|(?P<bracket>\\[\[\]])"
-    rf"|\\(?P<side>begin|end)\{{(?P<env>{'|'.join(_DISPLAY_ENVS + _TEXT_ENVS)})\*?\}}(?:\[[^\]]*\])?"
+    rf"|\\(?P<side>begin|end)[ \t]*\{{(?P<env>{'|'.join(_DISPLAY_ENVS + _TEXT_ENVS)})\*?\}}(?:\[[^\]]*\])?"
     r"|\\(?:text|textbf|textit|emph|paragraph|subsection|section\*?)(?=\{)"
 )
 _LABEL = re.compile(r"\\label\s*(?=\{)")
@@ -619,7 +621,9 @@ def locate(
 ) -> tuple[int, int]:
     """Of the places `spans`, the one that starts nearest `claimed_start`, the first if
     there is no claim. A place that holds the delimiters of the proposition too comes
-    before one that does not, and starts at the first of them (issue 248)."""
+    before one that does not, and starts at the first of them (issue 248), but not when
+    it starts MAX_SPAN lines or more from the nearest: what stands there is more likely
+    the proposition with its delimiters changed than one that moved so far."""
 
     def distance(span: tuple[int, int]) -> int:
         return span[0] if claimed_start is None else abs(span[0] - claimed_start)
@@ -633,7 +637,9 @@ def locate(
         whole = cover_delimiters(span, text, tex_lines)
         if whole is not None and (best is None or distance(whole) < distance(best)):
             best = whole
-    return best or spans[0]
+    if best is None or (claimed_start is not None and abs(best[0] - spans[0][0]) >= MAX_SPAN):
+        return spans[0]
+    return best
 
 
 def read_tex_lines(path: Path) -> tuple[str, list[str]]:

@@ -1181,3 +1181,50 @@ def test_the_environments_are_those_the_normalization_drops():
     patterns = [step.pattern.pattern for step in normalize.STEPS if isinstance(step, normalize.RegexStep)]
     names = [re.match(r"\\\\(?:begin|end)\\\{\(?([a-z|]+)", pattern) for pattern in patterns]
     assert set(refresh._DISPLAY_ENVS + refresh._TEXT_ENVS) == {n for m in names if m for n in m[1].split("|")}
+
+
+FAR = [f"Line {n} of other text." for n in range(60)]
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored, expected",
+    [
+        (["We take x=1. here"], EQUATION, "L1", "L1"),
+        (["\\begin{equation}\\tag{A}", "x=1.", "\\end{equation}"], EQUATION, "L1-L3", "L2"),
+        (["\\begin{remark}", "x=1.", "\\end{remark}"], THEOREM, "L1-L3", "L2"),
+        (["\\begin {equation}", "x=1.", "\\end {equation}"], EQUATION, "L1-L3", "L1-L3"),
+    ],
+)
+def test_a_place_whose_delimiters_changed_is_not_left_for_a_far_copy(tmp_path: Path, lines, own, stored, expected):
+    # spec-example: location-refresh / of several places the nearest that holds the whole text is taken
+    assert _location_of(tmp_path, lines + FAR + [""] + own, own, stored) == f"main.tex:{expected}"
+
+
+@pytest.mark.parametrize("between", range(34, 44))
+@pytest.mark.parametrize("own", [["Alpha beta gamma."], ["Alpha beta", "gamma."], ["\\[", "x=1", "\\]"]])
+def test_equal_texts_at_any_distance_are_told_apart(tmp_path: Path, own, between):
+    lines = own + FAR[:between] + own
+    first, second = f"L1-L{len(own)}", f"L{len(lines) - len(own) + 1}-L{len(lines)}"
+    if len(own) == 1:
+        first, second = "L1", f"L{len(lines)}"
+    assert _location_of(tmp_path, lines, own, first) == f"main.tex:{first}"
+    assert _location_of(tmp_path, lines, own, second) == f"main.tex:{second}"
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored",
+    [
+        # an empty line in a box ends the math mode of the box, not that around it
+        (["$$ \\parbox{9cm}{a $p", "", "Let", "$$", "x=1.", "$$", "} $$"], ["Let", "$$", "x=1.", "$$"], "L3-L6"),
+        # the braces of a box are counted apart from those of the box around it
+        (["$$ \\fbox{{a $\\hbox{b}$} e} $$", "Let", "$$", "x=1.", "$$"], ["Let", "$$", "x=1.", "$$"], "L2-L5"),
+        # a label with braces inside ends at its own brace
+        (["\\begin{equation}\\label{e{a}b}", "x=1.", "\\end{equation}"], EQUATION, "L1-L3"),
+    ],
+)
+def test_nested_boxes_and_braces(tmp_path: Path, lines, own, stored):
+    assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{stored}"
+
+
+def test_the_first_of_two_equally_near_places_is_taken(tmp_path: Path):
+    assert _location_of(tmp_path, ["a b.", "c", "a b."], ["a b."], "L2") == "main.tex:L1"
