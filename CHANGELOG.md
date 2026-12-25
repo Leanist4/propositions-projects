@@ -11,6 +11,24 @@ history and the issues they name.
 
 ### Added
 
+- A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
+  the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
+  lists the entries that differ from what the work prints, works that were withdrawn, retracted or
+  corrected, citations the work does not bear out or that name the wrong place, works readers cannot
+  get, and entries and citations that do not match. A second reader tries to overturn each verdict. A
+  work whose full text was not read is `unconfirmed`, never supported. It needs no ledger and changes
+  nothing in the manuscript. The plugin is not released: its version is 0.0.0 until then.
+- The `cite-check` executable of the Swift package makes the mechanical part (#220): `cite-check list`
+  lists every entry and every citation, `cite-check pages` prints a full text with its page numbers for
+  the readers, and `cite-check check` says whether the records of a check cover
+  the manuscript, whether each passage is on the page of the full text that the record names, and what
+  waits for the author. It ends with `cite-check: CLEAR` or `cite-check: STOP`, by which a skill that
+  makes a manuscript public can tell whether to go on. The executable is not released; without it the
+  skill checks by reading, and says so.
+- `propositions audit citations` (rule R2) reads the entries a manuscript writes itself with `\bibitem`,
+  in every file of the input tree (#220). Until now each citation of such a manuscript was reported as
+  one without an entry. `refs.bib` is no longer read beside such a list when the manuscript declares no
+  bibliography file. In the source at 0.9.0, which is not released.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
   the format, with their line numbers (#186). `flow renumber` already refused such lines. It is not in a
   released binary, and the `flow` skills still check by reading (#184).

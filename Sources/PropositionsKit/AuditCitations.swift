@@ -3,19 +3,27 @@ import Foundation
 /// Rules R2 and R2-bis: a label of another document leaked into a citation, and the keys the
 /// manuscript cites against the entries of its bibliography.
 ///
-/// The Swift successor of `audit-citations.py`. It reads every file of the input tree and the
-/// bibliography files the manuscript declares (`\bibliography`, `\addbibresource` and the like);
-/// only when it declares none does it read `refs.bib` in the manuscript root, as the Python tool did.
+/// The Swift successor of `audit-citations.py`. It reads every file of the input tree, the entries
+/// written there with `\bibitem`, and the bibliography files the manuscript declares
+/// (`\bibliography`, `\addbibresource` and the like); only when it declares none and holds no
+/// `\bibitem` does it read `refs.bib` in the manuscript root, as the Python tool did.
 enum AuditCitations {
     struct Entry {
         let key: String
         let file: String
         let line: Int
+        /// Whether it is a `\bibitem` of the manuscript, not an entry of a bibliography file.
+        var isItem = false
+        /// The entry as it is written, each run of white space one space.
+        var text = ""
     }
 
     struct Bibliography {
-        /// Each file read, as a report names it.
+        /// Each bibliography file read, as a report names it. A file of the manuscript that holds
+        /// `\bibitem` is not among them.
         var files: [String] = []
+        /// The files of the manuscript that hold a `\bibitem`.
+        var itemFiles: [String] = []
         /// Every entry, in the order of the files and of the entries in them.
         var entries: [Entry] = []
         var keys: Set<[UInt32]> = []
@@ -225,8 +233,36 @@ enum AuditCitations {
         return found
     }
 
-    /// The bibliography the declarations name. Their warnings are the caller's to print, before
-    /// a file that cannot be read stops the audit.
+    /// White space collapsed, so that an entry reads as one line.
+    static func collapsed(_ chars: some Sequence<Character>) -> String {
+        String(Array(chars)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The entries the manuscript writes itself: each `\bibitem[label]{key}`, with the text up to the
+    /// next one or the end of the list. A key with `#` is the parameter of a definition.
+    static func items(_ manuscript: Audit.Manuscript) -> [Entry] {
+        manuscript.sources.flatMap { source -> [Entry] in
+            let chars = source.code.chars
+            let commands = LatexText.commands(chars)
+            return commands.enumerated().compactMap { index, command in
+                guard command.name == "bibitem" else { return nil }
+                var at = LatexText.skipSpace(chars, from: command.end)
+                if at < chars.count, chars[at] == "[", let label = LatexText.group(chars, at: at) {
+                    at = LatexText.skipSpace(chars, from: label.end)
+                }
+                guard at < chars.count, chars[at] == "{", let group = LatexText.group(chars, at: at) else { return nil }
+                let key = LedgerOrder.stripped(String(chars[group.range]))
+                guard !key.isEmpty, !key.contains("#") else { return nil }
+                let end = commands[(index + 1)...].first { $0.name == "bibitem" || $0.name == "end" }?.start ?? chars.count
+                return Entry(key: key, file: source.shown, line: source.line(of: source.code.offsets[command.start]), isItem: true,
+                             text: group.end < end ? collapsed(chars[group.end..<end]) : "")
+            }
+        }
+    }
+
+    /// The entries the manuscript writes itself, and the bibliography its declarations name. The
+    /// warnings of the declarations are the caller's to print, before a file that cannot be read
+    /// stops the audit.
     static func bibliography(_ manuscript: Audit.Manuscript, declared: Declared) throws -> Bibliography {
         var bibliography = Bibliography()
         var urls: [(url: URL, place: String?)] = declared.names.map { item in
@@ -234,7 +270,12 @@ enum AuditCitations {
                 : manuscript.mainDirectory.appendingPathComponent(item.name)
             return (url.standardizedFileURL, item.place)
         }
-        if declared.names.isEmpty && declared.remote == 0 {
+        for item in items(manuscript) {
+            bibliography.entries.append(item)
+            bibliography.keys.insert(scalars(item.key))
+            if !bibliography.itemFiles.contains(item.file) { bibliography.itemFiles.append(item.file) }
+        }
+        if declared.names.isEmpty && declared.remote == 0 && bibliography.entries.isEmpty {
             let fallback = manuscript.root.appendingPathComponent("refs.bib")
             if FileManager.default.fileExists(atPath: fallback.path) { urls = [(fallback.standardizedFileURL, nil)] }
         }
@@ -251,7 +292,9 @@ enum AuditCitations {
             for (offset, ch) in text.enumerated() where ch == "\n" { starts.append(offset + 1) }
             for entry in entries(in: text) {
                 let line = starts.lastIndex { $0 <= entry.offset }.map { $0 + 1 } ?? 1
-                bibliography.entries.append(Entry(key: entry.key, file: shown, line: line))
+                let open = text[entry.offset...].firstIndex { $0 == "{" || $0 == "(" }!
+                let end = record(text, at: open)?.end ?? text.count
+                bibliography.entries.append(Entry(key: entry.key, file: shown, line: line, text: collapsed(text[entry.offset..<end])))
                 bibliography.keys.insert(scalars(entry.key))
             }
         }
@@ -259,6 +302,14 @@ enum AuditCitations {
     }
 
     // MARK: the citations
+
+    /// The keys of a citation command. A key with `#` is a macro's parameter, in a definition, not a key.
+    static func keys(_ chars: [Character], _ syntax: Syntax) -> [String] {
+        syntax.keyGroups.flatMap { group in
+            String(chars[(group.lowerBound + 1)..<(group.upperBound - 1)]).split(separator: ",")
+                .map { LedgerOrder.stripped(String($0)) }.filter { !$0.isEmpty && !$0.contains("#") }
+        }
+    }
 
     struct Citation {
         let name: String
@@ -279,11 +330,7 @@ enum AuditCitations {
                 guard let syntax = syntax(chars, start: command.start, name: command.name, end: command.end) else { continue }
                 let offset = source.code.offsets[command.start]
                 let line = source.line(of: offset)
-                // A key with `#` is a macro's parameter, in a definition, not a key.
-                let keys = syntax.keyGroups.flatMap { group in
-                    String(chars[(group.lowerBound + 1)..<(group.upperBound - 1)]).split(separator: ",")
-                        .map { LedgerOrder.stripped(String($0)) }.filter { !$0.isEmpty && !$0.contains("#") }
-                }
+                let keys = keys(chars, syntax)
                 let position = manuscript.position(source: sourceIndex, offset: offset)
                 citations.append(Citation(name: command.name, keys: keys, source: sourceIndex, offset: offset, position: position))
                 var leaked = syntax.optionals.contains { holdsLabel(chars, $0, only: false) }
@@ -311,7 +358,8 @@ enum AuditCitations {
                 if first[scalars(key)] == nil { first[scalars(key)] = (key, citation) }
             }
         }
-        let bibNames = bibliography.files.isEmpty ? "the bibliography (none was read)" : bibliography.files.joined(separator: ", ")
+        let listed = bibliography.files + bibliography.itemFiles
+        let bibNames = listed.isEmpty ? "the bibliography (none was read)" : listed.joined(separator: ", ")
         var findings = leaks.sorted { Audit.Manuscript.precedes($0.place, $1.place) }.map(\.finding)
         for key in sortedKeys(first.values.map(\.key)) where !bibliography.keys.contains(scalars(key)) {
             let citation = first[scalars(key)]!.citation
@@ -328,7 +376,7 @@ enum AuditCitations {
                 let shown = CiteOrder.visible(entry.key)
                 findings.append(Audit.Finding(
                     rule: "R2-bis", severity: "FYI", file: entry.file, line: entry.line, match: entry.key,
-                    context: "@type{\(shown), ...} in \(entry.file) but never cited",
+                    context: (entry.isItem ? "\\bibitem{\(shown)}" : "@type{\(shown), ...}") + " in \(entry.file) but never cited",
                     proposedFix: "考慮刪除 \(shown) 條目,或確認是否預期但漏 cite"))
             }
         }
