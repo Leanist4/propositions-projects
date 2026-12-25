@@ -385,11 +385,11 @@ struct CheckReportCommandTests {
     @Test func `A note that is a macro's parameter was not read`() throws {
         let command = ["audit", "citations", "--manuscript-root", "m"]
         let (_, report) = try run(command, [
-            "m/main.tex": #"""
+            "m/main.tex": ##"""
                 \newcommand{\lem}[1]{\cite[#1]{known}} \lem{Lemma~\texttt{main\_lemma}}
                 \newcommand{\both}[2]{\cite{#2} (#1)}
                 \cite[no.~\#3]{known} \bibliography{refs}
-                """# + "\n",
+                """## + "\n",
             "m/refs.bib": "@book{known, title={A}}\n",
         ])
         #expect(try report.rule("R2").examined == ["article"])
