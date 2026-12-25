@@ -357,7 +357,7 @@ findings, or leaves records, about units under an id of its own.
 |---|---|---|
 | `ledger:R1`, `R1.5`, `R2`, `R3`, `R4`, `R7` to `R13` | `validate-propositions.py` | The copy of `SCHEMA.md` pinned next to each ledger |
 | `ledger:profile` | `validate-propositions.py`, its check that a profile declared in `_meta.json` is one it accepts under the ledger's schema version. It reports nothing for a ledger that declares none | The same |
-| `structure:S1` to `S9` | `validate-structure.py` | `docs/STRUCTURE.md` |
+| `structure:S1` to `S9` | `validate-structure.py`; `propositions validate structure`, a command of the Swift package at the root of the repository, makes the same checks and with `--report` names the units that each rule examined, gave nothing to compare or skipped. It is in the source of the next binary, which is not released | `docs/STRUCTURE.md` |
 | `records:V1` to `V6` | `validate-verification.py` | `docs/VERIFICATION.md` |
 | `coverage:text` | `check-extraction-coverage.py` | The extract skill |
 | `order:ledger` | The dry run of `propositions ledger-order` | The batched path of the annotate skill (`propositions:prop-annotate`) |

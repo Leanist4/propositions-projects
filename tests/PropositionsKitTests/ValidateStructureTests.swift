@@ -50,6 +50,7 @@ struct ValidateStructureTests {
         func opens(_ id: String, _ kind: String) -> [[String: Any]] { [["id": id, "kind": kind]] }
         return [
             (Case("an article without a fault", 4), [], []),
+            (Case("the example of the specification", 3) { $0.record(2, ["relation": "Consequence"]); $0.records[2] = ["prop_id": "stray"] }, ["S1", "S2"], []),
             (Case("a missing, a duplicate, an extra record and one out of order", 5) {
                 $0.records.remove(at: 1)
                 $0.records.append($0.records[0])
@@ -142,6 +143,16 @@ struct ValidateStructureTests {
         }
     }
 
+    @Test func `The lines of the example of the specification`() throws {
+        #expect(try Self.cases[1].test.swift().stdout.prefix(5) == [
+            "[FAIL] S1 records-cover-ledger (2 problem(s))",
+            "  [S1] line 3: extra record for stray: not a non-retired ledger proposition",
+            "  [S1] #3 \(Self.id(3)): missing record",
+            "[FAIL] S2 paragraph-trees (1 problem(s))",
+            "  [S2] #2 \(Self.id(2)): relation 'Consequence' not in {continue, restatement, specification, instance, addition, contrast, reason, consequence, sequence, basis}",
+        ])
+    }
+
     // spec-example: article-structure / the two validators print the same
     @Test(.enabled(if: ParityTests.interpreter != nil))
     func `Each case prints the same in both languages`() throws {
@@ -163,7 +174,7 @@ struct ValidateStructureTests {
             ["--jsonl", ledger, "--structure", "structure-v1/structure.json"], ["--jsonl", ledger, "--discourse", "none/discourse.jsonl"],
             ["--jsonl", ledger, "--structure", "."], ["--jsonl", ledger, "--discourse", "structure-v1/discourse.jsonl"],
             ["--jsonl", "structure-v1/main.jsonl", "--discourse", "structure/discourse.jsonl", "--structure", "structure/structure.json"],
-            ["--jsonl", ledger, "--vocabulary", "none.yaml"], ["--jsonl", "structure/_meta.json"],
+            ["--jsonl", ledger, "--vocabulary", "none.yaml"], ["--jsonl", "none", "--jsonl", ledger, "--partial", "--partial", "--format", "json", "--format", "text"], ["--jsonl", "structure/_meta.json"],
         ]
         for (arguments, python) in zip(runs, try Case.python(runs.map { (fixtures.path, $0) })) {
             let swift = PropositionsCLI.run(["validate", "structure"] + arguments, workingDirectory: fixtures)

@@ -13,6 +13,7 @@
 session 開始時用 hook 取得 `hooks/cli.lock` 鎖定的版本（現在是 0.8.1）（只有 macOS；`hooks/fetch-cli.sh`），skill 經由
 `hooks/run-cli.sh` 呼叫（skill 名稱照 2026-12-02 #165 的分工）：`prop-validate` 在驗證器之後呼叫 `cite-order`，`prop-write` 與
 `prop-reorganize` 的閘門也呼叫它；`prop-annotate` 呼叫 `paragraphs`，它的分批路徑與 `prop-sync` 呼叫 `ledger-order`，`prop-audit` 讓 `run-audit.sh` 呼叫兩支稽核。綱要的 `outline check` 由 `prop-validate` 呼叫，`outline status` 與 `outline trace` 由 `prop-write` 與 `prop-reorganize` 呼叫，`outline locators` 還沒有 skill 呼叫（#102）。
+結構附檔的 S1–S9（`validate structure`，#68，規格 `article-structure`）也已移植，還沒有發布：`validate-structure.py` 因為另有腳本載入它而留著、凍結，skill 仍呼叫它，換鎖之後才改；`--report` 只有 Swift 版有。
 被取代的四支 Python 版（`reorder-ledger.py`、`derive-paragraphs.py`、`audit-symbols.py`、`audit-citations.py`）
 2026-11-21 退役，見〈例外〉第 5 類。
 其餘受追蹤的可執行程式碼是 72 個 Python 檔、6 個 shell 檔，
@@ -195,7 +196,9 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 - 依全域 `CLAUDE.md`〈Swift / Apple App 開發〉，寫或改 `.swift`、`Package.swift` 之前，先載入
   apple-xcode-skills 裡對應的 skill。測試用 Swift Testing，從 XCTest 的寫法轉換時看
   `apple-xcode-skills:test-modernizer`。
-- 外部套件比照 AkashicKit：YAML 用 Yams，命令列用 swift-argument-parser。
+- 外部套件比照 AkashicKit：YAML 用 Yams，命令列用 swift-argument-parser。package 目前沒有 Yams：唯一要讀的 YAML 是
+  `catalog/vocabulary.yaml`，由 `MoveVocabulary.swift` 的嚴格讀取器讀，只收那個檔現有的寫法，其他一律連同行號拒絕，
+  測試拿它和 PyYAML 比對（#68）。要讀別的 YAML 檔時，先由維護者決定要不要加 Yams，不要把這個讀取器改寬。
 - binary 隨 GitHub release 發布，簽章並 notarize（`scripts/release-signed.sh`，流程見 `docs/RELEASE-FLOW.md`）。
   plugin 用 SessionStart hook 取得鎖定的版本，不照 Akashic-Library 放 `bin/`（〈例外〉第 1 類末段）；發布新的
   binary 之後要改 `hooks/cli.lock` 的版本與 SHA-256，plugin 才會換用它。

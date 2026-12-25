@@ -133,6 +133,12 @@ history and the issues they name.
   text that lies in no marker's text. A file that a command names and that is not read is reported too. It does not
   judge what the text says. It is in the source at 0.9.0, which is
   not released, so the agreement check still has its agent read the markers.
+- `propositions validate structure` makes the checks S1 to S9 of `validate-structure.py` on the structure
+  sidecars, with the same options, output and exit codes; the specification `article-structure` lists the
+  differences (#68). With `--report <file>` it also writes, for each rule, the units it examined, those that
+  gave it nothing to compare and those it passed over with the reason, whether the run was one with
+  `--partial`, and the SHA-256 of every file it read. In the source at 0.9.0, which is not released, so the
+  skills still run the Python script.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 

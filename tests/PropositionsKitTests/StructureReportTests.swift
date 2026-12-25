@@ -113,7 +113,9 @@ struct StructureReportTests {
         // The second line has the id of the third, so every rule passes over it, and all nine say PASS.
         let twice = Case("one id twice", 4) { $0.rows[2]["id"] = Self.id(2); $0.records.remove(at: 2); $0.record(4, ["head": Self.id(1)]) }
         #expect(try twice.swift().exitCode == 0)
-        try expect(twice, [("S1", "ledger line 4", "ledger line 5 has its id again"), ("S2", "ledger line 4", "ledger line 5 has its id again"), ("S9", "ledger line 4", "ledger line 5 has its id again"),
+        let again = "ledger line 5 has its id again, and the records are taken to be of that line"
+        try expect(twice, rules.map { ($0, "ledger line 4", again) })
+        try expect(twice, [("S1", "ledger line 5", "examined"),
                            ("S9", "ledger line 5", "nothing"), ("S2", d, "#2 of its paragraph has no record")])
         try expect(Case("ids that name nothing", 3) { $0.rows[1]["id"] = 7; $0.rows[2]["id"] = ""; $0.record(3, ["prop_id": ""]); $0.records.remove(at: 1) },
                    [("S1", "ledger line 4", "finding"), ("S1", "ledger line 5", "examined"), ("S1", a, "examined")])
@@ -146,7 +148,7 @@ struct StructureReportTests {
         }
         try expect(draft, [("S2", Self.id(1), "examined"), ("S2", Self.id(3), "#4 of its paragraph has a head that is still `pending`"),
                            ("S2", Self.id(4), "its head is `pending`, which --partial accepts"), ("S7", Self.id(4), "its head is `pending`, so it has no arc yet"),
-                           ("S7", Self.id(3), "#4 of its paragraph"), ("S7", Self.id(1), "nothing"), ("S8", Self.id(4), "nothing"), ("S4", Self.id(1), "finding"),
+                           ("S7", Self.id(3), "#4 of its paragraph"), ("S2", Self.id(5), "#4 of its paragraph has a head that is still `pending`"), ("S7", Self.id(1), "nothing"), ("S8", Self.id(4), "nothing"), ("S4", Self.id(1), "finding"),
                            ("S6", Self.id(1), "its announcement `c-2` is never discharged (S4)")])
         try expect(draft, [("S2", "p-1", "examined"), ("S2", "p-2", "#4 of its paragraph has a head that is still `pending`")], unitType: "paragraph")
         let (result, report) = try draft.report()
@@ -180,6 +182,10 @@ struct StructureReportTests {
                    [("S5", "p-1", "the section plan is invalid"), ("S9", "p-1", "nothing"), ("S7", "p-2", "examined")], unitType: "paragraph")
         try expect(Case("one bad section", 6, starts: [1, 4]) { $0.structure["sections"] = [sections[0], Case.section("b", 4, role: "x")] },
                    [("S5", Self.id(1), "the section plan is invalid")])
+        for unit in ["proposition", "record"] {
+            let (_, report) = try Case("one bad section", 6, starts: [1, 4]) { $0.structure["sections"] = [sections[0], Case.section("b", 4, role: "x")] }.report()
+            #expect(try report.block("S6", unit).notRun == "the section plan is invalid (see S5)")
+        }
         try expect(Case("one bad paragraph", 6, starts: [1, 4]) { $0.paragraph(1, ["id": "p-1"]) },
                    [("S5", "paragraph 1", "another entry makes the paragraph list unusable"), ("S5", "paragraph 2", "finding")], unitType: "paragraph")
         try expect(Case("one bad paragraph", 6, starts: [1, 4]) { $0.paragraph(1, ["id": "p-1"]) }, [("S5", "sec-1", "the paragraph plan is invalid")], unitType: "section")
