@@ -65,7 +65,7 @@ public enum PropositionsCLI {
                 return WriteParagraphRun.prepare(jsonl: prepare.jsonl, tex: prepare.tex, structure: prepare.structure,
                                                  discourse: prepare.discourse, stage: prepare.stage, heading: prepare.heading,
                                                  outline: prepare.outline, outlineParagraph: prepare.outlineParagraph,
-                                                 rewrite: prepare.rewrite,
+                                                 rewrite: prepare.rewrite, preview: prepare.preview,
                                                  workingDirectory: workingDirectory)
             }
             if let placeholders = command as? PlaceholdersOptions {
@@ -388,7 +388,9 @@ struct WritePrepareOptions: ParsableCommand {
             the input tree may change, the ledger keeps every proposition (only location and cites \
             may change, and retired may be added), and the staging directory has to hold \
             outline-map.jsonl, one line per paragraph record written, which commit copies into \
-            outline-trace.jsonl.
+            outline-trace.jsonl. With --preview too, the outline only has to pass outline check: \
+            the copies are for reading, check lists the propositions whose text is not in them, and \
+            commit refuses them.
             An article.json in the outline directory (else beside the ledger) is copied as an input: \
             its banned phrasings are compared with the new text, and with destinations the main \
             file and ledger given have to be the document of the section's part.
@@ -422,6 +424,9 @@ struct WritePrepareOptions: ParsableCommand {
 
     @Flag(help: "Rewrite the whole manuscript from the outline given with --outline, which has to stand as approved as a whole.")
     var rewrite = false
+
+    @Flag(help: "With --rewrite: copies for the author to read before the outline is approved. commit refuses them.")
+    var preview = false
 }
 
 struct OutlineTraceOptions: ParsableCommand {
@@ -450,7 +455,8 @@ struct WriteCheckOptions: ParsableCommand {
             The staged manuscript file has to be the file with a paragraph added where prepare \
             said, set off by blank lines, and nothing else changed; the staged ledger and discourse \
             sidecar the files with lines added at their ends. Counts the lines that hold \
-            {PENDING: …}. The validators are run on the copies by the skill, not by this command.
+            {PENDING: …}. The validators are run on the copies by the skill, not by this command. \
+            For a preview of a rewrite it lists the live propositions whose text is not in it.
             Exit codes: 0 the copies are a new paragraph; 1 they are not; 2 the staging directory \
             cannot be read.
             """)

@@ -770,7 +770,8 @@ None of the following is an approval. The list is closed.
 3. An approval of an earlier version, or of sections other than the ones
    concerned.
 4. No reply, or a reply about something else.
-5. An instruction to this skill or another one to start writing.
+5. An instruction to this skill or another one to start writing. Accepting a preview of the
+   rewritten manuscript is of this kind too: it is about a text, not about the outline.
 
 By default the skill shows the whole outline and asks for approval of the whole
 outline. When the author asks for particular sections to be approved, it shows
@@ -1487,6 +1488,15 @@ the old records name paragraphs of the text the rewrite replaces, and the old fi
 backup with a list of where each copy came from. That a paragraph says what its record plans is the
 author's to confirm; the commands check only that the map is complete and points at live
 propositions that start paragraphs.
+
+The rewritten manuscript can be read before the outline is approved (issue #134): `write prepare
+--rewrite --preview` asks only that the outline passes `propositions outline check` (it may never
+have been approved), and makes the
+same copies. They are for reading. `write check` lists the live propositions whose text is not in
+them, and `write commit` refuses them, whatever becomes of the outline. What the author changes in a
+preview is brought back to the records one change at a time with
+`/propositions:prop-outline-revise`. Accepting a preview is not an approval of the outline: it is
+none of the words that "What counts as an approval" asks for.
 
 A trace outlives the outline it was written from when the three files are moved and a new
 outline is started in the same directory: its records then name ids of the new outline. Move

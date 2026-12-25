@@ -6,9 +6,11 @@ description: >-
   sections in the outline's order, with the ledger brought up through the revise commands and the
   structure sidecars annotated again, all in staged copies; five gates and a reader for each
   paragraph written from a record run before one confirmation, and the whole manuscript is
-  written in one commit. Use whenever a user wants to reorganize a finished draft from its revised
+  written in one commit. Also makes a preview: copies of the rewritten manuscript to read before the
+  outline is approved, which are never written back. Use whenever a user wants to reorganize a finished draft from its revised
   outline ("重組草稿", "照改過的綱要重寫", "reorganize the draft", "rewrite the manuscript from its
-  approved outline") — even if they never name this skill. Not for reordering a paper that has no
+  approved outline"), or to see the reorganized draft before approving its outline ("先看重組後的草稿",
+  "show me the draft first", "preview the reorganization") — even if they never name this skill. Not for reordering a paper that has no
   approved outline yet (/propositions:prop-outline-draft), writing one more paragraph into a draft
   (/propositions:prop-write), making, revising or approving the outline
   (/propositions:prop-outline-draft, /propositions:prop-outline-revise, /propositions:prop-approve),
@@ -68,7 +70,8 @@ OUTDIR='<outline directory>'
 ```
 
 Every section has to stand as approved, and so does the order of sections; otherwise stop and say
-that the outline has to be approved as a whole first. When the directory holds
+that the outline has to be approved as a whole first, and that the reorganized draft can be read
+before that ("Preview"). When the directory holds
 `outline-choices.jsonl`, read it (`docs/OUTLINE.md`, "Paragraphs of which only some will stay"):
 while a group has no `chosen`, stop and name it to the author. The records of the options that were
 not chosen are not part of the rewrite and are not in the map. The installed command may not know
@@ -202,8 +205,80 @@ file they name, and say which document could not be compared. Exit 1 lists each 
 with its line. Report them; rewording them is a revision the author
 asks for.
 
+## Preview
+
+The author can ask to read the reorganized draft before approving the outline: where the sections went
+and how the sentences join are easier to judge on the page than in a list of sentences. A preview is a
+set of copies. It changes nothing in the repository, it is never written back, and accepting it is
+**not** an approval of the outline: only words of the author about the outline are
+(`/propositions:prop-approve`).
+
+**V1 — Prepare.** The outline is derived and revised as the author says; it need not stand as
+approved. Establish `OUTDIR`, and run the command of G2 with `--preview` added after `--rewrite`, in a
+staging directory of its own. The launcher's exit 3, or a message that the option `--preview` is
+unknown (the installed tool is older than 0.9.0), means that this skill cannot make a preview here:
+say so and stop. When a group of `outline-choices.jsonl` has no `chosen`, ask which option the preview
+is to show; that is no choice of the author's for the outline, and nothing is written there. Before
+anything is edited, keep the text the preview starts from, for V5:
+`cp -R "$WRITE_STAGE/manuscript" "$WRITE_STAGE/before"`.
+
+**V2 — Write it.** Write the copies as G3 says. Leave the staged ledger and the sidecars as they are,
+and write no `outline-map.jsonl`: G4 to G6 are for a rewrite. While writing, keep
+`$WRITE_STAGE/preview-records.jsonl`, one line `{"outline": <record id>, "starts": <the opening words
+of its paragraph>}` for each paragraph; it is for V4, and no command reads it.
+
+**V3 — Check and show.** `"${CLI[@]}" write check --stage "$WRITE_STAGE"` lists each live proposition
+whose text is not in the preview word for word, and how many there are. Compare the list with what was
+rewritten: a proposition is there because its sentence was reworded, because the outline leaves its
+passage out, or because something was lost by mistake. Correct the last kind and run it again. Then
+keep the text as it is shown: `rm -rf "${WRITE_STAGE:?}/shown" && cp -R "$WRITE_STAGE/manuscript"
+"$WRITE_STAGE/shown"` (without the `rm`, a second copy would land inside the first). Show the author:
+
+- the staged main file, and the PDF when the author wants one (compile a copy outside the
+  repository);
+- the sections in their new order, with the ones that moved;
+- each paragraph that was reworded, by `diff -u` against the original file, and each passage that is
+  left out;
+- the propositions of the list, each with its reason, and the placeholders with their lines.
+
+Say that nothing was written, and that the outline still has to be approved before anything is: with
+`/propositions:prop-approve`, in words about the outline as that skill shows it, not about this text.
+
+**V4 — Bring the author's changes back to the outline.** The author may answer in words, or edit the
+staged files. For edits, compare the files with `shown/`. Take the changes one at a time and find the
+record of each with `preview-records.jsonl`:
+
+- a paragraph moved, joined, split, added or left out, a section moved, a heading changed, or a
+  sentence that says something else: a change of the outline. Propose the change of the record in the
+  outline's terms, and make it with `/propositions:prop-outline-revise` when the author agrees;
+- wording that leaves what the paragraph says as it was: nothing in the outline changes. Keep it for
+  the rewrite.
+
+Tell the author of each change which of the two it is, and leave none out: a change that is only in the
+preview is lost when the manuscript is rewritten. Do not derive the outline again from the preview;
+that would lose the ids, the sources and the keys the author gave.
+
+When the author wants to read it once more after the outline changed, make a new preview: V1 in another
+staging directory, because `write check` reports an outline that changed after `prepare`. Compare the
+two `before/` directories as V5 does, copy the files of the earlier `manuscript/` and its
+`preview-records.jsonl` into the new directory, bring the text into line with the outline, and repeat
+V3. When only wording changed, the directory stays, and V3 is repeated in it.
+
+**V5 — After the approval.** When the outline stands as approved as a whole, start at G1 in a new
+staging directory. Before G3 edits anything there, see whether the manuscript changed after the
+preview was made: `diff -r "<staging directory of the preview>/before" "$WRITE_STAGE/manuscript"`.
+Each difference is a change the author made in the manuscript since; carry it into the text that is
+taken over, and tell the author, or the old text would undo it. In G3 take over the
+text of the preview, `shown/` with the author's wording, for every record that is as the preview had it, so that the author does not read a second version of it,
+and write anew only what changed. The gates, the readers and the confirmation are the same as ever.
+The staging directories of the preview can be removed once the rewrite is written (G9), or when the
+author gives the reorganization up; not before, since the text taken over is only there.
+
 ## Report
 
 - **Reorganize**: the outline's status, the counts of G8, the gates (G7), the readers' findings and
   what the author decided, what was written and where the originals are (`backup/restore.jsonl`),
   or that the author stopped and where the copies are; every placeholder with its line.
+- **Preview**: that nothing was written; where the copies are; how many propositions are not in the
+  preview word for word, and why; the changes carried back to the outline, and the ones that are
+  wording only; and that the outline waits for its approval.

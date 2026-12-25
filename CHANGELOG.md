@@ -11,6 +11,12 @@ history and the issues they name.
 
 ### Added
 
+- The reorganized manuscript can be read before its outline is approved (#134). `propositions write
+  prepare --rewrite --preview` makes the copies from an outline that passes `outline check`; `write
+  check` lists the live propositions whose text is not in them, and `write commit` refuses them.
+  `prop-reorganize` has a part for it ("Preview"): what the author changes is brought back to the
+  outline one change at a time, and accepting a preview is not an approval. In the source at 0.9.0,
+  which is not released, so the skill says until then that it cannot make one.
 - The outline skills use the plugin's command-line tool for three of their checks where it is installed
   and is version 0.9.0 or later: the format after a write, the locators, and what stands as approved
   (#102). On other machines they use their `jq` commands as before. What only the tool
