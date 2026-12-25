@@ -93,8 +93,10 @@ struct CitationPlaces {
     /// The files the manuscript names and the input tree does not hold.
     private static func unreadFiles(_ manuscript: Audit.Manuscript) -> [String] {
         var notes: [String] = [], places = Set<String>()
-        for (source, name) in zip(manuscript.sources, manuscript.order.files) {
-            for item in Placeholders.unread(in: Placeholders.Reading(source.lines), isRead: { Placeholders.isRead($0, in: manuscript) }) {
+        let named = Placeholders.unread(manuscript, manuscript.sources.map { Placeholders.Reading($0.lines) })
+        for (index, name) in manuscript.order.files.enumerated() {
+            let source = manuscript.sources[index]
+            for item in named[index] {
                 let command = AuditCitations.collapsed(item.command.filter { $0 != LatexText.opaque })
                 notes.append(CiteOrder.visible("\(command) at \(source.shown):\(item.line)"))
                 places.insert("\(name):\(item.line)")
@@ -131,7 +133,7 @@ struct CitationPlaces {
                 }
             }
             for command in commands where !LatexReading.isDefined(chars, at: command.start) && LatexReading.alias(chars, of: command.start) == nil {
-                if command.name == "bibitem", AuditCitations.itemKey(chars, from: command.end) == nil {
+                if command.name == "bibitem", AuditCitations.itemKey(AuditCitations.itemArgument(chars, from: command.end)) == nil {
                     report(command.name, command.start, ", which has no key that can be read")
                 } else if declaring.contains(command.name), !namesFile(chars, from: command.end) {
                     report(command.name, command.start, ", which names no file that can be read")

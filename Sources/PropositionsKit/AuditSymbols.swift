@@ -133,21 +133,32 @@ enum AuditSymbols {
         return printed(plain)
     }
 
-    static func findings(_ manuscript: Audit.Manuscript, bibliographyNames: Set<String>) -> [Audit.Finding] {
+    /// The findings, and what the report file says of the article (issue 68).
+    static func examine(_ manuscript: Audit.Manuscript, bibliographyNames: Set<String>) -> (findings: [Audit.Finding], unit: CheckReport.Rule) {
         var findings: [Audit.Finding] = []
+        var unit = CheckReport.Rule("R1", unit: .article)
+        unit.examined = [CheckReport.article]
+        unit.scope = [
+            "paths that end in \(extensions.map { "." + $0 }.joined(separator: ", "))",
+            "in every file of the input tree: running text, \\texttt, \\url, \\path, \\nolinkurl, \\href, \\verb, \\lstinline and verbatim-like environments",
+            "not in comments, citation keys, or the arguments by which a command names a file, a package or a label",
+        ]
         for source in manuscript.sources {
             var found = paths(in: runningText(source.code))
             found += source.displayed.flatMap(paths)
             for item in found.sorted(by: { $0.offset < $1.offset }) {
                 let name = item.path
-                if whitelist.contains(name) || bibliographyNames.contains(name) || name.hasSuffix(".bib") { continue }
-                let level = severity(name)
                 let line = source.line(of: item.offset)
+                if whitelist.contains(name) || bibliographyNames.contains(name) || name.hasSuffix(".bib") {
+                    unit.scope.append("not reported, because it names a bibliography file: \(name) at \(source.shown):\(line)")
+                    continue
+                }
+                let level = severity(name)
                 findings.append(Audit.Finding(
                     rule: "R1", severity: level, file: source.shown, line: line, match: name,
                     context: Audit.context(source.lines, line: line), proposedFix: fix(name, level)))
             }
         }
-        return findings
+        return (findings, unit)
     }
 }

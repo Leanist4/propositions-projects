@@ -8,6 +8,8 @@ enum ReviseLedger {
         let number: Int
         let raw: Data
         let members: [JSONMember]?
+        /// Whether the line holds a JSON value, not white space or a comment.
+        var isValue = false
 
         var id: String? { members?.last { $0.key == "id" }?.value.string }
         var retired: JSONValue? { members?.last { $0.key == "retired" }?.value }
@@ -31,7 +33,7 @@ enum ReviseLedger {
             guard let value = try? JSONValue.parse(body) else {
                 throw Revise.Failure(message: "invalid JSON on line \(index + 1) of \(ledger)")
             }
-            return Line(number: index + 1, raw: raw, members: value.members)
+            return Line(number: index + 1, raw: raw, members: value.members, isValue: true)
         }
     }
 
