@@ -166,6 +166,10 @@ enum OutlineShow {
             out += ["### The records that stay are in another order", "", "As approved:", ""] + fenced(before.map(inert))
                 + ["Now:", ""] + fenced(now.map(inert))
         }
+        if pairs.contains(where: { $0.old == nil }) {
+            out += ["### Where the added records stand", "", "The records of the section, in their order now:", ""]
+                + fenced(records.map { inert(name($0["id"])) })
+        }
         return out
     }
 
