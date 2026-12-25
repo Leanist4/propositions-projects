@@ -359,8 +359,8 @@ findings, or leaves records, about units under an id of its own.
 |---|---|---|
 | `ledger:R1`, `R1.5`, `R2`, `R3`, `R4`, `R7` to `R13` | `validate-propositions.py`; `propositions validate ledger` makes the same checks, in the source of the next binary | The copy of `SCHEMA.md` pinned next to each ledger |
 | `ledger:profile` | `validate-propositions.py`, its check that a profile declared in `_meta.json` is one it accepts under the ledger's schema version. It reports nothing for a ledger that declares none | The same |
-| `structure:S1` to `S9` | `validate-structure.py`; `propositions validate structure`, a command of the Swift package at the root of the repository, makes the same checks and with `--report` names the units that each rule examined, gave nothing to compare or skipped. It is in the source of the next binary, which is not released | `docs/STRUCTURE.md` |
-| `records:V1` to `V6` | `validate-verification.py` | `docs/VERIFICATION.md` |
+| `structure:S1` to `S9` | `validate-structure.py`; `propositions validate structure` makes the same checks, in the source of the next binary | `docs/STRUCTURE.md` |
+| `records:V1` to `V6` | `validate-verification.py`; `propositions validate verification` makes the same checks, in the source of the next binary | `docs/VERIFICATION.md` |
 | `records:not-refuted` | `propositions validate verification`, a command of the Swift package at the root of the repository, which reports each proposition on which the verdict of some method, by some reading, is `refuted` or `partial`. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified | `docs/VERIFICATION.md`, "Which verdict counts" |
 | `coverage:text` | `check-extraction-coverage.py`; `propositions validate coverage` makes the same check, in the source of the next binary | The extract skill |
 | `order:ledger` | The dry run of `propositions ledger-order` | The batched path of the annotate skill (`propositions:prop-annotate`) |
@@ -572,23 +572,25 @@ finding and no record stands against the unit. Elsewhere it is `failed` or
 ### Why nothing passes yet
 
 An entry is settled in a unit's favour only by a check that examined the unit
-(point 2), and no released check shows today that it examined a unit.
+(point 2), and no released check shows that it examined a unit.
 
-- **Mechanical checks.** A check names a unit when it has a finding for it or
-  sets it aside. It does not say which units it examined. A line that says a
+- **Mechanical checks.** What a check prints names a unit that has a finding or
+  that it sets aside, and not the units it examined. A line that says a
   rule passed, a count, and a header that names an input file do not say it
   either: the ledger validator prints a pass line for R9 and for R13 while it
   passes over propositions in silence, the coverage check reads only the line
   range it is given, and the structure validator relaxes several rules when
   run with `--partial`. Reading the scripts turned up several hundred paths on
-  which a check leaves a unit unexamined without saying so. Issue #68 asks
-  every check to report what it examined, and takes in issue #63, which asks
-  the same of R9. What a mechanical check has to show is in
-  [`CHECK-REPORT.md`](CHECK-REPORT.md): for each rule, the units it examined,
-  those that gave it nothing to compare and those it skipped, the mode it ran
-  in, and the digest of each file it judged. The checks that give this report
-  are listed there. They come with the binary after 0.8.1, which is not
-  released, and the Python scripts do not give one.
+  which a check leaves a unit unexamined without saying so. With the option
+  `--report` a check says it (issue #68, which takes in issue #63 on R9): for
+  each rule, the units it examined, those that gave it nothing to compare and
+  those it skipped, the mode it ran in, and the digest of each file it judged.
+  [`CHECK-REPORT.md`](CHECK-REPORT.md) has the format and lists the commands.
+  They make every mechanical check of [the inventory](#the-inventory) except
+  `ledger:replaced-by`, whose command has no such option. So a mechanical entry
+  has units that it can pass for, as soon as a session runs these commands. It
+  does not yet: they are in the source of the binary after 0.8.1, which is not
+  released, and the Python scripts that the skills run have no report.
 - **Verification records.** A record can say which checks its reading did, which
   version of each input it read, who read and when, and which warning it judges
   (issue #62; the fields are in `docs/VERIFICATION.md`). The tools that write and
@@ -598,8 +600,8 @@ An entry is settled in a unit's favour only by a check that examined the unit
   of the reading, and it holds no version of what was read.
 
 The condition under which an entry passes is therefore not written yet. It is
-part of the outcome rules (issue #71), it needs what issue #68 will supply and
-records that carry the fields of issue #62, and it has to keep the seven points
+part of the outcome rules (issue #71). They read the report of a check and
+records that carry the fields of issue #62, and have to keep the seven points
 above.
 
 ## When an article is sound
@@ -654,9 +656,9 @@ Four things keep every article from being sound today, and each has an owner.
 
 1. **Gaps.** Each entry whose `check` is `gap` is unverified for every unit it
    applies to. Its `owner` is the issue that will supply the check.
-2. **Checks that do not say what they examined.** No mechanical entry can
-   pass until the released checks give the report of
-   [`CHECK-REPORT.md`](CHECK-REPORT.md). Issue #68.
+2. **Released checks that do not say what they examined.** The commands that
+   give the report of [`CHECK-REPORT.md`](CHECK-REPORT.md) are not released, and
+   no mechanical entry can pass until the skills run them. Issue #68.
 3. **Records that do not say what they cover.** No entry that lists methods
    can pass until they do. The format has the fields, and a field for the
    judgment of a warning under `judge` (issue #62), but the tools that write and

@@ -10,6 +10,7 @@
 - 「哪一個判定算數」寫成 `PropositionsKit` 的一個函式：逐命題、逐方法、逐種閱讀。
 - 驗證命令新增 `stale`、`same-model`、`not-refuted` 三種回報，以及 `--report`。`disagreement` 警告併進 `not-refuted`。
 - 義務表的 `truth.not-refuted` 由缺口換成檢查 `records:not-refuted`；守衛的清單與說明文件一起改。
+- 義務表的說明文件改掉「沒有檢查說得出它檢查了哪些單位」：五份移植都在原始碼裡，`--report` 說得出來，只差發布（#68 Expected 第 5 項）。不算任何結果，那是 #71。
 - `docs/VERIFICATION.md`：新欄位、實證模式的 `supported`、上面的規則。
 
 ## Non-Goals
@@ -35,5 +36,5 @@
 - Affected specs: verification-records, article-obligations
 - Affected code:
   - New: Sources/PropositionsKit/VerificationRecords.swift, Sources/PropositionsKit/VerificationVerdicts.swift, Sources/PropositionsKit/VerificationCheck.swift, Sources/PropositionsKit/ProofreadRecords.swift, tests/PropositionsKitTests/VerificationCase.swift, tests/PropositionsKitTests/VerificationRecordsTests.swift, tests/PropositionsKitTests/VerificationParityTests.swift, tests/PropositionsKitTests/ProofreadRecordsTests.swift
-  - Modified: Sources/PropositionsKit/CLI.swift, Sources/PropositionsKit/LedgerReader.swift, Sources/PropositionsKit/PythonText.swift, plugins/propositions/docs/VERIFICATION.md, plugins/propositions/docs/OBLIGATIONS.md, plugins/propositions/catalog/obligations.yaml, plugins/propositions/skills/prop-proofread/SKILL.md, tests/test_plugin_payload_tracked.py, CLAUDE.md, .claude/rules/swift-is-the-implementation-language.md, CHANGELOG.md
+  - Modified: Sources/PropositionsKit/CLI.swift, Sources/PropositionsKit/LedgerReader.swift, Sources/PropositionsKit/LedgerInput.swift, Sources/PropositionsKit/PythonText.swift, plugins/propositions/docs/CHECK-REPORT.md, plugins/propositions/docs/VERIFICATION.md, plugins/propositions/docs/OBLIGATIONS.md, plugins/propositions/catalog/obligations.yaml, plugins/propositions/skills/prop-proofread/SKILL.md, tests/test_plugin_payload_tracked.py, CLAUDE.md, .claude/rules/swift-is-the-implementation-language.md, CHANGELOG.md
   - Removed: (none)
