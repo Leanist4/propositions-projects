@@ -384,13 +384,26 @@ enum FlowCite {
         process.standardError = FileHandle.nullDevice
         process.standardInput = FileHandle.nullDevice
         do { try process.run() } catch { return .failure(.noProgram) }
-        let running = process.processIdentifier
-        let end = DispatchWorkItem { _ = kill(running, SIGKILL) }
-        DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(seconds), execute: end)
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        // The time is kept here, while waiting for output, and not by a timer on another thread, which a
+        // busy machine can let wait. A program that is ended this way has not been waited for, so its id is its own.
+        let descriptor = pipe.fileHandleForReading.fileDescriptor
+        let deadline = DispatchTime.now() + .seconds(seconds)
+        var data = Data(), buffer = [UInt8](repeating: 0, count: 65_536)
+        while true {
+            let now = DispatchTime.now()
+            guard now < deadline else {
+                _ = kill(process.processIdentifier, SIGKILL)
+                process.waitUntilExit()
+                return .failure(.slow)
+            }
+            let left = (deadline.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000 + 1
+            var waiting = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)
+            guard poll(&waiting, 1, Int32(min(left, 60_000))) > 0 else { continue }
+            let count = read(descriptor, &buffer, buffer.count)
+            if count > 0 { data.append(contentsOf: buffer[..<count]) } else if count == 0 || errno != EINTR { break }
+        }
         process.waitUntilExit()
-        end.cancel()
-        if process.terminationReason == .uncaughtSignal { return .failure(process.terminationStatus == SIGKILL ? .slow : .unreadable) }
+        if process.terminationReason == .uncaughtSignal { return .failure(.unreadable) }
         if process.terminationStatus == 127 { return .failure(.noProgram) }
         return process.terminationStatus == 0 ? .success(data) : .failure(.unreadable)
     }

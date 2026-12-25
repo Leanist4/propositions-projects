@@ -453,8 +453,8 @@ The reading of contradictions waits for the next release of the `propositions` c
 lists what is to be compared. Until this plugin pins it, say that this reading was not made, and make no
 groups by hand. The other three run now.
 
-The judgment is the reader's, a fresh agent for each reading; this skill does not answer in its place,
-and does not tell a second reader what the first one found. A reading that no second model has
+The judgment is the reader's, a fresh agent for each reading, which opens only the files that its task
+message names; this skill does not answer in its place, and does not tell a second reader what the first one found. A reading that no second model has
 repeated is reported as such.
 
 ## Judging a flow

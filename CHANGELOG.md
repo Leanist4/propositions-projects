@@ -241,15 +241,17 @@ history and the issues they name.
   whether the article is sound (#71). It reads the table, the reports that the checks write with `--report`, and
   the verification records, and gives each entry one of `passed`, `failed`, `unverified` and `not_applicable`
   for each proposition or for the article; what is failed or unverified is printed with the reason. A report
-  counts only when every file it judged is as it was, when it judged the files of this article, and when the run
-  asked for no less than the rules do, so not after `--partial`. A warning has to be judged by a record; a
+  counts only when this version of the tool wrote it, when every file it judged is as it was, when it judged the
+  files of this article and not a copy of them, and when the run asked for no less than the rules do, so not after
+  `--partial`. A warning has to be judged by a record; a
   favourable reading counts for the checks it covers, on the version it read, with a second one by another
   model. A verdict against a proposition that is about an earlier version fails nothing and keeps the entry
   `unverified` until a record answers it. It runs no check itself. The rules are in the specification `obligation-outcomes`, and
   `docs/OBLIGATIONS.md` says which runs are needed. In the source at 0.9.0, which is not released; no skill calls
   it yet.
 - `propositions revise check` takes `--report <file>` like the other checks (#71): the obligation on replacements
-  could not be shown to hold without it.
+  could not be shown to hold without it. The report of `propositions validate coverage` says in `mode` which file
+  `--main` named.
 - `docs/VERIFICATION.md` and the format document of `tschema-check` say which status a `source_support` has as a
   verification record: `attested` and `doc` are `supported`, `inferred` is `partial`, and `unsupported` is
   `unresolved`, because a silent source shows nothing false (#22). There is no exporter: a claim does not say
@@ -287,7 +289,8 @@ history and the issues they name.
   reason of each: those that list the same mathematical object, a proposition with those that cite it, and those
   whose artifacts name the same file (#61). The number of groups does not follow the number of pairs. A group of
   more than 20 propositions (`--largest`) is left out and named, and so is every proposition that is in no listed
-  group. It judges nothing. In the source at 0.9.0, which is not released, so no skill calls it.
+  group. A connective or a reference without `asserts` is listed apart, for the reader to say whether it states
+  anything. It judges nothing. In the source at 0.9.0, which is not released, so no skill calls it.
 
 ### Fixed
 
