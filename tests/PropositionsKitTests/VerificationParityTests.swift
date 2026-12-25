@@ -57,7 +57,7 @@ struct VerificationParityTests {
     static func generated(_ count: Int) -> [[String]] {
         var dice = Dice(state: 62)
         let ids = [VerificationCase.a, VerificationCase.b, VerificationCase.c, "0199ffff-0000-7000-8000-000000000000", ""]
-        let methods = VerificationRecord.methods + ["x-mc", "x-", "leanprover", ""]
+        let methods = LedgerVocabulary.verificationMethods + ["x-mc", "x-", "leanprover", ""]
         let dates = ["2026-09-01", "2026-09-20", "2026-09-20", "2026-02-30", "2024-02-29", "1582-10-10", "1500-02-29", "2000-02-29", "2026-12-31", "2026-13-01", "2026-00-10", "2026-04-31", "2026-W01-1", "20260925", "2026-01-01\\n", "0000-01-01", "٢٠٢٦-01-01", ""]
         let refs = ["a:L1", "a:L1", "b:L2", "", " \\t"]
         return (0..<count).map { _ in

@@ -97,6 +97,7 @@ because the list of files does not: a rule can be given a file and look at one k
 | `propositions audit code` | `R3`, `R3/references`, `R3/definitions`, `R3/files` | `audit:R3` is `R3`; the other three say more of the same rule |
 | `propositions validate coverage` | `coverage:text`, `coverage:propositions` | the first; the second says which propositions were placed |
 | `propositions validate ledger` | `PROFILE`, `R1`, `R1.5`, `R2`, `R3`, `R4`, `R7`, `R8`, `R9`, `R10`, `R11`, `R12`, `R13`, `source.parts` | `ledger:profile`, `ledger:R1` to `ledger:R13`; `source.parts` is not there |
+| `propositions validate verification` | `V1`, `V2`, `V3`, `V4`, `V5`, `V6`, `stale`, `same-model`, `not-refuted` | `records:V1` to `records:V6` and `records:not-refuted`; the other two are not there |
 | `propositions validate structure` | `S1`, `S2`, `S3`, `S4`, `S5`, `S6`, `S7`, `S8`, `S9` | `structure:S1` to `structure:S9` |
 
 A validator that gives a report numbers its rules as its messages do (`R9`, `S5`, `V3`); in the obligations

@@ -134,17 +134,17 @@ evidence class is consistent, and the location is right. It checks the ledger
 entry and the argument's chain. **It is not a formal proof.** A disagreement
 between `proofread` and `lean` is worth reading for exactly this reason.
 
-**The empirical walk** (Mode B, `proofread:E1` to `E10`). The proposition agrees
+**The empirical walk** (Mode B, `proofread:E1` to `E7`). The proposition agrees
 with the data and models it rests on: its numbers are those the artifact gives
 when it is run again (E1), and the data can give them at all (E2); the figure it
 cites shows what it says (E3) and is drawn from a model or data, not from numbers
 typed in (E4); the comparison it states was estimated (E5), and it claims no more
-than its test returned (E6); the sample is the one the model used (E7); each
-variable keeps one role (E8); what it says of a composite holds for each part it
-names (E9); and the exposures it treats as separable are (E10). A layer with
-nothing to look at in the proposition is clean for it. The location is right as
-well. It does not say that the ledger states the sentence rightly: that is asked
-by a second walk of the same section, whose records cover L1, L2, L3 and L5.
+than its test returned (E6); and the sample is the one the model used (E7). A
+layer with nothing to look at in the proposition is clean for it. The location is
+right as well. The per-proposition walk does not list the layers E8, E9 and E10
+(see `docs/OBLIGATIONS.md`), so no record covers them. It does not say that the
+ledger states the sentence rightly: that is asked by a second walk of the same
+section, whose records cover L1, L2, L3 and L5.
 
 A `supported` counts only for the checks in `covers`. A record without `covers`
 does not say which walk produced it. How a record counts toward an article being
@@ -275,9 +275,10 @@ digests:
 [not-refuted] 019e2fbe-…: lean=supported, proofread (derivation)=partial; against it: L2 (2bb44f14…)
 ```
 
-The last three do not change the exit code. `--report <file>` also writes, as
-JSON, which records or propositions each rule examined, which gave it nothing to
-compare, which it skipped and why, and the SHA-256 of every file that was read.
+The last three do not change the exit code. `--report <file>` also writes the
+report of [`CHECK-REPORT.md`](CHECK-REPORT.md): which records or propositions each
+rule examined, which gave it nothing to compare, which it skipped and why, and the
+SHA-256 of every file that was read.
 
 ### Cross-method disagreement
 
@@ -346,7 +347,7 @@ records. With them it fills in the newer fields:
 
 | Option | Field |
 |---|---|
-| `--reading derivation`, `empirical` or `ledger` | `covers`: L1 to L5, E1 to E10, or L1, L2, L3 and L5. Also `inputs`: the proposition, and in the first and the last the propositions it cites |
+| `--reading derivation`, `empirical` or `ledger` | `covers`: L1 to L5, E1 to E7, or L1, L2, L3 and L5. Also `inputs`: the proposition, and in the first and the last the propositions it cites |
 | `--input manuscript=<path>`, `artifact=<path>`, `sidecar=<path>` | `inputs`: a file that was read for every proposition; repeat it for each file |
 | `--artifact-root <directory>` | `inputs`: in an empirical walk, the files in the `artifacts` of each proposition, whose paths are written from that directory |
 | `--read-at <date>` | `read_at` |

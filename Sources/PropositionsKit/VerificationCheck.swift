@@ -14,7 +14,7 @@ enum VerificationCheck {
 
     /// A proposition that a verdict stands against.
     struct Refuted {
-        let row: VerificationLedger.Row
+        let row: LedgerRow
         let verdicts: [VerificationVerdicts.Verdict]
     }
 
@@ -38,7 +38,7 @@ enum VerificationCheck {
     // MARK: - The checks of one record, as the Python validator has them
 
     static func isMethod(_ text: String) -> Bool {
-        VerificationRecord.methods.contains { JSONKey($0) == JSONKey(text) } || (text.utf8.starts(with: "x-".utf8) && text.utf8.count > 2)
+        LedgerVocabulary.verificationMethods.contains { JSONKey($0) == JSONKey(text) } || (text.utf8.starts(with: "x-".utf8) && text.utf8.count > 2)
     }
 
     /// The findings of one record. `stopped` says that a required key is missing or no string, after which
@@ -53,7 +53,7 @@ enum VerificationCheck {
         let method = record["method"]!.string!, status = record["status"]!.string!
         if ledger[record["prop_id"]!.string!] == nil { add("V2", "prop_id \(PythonText.repr(record["prop_id"])) is not an id in the ledger") }
         if !isMethod(method) {
-            add("V3", "method \(PythonText.repr(record["method"])) not in \(VerificationRecord.methods.joined(separator: "/")) and not an `x-` custom value")
+            add("V3", "method \(PythonText.repr(record["method"])) not in \(LedgerVocabulary.verificationMethods.joined(separator: "/")) and not an `x-` custom value")
         }
         if !VerificationRecord.statuses.contains(where: { JSONKey($0) == JSONKey(status) }) {
             add("V3", "status \(PythonText.repr(record["status"])) not in \(VerificationRecord.statuses.joined(separator: "/"))")
@@ -110,8 +110,10 @@ enum VerificationCheck {
         private var read: [JSONKey: String?] = [:]
         private var known: [Int: (currency: VerificationVerdicts.Currency, notes: [String])] = [:]
         private let given: String
+        private let disk: FilesRead
 
-        init(ledger: VerificationLedger, directory: String, given: String) {
+        init(ledger: VerificationLedger, directory: String, given: String, _ disk: FilesRead) {
+            self.disk = disk
             self.ledger = ledger
             self.directory = directory
             self.given = given
@@ -119,7 +121,7 @@ enum VerificationCheck {
 
         private func digest(ofFile ref: String) -> String? {
             if let known = read[JSONKey(ref)] { return known }
-            let bytes = VerificationCheck.contents(ofFile: directory + "/" + ref)
+            let bytes = VerificationCheck.contents(ofFile: directory + "/" + ref, disk)
             let input = bytes.map { CheckReport.Input(path: given + ref, bytes: $0) }
             if let input { files.append(input) }
             read[JSONKey(ref)] = .some(input?.sha256)
@@ -149,17 +151,15 @@ enum VerificationCheck {
     }
 
     /// The bytes of a regular file, links followed, or nil.
-    static func contents(ofFile path: String) -> Data? {
-        var info = stat()
-        guard !path.utf8.contains(0), stat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
-        return try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe)
+    static func contents(ofFile path: String, _ files: FilesRead = FilesRead()) -> Data? {
+        PythonFiles.kind(path) == .file ? files.data(URL(fileURLWithPath: path)) : nil
     }
 
     // MARK: - The run
 
     /// `directory` holds the ledger: the files that records name are found from there. `given` is that
     /// directory as the command was given it, with a slash at its end, or empty.
-    static func run(records text: String, ledger: VerificationLedger, directory: String, given: String) -> Outcome {
+    static func run(records text: String, ledger: VerificationLedger, directory: String, given: String, _ files: FilesRead = FilesRead()) -> Outcome {
         var outcome = Outcome()
         let lines: [(line: Int, value: JSONValue?, problem: String?)] = PythonText.lines(text).enumerated().compactMap { index, raw in
             guard !PythonText.stripped(raw).isEmpty else { return nil }
@@ -204,7 +204,7 @@ enum VerificationCheck {
             valid.append(record)
         }
 
-        let present = Present(ledger: ledger, directory: directory, given: given)
+        let present = Present(ledger: ledger, directory: directory, given: given, files)
         for record in valid where !record.inputs.isEmpty {
             outcome.stale += present.state(of: record).notes.map { Finding(code: "stale", line: record.line, message: $0) }
         }
@@ -228,6 +228,9 @@ enum VerificationCheck {
     }
 
     // MARK: - What each rule looked at
+
+    static let ruleNames: [(id: String, unit: CheckReport.Unit)] =
+        ["V1", "V2", "V3", "V4", "V5", "V6", "stale", "same-model"].map { ($0, .record) } + [("not-refuted", .proposition)]
 
     static func unit(_ line: Int) -> String { "line \(line)" }
 
@@ -307,28 +310,31 @@ enum VerificationCheck {
                                    broken: [JSONKey?: [Int]]) -> (CheckReport.Rule, [Refuted]) {
         var rule = CheckReport.Rule("not-refuted", unit: .proposition)
         var refuted: [Refuted] = []
-        let units = ledger.rows.filter { !$0.isRetired }
+        let retired = ledger.rows.map { Ledger.retires($0["retired"]) }
+        let names = CheckReport.names(of: zip(ledger.rows, retired).map { ($0.line, $0.id.string, $1) })
         var count: [JSONKey: Int] = [:]
-        for row in units { if let id = row.id.string { count[JSONKey(id), default: 0] += 1 } }
+        for (row, isRetired) in zip(ledger.rows, retired) where !isRetired { if let id = row.id.string { count[JSONKey(id), default: 0] += 1 } }
         func lines(_ numbers: [Int]) -> String { numbers.map(String.init).joined(separator: ", ") }
-        for row in units {
-            guard let id = row.id.string, !id.isEmpty else { rule.skipped.append(.init(unit(row.line), "its id is no string that is not empty")); continue }
-            guard count[JSONKey(id)] == 1 else { rule.skipped.append(.init(unit(row.line), "another proposition has the same id")); continue }
+        for (index, row) in ledger.rows.enumerated() {
+            let name = names[index]
+            if retired[index] { rule.skipped.append(.init(name, "it is retired")); continue }
+            guard let id = row.id.string, !id.isEmpty else { rule.skipped.append(.init(name, "its id is no string that is not empty")); continue }
+            guard count[JSONKey(id)] == 1 else { rule.skipped.append(.init(name, "another proposition has the same id")); continue }
             let own = verdicts[JSONKey(id)] ?? []
             let outdated = own.flatMap(\.outdated)
             if own.contains(where: \.isAgainst) {
                 let found = Refuted(row: row, verdicts: own)
                 refuted.append(found)
-                rule.examined.append(id)
-                rule.findings.append(.init(id, "warning", found.message))
+                rule.examined.append(name)
+                rule.findings.append(.init(name, "warning", found.message))
             } else if let errors = broken[JSONKey(id)] ?? broken[nil] {
-                rule.skipped.append(.init(id, "line(s) \(lines(errors)) of the records have an error and may hold a verdict on it"))
+                rule.skipped.append(.init(name, "line(s) \(lines(errors)) of the records have an error and may hold a verdict on it"))
             } else if !outdated.isEmpty {
-                rule.skipped.append(.init(id, "the verdict against it on line(s) \(lines(outdated.map(\.line))) is about an earlier version, and none on the present one stands instead"))
+                rule.skipped.append(.init(name, "the verdict against it on line(s) \(lines(outdated.map(\.line))) is about an earlier version, and none on the present one stands instead"))
             } else if own.contains(where: { $0.status != nil }) {
-                rule.examined.append(id)
+                rule.examined.append(name)
             } else {
-                rule.nothingToCompare.append(id)
+                rule.nothingToCompare.append(name)
             }
         }
         return (rule, refuted)
@@ -361,8 +367,8 @@ struct ValidateVerificationOptions: ResultCommand {
             the model of the first reading. not-refuted: a proposition on which the verdict of a \
             method that counts now is refuted or partial. The last three do not fail the command.
             The files that records name are found from the ledger's directory.
-            Exit codes: 0 no error; 1 at least one of V1 to V5; 2 a file cannot be read or written, \
-            or an argument is wrong.
+            Exit codes: 0 no error; 1 at least one of V1 to V5; 2 a file cannot be read, or an \
+            argument is wrong.
             """)
 
     @Option(help: "The records, verification.jsonl.")
@@ -371,18 +377,25 @@ struct ValidateVerificationOptions: ResultCommand {
     @Option(help: "The ledger, main.jsonl.")
     var ledger: String
 
-    @Option(help: "Also write to this file, as JSON, what each rule examined.")
-    var report: String?
+    @OptionGroup var report: ReportFileOption
 
     func result(workingDirectory: URL) -> CommandResult {
+        let files = FilesRead(), (result, report) = judge(files, workingDirectory)
+        return result.reporting(report ?? .stopped("validate verification", rules: VerificationCheck.ruleNames, reason: result.reason),
+                                to: self.report.path, workingDirectory: workingDirectory, inputs: files.asked)
+    }
+
+    /// The result, and what was judged; no report when the run stopped before that.
+    private func judge(_ files: FilesRead, _ workingDirectory: URL) -> (CommandResult, CheckReport?) {
         func resolve(_ path: String) -> String {
             PythonText.isAbsolute(path) ? PythonText.path(path) : workingDirectory.path + "/" + PythonText.path(path)
         }
-        func failure(_ message: String) -> CommandResult { CommandResult(stderr: ["✗ cannot read input: \(message)"], exitCode: 2) }
-        guard let recordBytes = FileManager.default.contents(atPath: resolve(records)), let text = PythonText.decoded(recordBytes) else {
+        func failure(_ message: String) -> (CommandResult, CheckReport?) { (CommandResult(stderr: ["✗ cannot read input: \(message)"], exitCode: 2), nil) }
+        func bytes(_ path: String) -> Data? { files.data(URL(fileURLWithPath: resolve(path))) }
+        guard let recordBytes = bytes(records), let text = PythonText.decoded(recordBytes) else {
             return failure(PythonText.path(records))
         }
-        guard let ledgerBytes = FileManager.default.contents(atPath: resolve(ledger)) else { return failure(PythonText.path(ledger)) }
+        guard let ledgerBytes = bytes(ledger) else { return failure(PythonText.path(ledger)) }
         let rows: VerificationLedger
         do {
             rows = try VerificationLedger(ledgerBytes)
@@ -391,22 +404,13 @@ struct ValidateVerificationOptions: ResultCommand {
         }
         let outcome = VerificationCheck.run(records: text, ledger: rows, directory: PythonText.parent(resolve(ledger)),
                                             given: PythonText.isAbsolute(ledger) || PythonText.path(ledger).utf8.contains(UInt8(ascii: "/"))
-                                                ? PythonText.parent(PythonText.path(ledger)) : "")
+                                                ? PythonText.parent(PythonText.path(ledger)) : "", files)
         var lines = ["Records: \(PythonText.path(records)) (\(outcome.lineCount) line(s))", "Ledger:  \(PythonText.path(ledger)) (\(rows.idCount) id(s))"]
         lines += (outcome.errors + outcome.warnings + outcome.stale + outcome.sameModel).map(\.rendered)
         lines += outcome.refuted.map { "[not-refuted] \($0.row.id.string!): \($0.message)" }
         lines.append(outcome.errors.isEmpty ? "✓ ALL VERIFICATION CHECKS PASSED" : "=== \(outcome.errors.count) ERROR(s) ===")
-        if let report {
-            let inputs = [CheckReport.Input(path: PythonText.path(records), bytes: recordBytes), .init(path: PythonText.path(ledger), bytes: ledgerBytes)]
-            let written = CheckReport(command: "validate verification", inputs: inputs + outcome.files, rules: outcome.rules)
-            let target = resolve(report)
-            // It takes the place of an earlier report and of nothing else, so that no mistyped path costs a ledger.
-            let old = FileManager.default.contents(atPath: target)
-            let isFree = old.map { $0.isEmpty || $0.starts(with: Data("{\n  \"report\": ".utf8)) } ?? !FileManager.default.fileExists(atPath: target)
-            guard isFree, (try? Data((written.json.joined(separator: "\n") + "\n").utf8).write(to: URL(fileURLWithPath: target), options: .atomic)) != nil else {
-                return CommandResult(stdout: lines, stderr: ["✗ cannot write the report: \(PythonText.path(report))"], exitCode: 2)
-            }
-        }
-        return CommandResult(stdout: lines, exitCode: outcome.errors.isEmpty ? 0 : 1)
+        let inputs = [CheckReport.Input(path: records, bytes: recordBytes), .init(path: ledger, bytes: ledgerBytes)]
+        return (CommandResult(stdout: lines, exitCode: outcome.errors.isEmpty ? 0 : 1),
+                CheckReport(command: "validate verification", inputs: inputs + outcome.files, rules: outcome.rules))
     }
 }

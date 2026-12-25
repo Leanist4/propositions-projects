@@ -49,7 +49,7 @@ The fields make a record comparable with the files, the reader and the run it na
 
 #### Scenario: Two walks of one proposition
 
-- **WHEN** a proposition has a `proofread` record that covers `proofread:L1` to `proofread:L5` and one that covers `proofread:E1` to `proofread:E10`
+- **WHEN** a proposition has a `proofread` record that covers `proofread:L1` to `proofread:L5` and one that covers `proofread:E1` to `proofread:E7`
 - **THEN** each says which walk it comes from, and both are valid
 
 ##### Example: the digest of a proposition
@@ -104,9 +104,9 @@ A verdict is current when a record that carries it has inputs, its own propositi
 - `same-model`, a warning: a `cross_model` record whose `reader.model` is that of a `proofread` record on the same proposition that shares a check with it (or, like it, has no `covers`) and is neither replaced nor out of date.
 - `not-refuted`, a warning on a proposition that is not retired: a verdict of some method by some reading, a judgement on a warning excepted, that counts by "Which verdict counts" is `refuted` or `partial`. The line names every verdict on the proposition, and the records that stand against it with their digests. It takes the place of the disagreement warning.
 
-For V6, two records with the further fields are duplicates only when nothing in them differs. A record with an error is not used by the last three. They do not change the exit code, which is 0 without errors, 1 with at least one, and 2 when a file cannot be read or written or an argument is wrong.
+For V6, two records with the further fields are duplicates only when nothing in them differs. A record with an error is not used by the last three. They do not change the exit code, which is 0 without errors, 1 with at least one, and 2 when a file cannot be read or an argument is wrong.
 
-With `--report <file>` the command SHALL also write a report that names, for each of the nine rules, the units it examined, those that gave it nothing to compare and those it skipped, each with the reason, and the SHA-256 of every file it read. Each line of the records that is not blank is in exactly one of the three lists of each rule on records, and each proposition that is not retired in exactly one of `not-refuted`. That rule skips a proposition that shares its id with another one, one about which a record with an error may hold a verdict, and one against which only an out-of-date verdict stands and on which its reading has no current one. Without the option the output is the same. The report takes the place of an earlier report, an empty file or no file, and of nothing else.
+With `--report <file>` the command SHALL write the report of the specification `check-report`, with the nine rules `V1` to `V6`, `stale`, `same-model` and `not-refuted`. The units of the first eight are the lines of the records that are not blank, and those of the last the propositions of the ledger. That rule skips a proposition that is retired, one whose id is not a string or is empty, one that shares its id with another one, one about which a record with an error may hold a verdict, and one against which only an out-of-date verdict stands and on which its reading has no current one. In the report of a run that stops with 2, every rule SHALL have `not_run` with the reason.
 
 ##### Example: an input that has changed
 
@@ -118,7 +118,7 @@ With `--report <file>` the command SHALL also write a report that names, for eac
 
 - **GIVEN** a `proofread` record by the model `m1` that covers L1 to L5
 - **WHEN** a `cross_model` record of the same proposition covers L4 and names the model `m1`
-- **THEN** the command prints `[same-model]` with the line of the second record; with `m2`, with no `reader`, or with a record that covers only E1 to E10 it does not
+- **THEN** the command prints `[same-model]` with the line of the second record; with `m2`, with no `reader`, or with a record that covers only E1 to E7 it does not
 
 ##### Example: fields that are not in the format
 
@@ -141,7 +141,7 @@ With `--report <file>` the command SHALL also write a report that names, for eac
 ---
 ### Requirement: The converter records the reading
 
-`propositions records proofread --checklist <file> --ledger <file>` SHALL convert a checklist as the requirement "Proofread checklist conversion" says, with the options of `proofread-to-verification.py`. With `--reading` it SHALL add to each record `covers`, L1 to L5 for `derivation`, E1 to E10 for `empirical` and L1, L2, L3 and L5 for `ledger`, and `inputs`: the proposition, for the first and the last the propositions it cites, the files given with `--input <kind>=<path>`, and for `empirical` with `--artifact-root <directory>` the files in the `artifacts` of the proposition. `--read-at` adds `read_at`, and `--model` and `--run` add `reader`. A record for the mark `[-]` has no `inputs`.
+`propositions records proofread --checklist <file> --ledger <file>` SHALL convert a checklist as the requirement "Proofread checklist conversion" says, with the options of `proofread-to-verification.py`. With `--reading` it SHALL add to each record `covers`, L1 to L5 for `derivation`, E1 to E7 for `empirical` and L1, L2, L3 and L5 for `ledger`, and `inputs`: the proposition, for the first and the last the propositions it cites, the files given with `--input <kind>=<path>`, and for `empirical` with `--artifact-root <directory>` the files in the `artifacts` of the proposition. `--read-at` adds `read_at`, and `--model` and `--run` add `reader`. A record for the mark `[-]` has no `inputs`.
 
 A checklist MAY state the same in one line `<!-- proofread-record: {…} -->`, a JSON object whose keys are among `reading`, `read_at`, `reader`, `inputs` (files only) and `ledger_sha256`. An option that says something else, and a file given with `--input` that has another digest than the note gives, stop the run with 2. When the ledger does not have the digest `ledger_sha256`, the run stops with 2 unless `--read-ledger <file>` gives a ledger that has it; the digests of the propositions are then taken from that ledger. When neither the note nor `--read-ledger` says which ledger was read, the command says on standard error that nothing shows it. A checklist with a `[E6: …]` note on a walked line is refused for a reading that is not `empirical`. A note that is not in the form stops the run with 1.
 

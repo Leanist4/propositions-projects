@@ -1,7 +1,7 @@
 import Foundation
 
 /// Why the ledger validator cannot give a result.
-struct LedgerCheckStop: Error {
+struct LedgerCheckStop: Error, Equatable {
     let message: String
 }
 
@@ -40,7 +40,7 @@ extension JSONValue {
     var pythonText: String { string ?? PythonText.repr(self) }
 }
 
-/// One proposition as the ledger validator reads it.
+/// One proposition as the ledger validator and the tools for verification records read it.
 struct LedgerRow {
     /// Its place among the propositions, from 1.
     let entry: Int
@@ -50,9 +50,12 @@ struct LedgerRow {
     let key: PythonKey
     /// The name of its unit in a report (`CheckReport.names`).
     var unit = ""
+    /// The object as the ledger has it.
+    let value: JSONValue
     private let fields: [JSONKey: JSONValue]
 
     init(_ value: JSONValue, entry: Int, line: Int) throws {
+        self.value = value
         fields = value.dictionary
         self.entry = entry
         self.line = line

@@ -242,7 +242,7 @@ struct VerificationRecordsTests {
         }
         for (records, words) in [
             ([first, try second(of: first)], "covers a check or judges a finding that this one does not"),
-            ([first, try second("supported", Case.empirical.replacingOccurrences(of: ", \"proofread:E10\"", with: ""), of: first)], "covers a check"),
+            ([first, try second("supported", Case.empirical.replacingOccurrences(of: ", \"proofread:E7\"", with: ""), of: first)], "covers a check"),
             ([first, try second("supported", "", of: first)], "covers a check"),
             ([first, try second("supported", method: "human", Case.empirical, of: first)], "another prop_id or method"),
             ([first, try second("supported", on: Case.b, Case.empirical, of: first)], "another prop_id or method"),
@@ -289,7 +289,7 @@ struct VerificationRecordsTests {
                                                 directory: box.box.root.path + "/paper/ledger/", given: "")
             #expect(CheckReport(command: "x", rules: outcome.rules).problems.isEmpty, "\(records)")
             let lines = records.enumerated().filter { !$0.element.isEmpty }.map { "line \($0.offset + 1)" }
-            let propositions = [Case.a, Case.b, Case.c, "line 5", "line 6", "line 7", "line 8"]
+            let propositions = [Case.a, Case.b, Case.c, "0192bbbb-0000-7000-8000-000000000000", "line 5", "line 6", "line 7", "line 8"]
             #expect(outcome.rules.map(\.id) == ["V1", "V2", "V3", "V4", "V5", "V6", "stale", "same-model", "not-refuted"])
             for rule in outcome.rules {
                 let units = rule.examined + rule.nothingToCompare + rule.skipped.map(\.unit)
@@ -326,10 +326,13 @@ struct VerificationRecordsTests {
         let box = try Case(records: [Case.record()])
         let plain = box.validate()
         #expect(box.validate(["--report", "r.json"]) == plain && box.validate(["--report", "r.json"]) == plain)
-        for path in ["paper/ledger/main.jsonl", "paper", "none/r.json"] {
+        for (path, why) in [("paper/ledger/main.jsonl", "would be written over a file that the command reads"), ("paper", "is there and is not a regular file"), ("none/r.json", "cannot be written")] {
             let result = box.validate(["--report", path])
-            #expect(result.exitCode == 2 && result.stdout == plain.stdout && result.stderr == ["✗ cannot write the report: \(path)"])
+            #expect(result.exitCode == 2 && result.stdout == plain.stdout && result.stderr == ["error: the report \(path) \(why)"])
         }
+        // A file that a record names is one that the command reads.
+        let reader = try Case(records: [Case.record("lean", with: #""inputs": [{"kind": "manuscript", "ref": "../main.tex", "sha256": "\#(String(repeating: "0", count: 64))"}]"#)])
+        #expect(reader.validate(["--report", "paper/main.tex"]).stderr == ["error: the report paper/main.tex would be written over a file that the command reads"])
         #expect(try String(contentsOf: box.box.root.appendingPathComponent("paper/ledger/main.jsonl"), encoding: .utf8) == Case.ledger.joined(separator: "\n") + "\n")
     }
 

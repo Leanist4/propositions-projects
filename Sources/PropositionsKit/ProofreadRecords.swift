@@ -56,7 +56,7 @@ enum ProofreadRecords {
     struct Entry {
         let line: Int
         let status: String
-        let row: VerificationLedger.Row
+        let row: LedgerRow
         /// The whole line, for the notes at its end.
         let text: String
     }
@@ -65,7 +65,7 @@ enum ProofreadRecords {
     /// out because `allowUnmatched` says so. Identity comes from the full id alone.
     static func read(_ text: String, ledger: VerificationLedger, allowUnmatched: Bool) -> (entries: [Entry], problems: [String], skipped: [String]) {
         var entries: [Entry] = [], problems: [String] = [], skipped: [String] = []
-        for (index, line) in LatexLine.splitLines(text).enumerated() {
+        for (index, line) in PythonText.lines(text).enumerated() {
             guard let found = groups(Self.line, in: line), found[1] != " " else { continue }
             let number = "L\(index + 1)"
             guard let status = statuses.first(where: { JSONKey($0.mark) == JSONKey(found[1]) })?.status else {
@@ -111,7 +111,7 @@ enum ProofreadRecords {
     /// `reading`, `read_at`, `reader`, `inputs` (files) and `ledger_sha256`, each optional.
     static func note(in text: String) throws -> Facts {
         var facts = Facts()
-        let lines = LatexLine.splitLines(text).enumerated().filter { PythonText.stripped($0.element).utf8.starts(with: noteStart.utf8) }
+        let lines = PythonText.lines(text).enumerated().filter { PythonText.stripped($0.element).utf8.starts(with: noteStart.utf8) }
         guard let (index, raw) = lines.first else { return facts }
         func refuse(_ why: String, line: Int? = nil) -> VerificationLedger.Failure { .init(message: "L\((line ?? index) + 1): \(why)") }
         if lines.count > 1 { throw refuse("a second proofread-record note", line: lines[1].offset) }
@@ -176,7 +176,7 @@ enum ProofreadRecords {
 
     /// What the walk of one proposition read of the ledger: its row and, unless the walk is about the data,
     /// the rows it cites. Throws the citation that names no row.
-    static func propositions(of row: VerificationLedger.Row, reading: Reading, in ledger: VerificationLedger) throws -> [VerificationRecord.Input] {
+    static func propositions(of row: LedgerRow, reading: Reading, in ledger: VerificationLedger) throws -> [VerificationRecord.Input] {
         guard let id = row.id.string, let own = ledger[id] else { throw VerificationLedger.Failure(message: "its proposition is not in the ledger that was read") }
         var inputs = [VerificationRecord.Input(kind: "proposition", ref: id, sha256: CanonicalJSON.digest(ofRow: own.value))]
         guard reading != .empirical else { return inputs }
@@ -236,7 +236,7 @@ struct ProofreadRecordsOptions: ResultCommand {
     @Flag(help: "Skip and list a line whose proposition is not in the ledger with that text.")
     var allowUnmatched = false
 
-    @Option(help: "The walk: derivation (L1 to L5), empirical (E1 to E10) or ledger (L1, L2, L3 and L5).")
+    @Option(help: "The walk: derivation (L1 to L5), empirical (E1 to E7) or ledger (L1, L2, L3 and L5).")
     var reading: Reading?
 
     @Option(help: "The day of the reading, YYYY-MM-DD.")

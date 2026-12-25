@@ -26,59 +26,28 @@ enum CanonicalJSON {
     }
 }
 
-/// The ledger as the tools for verification records read it: the port of `load_props_jsonl` of
-/// `validate-propositions.py`, and the file each run judges.
+/// The ledger as the tools for verification records read it: with one proposition to a line, as `LedgerInput`
+/// reads it, and each id leading to the last proposition that has it.
 struct VerificationLedger {
-    struct Failure: Error, Equatable { let message: String }
+    typealias Failure = LedgerCheckStop
 
-    struct Row {
-        let line: Int
-        let id: JSONValue
-        let value: JSONValue
-
-        /// Whether a well-formed `retired` block takes it out of the propositions that are judged.
-        var isRetired: Bool {
-            let members = value["retired"]?.members ?? []
-            return Ledger.isRetired(members.reduce(into: [String: Any]()) { $0[$1.key] = $1.value.string })
-        }
-    }
-
-    let rows: [Row]
+    let rows: [LedgerRow]
+    private let byID: [PythonKey: LedgerRow]
     /// How many ids there are, as a Python dict counts them: `1`, `1.0` and `true` are one key.
-    let idCount: Int
-    /// The last row with each string id.
-    private let byID: [JSONKey: Row]
+    var idCount: Int { byID.count }
 
     init(_ data: Data) throws {
-        // The Python tool keeps a byte-order mark, and its JSON reader refuses it.
-        if data.starts(with: [0xEF, 0xBB, 0xBF]) { throw Failure(message: "JSONL line 1 parse error") }
-        guard let text = PythonText.decoded(data) else { throw Failure(message: "the ledger is not UTF-8") }
-        var rows: [Row] = []
-        for (index, raw) in LatexLine.splitLines(text).enumerated() {
-            let line = PythonText.stripped(raw)
-            if line.isEmpty || line.utf8.starts(with: "//".utf8) { continue }
-            guard let value = try? JSONValue.parse(line) else { throw Failure(message: "JSONL line \(index + 1) parse error") }
-            guard value.isObject else { throw Failure(message: "JSONL line \(index + 1) is not a JSON object") }
-            rows.append(Row(line: index + 1, id: value["id"] ?? .null, value: value))
+        guard let text = LedgerInput.text(data) else { throw Failure(message: "the ledger is not UTF-8") }
+        let objects = try LedgerInput.objects(text) { line, error in "JSONL line \(line) \(error == nil ? "is not a JSON object" : "parse error")" }
+        rows = try objects.enumerated().map { index, item in
+            guard item.value.has("id") else { throw Failure(message: "prop at index \(index) missing required 'id' field") }
+            guard item.value["id"].flatMap(PythonKey.init) != nil else { throw Failure(message: "prop at index \(index) has an id that is a list or an object") }
+            return try LedgerRow(item.value, entry: index + 1, line: item.line)
         }
-        var strings: [JSONKey: Row] = [:], others: [JSONValue] = []
-        for (index, row) in rows.enumerated() {
-            guard row.value.has("id") else { throw Failure(message: "prop at index \(index) missing required 'id' field") }
-            switch row.id {
-            case let .string(id): strings[JSONKey(id)] = row
-            case .array, .object: throw Failure(message: "prop at index \(index) has an id that is a list or an object")
-            case let .bool(flag):
-                let number = try JSONValue.parse(flag ? "1" : "0")
-                if !others.contains(number) { others.append(number) }
-            default: if !others.contains(row.id) { others.append(row.id) }
-            }
-        }
-        self.rows = rows
-        byID = strings
-        idCount = strings.count + others.count
+        byID = Dictionary(rows.map { ($0.key, $0) }) { $1 }
     }
 
-    subscript(id: String) -> Row? { byID[JSONKey(id)] }
+    subscript(id: String) -> LedgerRow? { byID[PythonKey(id)] }
 }
 
 /// One line of a `verification.jsonl` that holds a JSON object (`docs/VERIFICATION.md`). The fields from
@@ -99,7 +68,6 @@ public struct VerificationRecord: Sendable {
         public let finding: String
     }
 
-    static let methods = ["proofread", "lean", "exact_certificate", "cas", "cross_model", "human"]
     static let statuses = ["supported", "refuted", "partial", "unresolved", "not_attempted"]
     static let required = ["prop_id", "method", "status", "checked_at"]
     static let fileKinds = ["manuscript", "artifact", "sidecar"]
@@ -258,7 +226,7 @@ enum Reading: String, CaseIterable {
     var checks: [String] {
         switch self {
         case .derivation: return (1...5).map { "proofread:L\($0)" }
-        case .empirical: return (1...10).map { "proofread:E\($0)" }
+        case .empirical: return (1...7).map { "proofread:E\($0)" }
         case .ledger: return [1, 2, 3, 5].map { "proofread:L\($0)" }
         }
     }
