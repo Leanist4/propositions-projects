@@ -186,6 +186,10 @@ history and the issues they name.
 
 ### Fixed
 
+- An outline derived from a manuscript (`prop-outline-draft`) no longer holds a made-up sentence where the
+  manuscript gives nothing to state one from (#89). For a section that is a heading with nothing under it, and for a figure, a table or another block
+  whose content was not read and that has no caption, it asks the author, together with what it asks for a
+  section that was not read, and stops when the author gives none. A caption that was read is enough.
 - The list of ledgers that an outline skill shows writes a character that turns the direction of text or
   breaks a line, in the file name a ledger gives, as its code (#89). With the shell and `jq` commands it was
   printed as it stood, so one name could read as another. The plugin's tool did this already.

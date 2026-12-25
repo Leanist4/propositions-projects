@@ -1109,7 +1109,13 @@ the text is in included files that were not read, derive goes on: the section
 records carry those files in `unread` and the paragraph file is empty. When
 all the text of a section is in included
 files that were not read, be it one section or all, derive asks the author for the `says` of each of those sections, since
-it has nothing to state it from, and stops when the author gives none. When such a
+it has nothing to state it from, and stops when the author gives none. The same holds
+for a section that is a heading with nothing under it; a heading that is followed
+at once by its subsections has its `says` stated from what they say. And it holds
+for the point of a block whose content was not read, because it is in an included
+file that was not read or is an image: the point is stated from the caption, and
+when there is no caption that was read, derive asks the author for the sentence and stops when
+the author gives none. When such a
 section ends with no paragraph record, of its own or of a section under it,
 the premise check reports it under its fifth kind each time, and derive tells
 the author why. An abstract that has
