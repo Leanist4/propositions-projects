@@ -17,6 +17,10 @@ says; it is laid out, revised, approved, reported on and brought into line with 
 the skills of the `flow` plugin, `flow:flow-draft`, `flow:flow-revise`, `flow:flow-approve`,
 `flow:flow-status` and `flow:flow-sync`, which its own skill table lists.
 
+`propositions:prop-audit` compares the keys of the citations with the bibliography and does not read
+the cited works. Checking the citations against the works themselves is `cite-check:cite-check`, the
+skill of the `cite-check` plugin, which needs no ledger.
+
 | Works on | What you ask | Skill |
 |---|---|---|
 | the manuscript | start using propositions on it (it has no ledger yet) | `propositions:prop-onboard` |

@@ -374,7 +374,7 @@ entries:
     unit: proposition
     applies:
       cites: [present]
-    criterion: "Every proposition this one cites comes earlier in reading order, or the forward reference is a roadmap or a promissory note."
+    criterion: "Every proposition this one cites comes earlier in reading order, or the forward reference is a roadmap or a promissory note, or is made in the abstract."
     check: order:cites
     verified_by: [mechanical]
     on_warning: judge

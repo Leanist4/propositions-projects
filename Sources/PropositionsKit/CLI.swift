@@ -12,8 +12,8 @@ public enum PropositionsCLI {
             let command = try Root.parseAsRoot(arguments)
             if let citeOrder = command as? CiteOrderOptions {
                 return CiteOrderRun.run(
-                    jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse, json: citeOrder.json,
-                    workingDirectory: workingDirectory)
+                    jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse,
+                    structure: citeOrder.structure, json: citeOrder.json, workingDirectory: workingDirectory)
             }
             if let overlap = command as? OverlapOptions {
                 return OverlapRun.run(jsonl: overlap.jsonl, tex: overlap.tex, workingDirectory: workingDirectory)
@@ -134,62 +134,18 @@ public enum PropositionsCLI {
         }
     }
 
+    /// The help of the command that the arguments name. The command is looked up in the tree the
+    /// parser itself reads (`subcommands`), so a new command needs no entry here (issue 230).
     private static func help(for arguments: [String]) -> String {
         // The command is named by the first words, not by any argument that happens to read
         // like one: a directory can be called `status`.
-        let words = Array((arguments.first == "help" ? Array(arguments.dropFirst()) : arguments).prefix { !$0.hasPrefix("-") })
-        if words.first == "cite-order" { return Root.helpMessage(for: CiteOrderOptions.self) }
-        if words.first == "overlap" { return Root.helpMessage(for: OverlapOptions.self) }
-        if words.first == "ledger-order" { return Root.helpMessage(for: LedgerOrderOptions.self) }
-        if words.first == "paragraphs" { return Root.helpMessage(for: ParagraphsOptions.self) }
-        if words.first == "single-sentence-paragraphs" { return Root.helpMessage(for: SingleSentenceParagraphsOptions.self) }
-        if words.first == "placement" { return Root.helpMessage(for: PlacementOptions.self) }
-        if words.first == "placeholders" { return Root.helpMessage(for: PlaceholdersOptions.self) }
-        if words.first == "write" {
-            switch words.dropFirst().first {
-            case "prepare": return Root.helpMessage(for: WritePrepareOptions.self)
-            case "check": return Root.helpMessage(for: WriteCheckOptions.self)
-            case "commit": return Root.helpMessage(for: WriteCommitOptions.self)
-            default: return Root.helpMessage(for: WriteOptions.self)
-            }
+        let words = (arguments.first == "help" ? arguments.dropFirst() : arguments[...]).prefix { !$0.hasPrefix("-") }
+        var command: any ParsableCommand.Type = Root.self
+        for word in words {
+            guard let next = command.configuration.subcommands.first(where: { $0.configuration.commandName == word }) else { break }
+            command = next
         }
-        if words.first == "revise" {
-            switch words.dropFirst().first {
-            case "relocate": return Root.helpMessage(for: RelocateOptions.self)
-            case "retire": return Root.helpMessage(for: RetireOptions.self)
-            case "repoint": return Root.helpMessage(for: RepointOptions.self)
-            case "check": return Root.helpMessage(for: ReviseCheckOptions.self)
-            case "redirect": return Root.helpMessage(for: RedirectOptions.self)
-            default: return Root.helpMessage(for: ReviseOptions.self)
-            }
-        }
-        if words.first == "audit" {
-            switch words.dropFirst().first {
-            case "symbols": return Root.helpMessage(for: AuditSymbolsOptions.self)
-            case "citations": return Root.helpMessage(for: AuditCitationsOptions.self)
-            default: return Root.helpMessage(for: AuditOptions.self)
-            }
-        }
-        if words.first == "flow" {
-            switch words.dropFirst().first {
-            case "check": return Root.helpMessage(for: FlowCheckOptions.self)
-            case "renumber": return Root.helpMessage(for: FlowRenumberOptions.self)
-            case "renumber-check": return Root.helpMessage(for: FlowRenumberCheckOptions.self)
-            case "id": return Root.helpMessage(for: FlowIDOptions.self)
-            case "markers": return Root.helpMessage(for: FlowMarkersOptions.self)
-            default: return Root.helpMessage(for: FlowOptions.self)
-            }
-        }
-        guard words.first == "outline" else { return Root.helpMessage() }
-        switch words.dropFirst().first {
-        case "check": return Root.helpMessage(for: OutlineCheckOptions.self)
-        case "status": return Root.helpMessage(for: OutlineStatusOptions.self)
-        case "show": return Root.helpMessage(for: OutlineShowOptions.self)
-        case "reorder": return Root.helpMessage(for: OutlineReorderOptions.self)
-        case "locators": return Root.helpMessage(for: OutlineLocatorsOptions.self)
-        case "trace": return Root.helpMessage(for: OutlineTraceOptions.self)
-        default: return Root.helpMessage(for: OutlineOptions.self)
-        }
+        return Root.helpMessage(for: command)
     }
 
     private static func lines(_ text: String) -> [String] {
@@ -213,7 +169,10 @@ struct CiteOrderOptions: ParsableCommand {
             Reading order is taken from each proposition's location and the manuscript's \\input \
             tree, never from the order of the ledger's lines. Warnings do not fail the command. With \
             --discourse, a citation made by a sentence that opens a plan or an announcement is \
-            counted apart and is no warning.
+            counted apart and is no warning. So is a citation made in the abstract, the section that \
+            the structure file gives the role abstract. Without that file, or when its section list \
+            cannot be used, which standard error then says, the abstract is judged like any other \
+            section.
             Exit codes: 0 no warning, or warnings only; 1 something could not be read, so the \
             check is incomplete; 2 a file is missing, the input tree cannot be read, or an \
             argument is wrong.
@@ -227,6 +186,9 @@ struct CiteOrderOptions: ParsableCommand {
 
     @Option(help: "The discourse sidecar, for the sentences that announce what comes later.")
     var discourse: String?
+
+    @Option(help: "The structure file (default: structure.json in the ledger's directory, when it is there).")
+    var structure: String?
 
     @Flag(help: "Print one JSON object instead of lines.")
     var json = false
