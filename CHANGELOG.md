@@ -250,6 +250,13 @@ history and the issues they name.
   before the command, as LaTeX and the Python tools do (#68). They took it for a line break and passed over
   the rest of the file, its `\input` and `\section` commands included. In the source at 0.9.0, which is
   not released.
+- An outline derived from a manuscript (`prop-outline-draft`) no longer holds a made-up sentence where the
+  manuscript gives nothing to state one from (#89). For a section that is a heading with nothing under it, and for a figure, a table or another block
+  whose content was not read and that has no caption, it asks the author, together with what it asks for a
+  section that was not read, and stops when the author gives none. A caption that was read is enough.
+- The list of ledgers that an outline skill shows writes a character that turns the direction of text or
+  breaks a line, in the file name a ledger gives, as its code (#89). With the shell and `jq` commands it was
+  printed as it stood, so one name could read as another. The plugin's tool did this already.
 - `propositions phrasing --help` and `propositions outline length --help` print the help of those two
   commands; they printed that of the whole tool and of `outline` (#230). The help is now looked up in the
   list of commands the parser reads, and a test asks every command of that list for its help. In the
