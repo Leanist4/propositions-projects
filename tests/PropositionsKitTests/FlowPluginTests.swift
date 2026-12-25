@@ -375,7 +375,7 @@ struct FlowPluginTreeTests {
     @Test func `The marketplace lists flow at the version of its manifest`() throws {
         let marketplace = try Self.json(FlowPlugin.marketplace)
         let entries = marketplace["plugins"] as? [[String: Any]] ?? []
-        #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow"])
+        #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow", "cite-check"])
         let entry = try #require(entries.first { $0["name"] as? String == "flow" })
         #expect(entry["source"] as? String == "./plugins/flow")
         let manifest = try Self.json(FlowPlugin.manifest)

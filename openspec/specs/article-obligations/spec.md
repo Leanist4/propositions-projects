@@ -277,7 +277,7 @@ tests:
 - `coverage:text`, the extraction coverage check;
 - `order:ledger`, the dry run of `propositions ledger-order`, which reports whether the ledger's line order is the reading order;
 - `ledger:replaced-by`, the `revise check` command of the `propositions` command-line tool, which reports each `retired.replaced_by` that does not name a live proposition;
-- `order:cites`, the `cite-order` command of the `propositions` command-line tool, which warns about every citation of a proposition that comes later in reading order, except, when it is given the discourse sidecar, one made by a sentence that opens a `plan` or an `announcement`;
+- `order:cites`, the `cite-order` command of the `propositions` command-line tool, which warns about every citation of a proposition that comes later in reading order, except one made in the abstract, when the section list of `structure.json` can be read, and, when it is given the discourse sidecar, one made by a sentence that opens a `plan` or an `announcement`;
 - `placement:hypothesis` and `placement:interpretation`, the two findings of the `placement` command of the `propositions` command-line tool: a proposition of a discussion section that opens a hypothesis, and one of a method section whose claim type is `interpretation`;
 - `placeholder:left`, the `placeholders` command of the `propositions` command-line tool, which lists each `{PENDING: …}` left in the manuscript;
 - `audit:R1`, `audit:R2`, `audit:R3`, the three passes of the cross-artifact audit (`propositions audit symbols`, `propositions audit citations` and `audit-code-manuscript.py`);
@@ -308,7 +308,7 @@ For a gap, `unit`, `verified_by` and `on_warning` say how the entry is expected 
 
 - **GIVEN** the `cite-order` command reports each citation of a proposition that comes later
 - **WHEN** the entry `dependence.cites-backward` is read
-- **THEN** it has `class: obligation`, `group: dependence`, `unit: proposition`, `applies` with `cites: [present]` and no other key, `check: order:cites`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`
+- **THEN** it has `class: obligation`, `group: dependence`, `unit: proposition`, `applies` with `cites: [present]` and no other key, `check: order:cites`, no `owner`, `verified_by: [mechanical]` and `on_warning: judge`; its `criterion` names a roadmap, a promissory note and the abstract as what may point forward, and the example in `plugins/propositions/docs/OBLIGATIONS.md` quotes that `criterion` as it is
 
 ##### Example: the placement obligations
 
