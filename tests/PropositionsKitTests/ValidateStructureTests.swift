@@ -199,6 +199,9 @@ struct ValidateStructureTests {
         try refused("main.jsonl", "{\"id\": \"a\"}\n{\"text\": \"b\"}\n", "main.jsonl: prop at index 1 missing required 'id' field")
         try refused("main.jsonl", "{\"id\": [1]}\n", "main.jsonl: JSONL line 1 has an `id` that is a list or an object")
         try refused("main.jsonl", "{\"id\": \"a\", \"cites\": 7}\n", "main.jsonl: JSONL line 1 has a `cites` that is not a list")
+        try refused("main.jsonl", "{\"id\": \"a\", \"cites\": 7}\n{\"text\": \"b\"}\n", "main.jsonl: prop at index 1 missing required 'id' field")
+        // A line ends at CR, and the CRLF after it ends another.
+        try refused("main.jsonl", "{\"id\": \"a\"}\r\r\n{oops\n", "main.jsonl: JSONL line 3 parse error: malformed JSON")
         try refused("discourse.jsonl", "{}\n\n{\"note\": \"a\u{2028}b\"}\n", "discourse.jsonl line 3: invalid JSON")
         try refused("discourse.jsonl", "7\n", "discourse.jsonl line 1: not a JSON object")
         try refused("structure.json", "{\n \"a\": 1\n \"b\": 2}\n", "structure.json: invalid JSON at line 3")
@@ -294,9 +297,10 @@ struct ValidateStructureTests {
                 import yaml
             except ImportError:
                 yaml = None
-            print(json.dumps([yaml.safe_load(t) for t in json.load(sys.stdin)] if yaml else 'no yaml'))
+            print(json.dumps([yaml.safe_load(t) for t in json.load(sys.stdin)] if yaml else ['no yaml']))
             """, input: texts)
-        guard let read = answer as? [Any] else { return }  // PyYAML is not installed
+        let read = try #require(answer as? [Any])
+        try #require(read.count == texts.count, "the Python of this test needs PyYAML, which is not installed")
         for (text, python) in zip(texts, read) {
             let written = String(decoding: try JSONSerialization.data(withJSONObject: python, options: [.fragmentsAllowed]), as: UTF8.self)
             // A key written twice is refused here before PyYAML's reading counts, and no text above has one.

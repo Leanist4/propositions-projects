@@ -242,6 +242,10 @@ history and the issues they name.
 
 ### Fixed
 
+- The Swift commands end a `verbatim`, `lstlisting` or `comment` environment at `\\end{verbatim}`, a backslash
+  before the command, as LaTeX and the Python tools do (#68). They took it for a line break and passed over
+  the rest of the file, its `\input` and `\section` commands included. In the source at 0.9.0, which is
+  not released.
 - `propositions phrasing --help` and `propositions outline length --help` print the help of those two
   commands; they printed that of the whole tool and of `outline` (#230). The help is now looked up in the
   list of commands the parser reads, and a test asks every command of that list for its help. In the
@@ -405,8 +409,8 @@ history and the issues they name.
   whose permission settings ask before a file is written now asks for each file that a skill writes with
   those tools, on top of the skill's own confirmation. A run with nobody to answer, such as
   `claude -p`, refuses such a write instead of asking: allow `Write` and `Edit` in the permission
-  settings before the run. The skills still list `Bash`, and a Bash command can write files, so this narrows
-  what runs without a question and blocks no write.
+  settings before the run. Most of the skills still list `Bash`, and a Bash command can write files, so this
+  narrows what runs without a question and blocks no write.
 - `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
   `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
 - `prop-approve` says beside a section whose paragraphs do not carry it, or that has no paragraph, that an

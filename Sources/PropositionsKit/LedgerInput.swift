@@ -200,9 +200,12 @@ struct LedgerInput {
         case nil: values = []
         case let .array(items): values = items
         case let other? where !other.isTrue && (other.string != nil || other.isObject): values = []
+        // The Python validator goes through the characters or the keys, and none of them is a proposition.
+        case .string, .object: throw LedgerCheckStop(message: "parse error: prop at index 0 is not a JSON object")
         default: throw LedgerCheckStop(message: "`propositions` of \(json) is not a list")
         }
-        if let index = values.firstIndex(where: { !$0.isObject }) {
+        // The first entry that is no proposition is named, as in the Python validator; `LedgerRow` names one without an id.
+        if let index = values.firstIndex(where: { !$0.isObject || $0["id"] == nil }), !values[index].isObject {
             throw LedgerCheckStop(message: "parse error: prop at index \(index) is not a JSON object")
         }
         try take(values.enumerated().map { ($0 + 1, $1) }, word: "entry")
