@@ -1490,7 +1490,8 @@ author's to confirm; the commands check only that the map is complete and points
 propositions that start paragraphs.
 
 The rewritten manuscript can be read before the outline is approved (issue #134): `write prepare
---rewrite --preview` asks only that the outline passes `propositions outline check`, and makes the
+--rewrite --preview` asks only that the outline passes `propositions outline check` (it may never
+have been approved), and makes the
 same copies. They are for reading. `write check` lists the live propositions whose text is not in
 them, and `write commit` refuses them, whatever becomes of the outline. What the author changes in a
 preview is brought back to the records one change at a time with

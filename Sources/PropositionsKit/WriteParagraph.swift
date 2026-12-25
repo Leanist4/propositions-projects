@@ -139,7 +139,7 @@ public enum WriteParagraph {
             }
         }
         let outlineDirectory = outline?.directory ?? rewrite
-        let outlineBytes = try outlineDirectory.map { try WriteFromOutline.read($0) }
+        let outlineBytes = try outlineDirectory.map { try WriteFromOutline.read($0, preview: preview) }
         var plan = try outline.map { try WriteFromOutline.gate(directory: $0.directory, paragraph: $0.paragraph, bytes: outlineBytes!) }
         var rewritePlan = try rewrite.map { try WriteRewrite.gate(directory: $0, bytes: outlineBytes!, preview: preview) }
         // When article.json names destinations, the files given have to be the document the text goes to (issue 120).
@@ -279,6 +279,8 @@ public enum WriteParagraph {
             try fm.createDirectory(at: outlineDir, withIntermediateDirectories: true)
             for (name, data) in zip(WriteFromOutline.files, outlineBytes!) {
                 let original = directory.appendingPathComponent(name)
+                // A preview of an outline that was never approved: there is no such file to record.
+                if preview, name == Outline.approvalFile, try WriteFromOutline.absent(original) { continue }
                 let copy = outlineDir.appendingPathComponent(name)
                 try create(data, at: copy)
                 inputs.append(Input(original: original.path, staged: copy.path, hash: sha256(data)))
@@ -407,13 +409,15 @@ public enum WriteParagraph {
         if let plan = manifest.rewrite {
             let directory = URL(fileURLWithPath: plan.directory)
             do {
-                let bytes = try WriteFromOutline.read(directory)
+                let isPreview = plan.preview == true
+                let bytes = try WriteFromOutline.read(directory, preview: isPreview)
                 // The bytes judged are the bytes recorded at prepare.
                 for (name, data) in zip(WriteFromOutline.files, bytes) {
                     let recorded = manifest.inputs.first { $0.original == directory.appendingPathComponent(name).path }
+                    if isPreview, recorded == nil, name == Outline.approvalFile, data.isEmpty { continue }
                     guard recorded?.hash == sha256(data) else { throw Failure(message: "\(name) is not as prepare recorded it") }
                 }
-                _ = try WriteRewrite.gate(directory: directory, bytes: bytes, preview: plan.preview == true)
+                _ = try WriteRewrite.gate(directory: directory, bytes: bytes, preview: isPreview)
                 // The parts of the document rewritten are those the destinations give for its files, as at prepare.
                 let parts = payload.article?.destinations == nil ? nil
                     : payload.article?.parts(tex: URL(fileURLWithPath: manifest.originals["manuscript"]!),
