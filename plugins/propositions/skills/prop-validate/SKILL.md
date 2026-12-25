@@ -198,8 +198,9 @@ is fixed (`/propositions:prop-extract` or a ledger edit).
 
 The outline is three files in the directory that holds the ledger (`docs/OUTLINE.md`):
 `outline-sections.jsonl`, `outline-paragraphs.jsonl` and `outline-approvals.jsonl`; the check
-runs without the approvals file. `propositions outline check` reports
-what can be decided from the three files alone: lines that are not JSON objects, keys written
+runs without the approvals file. It reads `outline-choices.jsonl` too when the outline has one, from
+version 0.9.0 of the tool on. `propositions outline check` reports
+what can be decided from the files alone: lines that are not JSON objects, keys written
 twice, required keys and their types, ids, the order of the paragraph records, parent and uses,
 and the shape of locators. It does not resolve a locator and does not judge a sentence.
 

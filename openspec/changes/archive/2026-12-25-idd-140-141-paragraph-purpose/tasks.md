@@ -1,0 +1,6 @@
+- [x] 1. The three keys in `outline check` and in the write check of the skills, with tests that run both on the same records
+- [x] 2. The kinds 7 and 8 in the specification, `docs/OUTLINE.md` and `outline-checker`
+- [x] 3. What a paragraph may add to its points, in the writing skills and `outline-point-reader`
+- [x] 4. Draft asks for the promises of the article; revise keeps the keys through a merge, a split and a move
+- [x] 5. The outline and a flow; the kinds of `flow-reader` and the groups of the obligations
+- [ ] 6. The layer of the walk for the obligation of the group `motivation`, after #62

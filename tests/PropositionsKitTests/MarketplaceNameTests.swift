@@ -68,7 +68,7 @@ struct MarketplaceNameTests {
             #expect(problems.isEmpty, "\(rel): \(problems.joined(separator: "; "))")
             if skill.contains(Self.rootLine) { setting += 1 }
         }
-        #expect(setting == 11, "\(setting) skills set PLUGIN_ROOT")
+        #expect(setting == 15, "\(setting) skills set PLUGIN_ROOT")
         let setup = try Self.text("plugins/propositions/docs/skill-setup/README.md")
         #expect(setup.contains(Self.rootLine) && !setup.contains("plugins/cache"))
     }

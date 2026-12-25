@@ -1,6 +1,6 @@
 import Foundation
 
-/// The format check of an outline: what can be decided from the three files alone.
+/// The format check of an outline: what can be decided from its files alone.
 ///
 /// It does not resolve a locator (see `OutlineLocators`) and does not judge a sentence. Every
 /// finding names the file and the line.
@@ -14,14 +14,15 @@ public enum OutlineCheck {
     public static func findings(_ outline: Outline) -> [String] {
         var out: [String] = []
         let sections = checkSections(outline.sections, into: &out)
-        checkParagraphs(outline.paragraphs, sections: sections, into: &out)
+        checkParagraphs(outline.paragraphs, sections: sections, groups: outline.groups, into: &out)
+        if let choices = outline.choices { checkChoices(choices, paragraphs: outline.paragraphs, into: &out) }
         if let approvals = outline.approvals { checkApprovals(approvals, into: &out) }
         return out
     }
 
     // MARK: every record
 
-    /// What holds for every record of the section file and the paragraph file. Returns the
+    /// What holds for every record of the section file, the paragraph file and the file of choices. Returns the
     /// record when the line is a JSON object.
     private static func record(_ line: OutlineLine, file: String, controlCharacters: Bool, into out: inout [String])
         -> JSONValue?
@@ -203,22 +204,26 @@ public enum OutlineCheck {
         for item in list { if let problem = locatorProblem(item) { report("\(key): \(problem)") } }
     }
 
-    private static func checkParagraphs(_ lines: [OutlineLine], sections: [JSONKey: SectionInfo], into out: inout [String]) {
+    private static func checkParagraphs(_ lines: [OutlineLine], sections: [JSONKey: SectionInfo], groups: OutlineChoices, into out: inout [String]) {
         let file = Outline.paragraphFile
         var ids: [(id: String, line: Int)] = []
-        // An id of a record or of a point on an earlier line, and whether its record is dropped.
-        var earlier: [JSONKey: Bool] = [:]
+        // An id of a record or of a point on an earlier line, whether its record is dropped, and the
+        // record's own id.
+        var earlier: [JSONKey: (dropped: Bool, record: String?)] = [:]
         var closed = Set<JSONKey>()
         var current: JSONKey? = nil
         var furthest: (index: Int, id: String)? = nil
-        // The commitments a record that is not dropped opens, on this line or an earlier one.
-        var opened = Set<JSONKey>()
+        // The commitments a record that is in the article opens, on this line or an earlier one, and
+        // the records that open each: two options of one group can open the same commitment.
+        var opened: [JSONKey: [String?]] = [:]
 
         for line in lines {
             guard let record = record(line, file: file, controlCharacters: true, into: &out) else { continue }
             func report(_ message: String) { out.append("\(file) line \(line.number): \(message)") }
             let id = record["id"]?.nonEmptyString
             let dropped = record.has("dropped")
+            // A record of an option that was not chosen is not in the article: its keys stay as they are.
+            let out_ = dropped || groups.isOut(id)
             var here: [String] = []
             if let id { here.append(id) } else { report("a record or a point has no id") }
 
@@ -287,6 +292,17 @@ public enum OutlineCheck {
             checkLeftOut(record, report)
             if record.has("note"), record["note"]?.string == nil { report("note is not a string") }
 
+            // what the paragraph is for (issue 140)
+            for key in ["enters_with", "hands_on"] where record.has(key) && record[key]?.nonEmptyString == nil {
+                report("\(key) is not a non-empty string")
+            }
+            if record.has("order") {
+                let purpose = record.has("enters_with") || record.has("hands_on")
+                if record["order"]?.string != "free" || !purpose || record.has("carry") {
+                    report("order is not \"free\" on a record that carries enters_with or hands_on and does not carry carry")
+                }
+            }
+
             // commitments (issue 116)
             if dropped, record.has("opens") || record.has("discharges") {
                 report("a record that carries dropped carries opens or discharges")
@@ -300,11 +316,11 @@ public enum OutlineCheck {
                             report("opens has an entry that is not an object with a commitment id and a kind of the format")
                             continue
                         }
-                        if !own.insert(JSONKey(commitment)).inserted || (!dropped && opened.contains(JSONKey(commitment))) {
+                        if !own.insert(JSONKey(commitment)).inserted || (!out_ && (opened[JSONKey(commitment)] ?? []).contains { !groups.excludeEachOther($0, id) }) {
                             report("the commitment \(JSONValue.quoted(commitment)) is opened more than once")
                         }
                     }
-                    if !dropped { opened.formUnion(own) }
+                    if !out_ { for item in own { opened[item, default: []].append(id) } }
                     if let section = record["section"]?.string, sections[JSONKey(section)]?.abstract == true {
                         report("a record of the abstract opens a commitment")
                     }
@@ -322,8 +338,10 @@ public enum OutlineCheck {
                         }
                         if !own.insert(JSONKey(commitment)).inserted {
                             report("the commitment \(JSONValue.quoted(commitment)) is discharged twice by one record")
-                        } else if !dropped, !opened.contains(JSONKey(commitment)) {
+                        } else if !out_, opened[JSONKey(commitment)] == nil {
                             report("discharges names \(JSONValue.quoted(commitment)), which no record that is not dropped opens on this line or an earlier one")
+                        } else if let openers = opened[JSONKey(commitment)], openers.allSatisfy({ groups.excludeEachOther(id, $0) }) {
+                            report("discharges names \(JSONValue.quoted(commitment)), which only a record in another option of the same group opens")
                         }
                     }
                 } else {
@@ -340,8 +358,13 @@ public enum OutlineCheck {
                         } else if let used = entry.nonEmptyString {
                             switch earlier[JSONKey(used)] {
                             case nil: report("uses names \(JSONValue.quoted(used)), which is not a record or a point on an earlier line")
-                            case true?: report("uses names \(JSONValue.quoted(used)), which belongs to a record that carries dropped")
-                            case false?: break
+                            case (true, _)?: report("uses names \(JSONValue.quoted(used)), which belongs to a record that carries dropped")
+                            case (false, let other)?:
+                                if groups.excludeEachOther(id, other) {
+                                    report("uses names \(JSONValue.quoted(used)), which is in another option of the same group: only one of the two stays")
+                                } else if !out_, groups.isOut(other) {
+                                    report("uses names \(JSONValue.quoted(used)), which is in an option that was not chosen")
+                                }
                             }
                         } else {
                             report("uses has an entry that is neither an id nor a reference to another outline")
@@ -354,7 +377,42 @@ public enum OutlineCheck {
 
             for item in here {
                 ids.append((item, line.number))
-                if earlier[JSONKey(item)] == nil { earlier[JSONKey(item)] = dropped }
+                if earlier[JSONKey(item)] == nil { earlier[JSONKey(item)] = (dropped, id) }
+            }
+        }
+        reportRepeatedIds(ids, file: file, into: &out)
+    }
+
+    // MARK: choices
+
+    /// The groups of paragraphs of which only some will stay (issue 99).
+    private static func checkChoices(_ lines: [OutlineLine], paragraphs: [OutlineLine], into out: inout [String]) {
+        let file = Outline.choiceFile
+        var ids: [(id: String, line: Int)] = []
+        var dropped: [JSONKey: Bool] = [:]
+        for record in paragraphs.compactMap(\.value) {
+            if let id = record["id"]?.string, dropped[JSONKey(id)] == nil { dropped[JSONKey(id)] = record.has("dropped") }
+        }
+        var named = Set<JSONKey>()
+        for line in lines {
+            guard let record = record(line, file: file, controlCharacters: true, into: &out) else { continue }
+            func report(_ message: String) { out.append("\(file) line \(line.number): \(message)") }
+            if let id = record["id"]?.nonEmptyString { ids.append((id, line.number)) } else { report("a group has no id") }
+            guard let options = record["options"]?.array, options.count > 1,
+                  options.allSatisfy({ $0.array.map { !$0.isEmpty && $0.allSatisfy { $0.nonEmptyString != nil } } ?? false }) else {
+                report("options is not a list of two or more options, each a list of one or more paragraph ids")
+                continue
+            }
+            for id in options.flatMap({ $0.array ?? [] }).compactMap(\.string) {
+                switch dropped[JSONKey(id)] {
+                case nil: report("an option names \(JSONValue.quoted(id)), which is no paragraph record")
+                case true?: report("an option names \(JSONValue.quoted(id)), which carries dropped")
+                case false?: break
+                }
+                if !named.insert(JSONKey(id)).inserted { report("\(JSONValue.quoted(id)) is named twice in the options of the file") }
+            }
+            if record.has("chosen"), !(OutlineLength.count(record["chosen"]).map { $0 <= options.count } ?? false) {
+                report("chosen is not the number of one of the options, counted from 1")
             }
         }
         reportRepeatedIds(ids, file: file, into: &out)
@@ -373,6 +431,11 @@ public enum OutlineCheck {
             }
             if record["statement"]?.nonEmptyString == nil { report("statement is not a non-empty string") }
             if record.has("whole"), record["whole"] != .bool(true) { report("whole is not true") }
+            if record.has("choices"), record["choices"]?.array.map({ list in
+                !list.isEmpty && list.allSatisfy { $0["id"]?.nonEmptyString != nil && !($0["options"]?.array ?? []).isEmpty }
+            }) != true {
+                report("choices is not a list of one or more groups, each with an id and its options")
+            }
             guard let entries = record["sections"]?.array, !entries.isEmpty else {
                 report("sections is not a list of one or more entries")
                 continue

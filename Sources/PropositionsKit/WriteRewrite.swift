@@ -30,20 +30,20 @@ public enum WriteRewrite {
 
     /// Refuses unless the outline passes `outline check` and stands as approved as a whole: every
     /// section, the order of sections, no section removed since its approval waiting, no paragraph
-    /// record outside a section. Judged from `bytes`, the three files read once.
+    /// record outside a section, no group that waits for a choice. Judged from `bytes`, the files read once.
     static func gate(directory: URL, bytes: [Data]) throws -> Plan {
-        let text = bytes.map { String(decoding: $0, as: UTF8.self) }
-        let outline = Outline(sections: text[0], paragraphs: text[1], approvals: text[2])
+        let outline = Outline(files: bytes)
         if let first = OutlineCheck.findings(outline).first {
             throw fail("the outline does not pass outline check: \(first)")
         }
         let status: [String]
         do { status = try OutlineStatus.lines(outline) } catch { throw fail("\(error)") }
         let summary = ["order of sections", "sections removed since their approval", "paragraph records that name no section",
-                       "points that carry pending", "records that carry dropped", "sections that carry unread", "ok status"]
+                       "points that carry pending", "records that carry dropped", "sections that carry unread", "groups that wait for a choice", "ok status"]
         let names = status.map { $0.components(separatedBy: "\t").first ?? "" }
         guard names.last == "ok status", ["order of sections", "sections removed since their approval",
-                                          "paragraph records that name no section"].allSatisfy(names.contains),
+                                          "paragraph records that name no section",
+                                          "groups that wait for a choice"].allSatisfy(names.contains),
               names.contains(where: { !summary.contains($0) })
         else { throw fail("outline status did not report every section and the order of sections") }
         for line in status {
@@ -52,6 +52,8 @@ public enum WriteRewrite {
                 guard line.hasSuffix("\tstands as approved") else { throw fail("the order of sections does not stand as approved; a rewrite follows an outline approved as a whole") }
             } else if name == "sections removed since their approval" || name == "paragraph records that name no section" {
                 guard line.hasSuffix("\t0") else { throw fail("\(name): not 0; a rewrite follows an outline approved as a whole") }
+            } else if name == "groups that wait for a choice" {
+                guard line.hasSuffix("\t0") else { throw fail("\(name): not 0; a rewrite writes the paragraphs the author chose") }
             } else if !summary.contains(name) {
                 guard line.hasSuffix("\tstands as approved") else {
                     throw fail("the section \(CiteOrder.visible(name)) does not stand as approved; a rewrite follows an outline approved as a whole")
@@ -183,8 +185,8 @@ public enum WriteRewrite {
         guard let data else { return (["the staging directory holds no \(mapFile): list each paragraph written from the outline"], []) }
         // With destinations, only the records whose section goes to the document being rewritten.
         let own = sections(of: parts, in: outline)
-        let records = outline.paragraphs.compactMap(\.value).filter { record in
-            !record.has("dropped") && (own.map { ids in ids.contains { WriteFromOutline.same(record["section"]?.string, $0) } } ?? true)
+        let records = outline.kept.filter { record in
+            own.map { ids in ids.contains { WriteFromOutline.same(record["section"]?.string, $0) } } ?? true
         }
         let ids = records.compactMap { $0["id"]?.string }
         let rows = (try? ReviseLedger.lines(ledger)) ?? []
@@ -294,7 +296,7 @@ public enum WriteRewrite {
     /// map names up to the one the map names next, in reading order.
     static func commitments(records: [(String, String)], outline: Outline, stagedMain: URL, source: TreeSource,
                             ledger: Data, discourse: Data) -> [String] {
-        guard OutlineCommitments.plansAny(outline.paragraphs.compactMap(\.value)),
+        guard OutlineCommitments.plansAny(outline.kept),
               let order = try? ReadingOrder(mainFile: stagedMain, source: source), let rows = try? ReviseLedger.lines(ledger) else { return [] }
         var placed: [(position: [Int], id: String)] = []
         for row in rows where !row.isRetired {
@@ -322,7 +324,6 @@ public enum WriteRewrite {
     }
 
     static func outline(_ directory: URL) throws -> Outline {
-        let text = try WriteFromOutline.read(directory).map { String(decoding: $0, as: UTF8.self) }
-        return Outline(sections: text[0], paragraphs: text[1], approvals: text[2])
+        Outline(files: try WriteFromOutline.read(directory))
     }
 }

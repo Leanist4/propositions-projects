@@ -17,6 +17,25 @@ history and the issues they name.
   `propositions:prop-proofread`. `WRITING.md` beside the flow keeps the record. `docs/FLOW.md` says what follows the flow and
   what follows the manuscript, how a paragraph with its topic sentence and a destination are recorded, and that a statement
   stands once.
+- The outline skills use the plugin's command-line tool for three of their checks where it is installed
+  and is version 0.9.0 or later: the format after a write, the locators, and what stands as approved
+  (#102). On other machines they use their `jq` commands as before. What only the tool
+  reports is told to the author and stops no approval; `write prepare` still refuses such an outline. `propositions outline check` and
+  `outline locators` take `--copies` for the copies an approval keeps, and `outline locators --list`
+  writes the files the premise check may read. In the source at 0.9.0, which is not released, so
+  nothing changes for a user yet.
+- An outline can hold paragraphs of which only some will stay: one that could stand in either of two
+  places, or two versions of one (#99). A fourth file, `outline-choices.jsonl`, has one line for each
+  group, with its options and, once the author chose, the option taken; the paragraph records say
+  nothing about it. Which records are in the article is worked out from it by `outline check`,
+  `status`, `show` and `length` (`3 to 4 record(s)` while a choice is open) and by `write prepare`,
+  which writes no paragraph that waits for a choice or was not chosen. An approval covers every
+  option, so a choice made later needs no new one, and sections that share an open group are approved
+  together. `outline status` prints one more line, `groups that wait for a choice`. The old key
+  `alternative_to` is in no format; an author converts it once. In the source at 0.9.0, which is not
+  released: until then `prop-write` and `prop-reorganize` look at the file themselves. When the author takes
+  another option after a paragraph of the first was written, `outline trace` reports that paragraph
+  until it is taken out of the manuscript; no command takes it out.
 - `flow`: the order of a flow has six properties, written in `docs/FLOW.md` and reported by the sequential reading with the
   kinds it has: cases are framed, a topic is treated once, the reader is not left with a question, the general case comes
   first, and a complete example that comes later can be announced. Three operations change the order without changing the
@@ -127,6 +146,21 @@ history and the issues they name.
   not released, so the agreement check still has its agent read the markers.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
+- A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
+  has when it begins, and `hands_on`, what it leaves the reader with (#140). Both are optional, and an
+  outline without them is read and written as before, except that `outline-point-reader` now also reports
+  a paragraph whose points stand in another order than its record gives them, which the writing rule never allowed. A paragraph written from a record that carries one
+  may open with a topic sentence, hold linking sentences and, with `"order": "free"`, make its points in
+  another order; neither sentence may make a claim that no point states, and `outline-point-reader` reports
+  one that does, and an order the record does not leave free. The vocabulary of moves has `transition` for
+  such sentences. `propositions outline check` checks the three keys, in the source at 0.9.0, which is
+  not released; the write check of the skills checks them now.
+- The premise check of an outline reports two more kinds of finding: a point that gives an example, a
+  definition or a result which nothing before it asks for (#141), and two neighbouring paragraphs of which
+  the first does not lead to the second (#140). The obligation of the group `motivation` stays a gap: it is
+  about the propositions of a ledger, and a record cannot say yet which obligation it covers (#62).
+- When it drafts an outline, `prop-outline-draft` asks once what the article promises its reader and where each
+  promise is kept, and writes the answers as `opens` and `discharges` (#52, #140).
 
 ### Fixed
 
@@ -212,6 +246,11 @@ history and the issues they name.
 - `check-extraction-coverage.py` no longer reports `\addcontentsline` with its three arguments as
   uncovered text, and lists a step heading of a proof as excluded instead: a line that begins a
   paragraph inside `proof` and holds only `\emph{…}` or `\textit{…}` ending in a period or a colon (#214).
+- The outline skills (#89): a line of the approvals file whose string has no end no longer takes seconds to be
+  refused; what an append that failed left in that file is not called a change by hand; the abstract of an
+  apa7 manuscript, which stands before `\begin{document}`, is read; and the files of a manuscript that is
+  compiled from the root of the repository are found, when none of its includes names a file that
+  is there from the directory of the main file; `propositions write` still refuses such a manuscript.
 - `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
   a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
   `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
@@ -274,6 +313,12 @@ history and the issues they name.
   texts find a phrase over a line break and do not take a heading for an opening (#203).
 - The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
   installs `propositions`.
+- `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
+  `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
+- `prop-approve` says beside a section whose paragraphs do not carry it, or that has no paragraph, that an
+  approval approves it like that; finds a section the author names by its heading; and shows and records
+  nothing when the check stops at any step (#89). The heading of an abstract without one stays "Abstract" in
+  every language.
 
 ## [0.24.5] - 2026-12-22
 
