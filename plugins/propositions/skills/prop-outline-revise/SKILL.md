@@ -15,6 +15,7 @@ description: >-
   (/propositions:prop-annotate).
 allowed-tools:
   - Read
+  - Write
   - Edit
   - Bash
   - AskUserQuestion
@@ -44,8 +45,8 @@ approval record ("Ids are stable", under "revise").
 
 ## The plugin's tool
 
-The shared file runs three of its checks with the plugin's command-line tool where that is
-installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+The shared file writes the records and runs three of its checks with the plugin's command-line tool
+where that is installed ("Writing a record", "The plugin's tool"). The call of the launcher names the plugin's
 data directory, which only this text receives. Put these two lines before the shared file's lines in
 every Bash call that uses `CLI`:
 
@@ -64,7 +65,7 @@ Follow these sections of the shared file, without restating their steps here:
   that begin every call";
 - "revise", with the two steps of "draft" it refers to: step 2, for a file the author points to,
   and step 3, for what comes first;
-- "The plugin's tool, for three of the checks";
+- "The plugin's tool";
 - after the edits, the checks that "revise" runs: "The write check", "Locators: do they
   resolve" and "References to another outline: do they resolve";
 - then "status" as a whole (its write check on both files, then its two commands), to say which

@@ -107,6 +107,10 @@ public enum PropositionsCLI {
                 return OutlineRun.reorder(directory: reorder.directory, order: reorder.order, write: reorder.write,
                                           workingDirectory: workingDirectory)
             }
+            if let edit = command as? OutlineEditOptions {
+                return OutlineRun.edit(directory: edit.directory, changes: edit.changes, backup: edit.backup, new: edit.new, write: edit.write,
+                                       workingDirectory: workingDirectory)
+            }
             if let locators = command as? OutlineLocatorsOptions {
                 return OutlineRun.locators(
                     directory: locators.directory, copies: locators.copies, root: locators.root, list: locators.list, workingDirectory: workingDirectory)
@@ -687,7 +691,7 @@ struct OutlineOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "outline",
         abstract: "Mechanical checks for the files of an article outline.",
-        subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self, OutlineShowOptions.self, OutlineReorderOptions.self])
+        subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self, OutlineShowOptions.self, OutlineReorderOptions.self, OutlineEditOptions.self])
 }
 
 struct OutlineCheckOptions: ParsableCommand {
@@ -786,6 +790,52 @@ struct OutlineReorderOptions: ParsableCommand {
     var order: String
 
     @Flag(help: "Write the two files.")
+    var write = false
+}
+
+struct OutlineEditOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "edit",
+        abstract: "Add, change, move and remove records of an outline, from a file of plain text.",
+        discussion: """
+            The words of a record are written in the file as they are, one line each, with their \
+            backslashes and quotes; this command writes the JSON. A line that begins with @ begins a \
+            change:
+              @add paragraph p-7 after p-6
+              @add point p-7.1 in p-7
+              text = The slope $\\beta$ is "small" in every panel.
+              @change paragraph p-3
+              dropped = Said in the introduction.
+              from[2].file = paper/main.tex
+              from[2].starts = We call a test \\emph{fair}
+              carry := true
+              delete note
+              @move section s-method before s-results
+              @remove point p-2.4
+            The kinds are section, paragraph, point and choice; a place is before, after or in, and an \
+            id; a section without a place goes last, also one with a parent. `=` takes the rest of the \
+            line as text, `:=` as JSON. All changes are made together. A line of the outline that no \
+            change names keeps its bytes.
+            A dry run unless --write is given. Refused when a new id is in use or was in an approval, when \
+            a line gives a key that the format does not have and the record neither, when two lines of one \
+            change set the same key, or when the result would not pass outline check.
+            Exit codes: 0 written, or nothing to change; 1 a dry run; 2 refused, or a file cannot be \
+            read or written.
+            """)
+
+    @Argument(help: "The directory that holds the outline files.")
+    var directory: String
+
+    @Option(help: "The file of changes.")
+    var changes: String
+
+    @Option(help: "A directory outside the outline's, where the files as they are get copied first, each time into a new directory before-edit-<n>. Needed with --write, but not with --new.")
+    var backup: String?
+
+    @Flag(help: "Make the section file and the paragraph file of an outline that does not exist yet.")
+    var new = false
+
+    @Flag(help: "Write the files.")
     var write = false
 }
 

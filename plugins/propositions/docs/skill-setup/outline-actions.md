@@ -136,12 +136,85 @@ two long numbers apart, which one before 1.7 does not, and that this `git` is 2.
 the first version with a setting the commands rely on ("Resolve paths" says which). On a
 system whose packaged `jq` or `git` is older, the skill stops there. The commands of this file are allowed by an exception of the
 repository's Swift rule. Three of them (the write check, the locators and the first command of status) are
-done by the plugin's tool where it is installed and new enough ("The plugin's tool, for three of the
-checks"); the `jq` stays for the machines without it. The others have no command of the tool yet.
+done by the plugin's tool where it is installed and new enough ("The plugin's tool"), and there it
+writes the records too; the `jq` stays for the machines without it. The others have no command of the
+tool yet.
 
 ### Writing a record
 
-Records are written with the Write and Edit tools, one JSON object per line. Inside a JSON
+**With the tool** ("The plugin's tool"), this skill writes no JSON for a record. It writes the changes
+as plain text with the Write tool, into `$STAGE/changes.txt` (the full path written out), and the tool
+makes them:
+
+```bash
+"${CLI[@]}" outline edit --changes="$STAGE/changes.txt" --backup="$STAGE" --write -- "$O"
+```
+
+A line of the file that begins with `@` begins a change, and the lines under it give the keys:
+
+```text
+@add paragraph p-7 after p-6
+enters_with = Does the bound hold for small samples?
+from[1].file = paper/main.tex
+from[1].starts = We call a test \emph{fair}
+@add point p-7.1 in p-7
+text = The slope $\beta$ is "small" in every panel.
+@change paragraph p-3
+dropped = Said in the introduction.
+delete note
+@move section s-method before s-results
+@remove point p-2.4
+```
+
+- **What it can do:** `@add`, `@change`, `@move` and `@remove`, for a `section`, a `paragraph`, a
+  `point` or a `choice` (a group of `outline-choices.jsonl`), by its `id`. All the changes of a file are
+  made together, in their order.
+- **The text:** what follows `=` to the end of the line is the text, as it is: write every backslash
+  and every quote once, and nothing around it. A text is one line, however long it is. White space at
+  either end is not part of it. What follows `:=` is JSON, for a value that is not a string:
+  `carry := true`, `length := 800`, `uses := ["p-2"]`, `options := [["p-3"], ["p-4"]]`. `delete` and a
+  key takes the key out.
+- **The keys:** those that `docs/OUTLINE.md` has for the kind, and those the record has already, each
+  once in a change. A key of the author's own is added to a record by hand.
+- **Inside a list:** entries are counted from 1, and the next number adds one: `from[2].label = thm:1`,
+  `delete replaces[1]`. After a `delete` of an entry no other line of that change counts in the same
+  list: a second `@change` of the record does, and it counts the entries that are left. A point is no
+  key of its paragraph: it has changes of its own.
+- **The place:** `before` or `after` another record of the kind; `in` a section for a paragraph and
+  `in` a paragraph for a point, which puts it last there. A paragraph takes the section of its place. A
+  section goes after another and the sections under that one, and takes its own sections and all their
+  paragraphs along; what it is under is its `parent`. A new section without a place goes last, also one
+  with a `parent`, so give it one.
+- **What it says:** one line for each record that changed, the directory with copies of the files as
+  they were (`before-edit-1`, `before-edit-2`, … in the stage directory), and `ok outline edit: written`
+  or `ok outline edit: nothing to change`. That line stands for the `ok` line of the write check: the
+  outline was checked before anything was written. An `EMPTY` line means what it means there.
+- **When it refuses:** a new `id` that is in use or was in an approval, a change that names no record,
+  or an outline that would not pass the check. It says which line or which records, and nothing is
+  written: correct `changes.txt` and run it again. What the check says counts the lines of the files as
+  they would be. When it finds fault with a record that no change names, the outline had that fault
+  before: show it to the author, and correct it in the same file of changes with their word. An `id` that
+  two records have, a record without one, a key written twice in a record and a line that is not JSON
+  cannot be corrected by a change: correct that line itself with the Edit tool, with their word too.
+- **What only the author can settle:** a `uses` or a `discharges` that no longer fits after a move, a
+  merge, a split or a record that is left out. The tool writes nothing while such an entry is there, so
+  tell the author first and make the edit with what they decide. When they leave the entry open, make
+  this edit as "Without the tool" says, and run the write check after it.
+- **When it says that a file is written already:** another file could not be written. Take the edit back
+  from the copies it named, as below, before anything else.
+
+A `propositions: NOT RUN`, or status 126 or 127, means that nothing was done: go on as without the tool.
+After any other status than 0, 1 and 2 the edit may be made in part: compare the files with the copies
+first. To take an edit back, copy the files of its `before-edit-` directory over those of the
+outline, after the author agrees. That also takes back every later edit and whatever was changed by hand
+since then, so say that first:
+
+```bash
+B="$STAGE/before-edit-1"
+cp "$B/outline-sections.jsonl" "$SEC" && cp "$B/outline-paragraphs.jsonl" "$PAR" && { if [ -e "$B/outline-choices.jsonl" ]; then cp "$B/outline-choices.jsonl" "$CHO"; else rm -f "${CHO:?}"; fi; } && echo 'ok the edit is taken back'
+```
+
+**Without the tool**, records are written with the Write and Edit tools, one JSON object per line. Inside a JSON
 string, write every backslash of the text twice (`\\beta`) and every double quote as `\"`, and
 write a space where the text has a line break.
 
@@ -537,19 +610,21 @@ outermost one, the lines that begin every call stop for the new stage directory 
 command has run. Whatever was shown
 from the old one no longer counts as shown: an approval needs the sections shown again.
 
-### The plugin's tool, for three of the checks
+### The plugin's tool
 
 The write check, the locators and the first command of status can be done by the plugin's
-`propositions` tool, whose answers are the same and which looks at more of the format (issue 102).
+`propositions` tool, whose answers are the same and which looks at more of the format (issue 102). It
+also writes the records, with the escapes of JSON made by it (issue 281).
 It is a macOS program, and an older one does not know every key of the format. So ask once in a
 session, after the paths are known; the skill's own text sets `CLI`, the call of the launcher:
 
 ```bash
-V=$("${CLI[@]}" --version 2>/dev/null) && printf '%s\n' "$V" | jq -R -s -e 'test("^[0-9]+[.][0-9]+[.][0-9]+\n$") and ([scan("[0-9]+") | tonumber] | .[0:2] >= [0, 9])' >/dev/null 2>&1 && echo 'ok the tool does the three checks' || echo 'the tool is not used: it is not installed here, or is older than 0.9.0'
+V=$("${CLI[@]}" --version 2>/dev/null) && printf '%s\n' "$V" | jq -R -s -e 'test("^[0-9]+[.][0-9]+[.][0-9]+\n$") and ([scan("[0-9]+") | tonumber] | .[0:2] >= [0, 9])' >/dev/null 2>&1 && echo 'ok the tool is used' || echo 'the tool is not used: it is not installed here, or is older than 0.9.0'
 ```
 
-- `ok the tool does the three checks`: in each of the three sections below, run the block that begins
-  with `"${CLI[@]}"` in place of the block of `jq` it stands beside. When such a call prints
+- `ok the tool is used`: write records as "Writing a record" says for the tool, and in each of the
+  three sections below run the block that begins with `"${CLI[@]}"` in place of the block of `jq` it
+  stands beside. When such a call prints
   `propositions: NOT RUN`, or ends with a status other than 0, 1 and 2, nothing was checked: run the
   `jq` block instead.
 - The other line: run the blocks of `jq`, and none that begins with `"${CLI[@]}"`. Nothing is
@@ -1082,7 +1157,17 @@ while a command runs.
      space where the file has the line break, until the words occur once.
    - Do not write `lines`. Line numbers are optional in the format, and this skill does not
      record them.
-7. Write the two files into the stage directory with the Write tool, as
+7. Write the two files into the stage directory. With the tool, write the whole outline as changes
+   (`@add section`, `@add paragraph … in …`, `@add point … in …`, in the order of the outline) into
+   `$STAGE/changes.txt`, and run this, again from the same corrected file whenever something below has
+   to be corrected:
+
+   ```bash
+   rm -f "${STAGE:?}/outline-sections.jsonl" "${STAGE:?}/outline-paragraphs.jsonl" "${STAGE:?}/outline-choices.jsonl"
+   "${CLI[@]}" outline edit --new --changes="$STAGE/changes.txt" --write -- "$STAGE"
+   ```
+
+   Without it, write them with the Write tool, as
    `$STAGE/outline-sections.jsonl` and `$STAGE/outline-paragraphs.jsonl` (the full path written
    out). Run the write check on both, then "Locators: do they resolve" and "References to
    another outline: do they resolve" with `P="$STAGE/outline-paragraphs.jsonl"`. Correct the staged files until every check prints `ok`.
@@ -1204,7 +1289,8 @@ spelling of it:
 printf 'ok outline directory: %s\n' "$O"
 ```
 
-Read those files first, and edit the lines concerned with the Edit tool. A file the
+Read those files first. With the tool, make the changes as "Writing a record" says, with the
+moves as moves, so that no text is typed again; without it, edit the lines concerned with the Edit tool. A file the
 author points to during a revision (a note a point now rests on) is read under the rule of
 draft, step 2: only after the manuscript check accepts it. Run the call
 again after every reply of the author, before the next edit: the reply arrives in a later
@@ -1385,7 +1471,7 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   up on a later line, name a record that has left the file, or name a record that carries
   `dropped`. Tell the author; do not delete the entry yourself.
 
-After the edits, run the write check on each file that was edited, and the check of the choices when
+After the edits, run the write check on each file that was edited (`ok outline edit: written` stands for it), and the check of the choices when
 the outline has them. Whenever the paragraph
 file was edited, whatever the edit, run "Locators: do they resolve" and then "References to
 another outline: do they resolve": a record of another outline may have gone since the last
