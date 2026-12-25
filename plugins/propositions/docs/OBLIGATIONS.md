@@ -429,10 +429,11 @@ findings, or leaves records, about units under an id of its own.
 - The warning of `validate-verification.py` that two methods disagree on a
   proposition. It has no rule id of its own, and what it reports is part of what
   `records:not-refuted` reports, which takes its place in the Swift command.
-- That command's lines `stale` and `same-model`. They say which records are about
-  an earlier version, and which second reading is by the model of the first. They
-  settle no entry by themselves: the outcome rules (issue #71) use them to say
-  which records count.
+- That command's lines `stale`, `set-aside` and `same-model`. They say which
+  records are about an earlier version, which propositions have a verdict against
+  them that no longer counts for that reason and that nothing replaced, and which
+  second reading is by the model of the first. They settle no entry by
+  themselves: the outcome rules (issue #71) use them to say which records count.
 - The proofread layers E8, E9 and E10. The layer table of the proofread skill
   defines them, but its per-proposition walk does not list them, so a verdict
   does not show that they were read. Each has an entry that is a gap.

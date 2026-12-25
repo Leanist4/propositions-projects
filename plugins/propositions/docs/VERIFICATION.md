@@ -91,8 +91,9 @@ full id:
 jq -jcS --arg id "$id" 'select(.id == $id) | del(.location, .notes, .cited_by_inferred)' main.jsonl | shasum -a 256
 ```
 
-(`jq` stops at a ledger line that begins with `//`, and escapes U+007F, which
-the form above does not.)
+(`jq` stops at a ledger line that begins with `//`. It also escapes U+007F and
+writes a number that has an exponent in its own way, `1e2` as `1E+2`, which the
+form above does not.)
 
 The validator computes each digest again. An input that differs, or a
 proposition that is no longer in the ledger, makes the record `stale`: it is
@@ -163,6 +164,10 @@ external source gives it. Written as a verification record, it is:
 | `inferred` | `partial` | `notes` says what was inferred |
 | `unsupported` | `unresolved` | `notes` says which source was searched: a source that is silent does not show the statement false, so it is not `refuted` |
 
+By [the rule below](#which-verdict-counts) a `partial` stands against its
+proposition, so a claim that its source only implies is one that `not-refuted`
+names until a later verdict replaces the record.
+
 `method` is a custom value, `x-source-check`. There is no exporter, because a
 claim of `tschema.jsonl` does not say which proposition it is about. Its `id` is
 the claim's own, not an id of a ledger, and its `text` and `location` belong to
@@ -187,14 +192,20 @@ it judges. Within one of these:
 3. A record that is `stale` does not count.
 4. Of the records without `covers`, `inputs`, `supersedes` and `judges`, only
    the latest verdict counts: the greatest `checked_at`, and on the same day the
-   later line. Nothing else goes by date.
+   later line. The latest is picked before the replaced records are left out, so
+   an earlier one does not come back when the latest is replaced. Nothing else
+   goes by date.
 5. Of the verdicts that are left the unfavourable one stands: `refuted`, then
    `partial`, then `supported`.
 
 So a proposition that was found wrong and read again on the same text needs a
 record that names the earlier one; without that the earlier one stands. When the
-text was corrected in between, the earlier record is stale and need not be named,
-unless it has no `inputs`.
+text was corrected in between, the earlier record is stale and need not be named
+when the new one lists in its `inputs` everything that the earlier one lists,
+each in its present version. When the earlier one has no `inputs`, or lists
+something that the new one leaves out, such as a model, nothing shows that what
+was found wrong was read again: name the earlier one. Until then `not-refuted`
+does not decide about the proposition, and the validator says so with `set-aside`.
 
 `supersedes` names a record by its digest: the SHA-256 of the whole record in the
 form described under [Inputs](#inputs), with no key left out. The order of the keys
@@ -266,6 +277,7 @@ warning below. It also reports:
 | `stale` | note | An input has changed since it was read, or cannot be read |
 | `same-model` | warning | A `cross_model` record names the model of the first reading |
 | `not-refuted` | warning | By [the rule above](#which-verdict-counts), a verdict of `refuted` or `partial` stands on a proposition that is not retired |
+| `set-aside` | note | A verdict of `refuted` or `partial` on a proposition that is not retired no longer counts, because something it read has changed, and no verdict on the present version that lists the same `inputs` stands instead. `not-refuted` does not decide about such a proposition, unless another verdict stands against it |
 
 A `not-refuted` line names every verdict on the proposition, so two methods that
 disagree are seen in it, and then the records that stand against it with their
@@ -275,7 +287,7 @@ digests:
 [not-refuted] 019e2fbe-…: lean=supported, proofread (derivation)=partial; against it: L2 (2bb44f14…)
 ```
 
-The last three do not change the exit code. `--report <file>` also writes the
+The last four do not change the exit code. `--report <file>` also writes the
 report of [`CHECK-REPORT.md`](CHECK-REPORT.md): which records or propositions each
 rule examined, which gave it nothing to compare, which it skipped and why, and the
 SHA-256 of every file that was read.
@@ -364,10 +376,16 @@ run:
 
 `ledger_sha256` is the SHA-256 of the ledger's bytes. When the ledger has changed
 since, the run stops, and `--read-ledger <file>` gives it the one that was read,
-for instance from the git history; the records then name the versions that were
-read, and the validator says which of them are stale. Without the note and without
-`--read-ledger` the command says that nothing shows which ledger was read. A line
-marked `[-]` was not read, and its record has no `inputs`. The proofread skill does
+for instance from the git history; the records then name the propositions in the
+versions that were read, and the validator says which of them are stale. Without
+the note and without `--read-ledger` the command says that nothing shows which
+ledger was read. `--read-ledger` says nothing about other files: a file given with
+`--input` or found through `--artifact-root` is recorded with its present digest,
+and unless the note lists it the command names it on standard error, because
+nothing shows that it is as it was read. The files in the note's `inputs` are
+recorded for every proposition, so the note cannot state the version of an
+artifact that belongs to one of them only. A line marked `[-]` was not read: its
+record has no `inputs`, and its `covers` says only which walk left it out. The proofread skill does
 not write the note yet: it writes what it writes today until the plugin pins a
 binary with this command.
 

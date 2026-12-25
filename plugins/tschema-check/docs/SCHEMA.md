@@ -52,6 +52,8 @@ When a result is written as a verification record of the propositions plugin (it
 | `inferred` | `partial` | `notes` says what was inferred |
 | `unsupported` | `unresolved` | `notes` says which source was searched |
 
+A `partial` record stands against its proposition, so a claim that its source only implies is reported until a later verdict replaces the record.
+
 There is no exporter. A verification record names a proposition of a ledger by its full id, and a claim does not say which proposition it is about: its `id` is its own, and its `text` and `location` belong to the checked document. Matching by text would hand a verdict to another proposition. `semantic_distance` and `drift_type` have no counterpart in a verdict; they stay here.
 
 ## `relation` — how two statements relate

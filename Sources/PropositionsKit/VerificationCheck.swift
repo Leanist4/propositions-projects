@@ -27,6 +27,8 @@ enum VerificationCheck {
         var stale: [Finding] = []
         var sameModel: [Finding] = []
         var refuted: [Refuted] = []
+        /// The propositions of which a verdict against them is about an earlier version and nothing stands instead.
+        var setAside: [(id: String, message: String)] = []
         /// Every verdict that the valid records give, judgements on warnings included, for the outcome rules (issue 71).
         var verdicts: [VerificationVerdicts.Verdict] = []
         /// The files the records name, as they are now.
@@ -193,7 +195,7 @@ enum VerificationCheck {
                 continue
             }
             // Two records of the new format on one line of a checklist are two readings when anything of the new fields differs.
-            let key = [record.propID, record.method, record.evidenceRef.map { "=" + $0 } ?? "", record.isPlain ? "" : record.digest].map { JSONKey($0) }
+            let key = [record.propID, record.method, record.evidenceRef.map { "=" + $0 } ?? "", record.isOfEarlierFormat ? "" : record.digest].map { JSONKey($0) }
             if let earlier = seen[key] {
                 let finding = Finding(code: "V6", line: line, message: "duplicate of line \(earlier) (same prop_id, method, evidence_ref)")
                 outcome.warnings.append(finding)
@@ -220,9 +222,10 @@ enum VerificationCheck {
         outcome.rules = rules.all
         outcome.rules.append(staleRule(lines: lines.map(\.line), valid: valid, state: present.state))
         outcome.rules.append(sameModelRule(lines: lines.map(\.line), valid: valid, currency: currency, findings: outcome.sameModel))
-        let (rule, refuted) = notRefuted(ledger: ledger, verdicts: verdicts, broken: broken)
+        let (rule, refuted, setAside) = notRefuted(ledger: ledger, verdicts: verdicts, broken: broken)
         outcome.rules.append(rule)
         outcome.refuted = refuted
+        outcome.setAside = setAside
         outcome.files = present.files
         return outcome
     }
@@ -307,9 +310,9 @@ enum VerificationCheck {
 
     /// `records:not-refuted`: decided for each proposition that is not retired.
     private static func notRefuted(ledger: VerificationLedger, verdicts: [JSONKey: [VerificationVerdicts.Verdict]],
-                                   broken: [JSONKey?: [Int]]) -> (CheckReport.Rule, [Refuted]) {
+                                   broken: [JSONKey?: [Int]]) -> (CheckReport.Rule, [Refuted], [(id: String, message: String)]) {
         var rule = CheckReport.Rule("not-refuted", unit: .proposition)
-        var refuted: [Refuted] = []
+        var refuted: [Refuted] = [], setAside: [(id: String, message: String)] = []
         let retired = ledger.rows.map { Ledger.retires($0["retired"]) }
         let names = CheckReport.names(of: zip(ledger.rows, retired).map { ($0.line, $0.id.string, $1) })
         var count: [JSONKey: Int] = [:]
@@ -322,6 +325,8 @@ enum VerificationCheck {
             guard count[JSONKey(id)] == 1 else { rule.skipped.append(.init(name, "another proposition has the same id")); continue }
             let own = verdicts[JSONKey(id)] ?? []
             let outdated = own.flatMap(\.outdated)
+            let aside = "the verdict against it on line(s) \(lines(outdated.map(\.line))) is about an earlier version, and no verdict on the present one that read the same things stands instead"
+            if !outdated.isEmpty { setAside.append((id, aside)) }
             if own.contains(where: \.isAgainst) {
                 let found = Refuted(row: row, verdicts: own)
                 refuted.append(found)
@@ -330,14 +335,14 @@ enum VerificationCheck {
             } else if let errors = broken[JSONKey(id)] ?? broken[nil] {
                 rule.skipped.append(.init(name, "line(s) \(lines(errors)) of the records have an error and may hold a verdict on it"))
             } else if !outdated.isEmpty {
-                rule.skipped.append(.init(name, "the verdict against it on line(s) \(lines(outdated.map(\.line))) is about an earlier version, and none on the present one stands instead"))
+                rule.skipped.append(.init(name, aside))
             } else if own.contains(where: { $0.status != nil }) {
                 rule.examined.append(name)
             } else {
                 rule.nothingToCompare.append(name)
             }
         }
-        return (rule, refuted)
+        return (rule, refuted, setAside)
     }
 }
 
@@ -365,7 +370,9 @@ struct ValidateVerificationOptions: ResultCommand {
             without evidence; V6 a record given twice, which is a warning. stale: an input that a \
             record names has changed since it was read. same-model: a cross_model record that names \
             the model of the first reading. not-refuted: a proposition on which the verdict of a \
-            method that counts now is refuted or partial. The last three do not fail the command.
+            method that counts now is refuted or partial. set-aside: a proposition on which such a \
+            verdict no longer counts, because something it read has changed, and no verdict on the \
+            present version that read the same things stands instead. The last four do not fail the command.
             The files that records name are found from the ledger's directory.
             Exit codes: 0 no error; 1 at least one of V1 to V5; 2 a file cannot be read, or an \
             argument is wrong.
@@ -408,6 +415,7 @@ struct ValidateVerificationOptions: ResultCommand {
         var lines = ["Records: \(PythonText.path(records)) (\(outcome.lineCount) line(s))", "Ledger:  \(PythonText.path(ledger)) (\(rows.idCount) id(s))"]
         lines += (outcome.errors + outcome.warnings + outcome.stale + outcome.sameModel).map(\.rendered)
         lines += outcome.refuted.map { "[not-refuted] \($0.row.id.string!): \($0.message)" }
+        lines += outcome.setAside.map { "[set-aside] \($0.id): \($0.message)" }
         lines.append(outcome.errors.isEmpty ? "✓ ALL VERIFICATION CHECKS PASSED" : "=== \(outcome.errors.count) ERROR(s) ===")
         let inputs = [CheckReport.Input(path: records, bytes: recordBytes), .init(path: ledger, bytes: ledgerBytes)]
         return (CommandResult(stdout: lines, exitCode: outcome.errors.isEmpty ? 0 : 1),

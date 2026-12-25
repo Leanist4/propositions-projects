@@ -101,6 +101,13 @@ public struct VerificationRecord: Sendable {
     public var isAgainst: Bool { status == "refuted" || status == "partial" }
     /// Whether the record has none of the fields that say what it counts for, as one of the earlier format.
     public var isPlain: Bool { covers.isEmpty && inputs.isEmpty && supersedes.isEmpty && judges == nil }
+    /// Whether the record has none of the fields of issue 62 at all.
+    var isOfEarlierFormat: Bool { isPlain && readAt == nil && model == nil && concerns.isEmpty }
+
+    /// Whether this record read, in whatever version, each thing that `other` read.
+    func lists(everyInputOf other: VerificationRecord) -> Bool {
+        other.inputs.allSatisfy { wanted in inputs.contains { $0.kind == wanted.kind && JSONKey($0.ref) == JSONKey(wanted.ref) } }
+    }
 
     init(line: Int, value: JSONValue) {
         func strings(_ value: JSONValue?) -> [String] { value?.array?.compactMap(\.string) ?? [] }

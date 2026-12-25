@@ -207,7 +207,8 @@ history and the issues they name.
   propositions. All are optional, and a record without them stays valid. `docs/VERIFICATION.md` describes them, what
   `supported` means after an empirical walk, and which verdict counts: methods and readings are kept apart, a
   record on earlier inputs does not count, and of two readings of one text the unfavourable one stands unless
-  the later one names it.
+  the later one names it. A verdict against a proposition on earlier inputs is settled only by one that names it
+  or lists everything it had read; until then the validator says that it was set aside (`set-aside`).
 - `propositions validate verification` and `propositions records proofread` are the Swift versions of
   `validate-verification.py` and `proofread-to-verification.py` (#62). On records of the earlier format they
   print the same, except that the validator names each proposition a verdict stands against (`not-refuted`)

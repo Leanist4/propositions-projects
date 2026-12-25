@@ -215,8 +215,10 @@ struct ProofreadRecordsOptions: ResultCommand {
             proposition, the propositions it cites unless the walk is empirical, and the files given \
             with --input. --read-at, --model and --run add the day of the reading and the reader. A \
             checklist can state the same in a line `<!-- proofread-record: {...} -->`. The digests are \
-            those of the files as they are now, so convert a checklist before anything it read changes, \
-            or give the ledger as it was with --read-ledger.
+            those of the files as they are now, unless that line gives them, so convert a checklist \
+            before anything it read changes. --read-ledger gives the ledger as it was, and so the \
+            propositions; it gives no other file. Each file of which nothing shows that it is as it \
+            was read is named on standard error.
             Exit codes: 0 the records were printed; 1 a line or the note cannot be used; 2 a file \
             cannot be read or an argument is wrong.
             """)
@@ -346,23 +348,34 @@ struct ProofreadRecordsOptions: ResultCommand {
             guard let old = list.first(where: { $0.kind == new.kind && JSONKey($0.ref) == JSONKey(new.ref) }) else { list.append(new); return }
             if old.sha256 != new.sha256 { throw Stop("the \(new.kind) \(new.ref) has changed since the checklist was made") }
         }
+        /// The files whose digest is that of today and of which the note says nothing.
+        var unshown: [String] = []
+        func addPresent(_ new: VerificationRecord.Input, to list: inout [VerificationRecord.Input]) throws {
+            try add(new, to: &list)
+            let name = "\(new.kind) \(new.ref)"
+            if !facts.files.contains(where: { $0.kind == new.kind && JSONKey($0.ref) == JSONKey(new.ref) }), !unshown.contains(where: { JSONKey($0) == JSONKey(name) }) {
+                unshown.append(name)
+            }
+        }
         for item in input {
             let parts = item.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
             guard parts.count == 2, VerificationRecord.fileKinds.contains(parts[0]), !parts[1].isEmpty else {
                 throw Stop("--input \(PythonText.repr(.string(item))) is not <kind>=<path> with a kind of \(VerificationRecord.fileKinds.joined(separator: "/"))")
             }
-            try add(file(parts[0], resolve(parts[1])), to: &files)
+            try addPresent(file(parts[0], resolve(parts[1])), to: &files)
         }
 
         var lines: [String] = [], unusable: [String] = [], artifactsLeft = 0
         for entry in entries {
             do {
+                // A line out of scope was not read, so what its proposition cites is not looked up.
+                guard entry.status != "not_attempted" else { lines.append(record(entry, shown, date, facts, [])); continue }
                 var inputs = try ProofreadRecords.propositions(of: entry.row, reading: walk, in: read) + files
-                if walk == .empirical, entry.status != "not_attempted", let artifacts = entry.row.value["artifacts"]?.array, !artifacts.isEmpty {
+                if walk == .empirical, let artifacts = entry.row.value["artifacts"]?.array, !artifacts.isEmpty {
                     if let artifactRoot {
                         for artifact in artifacts {
                             guard let path = artifact["path"]?.string, !path.isEmpty else { throw VerificationLedger.Failure(message: "its proposition has an artifact without a path") }
-                            try add(file("artifact", PythonText.isAbsolute(path) ? path : resolve(artifactRoot) + "/" + path), to: &inputs)
+                            try addPresent(file("artifact", PythonText.isAbsolute(path) ? path : resolve(artifactRoot) + "/" + path), to: &inputs)
                         }
                     } else {
                         artifactsLeft += 1
@@ -374,6 +387,9 @@ struct ProofreadRecordsOptions: ResultCommand {
             }
         }
         if !unusable.isEmpty { return refuse(unusable) }
+        if !unshown.isEmpty {
+            notes.append("⚠ nothing shows that these files are as they were read; the digests are those of the files as they are now: \(unshown.joined(separator: ", "))")
+        }
         if artifactsLeft > 0 { notes.append("⚠ the artifacts of \(artifactsLeft) proposition(s) are not among the inputs; --artifact-root adds them") }
         return CommandResult(stdout: lines, stderr: notes, exitCode: 0)
     }

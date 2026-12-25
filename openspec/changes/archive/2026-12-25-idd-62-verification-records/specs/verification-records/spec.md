@@ -17,7 +17,7 @@ A verification record SHALL be one JSON object per line in a sidecar file `verif
 ---
 ### Requirement: Cross-method disagreement report
 
-`validate-verification.py` SHALL list every proposition for which one method's latest record is `supported` while another method's latest record is `refuted` or `partial`. For each such proposition it SHALL name the methods and statuses involved. Disagreements SHALL be reported as warnings, not errors. The command `propositions validate verification` does not print this warning: a proposition with such a disagreement is one that its finding `not-refuted` names, with every method and its verdict.
+`validate-verification.py` SHALL list every proposition for which one method's latest record is `supported` while another method's latest record is `refuted` or `partial`. For each such proposition it SHALL name the methods and statuses involved. Disagreements SHALL be reported as warnings, not errors. The command `propositions validate verification` does not print this warning: a proposition with such a disagreement is one that its finding `not-refuted` names, with every method and its verdict, when the proposition is not retired and no other one has its id.
 
 #### Scenario: Lean supports, proofread finds a problem
 
@@ -72,10 +72,12 @@ One function of `PropositionsKit` SHALL say which verdicts on a proposition coun
 1. A record that another record with a verdict names in `supersedes` is replaced, and stays replaced when that other record is itself replaced or goes out of date.
 2. `unresolved` and `not_attempted` are no verdicts: they do not count and they replace nothing.
 3. A record with an input whose digest is not the present one, or that names a proposition no longer in the ledger, is out of date and does not count.
-4. Of the records that have none of `covers`, `inputs`, `supersedes` and `judges` only the latest verdict counts: the greatest `checked_at`, and on the same day the later line. Nothing else goes by date.
+4. Of the records that have none of `covers`, `inputs`, `supersedes` and `judges` only the latest verdict counts: the greatest `checked_at`, and on the same day the later line. The latest is picked before the replaced records are left out, so an earlier one does not come back when the latest is replaced. Nothing else goes by date.
 5. Of the verdicts that are left the unfavourable one stands: `refuted`, then `partial`, then `supported`.
 
 A verdict is current when a record that carries it has inputs, its own proposition among them, that are all as they were read. A record that does not show this, because it has no inputs or because a file it names cannot be read, still counts when it is unfavourable; when it is `supported`, the function says that the verdict is not shown to be current.
+
+An out-of-date `refuted` or `partial` is settled by a current record that carries the verdict only when that record lists in `inputs` every input, by `kind` and `ref`, that the out-of-date one lists. Otherwise nothing shows that what was found wrong was read again, and the function names the out-of-date record as one that is not settled.
 
 #### Scenario: A walk of the derivation does not hide a walk of the data
 
@@ -92,6 +94,13 @@ A verdict is current when a record that carries it has inputs, its own propositi
 | the same, and the second names the first in `supersedes` | nothing |
 | derivation walk `refuted` on inputs that have changed, then `supported` on the present ones | nothing |
 | `proofread` `partial` without the further fields, then a derivation walk `supported` that does not name it | the first |
+| `proofread` `refuted`, then `supported` on a later day, both without the further fields, then a derivation walk `supported` that names the second in `supersedes` | nothing |
+
+##### Example: a current verdict that leaves out what was found wrong
+
+- **GIVEN** an empirical walk `refuted` whose inputs are the proposition and a model that has changed since, and a later one `supported` that lists only the proposition
+- **WHEN** the command runs
+- **THEN** it prints `[set-aside]` for the proposition and no `[not-refuted]` line, and the rule `not-refuted` of the report skips the proposition; when the later record also lists the model as it is now, or names the first in `supersedes`, there is no `[set-aside]` line and the proposition is examined
 
 ---
 ### Requirement: The command that validates verification records
@@ -103,16 +112,17 @@ A verdict is current when a record that carries it has inputs, its own propositi
 - `stale`: an input whose digest is not the present one, a proposition that is no longer in the ledger, or a file that cannot be read. It is a note, not an error.
 - `same-model`, a warning: a `cross_model` record whose `reader.model` is that of a `proofread` record on the same proposition that shares a check with it (or, like it, has no `covers`) and is neither replaced nor out of date.
 - `not-refuted`, a warning on a proposition that is not retired: a verdict of some method by some reading, a judgement on a warning excepted, that counts by "Which verdict counts" is `refuted` or `partial`. The line names every verdict on the proposition, and the records that stand against it with their digests. It takes the place of the disagreement warning.
+- `set-aside`, a note on a proposition that is not retired: a verdict against it is out of date, and no current one that lists the same inputs stands instead. The line names the records. It is no finding of the report, where it is the reason for which `not-refuted` skips the proposition.
 
-For V6, two records with the further fields are duplicates only when nothing in them differs. A record with an error is not used by the last three. They do not change the exit code, which is 0 without errors, 1 with at least one, and 2 when a file cannot be read or an argument is wrong.
+For V6, two records of which one has any of the further fields are duplicates only when nothing in them differs. A record with an error is not used by the last four. They do not change the exit code, which is 0 without errors, 1 with at least one, and 2 when a file cannot be read or an argument is wrong.
 
-With `--report <file>` the command SHALL write the report of the specification `check-report`, with the nine rules `V1` to `V6`, `stale`, `same-model` and `not-refuted`. The units of the first eight are the lines of the records that are not blank, and those of the last the propositions of the ledger. That rule skips a proposition that is retired, one whose id is not a string or is empty, one that shares its id with another one, one about which a record with an error may hold a verdict, and one against which only an out-of-date verdict stands and on which its reading has no current one. In the report of a run that stops with 2, every rule SHALL have `not_run` with the reason.
+With `--report <file>` the command SHALL write the report of the specification `check-report`, with the nine rules `V1` to `V6`, `stale`, `same-model` and `not-refuted`. The units of the first eight are the lines of the records that are not blank, and those of the last the propositions of the ledger. That rule skips a proposition that is retired, one whose id is not a string or is empty, one that shares its id with another one, one about which a record with an error may hold a verdict, and one against which only an out-of-date verdict stands and on which its reading has no current one that lists the same inputs. In the report of a run that stops with 2, every rule SHALL have `not_run` with the reason.
 
 ##### Example: an input that has changed
 
 - **GIVEN** a `refuted` record whose inputs are its proposition, a proposition it cites and the file `../main.tex`
 - **WHEN** the `claim_type` of the proposition, the text of the cited one or the file changes, or the cited one is no longer in the ledger
-- **THEN** the command prints one line `[stale]` that names the input, and no `[not-refuted]` line; when only `location` or `notes` changes it prints neither a `[stale]` line nor anything else about it; when the file is gone it says so and the refutation stands
+- **THEN** the command prints one line `[stale]` that names the input, one line `[set-aside]` that names the proposition, and no `[not-refuted]` line; when only `location` or `notes` changes it prints neither a `[stale]` line nor anything else about it; when the file is gone it says so and the refutation stands
 
 ##### Example: a second reading by the same model
 
@@ -141,15 +151,15 @@ With `--report <file>` the command SHALL write the report of the specification `
 ---
 ### Requirement: The converter records the reading
 
-`propositions records proofread --checklist <file> --ledger <file>` SHALL convert a checklist as the requirement "Proofread checklist conversion" says, with the options of `proofread-to-verification.py`. With `--reading` it SHALL add to each record `covers`, L1 to L5 for `derivation`, E1 to E7 for `empirical` and L1, L2, L3 and L5 for `ledger`, and `inputs`: the proposition, for the first and the last the propositions it cites, the files given with `--input <kind>=<path>`, and for `empirical` with `--artifact-root <directory>` the files in the `artifacts` of the proposition. `--read-at` adds `read_at`, and `--model` and `--run` add `reader`. A record for the mark `[-]` has no `inputs`.
+`propositions records proofread --checklist <file> --ledger <file>` SHALL convert a checklist as the requirement "Proofread checklist conversion" says, with the options of `proofread-to-verification.py`. With `--reading` it SHALL add to each record `covers`, L1 to L5 for `derivation`, E1 to E7 for `empirical` and L1, L2, L3 and L5 for `ledger`, and `inputs`: the proposition, for the first and the last the propositions it cites, the files given with `--input <kind>=<path>`, and for `empirical` with `--artifact-root <directory>` the files in the `artifacts` of the proposition. `--read-at` adds `read_at`, and `--model` and `--run` add `reader`. A record for the mark `[-]` has no `inputs`, and what its proposition cites is not looked up.
 
-A checklist MAY state the same in one line `<!-- proofread-record: {…} -->`, a JSON object whose keys are among `reading`, `read_at`, `reader`, `inputs` (files only) and `ledger_sha256`. An option that says something else, and a file given with `--input` that has another digest than the note gives, stop the run with 2. When the ledger does not have the digest `ledger_sha256`, the run stops with 2 unless `--read-ledger <file>` gives a ledger that has it; the digests of the propositions are then taken from that ledger. When neither the note nor `--read-ledger` says which ledger was read, the command says on standard error that nothing shows it. A checklist with a `[E6: …]` note on a walked line is refused for a reading that is not `empirical`. A note that is not in the form stops the run with 1.
+A checklist MAY state the same in one line `<!-- proofread-record: {…} -->`, a JSON object whose keys are among `reading`, `read_at`, `reader`, `inputs` (files only) and `ledger_sha256`. An option that says something else, and a file given with `--input` that has another digest than the note gives, stop the run with 2. When the ledger does not have the digest `ledger_sha256`, the run stops with 2 unless `--read-ledger <file>` gives a ledger that has it; the digests of the propositions are then taken from that ledger. When neither the note nor `--read-ledger` says which ledger was read, the command says on standard error that nothing shows it. A file given with `--input` or found through `--artifact-root` is recorded with its present digest; one that the note does not list is named on standard error, because nothing shows that it is as it was read. A checklist with a `[E6: …]` note on a walked line is refused for a reading that is not `empirical`. A note that is not in the form stops the run with 1.
 
 ##### Example: the records of a derivation walk
 
 - **GIVEN** a checklist with an `[x]`, a `[~]` and a `[-]` line
 - **WHEN** it is converted on 2026-09-26 with `--reading derivation --read-at 2026-09-25 --model m1 --run r7 --input manuscript=paper/main.tex`
-- **THEN** each record has `checked_at` 2026-09-26, `read_at` 2026-09-25, the reader and the five checks; the first two list their proposition, those it cites and `../main.tex` as inputs and the third has none; and the validator calls the two stale after `main.tex` has changed
+- **THEN** each record has `checked_at` 2026-09-26, `read_at` 2026-09-25, the reader and the five checks; the first two list their proposition, those it cites and `../main.tex` as inputs and the third has none; and the validator calls the two stale after `main.tex` has changed; the command says on standard error that nothing shows that the ledger and `../main.tex` are as they were read
 
 ##### Example: the records of an empirical walk
 
@@ -176,9 +186,9 @@ A checklist MAY state the same in one line `<!-- proofread-record: {…} -->`, a
 
 These are the differences, and the list is closed:
 
-1. The Swift validator prints the lines `not-refuted` where the Python validator prints `[WARN] disagreement`.
+1. The Swift validator prints the lines `not-refuted` where the Python validator prints `[WARN] disagreement`. On a proposition that is retired, or that shares its id with another one, the Python validator prints a disagreement and the Swift one prints nothing; the report says that it was skipped.
 2. The Swift tools read the fields of "A record says what it counts for" and the note of a checklist, and have the options that go with them.
-3. For a line that is not JSON the Swift tools say `malformed JSON` or `JSONL line <n> parse error` and do not add the parser's own words. For a file that cannot be read they name the path and do not add the system's own words.
+3. For a line that is not JSON the Swift tools say `malformed JSON` or `JSONL line <n> parse error` and do not add the parser's own words. For a file that cannot be read they name the path and do not add the system's own words; of a ledger that is not UTF-8 they say `the ledger is not UTF-8`.
 4. `NaN`, `Infinity`, an escaped surrogate that has no partner, a value nested more than 512 deep and a number whose exponent has more than 15 digits are not JSON for the Swift tools. A whole number of more than 4,300 digits stops the Python tools with 2.
 5. A ledger whose `id` is a list or an object is an input error for the Swift tools, which exit with 2; the Python tools stop with a traceback.
 6. The words of the help and of a message about a wrong argument differ, and an option of the Swift commands cannot be shortened. Both exit with 2 on a wrong argument.
@@ -187,7 +197,7 @@ These are the differences, and the list is closed:
 
 - **GIVEN** record files with every kind of error, with characters that end a line only for Python, and 400 files made from a fixed start
 - **WHEN** both validators run on them
-- **THEN** apart from the lines `not-refuted` and `[WARN] disagreement` they print the same and exit with the same code, and each proposition of a disagreement line has a `not-refuted` line
+- **THEN** apart from the lines `not-refuted` and `[WARN] disagreement` they print the same and exit with the same code, and each proposition of a disagreement line, none of them retired or with a shared id, has a `not-refuted` line
 
 ##### Example: a ledger that cannot be read
 
