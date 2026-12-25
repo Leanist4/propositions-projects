@@ -30,6 +30,8 @@ enum Overlap {
         let names = Dictionary(uniqueKeysWithValues: zip(objects.map(\.number), CheckReport.names(of: objects.map {
             ($0.number, $0.id, Ledger.retires($0.retired))
         })))
+        // The propositions that are not retired and were passed over: one of them can overlap one that was examined.
+        var passed: [String] = []
         for line in lines {
             guard let members = line.members else {
                 if line.isValue { result.units.skipped.append(.init("line \(line.number)", "not a JSON object")) }
@@ -37,6 +39,7 @@ enum Overlap {
             }
             let unit = names[line.number]!
             if line.isRetired {
+                if !Ledger.retires(line.retired) { passed.append(unit) }
                 result.units.skipped.append(.init(unit, Ledger.retires(line.retired) ? "it is retired" : "it has a retired key, whose block is not well formed"))
                 continue
             }
@@ -52,6 +55,7 @@ enum Overlap {
             }
             guard !found.isEmpty else {
                 result.absent.append(id)
+                passed.append(unit)
                 result.units.skipped.append(.init(unit, "its text is not in the manuscript as written"))
                 continue
             }
@@ -67,6 +71,7 @@ enum Overlap {
             }
             guard here.count == 1 else {
                 let places = found.map { files[$0.file].location(of: $0.range) }
+                passed.append(unit)
                 result.units.skipped.append(.init(unit, "its text stands at \(places.joined(separator: ", ")), and its location does not settle which"))
                 result.unsettled.append("\(id): its text stands at \(places.map(CiteOrder.visible).joined(separator: ", ")), and its location does not settle which")
                 continue
@@ -74,6 +79,9 @@ enum Overlap {
             placed[here[0].file].append(Placed(id: id, range: here[0].range, unit: unit))
             result.units.examined.append(unit)
             result.placed += 1
+        }
+        if !passed.isEmpty {
+            result.units.scope.append("the propositions examined, each with the others; not compared with: \(passed.joined(separator: ", "))")
         }
         for (index, file) in files.enumerated() {
             let notes = footnotes(file)
@@ -158,7 +166,7 @@ public enum OverlapRun {
             let (files, order, notes) = try Revise.manuscript(main: main, read: read)
             let result = try Overlap.find(ledger: snapshot.data, files: files, order: order)
             var units = result.units
-            units.scope = order.skippedImports.map(CheckReport.unreadImport)
+            units.scope += order.skippedImports.map(CheckReport.unreadImport)
             let report = CheckReport(command: "overlap", inputs: read.inputs([(jsonl, ledger)] + FilesRead.tree(order, main: main, given: tex)),
                                      rules: [units])
             return (CommandResult(

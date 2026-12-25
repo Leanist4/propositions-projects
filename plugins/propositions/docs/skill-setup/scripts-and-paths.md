@@ -78,8 +78,9 @@ decide whether Claude Code asks.
 No skill of this repository's plugins lists `Write`, `Edit` or `Agent`. Where the settings ask
 before a file is written, the author is asked for each file that a skill writes with those tools,
 also for a file in a stage directory, until the author allows it for the rest of the session. That
-question is Claude Code's own and comes on top of the confirmation a skill asks for. In a run with nobody to answer, such as `claude -p`, Claude Code
-refuses the write instead of asking: the settings have to allow `Write` and `Edit` before the run.
+question is Claude Code's own and comes on top of the confirmation a skill asks for. In a run with
+nobody to answer, such as `claude -p`, Claude Code refuses the write instead of asking: the settings
+have to allow `Write` and `Edit` before the run.
 
 This makes the list shorter and blocks no write. Most of the skills list `Bash`, because they
 use it at nearly every step, and a Bash command can write files. That a skill writes only the files

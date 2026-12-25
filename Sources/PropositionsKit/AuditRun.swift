@@ -13,6 +13,10 @@ public enum AuditRun {
 
     public static func run(_ kind: Kind, manuscriptRoot: String, tex: String?, format: String, report path: String? = nil,
                            workingDirectory: URL) -> CommandResult {
+        // A wrong argument, not a run that stopped: it leaves no report.
+        guard format == "md" || format == "json" else {
+            return CommandResult(stderr: ["error: --report-format is md or json"], exitCode: 2)
+        }
         let files = FilesRead()
         let (result, report) = judge(kind, manuscriptRoot: manuscriptRoot, tex: tex, format: format, read: files,
                                      workingDirectory: workingDirectory)
@@ -26,9 +30,6 @@ public enum AuditRun {
                               workingDirectory: URL) -> (CommandResult, CheckReport?) {
         func resolve(_ path: String) -> URL {
             path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
-        }
-        guard format == "md" || format == "json" else {
-            return (CommandResult(stderr: ["error: --report-format is md or json"], exitCode: 2), nil)
         }
         let root = resolve(manuscriptRoot)
         let main = tex.map(resolve) ?? root.appendingPathComponent("main.tex")
