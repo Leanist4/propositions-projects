@@ -15,7 +15,8 @@ enum CoverageCheck {
     struct Failure: Error { let message: String }
 
     struct Run: Equatable { let start: Int, end: Int, excerpt: String }
-    struct Structure: Equatable { let kind: String, start: Int, end: Int }
+    /// `text` is that of a step heading, which a run prints so that a sentence taken for one is seen.
+    struct Structure: Equatable { let kind: String, start: Int, end: Int, text: String? }
     struct Warning: Equatable { let id: String, message: String }
 
     struct Outcome {
@@ -101,6 +102,26 @@ enum CoverageCheck {
         return text.count
     }
 
+    /// The offset after the brace group that opens at `open`, or nil when it never closes.
+    private static func groupEnd(_ text: Scalars, _ open: Int) -> Int? {
+        var depth = 0, index = open
+        while index < text.count {
+            if text[index] == "\\" { index += 2; continue }
+            if text[index] == "{" { depth += 1 }
+            if text[index] == "}" { depth -= 1 }
+            index += 1
+            if depth == 0 { return index }
+        }
+        return nil
+    }
+
+    /// The text with each comment written as spaces, so that every offset stays.
+    private static func withoutComments(_ text: Scalars) -> Scalars {
+        var code = text
+        for range in comments(text) { for index in range { code[index] = " " } }
+        return code
+    }
+
     /// The offset after `[…]` when one opens at `index`, and `index` otherwise.
     private static func afterOption(_ text: Scalars, _ index: Int) -> Int {
         guard index < text.count, text[index] == "[", let close = text[index...].firstIndex(of: "]") else { return index }
@@ -147,57 +168,76 @@ enum CoverageCheck {
         }
     }
 
-    /// Each `\addcontentsline` with its three arguments. One with fewer stays text.
-    private static func contentsLines(_ text: Scalars) -> [Range<Int>] {
+    /// Each `\addcontentsline` with its three arguments. One with fewer, or with one that never closes, stays
+    /// text, and one inside a comment is none.
+    private static func contentsLines(_ source: Scalars) -> [Range<Int>] {
+        let text = withoutComments(source)
         func blanks(_ index: Int) -> Int { index + text[index...].prefix { $0 == " " || $0 == "\t" }.count }
         return matches(text) { index in
             guard var end = at(text, "\\addcontentsline", index), end == text.count || !MappedText.isLetter(text[end]) else { return nil }
             for _ in 0..<3 {
                 var open = blanks(end)
                 if open < text.count, text[open] == "\n" { open = blanks(open + 1) }
-                guard open < text.count, text[open] == "{" else { return nil }
-                end = braceEnd(text, open)
+                guard open < text.count, text[open] == "{", let close = groupEnd(text, open) else { return nil }
+                end = close
             }
             return end
         }
     }
 
-    /// Each step heading of a proof (issue 214): a line inside `proof` that begins a paragraph, holds only
-    /// `\emph{…}` or `\textit{…}`, and whose text ends in a period or a colon. Comments are left out first.
+    /// Each step heading of a proof (issue 214): a line inside `proof` that holds only `\emph{…}` or
+    /// `\textit{…}`, whose text ends in a period or a colon, and which begins a paragraph: an empty line or
+    /// the `\begin{proof}` stands before it. Comments are left out first; a line that holds only one is not
+    /// there for TeX and is no empty line.
     private static func stepHeadings(_ text: Scalars) -> [Range<Int>] {
-        var code = text
-        for range in comments(text) { for index in range { code[index] = " " } }
+        let code = withoutComments(text)
         var marks: [(end: Int, depth: Int)] = []
         for index in code.indices where code[index] == "\\" {
             if let end = at(code, "\\begin{proof}", index) { marks.append((end, (marks.last?.depth ?? 0) + 1)) }
             if let end = at(code, "\\end{proof}", index) { marks.append((end, max((marks.last?.depth ?? 0) - 1, 0))) }
         }
         func blanks(_ index: Int) -> Int { index + code[index...].prefix { $0 == " " || $0 == "\t" }.count }
+        func isBlank(_ range: Range<Int>, _ lines: Scalars) -> Bool { lines[range].allSatisfy(PythonText.isSpace) }
         var found: [Range<Int>] = []
-        var lineStart = 0, previous = Scalars()
+        var lineStart = 0
+        /// The last line before this one that is more than a comment; empty at the start and after an empty line.
+        var previous = 0..<0
         while lineStart < code.count {
             let lineEnd = code[lineStart...].firstIndex(of: "\n") ?? code.count
-            defer { (lineStart, previous) = (lineEnd + 1, Array(code[lineStart..<lineEnd])) }
+            let before = previous, line = lineStart..<lineEnd
+            defer {
+                if !isBlank(line, code) { previous = line } else if isBlank(line, text) { previous = lineEnd..<lineEnd }
+                lineStart = lineEnd + 1
+            }
             let start = blanks(lineStart)
             guard let word = at(code, "\\emph", start) ?? at(code, "\\textit", start),
-                  case let open = blanks(word), open < code.count, code[open] == "{",
-                  (marks.last { $0.end <= lineStart }?.depth ?? 0) > 0 else { continue }
-            var left = Array(PythonText.stripped(previous.asText).unicodeScalars)
-            for range in environmentMarkers(left).reversed() { left.removeSubrange(range) }
-            let end = braceEnd(code, open)
-            guard left.allSatisfy(PythonText.isSpace), end - 1 > open else { continue }
+                  case let open = blanks(word), open < code.count, code[open] == "{", let end = groupEnd(code, open),
+                  (marks.last { $0.end <= lineStart }?.depth ?? 0) > 0, before.isEmpty || beginsProof(code[before]) else { continue }
             let inner = code[(open + 1)..<(end - 1)]
-            let tail = code[end..<(code[end...].firstIndex(of: "\n") ?? code.count)]
-            guard !inner.contains("\n"), tail.allSatisfy(PythonText.isSpace), let mark = inner.last(where: { !PythonText.isSpace($0) }),
-                  mark == "." || mark == ":" else { continue }
+            guard !inner.contains("\n"), isBlank(end..<(code[end...].firstIndex(of: "\n") ?? code.count), code),
+                  let mark = inner.last(where: { !PythonText.isSpace($0) }), mark == "." || mark == ":" else { continue }
             found.append(start..<end)
         }
         return found
     }
 
+    /// Whether a line holds a `\begin{proof}` alone, with its option and its label.
+    private static func beginsProof(_ line: some Collection<Unicode.Scalar>) -> Bool {
+        let text = Array(PythonText.stripped(Array(line).asText).unicodeScalars)
+        guard let begin = at(text, "\\begin{proof}", 0) else { return false }
+        // A bracket that does not close is no option.
+        var index = MappedText.afterSpace(text, afterOption(text, begin))
+        if let label = at(text, "\\label{", index), let close = text[label...].firstIndex(where: { $0 == "{" || $0 == "}" }), text[close] == "}" {
+            index = close + 1
+        }
+        return index == text.count
+    }
+
+    private static let stepHeading = "step heading"
+
     /// Which characters are in one of the seven kinds of structure, and the floats and step headings, which a run names.
     static func excluded(_ text: Scalars) -> (mask: [Bool], named: [(kind: String, range: Range<Int>)]) {
-        let named = (floats(text) + stepHeadings(text).map { ("step heading", $0) }).sorted { $0.1.lowerBound < $1.1.lowerBound }
+        let named = (floats(text) + stepHeadings(text).map { (stepHeading, $0) }).sorted { $0.1.lowerBound < $1.1.lowerBound }
         let braced = (["label{"] + ["section", "subsection", "subsubsection", "paragraph"].flatMap { ["\($0){", "\($0)*{"] })
             .map { Array("\\\($0)".unicodeScalars) }
         let titles = text.indices.filter { text[$0] == "\\" }.compactMap { index in
@@ -246,7 +286,8 @@ enum CoverageCheck {
         var outcome = Outcome()
         var placing = CheckReport.Rule("coverage:propositions", unit: .proposition)
 
-        for (row, unit) in zip(rows, units(rows)) {
+        let names = CheckReport.names(of: rows.map { ($0.line, $0.value["id"]?.string, Ledger.retires($0.value["retired"])) })
+        for (row, unit) in zip(rows, names) {
             if row.value.has("retired") { placing.skipped.append(.init(unit, "it has a retired key")); continue }
             let written = python(row.value["location"], or: "")
             guard let location = Location.parse(written) else { placing.skipped.append(.init(unit, "its location cannot be read")); continue }
@@ -277,7 +318,10 @@ enum CoverageCheck {
         outcome.uncovered = runs.map {
             Run(start: line($0.lowerBound), end: line($0.upperBound - 1), excerpt: PythonText.stripped(norm.scalars[$0].asText))
         }
-        outcome.excluded = named.map { Structure(kind: $0.kind, start: source.line(of: $0.range.lowerBound), end: source.line(of: $0.range.upperBound - 1)) }
+        outcome.excluded = named.map { item in
+            Structure(kind: item.kind, start: source.line(of: item.range.lowerBound), end: source.line(of: item.range.upperBound - 1),
+                      text: item.kind == stepHeading ? tex[item.range].asText : nil)
+        }
             .filter { $0.start <= range.upperBound && $0.end >= range.lowerBound }
         outcome.rules = [paragraphs(source, range, shown: shown, norm: norm.scalars, lines: norm.scalars.indices.map(line), masked: masked,
                                     runs: Array(zip(runs, outcome.uncovered)), excluded: outcome.excluded), placing]
@@ -292,7 +336,7 @@ enum CoverageCheck {
         func name(_ start: Int, _ end: Int) -> String { "\(shown):" + (start == end ? "L\(start)" : "L\(start)-L\(end)") }
         rule.scope = ["the text of \(name(range.lowerBound, range.upperBound)), without comments, labels, section titles, environment "
             + "markers, lines for the table of contents, floats and step headings of a proof"]
-            + excluded.map { "left out: \($0.kind) at \(name($0.start, $0.end))" }
+            + excluded.map { "left out: \($0.kind) at \(name($0.start, $0.end))" + ($0.text.map { ": \($0)" } ?? "") }
         let filled = (1...source.starts.count).filter { !source.text[source.span($0, $0)].allSatisfy(PythonText.isSpace) }
         var parts: [ClosedRange<Int>] = []
         for line in filled {
@@ -342,49 +386,33 @@ enum CoverageCheck {
         guard let value else { return missing }
         return value.string ?? PythonText.repr(value)
     }
-
-    /// The name of each row as a unit: its id, or its line in the ledger when it has no string id or
-    /// another row that is not retired has the same one. A retired row gives way to one that is not.
-    private static func units(_ rows: [Row]) -> [String] {
-        var live: [JSONKey: Int] = [:], retired: [JSONKey: Int] = [:]
-        let named = rows.map { row -> (id: String?, retired: Bool) in
-            let block = row.value["retired"].flatMap { try? JSONSerialization.jsonObject(with: Data(Revise.dumps($0).utf8), options: .fragmentsAllowed) }
-            let item = (id: row.value["id"]?.nonEmptyString, retired: Ledger.isRetired(block))
-            if let id = item.id { if item.retired { retired[JSONKey(id), default: 0] += 1 } else { live[JSONKey(id), default: 0] += 1 } }
-            return item
-        }
-        return zip(rows, named).map { row, item in
-            guard let id = item.id, !id.hasPrefix("line ") else { return "line \(row.line)" }
-            let sharers = (live[JSONKey(id)] ?? 0) + (item.retired ? retired[JSONKey(id)] ?? 0 : 0)
-            return sharers == 1 ? id : "line \(row.line)"
-        }
-    }
 }
 
 /// `propositions validate coverage`. Exit codes: 0 nothing uncovered; 1 uncovered text; 2 bad input.
 enum CoverageRun {
     static func run(tex: String, lines spec: String, jsonl: String, main: String?, json: Bool, report path: String?,
                     workingDirectory: URL) -> CommandResult {
-        let command = "validate coverage", mode = ["lines": spec]
+        let command = "validate coverage", mode = ["lines": spec], files = FilesRead()
+        let result: CommandResult, report: CheckReport
         do throws(CoverageCheck.Failure) {
-            let (result, report) = try judge(tex: tex, spec: spec, jsonl: jsonl, main: main, json: json, workingDirectory: workingDirectory)
-            return result.saving(CheckReport(command: command, mode: mode, inputs: report.inputs, rules: report.rules), to: path,
-                                 workingDirectory: workingDirectory)
+            let judged = try judge(tex: tex, spec: spec, jsonl: jsonl, main: main, json: json, files, workingDirectory: workingDirectory)
+            result = judged.0
+            report = CheckReport(command: command, mode: mode, inputs: judged.1.inputs, rules: judged.1.rules)
         } catch {
-            let halted = CheckReport.halted(command, mode: mode, rules: [("coverage:text", .paragraph), ("coverage:propositions", .proposition)],
-                                            reason: error.message)
-            return CommandResult(stderr: ["error: \(error.message)"], exitCode: 2).saving(halted, to: path, workingDirectory: workingDirectory)
+            result = CommandResult(stderr: ["error: \(error.message)"], exitCode: 2)
+            report = .stopped(command, mode: mode, rules: [("coverage:text", .paragraph), ("coverage:propositions", .proposition)], reason: error.message)
         }
+        return result.reporting(report, to: path, workingDirectory: workingDirectory, inputs: files.asked)
     }
 
-    private static func judge(tex: String, spec: String, jsonl: String, main: String?, json: Bool, workingDirectory: URL)
+    private static func judge(tex: String, spec: String, jsonl: String, main: String?, json: Bool, _ files: FilesRead, workingDirectory: URL)
         throws(CoverageCheck.Failure) -> (CommandResult, (inputs: [CheckReport.Input], rules: [CheckReport.Rule])) {
         /// The bytes and the text of a file. The digest of the report is that of these bytes.
         func read(_ path: String) throws(CoverageCheck.Failure) -> (data: Data, text: [Unicode.Scalar]) {
             let url = PythonFiles.url(path, workingDirectory)
             guard PythonFiles.kind(url.path) == .file else { throw .init(message: "file not found: \(PythonText.path(path))") }
             do throws(PythonFiles.Unreadable) {
-                let data = try PythonFiles.bytes(url.path, shown: path)
+                let data = try PythonFiles.bytes(url.path, shown: path, files)
                 return (data, try PythonFiles.text(data))
             } catch { throw .init(message: "cannot read \(PythonText.path(path)): \(error.reason)") }
         }
@@ -400,7 +428,7 @@ enum CoverageRun {
             tex: manuscript.text, range: spec, resolved: { file in
                 file.map { ReadingOrder.following(PythonText.isAbsolute($0) ? $0 : directory + $0) } ?? mainFile
             }, target: ReadingOrder.following(PythonFiles.url(tex, workingDirectory).path), shown: shown, rows: rows)
-        let inputs = [CheckReport.Input(path: shown, bytes: manuscript.data), CheckReport.Input(path: PythonText.path(jsonl), bytes: ledger.data)]
+        let inputs = [CheckReport.Input(path: tex, bytes: manuscript.data), CheckReport.Input(path: jsonl, bytes: ledger.data)]
         let range = try CoverageCheck.range(spec, lines: CoverageCheck.Source(manuscript.text).starts.count)
         return (CommandResult(stdout: json ? object(outcome, shown, range) : lines(outcome, shown, range),
                               exitCode: outcome.uncovered.isEmpty ? 0 : 1), (inputs, outcome.rules))
@@ -410,7 +438,7 @@ enum CoverageRun {
         let count = outcome.uncovered.count
         return ["coverage \(tex) L\(range.lowerBound)-L\(range.upperBound): \(outcome.candidates) candidate prop(s)"]
             + outcome.uncovered.map { "  UNCOVERED L\($0.start)-L\($0.end): \($0.excerpt)" }
-            + outcome.excluded.map { "  excluded \($0.kind) L\($0.start)-L\($0.end)" }
+            + outcome.excluded.map { "  excluded \($0.kind) L\($0.start)-L\($0.end)" + ($0.text.map { ": \($0)" } ?? "") }
             + outcome.warnings.map { "  WARNING \($0.id): \($0.message)" }
             + ["\(count == 0 ? "OK" : "FAIL"): \(count) uncovered run(s)"]
     }
@@ -422,8 +450,9 @@ enum CoverageRun {
             "uncovered": .array(outcome.uncovered.map {
                 PythonFiles.object(["start_line": number($0.start), "end_line": number($0.end), "excerpt": .string($0.excerpt)])
             }),
-            "excluded": .array(outcome.excluded.map {
-                PythonFiles.object(["kind": .string($0.kind), "start_line": number($0.start), "end_line": number($0.end)])
+            "excluded": .array(outcome.excluded.map { item in
+                .object([JSONMember(key: "kind", value: .string(item.kind)), JSONMember(key: "start_line", value: number(item.start)),
+                         JSONMember(key: "end_line", value: number(item.end))] + (item.text.map { [JSONMember(key: "text", value: .string($0))] } ?? []))
             }),
             "warnings": .array(outcome.warnings.map { PythonFiles.object(["id": .string($0.id), "message": .string($0.message)]) }),
         ]), indent: 1)
@@ -462,11 +491,10 @@ struct CoverageOptions: ResultCommand {
     @Option(help: "text or json.")
     var format = Format.text
 
-    @Option(help: "Also write to this file, as JSON, what was checked and what was not, and the digest of each file read.")
-    var report: String?
+    @OptionGroup var report: ReportFileOption
 
     func result(workingDirectory: URL) -> CommandResult {
-        CoverageRun.run(tex: tex, lines: lines, jsonl: jsonl, main: main, json: format == .json, report: report,
+        CoverageRun.run(tex: tex, lines: lines, jsonl: jsonl, main: main, json: format == .json, report: report.path,
                         workingDirectory: workingDirectory)
     }
 }

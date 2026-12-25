@@ -43,6 +43,12 @@ struct CoverageCheckTests {
         Case("overlapping places", "aaa aaa\n", [row("a", "aa", "L1")], lines: "1-1"),
         Case("floats, headings and markers", "\\begin{proof}[Of it]\n\\emph{Step one.} % x\nA.\n\n\\textit{Trace:}\n\\end{proof}\n\\begin{table*}\nText\n\\end{table*}\n"
             + "\\section*{T}\\label{a}Rest\n\\addcontentsline{toc} {a}\n {b}\n", lines: "1-12"),
+        Case("headings after the proof line, a comment and an empty line", "\\begin{proof}[Proof of \\ref{a}] \\label{p}\n  % a note\n\\emph{First step.}\nText.\n\n% a note\n"
+            + "\\emph {Second \\} step.} % x\n\\end{proof}\n", lines: "1-8", more: ["--format", "json"]),
+        Case("other emphasis in a proof", "\\begin{proof}\nThe maps are uniformly\n% a note\n\\emph{equicontinuous.}\n\\end{equation}\n\\emph{for every set.}\n\\begin{claim}\n"
+            + "\\textit{It is closed.}\n\n\\emph{It never closes.\n\n\\begin{proof}[a\n\\emph{A.}\n\\begin{proof}\\label{{a}}\n\\emph{B.}\n\\end{proof}\n", lines: "1-16"),
+        Case("lines for the table of contents that are none", "\\addcontentsline{toc}{section}{The effect was small.\n\n% \\addcontentsline{toc}{section}{Old\nThe sample was large.\n"
+            + "\\addcontentsline{toc}{section}{A title \\\\} Rest.\n\\addcontentsline{toc}% x\n{section}{A \\} title} It holds.\n", lines: "1-7"),
         Case("a float with no end", "\\begin{figure}\nText.\n", lines: "1-2"),
         Case("a float across the bounds", "\\begin{figure*}\nA\nB\n\\end{figure*}\nC\n", lines: "2-3", more: ["--format", "json"]),
         Case("layout commands", "\\maketitle\\item[a] {\\small \\Largeish} \\alpha\n\\newpage*\n", lines: "1-2"),
@@ -80,7 +86,8 @@ struct CoverageCheckTests {
         "The sample was large.", "The effect was small, ", "but see ", "$\\alpha \\leq β$ ", "\\[ x = 1 \\]", "% note\n", "\\% of ", "\\\\% c\n", "\\\\", "\n", "\n\n",
         "  ", "\t", "\\begin{proof}\n", "\\end{proof}\n", "\\begin{proof}[Of it]", "\\emph{Step one.}\n", "\\textit{Trace:} % x\n", "\\emph{No}", "\\emph{a\nb.}",
         "\\section{A title}", "\\subsubsection*{P}", "\\paragraph{Affine.}", "\\label{x:y}", "\\begin{table}\n", "\\end{table}\n", "\\begin{figure*}", "\\end{figure*}",
-        "\\addcontentsline{toc}{section}{T}", "\\addcontentsline{a}{b}", "\\item ", "\\noindent ", "\\footnote{The effect was small.}", "{\\small ", "}", "{", "\\cite{a}",
+        "\\addcontentsline{toc}{section}{T}", "\\addcontentsline{a}{b}", "\\addcontentsline{a}{b}{c", "% \\addcontentsline{a}{b}{c\n", "\\emph{Step two.}\n",
+        "\n\\emph{Open.\n", "\\begin{proof}\\label{p}\n", "\\begin{claim}\n", "\n% only\n", "\\item ", "\\noindent ", "\\footnote{The effect was small.}", "{\\small ", "}", "{", "\\cite{a}",
         "\\quad", "\\qquad x", "\\quadx ", "\\,", "a & b", "&= 2", "Case A: x", ". Label-one: \\x", "σ-constant + log u, v: u", "\\sigma, b: \\y", "\\text{q}",
         "\\textbf{Bold.}", "\\begin{align*}", "\\begin{itemize}[a]", "\\begin{odd}[b]", "\u{2028}", "\u{0C}", "é", "e\u{301}", "中文", "²", "\u{200B}", "\r\n", "$$",
         "\\alpha \\le \\beta", " ,", " .", "\\begin{equation}", "\\end{equation*}", "x\\", "\\tiny*"]
@@ -193,9 +200,10 @@ struct CoverageCheckTests {
 
     // spec-example: proposition-extraction / a report that is not written
     @Test func `The report takes the place of an earlier report only, and a run that stops leaves one that says so`() throws {
-        let box = try Manuscript(["main.tex": "It holds.\n", "main.jsonl": ""])
+        let box = try Manuscript(["main.tex": "It holds.\n", "main.jsonl": "", "old.txt": "x"])
         let run = ["--tex", "main.tex", "--lines", "1-1", "--jsonl", "main.jsonl", "--report"]
-        for (path, why) in [("main.jsonl", "is there and is not a report"), ("main.tex", "is there and is not a report"),
+        for (path, why) in [("main.jsonl", "would be written over a file that the command reads"), ("main.tex", "would be written over a file that the command reads"),
+                            ("old.txt", "is there and is not a report"),
                             (".", "is there and is not a regular file"), ("no/r.json", "cannot be written")] {
             let result = Self.swift(box, run + [path])
             #expect(result.exitCode == 2 && result.stderr == ["error: the report \(path) \(why)"] && result.stdout.last == "FAIL: 1 uncovered run(s)")

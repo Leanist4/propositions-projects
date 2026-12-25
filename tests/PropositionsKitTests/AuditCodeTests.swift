@@ -61,6 +61,7 @@ struct AuditCodeTests {
             ("a short name, asked for", ["code/a.py": Data("mse = 1\n".utf8)], ["--fyi-min-length", "3"]),
             ("LaTeX names", ["m/docs/a.md": Data("`thm_one` `key_a` `key_b` `key_soft` `key_misc` `key_string` `key_comment` `key_online` `key_open` `note_key`\n".utf8),
                              "m/s/a.tex": Data("\\label{ thm_one }\\citep[p.~1]{key_a, key_b}\\cite{}".utf8), "m/refs.bib": Data(bibliography.utf8),
+                             "m/more.bib": Data("@misc{no_comma title={x}}\n@book{quo_ted, title = \"a ) b\"}\n@book(par_en, title = \"a ) b\", year=1)\n@article{open_one, title={x}\n".utf8), "m/docs/b.md": Data("`no_comma` `quo_ted` `par_en` `open_one`\n".utf8),
                              "references/n.tex": Data("\\label{note_key}\u{FFFD}".utf8)], []),
             ("another LaTeX directory", ["m/docs/a.md": Data("`note_key`\n".utf8), "references/n.tex": Data("\\label{note_key}".utf8)], ["--latex-source-root", "code"]),
             ("fences and records", ["m/docs/a.md": Data("```\n`in_fence`\n~~~\n```\n~~~x\n`in_tilde`\n~~~\n`out_side`\u{2028}`next_line`\n".utf8),
@@ -73,6 +74,8 @@ struct AuditCodeTests {
                                      "code/b.py": Data([0xEF, 0xBB, 0xBF]) + Data("fit_mark = 1\r\n".utf8)], []),
             ("bytes that are not UTF-8", ["code/a.py": Data("->nowhere".utf8), "code/b.py": Data([0x78, 0xFF])], []),
             ("an unknown encoding", ["code/a.py": Data("\n# coding=nope\n".utf8)], []),
+            ("a script the system does not let us look at", ["code/a.py": Data("->\(String(repeating: "n", count: 300))".utf8), "code/b.py": Data([0x78, 0xFF])], []),
+            ("a document the system does not let us look at", ["code/a.py": Data("->nowhere".utf8), "m/docs/a.md": Data("->\(String(repeating: "n", count: 300))".utf8)], []),
             ("a wrong first line", ["code/a.py": Data([0x23, 0xE9, 0x0A])], []),
             ("a mark and another encoding", ["code/a.py": Data([0xEF, 0xBB, 0xBF]) + Data("# coding: latin-1\n".utf8)], []),
             ("bytes outside ASCII", ["code/a.py": Data("# coding: ascii\nx = '\u{E9}'\n".utf8)], []),
@@ -110,13 +113,13 @@ struct AuditCodeTests {
         for test in cases {
             _ = Self.swift(test.box, test.arguments + ["--report", "r.json"])
             let report = try Runs.report(test.box.root.appendingPathComponent("r.json"))
-            let files = try Runs.rule(report, "audit:R3/files"), lists = ["examined", "nothing_to_compare", "skipped"]
+            let files = try Runs.rule(report, "R3/files"), lists = ["examined", "nothing_to_compare", "skipped"]
             let there = try FileManager.default.subpathsOfDirectory(atPath: test.box.root.path).filter { path in [".py", ".md", ".tex", ".bib"].contains { path.hasSuffix($0) } }
             #expect(lists.flatMap { Runs.units(files, $0) }.sorted() == there.sorted(), "\(test.name)")
             let mentioned = Set(try there.filter { $0.hasSuffix(".md") && !$0.contains("legacy") }.flatMap {
                 AuditCode.references(try String(contentsOf: test.box.root.appendingPathComponent($0), encoding: .utf8)).map(\.name)
             })
-            let references = try Runs.rule(report, "audit:R3/references")
+            let references = try Runs.rule(report, "R3/references")
             #expect(Set(lists.flatMap { Runs.units(references, $0) }) == mentioned || references["not_run"] != nil, "\(test.name)")
         }
     }
@@ -129,6 +132,16 @@ struct AuditCodeTests {
         }
         try Self.compare([("the plugin", box, ["--manuscript-root", "plugins/propositions", "--code-root", "plugins/propositions/scripts"]),
                           ("the tests", box, ["--manuscript-root", "plugins/propositions", "--code-root", "tests", "--report-format", "json"])], sorted: true, codes: [1])
+    }
+
+    // spec-example: manuscript-audit / encodings that stop the code pass
+    @Test(.enabled(if: ParityTests.interpreter != nil)) func `An encoding that cannot be used stops both versions`() throws {
+        let boxes = try ["rot13", "undefined", "hex"].map { try Self.box(["code/a.py": "# coding: \($0)\nx = 1\n"]) }
+        for (box, python) in zip(boxes, try Runs.python("audit-code-manuscript.py", boxes.map { ($0.root, Self.roots) })) {
+            let swift = Runs.Run(Self.swift(box, Self.roots))
+            #expect(swift.exit == 2 && python.exit == 2 && swift.stdout == python.stdout)
+            #expect(swift.stderr.hasPrefix("error: cannot read code/a.py: ") && python.stderr.hasPrefix("error: cannot read code/a.py: "))
+        }
     }
 
     // MARK: reading a script
@@ -216,10 +229,10 @@ struct AuditCodeTests {
         }
         let definite = "no_such: m/docs/a.md:1: no script under code defines it", label = "thm_one: m/docs/a.md:1: a label, a citation key or a key of a bibliography"
         let unused = "unused_name: code/a.py defines it and no document mentions it"
-        #expect(try shown("audit:R3/references") == [["fit_model", "no_such", "thm_one"], [], ["word", "ab"], ["error \(definite)", "info \(label)"]])
-        #expect(try shown("audit:R3/definitions") == [["fit_model", "unused_name"], [], ["_hidden", "mse"], ["info \(unused)"]])
-        #expect(try shown("audit:R3/files") == [["code/a.py", "m/main.tex", "m/docs/a.md"], ["code/empty.py", "m/docs/b.md"], ["code/bad.py", "code/test_a.py", "m/docs/legacy/c.md"], []])
-        #expect(try shown("audit:R3") == [["article"], [], [], ["error article: \(definite)", "info article: \(label)", "info article: \(unused)",
+        #expect(try shown("R3/references") == [["fit_model", "no_such", "thm_one"], [], ["word", "ab"], ["error \(definite)", "info \(label)"]])
+        #expect(try shown("R3/definitions") == [["fit_model", "unused_name"], [], ["_hidden", "mse"], ["info \(unused)"]])
+        #expect(try shown("R3/files") == [["code/a.py", "m/main.tex", "m/docs/a.md"], ["code/empty.py", "m/docs/b.md"], ["code/bad.py", "code/test_a.py", "m/docs/legacy/c.md"], []])
+        #expect(try shown("R3") == [["article"], [], [], ["error article: \(definite)", "info article: \(label)", "info article: \(unused)",
                                                                "warning article: no name taken from code/bad.py: syntax error at line 1"]])
     }
 
@@ -228,8 +241,8 @@ struct AuditCodeTests {
         let box = try Self.box(["code/a.py": "short = 1\n"])
         #expect(Self.swift(box, Self.roots + ["--report", "r.json"]).exitCode == 0)
         var report = try Runs.report(box.root.appendingPathComponent("r.json"))
-        #expect(try Runs.rule(report, "audit:R3/references")["not_run"]?.string == "there is no m/docs")
-        #expect(try Runs.units(Runs.rule(report, "audit:R3"), "nothing_to_compare") == ["article"])
+        #expect(try Runs.rule(report, "R3/references")["not_run"]?.string == "there is no m/docs")
+        #expect(try Runs.units(Runs.rule(report, "R3"), "nothing_to_compare") == ["article"])
         try Data([0xFF]).write(to: box.root.appendingPathComponent("code/b.py"))
         let stopped = Self.swift(box, Self.roots + ["--report", "r.json"])
         #expect(stopped.exitCode == 2 && stopped.stdout.isEmpty)

@@ -93,6 +93,8 @@ struct CheckReportCommandTests {
         ("placeholders", ["placeholders", "--tex", "main.tex"], ["placeholder:left"]),
         ("audit symbols", ["audit", "symbols", "--manuscript-root", "."], ["R1"]),
         ("audit citations", ["audit", "citations", "--manuscript-root", "."], ["R2", "R2-bis"]),
+        ("audit code", ["audit", "code", "--manuscript-root", ".", "--code-root", "gone"], ["R3", "R3/references", "R3/definitions", "R3/files"]),
+        ("validate coverage", ["validate", "coverage", "--tex", "main.tex", "--jsonl", "l.jsonl", "--lines", "1-9"], ["coverage:text", "coverage:propositions"]),
         ("validate structure", ["validate", "structure", "--jsonl", "l.jsonl"], StructureReport.blocks.map(\.id)),
     ]
 

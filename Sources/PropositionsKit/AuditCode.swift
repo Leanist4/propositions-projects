@@ -23,6 +23,7 @@ enum AuditCode {
         let latex: [String]
         let shortest: Int
         let workingDirectory: URL
+        let read: FilesRead
     }
 
     struct Outcome {
@@ -80,6 +81,13 @@ enum AuditCode {
             for (x, y) in zip(a.1, b.1) where x != y { return x.lexicographicallyPrecedes(y) }
             return a.1.count < b.1.count
         }.map(\.0), unlisted)
+    }
+
+    /// Whether a script or a document is a file; false for a directory and a link to nothing.
+    private static func isFile(_ item: Found, _ notes: [String]) throws(Stop) -> Bool {
+        do throws(PythonFiles.Unreadable) {
+            return try PythonFiles.kind(item.path, shown: item.shown) == .file
+        } catch { throw Stop(message: "cannot read \(item.shown): \(error.reason)", notes: notes) }
     }
 
     // MARK: - What the files hold
@@ -145,7 +153,7 @@ enum AuditCode {
 
     static func compare(_ request: Request) throws(Stop) -> Outcome {
         var outcome = Outcome()
-        var files = CheckReport.Rule("audit:R3/files", unit: .file)
+        var files = CheckReport.Rule("R3/files", unit: .file)
         func note(_ path: String, _ names: Bool, _ data: Data) {
             outcome.inputs.append(.init(path: path, bytes: data))
             if names { files.examined.append(path) } else { files.nothingToCompare.append(path) }
@@ -157,7 +165,7 @@ enum AuditCode {
         let scripts = Self.files(request, under: request.code, ".py")
         for item in scripts.found {
             if item.parts.last!.hasPrefix("test_") { skip(item.shown, "its name begins with test_"); continue }
-            guard PythonFiles.kind(item.path) == .file else {
+            guard try isFile(item, outcome.notes) else {
                 outcome.notes.append("warning: \(item.shown): not a file")
                 skip(item.shown, "it is not a file")
                 unread.append("not read: \(item.shown) is not a file")
@@ -165,7 +173,7 @@ enum AuditCode {
             }
             let data: Data, text: [Unicode.Scalar]
             do throws(PythonFiles.Unreadable) {
-                data = try PythonFiles.bytes(item.path, shown: item.shown)
+                data = try PythonFiles.bytes(item.path, shown: item.shown, request.read)
                 text = try PythonScript.text(data, shown: item.shown)
             } catch { throw Stop(message: "cannot read \(item.shown): \(error.reason)", notes: outcome.notes) }
             do throws(PythonCode.SyntaxProblem) {
@@ -189,7 +197,7 @@ enum AuditCode {
                 unlisted += sources.unlisted
                 for item in sources.found {
                     let known = outcome.inputs.contains { $0.path == item.shown } || files.skipped.contains { $0.unit == item.shown }
-                    guard let data = try? PythonFiles.bytes(item.path, shown: item.shown) else {
+                    guard let data = try? PythonFiles.bytes(item.path, shown: item.shown, request.read) else {
                         if !known { skip(item.shown, "it cannot be read") }
                         continue
                     }
@@ -209,14 +217,14 @@ enum AuditCode {
         let documents = Self.files(request, under: docs, ".md")
         for item in documents.found {
             if frozen.contains(item.parts[0]) { skip(item.shown, "it is under \(docs)/\(item.parts[0]), a frozen record"); continue }
-            guard PythonFiles.kind(item.path) == .file else {
+            guard try isFile(item, outcome.notes) else {
                 skip(item.shown, "it is not a file")
                 unread.append("not read: \(item.shown) is not a file")
                 continue
             }
             let data: Data, text: [Unicode.Scalar]
             do throws(PythonFiles.Unreadable) {
-                data = try PythonFiles.bytes(item.path, shown: item.shown)
+                data = try PythonFiles.bytes(item.path, shown: item.shown, request.read)
                 text = try PythonFiles.text(data)
             } catch { throw Stop(message: "cannot read \(item.shown): \(error.reason)", notes: outcome.notes) }
             let found = references(text.asText)
@@ -231,7 +239,7 @@ enum AuditCode {
             unread.append("not read: the directory \(directory) cannot be listed")
         }
 
-        var references = CheckReport.Rule("audit:R3/references", unit: .name)
+        var references = CheckReport.Rule("R3/references", unit: .name)
         references.scope = ["the names in backticks of the Markdown files under \(docs)",
                             "not read: fenced code blocks, and the directories \(frozen.joined(separator: ", ")) under \(docs)"]
         if !hasDocs { references.notRun = "there is no \(docs)" }
@@ -258,7 +266,7 @@ enum AuditCode {
             }
         }
 
-        var definitions = CheckReport.Rule("audit:R3/definitions", unit: .name)
+        var definitions = CheckReport.Rule("R3/definitions", unit: .name)
         definitions.scope = ["the functions and classes that the scripts under \(request.code) define at any depth, and the names they assign or import at the top level"]
         let known = Set(mentioned.map { JSONKey($0) })
         for name in order {
@@ -283,11 +291,11 @@ enum AuditCode {
 
     /// The rule as the obligations table names it, for the article as one unit.
     private static func whole(_ references: CheckReport.Rule, _ definitions: CheckReport.Rule, _ unread: [String]) -> CheckReport.Rule {
-        var rule = CheckReport.Rule("audit:R3", unit: .article)
+        var rule = CheckReport.Rule("R3", unit: .article)
         rule.scope = references.scope + definitions.scope + (references.notRun.map { ["not run: \($0), so no document was read"] } ?? [])
-        rule.findings = (references.findings + definitions.findings).map { .init("article", $0.severity, "\($0.unit): \($0.message)") }
-            + unread.map { .init("article", "warning", $0) }
-        if references.examined.isEmpty, definitions.examined.isEmpty, unread.isEmpty { rule.nothingToCompare = ["article"] } else { rule.examined = ["article"] }
+        rule.findings = (references.findings + definitions.findings).map { .init(CheckReport.article, $0.severity, "\($0.unit): \($0.message)") }
+            + unread.map { .init(CheckReport.article, "warning", $0) }
+        if references.examined.isEmpty, definitions.examined.isEmpty, unread.isEmpty { rule.nothingToCompare = [CheckReport.article] } else { rule.examined = [CheckReport.article] }
         return rule
     }
 
@@ -305,22 +313,24 @@ enum AuditCodeRun {
         let manuscript = PythonText.path(manuscriptRoot), code = PythonText.path(codeRoot)
         var mode = shortest == 6 ? [:] : ["fyi-min-length": String(shortest)]
         if !latexRoots.isEmpty { mode["latex-source-root"] = latexRoots.map(PythonText.path).joined(separator: ", ") }
+        let files = FilesRead()
         func kind(_ path: String) -> PythonFiles.Kind? { PythonFiles.kind(PythonFiles.url(path, workingDirectory).path) }
         func stop(_ message: String, _ notes: [String] = []) -> CommandResult {
-            let names: [(String, CheckReport.Unit)] = [("audit:R3", .article), ("audit:R3/references", .name), ("audit:R3/definitions", .name), ("audit:R3/files", .file)]
+            let names: [(String, CheckReport.Unit)] = [("R3", .article), ("R3/references", .name), ("R3/definitions", .name), ("R3/files", .file)]
             return CommandResult(stderr: notes + ["error: \(message)"], exitCode: 2)
-                .saving(.halted("audit code", mode: mode, rules: names, reason: message), to: path, workingDirectory: workingDirectory)
+                .reporting(.stopped("audit code", mode: mode, rules: names, reason: message), to: path, workingDirectory: workingDirectory, inputs: files.asked)
         }
         for root in [manuscript, code] where kind(root) == nil { return stop("\(root) not found") }
         // Working notes often stand in a `references` directory beside the manuscript.
         let beside = AuditCode.joined(parent(manuscript), "references")
         let latex = latexRoots.isEmpty ? (kind(beside) == .directory ? [beside] : []) : latexRoots.map(PythonText.path)
         do throws(AuditCode.Stop) {
-            let outcome = try AuditCode.compare(.init(manuscript: manuscript, code: code, latex: latex, shortest: shortest, workingDirectory: workingDirectory))
+            let outcome = try AuditCode.compare(.init(manuscript: manuscript, code: code, latex: latex, shortest: shortest,
+                                                       workingDirectory: workingDirectory, read: files))
             return CommandResult(stdout: json ? object(outcome.findings) : markdown(outcome.findings), stderr: outcome.notes,
                                  exitCode: outcome.findings.isEmpty ? 0 : 1)
-                .saving(CheckReport(command: "audit code", mode: mode, inputs: outcome.inputs, rules: outcome.rules), to: path,
-                        workingDirectory: workingDirectory)
+                .reporting(CheckReport(command: "audit code", mode: mode, inputs: outcome.inputs, rules: outcome.rules), to: path,
+                           workingDirectory: workingDirectory, inputs: files.asked)
         } catch { return stop(error.message, error.notes) }
     }
 
@@ -398,11 +408,10 @@ struct AuditCodeOptions: ResultCommand {
     @Option(help: "The shortest name of the code that is listed when no document mentions it.")
     var fyiMinLength = 6
 
-    @Option(help: "Also write to this file, as JSON, what was compared and what was not, and the digest of each file read.")
-    var report: String?
+    @OptionGroup var report: ReportFileOption
 
     func result(workingDirectory: URL) -> CommandResult {
         AuditCodeRun.run(manuscriptRoot: manuscriptRoot, codeRoot: codeRoot, latexRoots: latexSourceRoot, json: reportFormat == .json,
-                         shortest: fyiMinLength, report: report, workingDirectory: workingDirectory)
+                         shortest: fyiMinLength, report: report.path, workingDirectory: workingDirectory)
     }
 }

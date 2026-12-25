@@ -38,16 +38,16 @@ These are the differences, and the list is closed:
 
 ### Requirement: The coverage check reports what it checked
 
-With `--report <file>`, `propositions validate coverage` SHALL also write a report as JSON: the command, its version, the lines checked under `mode`, each file read with the SHA-256 of the bytes that were judged, and two rules. What it prints and its exit code stay as without the option. Each unit of a rule SHALL be in exactly one of `examined`, `nothing_to_compare` and `skipped`, and one that was skipped SHALL have a reason.
+With `--report <file>`, `propositions validate coverage` SHALL write the report of the specification `check-report`, with the lines checked under `mode` and with two rules.
 
 | Rule | Unit | Examined | Nothing to compare | Skipped |
 | ---- | ---- | -------- | ------------------ | ------- |
 | `coverage:text` | each paragraph of the file: a run of lines that are not blank, cut where the lines checked begin and end, named by its lines | it holds text that is not excluded | all it holds is excluded or is layout | it is outside the lines checked |
-| `coverage:propositions` | each row of the ledger, by its id, or as `line <n>` where it has no string id or another row that is not retired has the same | it is a candidate | (none) | it has a `retired` key; its `location` cannot be read, names another file, or is outside the lines checked |
+| `coverage:propositions` | each row of the ledger, named as in every report | it is a candidate | (none) | it has a `retired` key; its `location` cannot be read, names another file, or is outside the lines checked |
 
-A finding of `coverage:text` is a run of uncovered text, given to each paragraph in which it has text, with severity `error`; one of `coverage:propositions` is a candidate that could not be placed, with severity `warning`. The `scope` of `coverage:text` SHALL name the lines, the kinds of structure left out, and each float and step heading left out.
+A finding of `coverage:text` is a run of uncovered text, given to each paragraph in which it has text, with severity `error`; one of `coverage:propositions` is a candidate that could not be placed, with severity `warning`. The `scope` of `coverage:text` SHALL name the lines, the kinds of structure left out, and each float and step heading left out, a step heading with its text.
 
-The report file SHALL take the place of an earlier report and of nothing else. When it cannot be written, the reason is one line on standard error and the exit code is 2. A run that stops with exit code 2 for its input SHALL write a report in which each rule has `not_run` with the reason, so that an earlier report does not stand for it.
+A run that stops with exit code 2 for its input SHALL write a report in which each rule has `not_run` with the reason.
 
 #### Scenario: A range is checked and nothing is uncovered
 
@@ -64,4 +64,4 @@ The report file SHALL take the place of an earlier report and of nothing else. W
 
 - **GIVEN** `--report main.tex`, which is the manuscript
 - **WHEN** the check runs
-- **THEN** it prints its result, says `error: the report main.tex is there and is not a report`, exits with 2, and the manuscript is unchanged
+- **THEN** it prints its result, says `error: the report main.tex would be written over a file that the command reads`, exits with 2, and the manuscript is unchanged
