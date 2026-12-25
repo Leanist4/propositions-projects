@@ -863,9 +863,13 @@ struct FlowCheckOptions: ParsableCommand {
         abstract: "Check FLOW.md and SOURCES.md of a flow against the format document.",
         discussion: """
             Reports each line of the two files that is outside the format, with file and line number: \
-            its kind, the ids and that each is there once, the roles, the point of each idea, and that \
-            the source lines and section lines of SOURCES.md are those of FLOW.md in the same order. \
-            SOURCES.md is compared with FLOW.md only when each file is in the format by itself. It \
+            its kind, the ids and that each is there once, the roles, the point of each idea and its \
+            function when it has one, and that the source lines and section lines of SOURCES.md are \
+            those of FLOW.md in the same order. Of lines in another order it reports the fewest that \
+            have to move, all of them in one run. \
+            SOURCES.md is compared with FLOW.md only when each file is in the format by itself, and \
+            the order only when the ids of the two files match. The field line of SOURCES.md is \
+            optional and stands on line 2 only. The command \
             does not read REMOVED.md, DECISIONS.md, APPROVALS.md or the reports in readers/, and it \
             judges no sentence. It writes nothing.
             Exit codes: 0 no problem; 1 a problem in the format; 2 a file or the directory cannot be \

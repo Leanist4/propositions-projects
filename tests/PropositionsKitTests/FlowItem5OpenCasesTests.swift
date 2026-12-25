@@ -29,6 +29,9 @@ struct FlowItem5OpenCasesTests {
         "K5.3 | finding 5 | the fare, which 2026-12-02, version 3 drops; 2026-12-01, version 2 is superseded for K5.3 by 2026-12-03 09:10 +08:00, version 3",
     ]
 
+    /// The line for a step supported only by analogy, item 6 (#259).
+    static let analogyExample = ["K5.4 | finding 6 | the study is about office workers; missing: a study in which ferry passengers choose their seat"]
+
     /// The example block of the agent: the lines between the fence after "Write your report" and
     /// the closing fence.
     static func agentExampleBlock() throws -> [String] {
@@ -61,7 +64,7 @@ struct FlowItem5OpenCasesTests {
 
     @Test func `The agent's example block keeps its lines and gives the three new cases`() throws {
         let block = try Self.agentExampleBlock()
-        #expect(block == Self.earlierExamples + Self.newExamples, "the example block is \(block)")
+        #expect(block == Self.earlierExamples + Self.newExamples + Self.analogyExample, "the example block is \(block)")
     }
 
     // spec-example: flow-skills / a superseded entry is left out

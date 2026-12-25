@@ -164,7 +164,7 @@ tests:
 ---
 ### Requirement: Every idea states one point
 
-Every idea line SHALL be followed immediately by one point line. The point SHALL be one proposition that the positions of the idea support, limit or yield, and SHALL add no claim, number, condition or citation that the positions lack. An idea that has a function and no proposition SHALL write `> point: — (function: road map)` or `> point: — (function: data availability)`; these two functions are the only exceptions.
+Every idea line SHALL be followed immediately by one point line. The point SHALL be one proposition that the positions of the idea support, limit or yield, and SHALL add no claim, number, condition or citation that the positions lack. An idea that has a function and no proposition SHALL write `> point: — (function: road map)` or `> point: — (function: data availability)`; these two functions are the only exceptions, and each is written exactly so. A point line whose text begins with an em dash, or, spaces and dashes at its beginning aside, with `(function:`, is a function point; one that is not one of the two SHALL be reported as a format problem. A point that holds the word `function` elsewhere is a proposition.
 
 #### Scenario: An idea without a point is a format problem
 
@@ -184,6 +184,11 @@ Every idea line SHALL be followed immediately by one point line. The point SHALL
 - **WHEN** an idea only tells the reader the order of the sections
 - **THEN** its point line is `> point: — (function: road map)`
 
+#### Scenario: Another function is a format problem
+
+- **WHEN** a point line reads `> point: — (function: summary)`
+- **THEN** a skill or a command that checks the format of the file reports the line as a format problem
+
 
 <!-- @trace
 source: idd-170-main-findings
@@ -199,16 +204,17 @@ tests:
 ---
 ### Requirement: The flow file holds only what a reader is given
 
-`FLOW.md` SHALL hold nothing that a reader of the flow is not to see: no source of a position, no note about a section, no version, no record of a decision. Those SHALL be kept in the file `SOURCES.md` beside it, which SHALL consist only of lines of these four kinds:
+`FLOW.md` SHALL hold nothing that a reader of the flow is not to see: no source of a position, no note about a section, no version, no field, no record of a decision. Those SHALL be kept in the file `SOURCES.md` beside it, which SHALL consist only of lines of these five kinds:
 
 | Kind | Form |
 | --- | --- |
 | version | `> version: <integer>`, the first line, once |
+| field | `> field: <text>`, the line after the version line, when there is one |
 | section | the section line of `FLOW.md`, repeated as written |
 | section note | `> enters with: <text>`, `> hands on: <text>`, `> note: <text>` or `> displays: <text>`, one line each, after a section line |
 | source | `- <position id> \| <sources>` |
 
-`SOURCES.md` SHALL hold exactly one source line for every position of `FLOW.md` and no source line for an id that `FLOW.md` lacks, in the order of `FLOW.md`. The sources of a position name where its content comes from (a ledger proposition id, a place in the manuscript, a cited work with its page), and hold the word `new` when the content is in no base text, the words `author to decide` when the author has a decision to make about it, and one tag `v<integer>: <what changed>` for each version that changed it. A reader of the flow SHALL be given `FLOW.md` and SHALL NOT be given `SOURCES.md`; no command is needed to prepare what the reader is given.
+`SOURCES.md` SHALL hold exactly one source line for every position of `FLOW.md` and no source line for an id that `FLOW.md` lacks, in the order of `FLOW.md`. The sources of a position name where its content comes from (a ledger proposition id, a place in the manuscript, a cited work with its page), and hold the word `new` when the content is in no base text, the words `author to decide` when the author has a decision to make about it, a part `analogy: <the direct evidence that is missing>` when the step is marked as supported only by analogy, and one tag `v<integer>: <what changed>` for each version that changed it. A reader of the flow SHALL be given `FLOW.md` and SHALL NOT be given `SOURCES.md`; no command is needed to prepare what the reader is given.
 
 #### Scenario: Every position has one source line
 
@@ -391,7 +397,7 @@ tests:
 ---
 ### Requirement: The format is written in one document
 
-The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the identifier rules, the nine roles, the two point exceptions, the four kinds of line of the sources file, the removed file, the decisions file, the report names, the approval entry, what the records show about each condition of a complete version, version 1 as `flow:flow-draft` writes it included, where the words of each condition end (the text of its numbered item up to the first colon), and when a finding of severity `HIGH` counts as answered. The skills of the `flow` plugin SHALL name that document for the format and SHALL NOT restate its tables. The skill and the agents of the `propositions` plugin that judge a flow cannot read a file of another plugin; they SHALL state only what they need (which file a reader is given, which is never given, and the five kinds of line), in the words of that document.
+The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the identifier rules, the nine roles, the two point exceptions, the five kinds of line of the sources file, support by analogy and when it is marked, the removed file, the decisions file, the report names, the approval entry, what the records show about each condition of a complete version, version 1 as `flow:flow-draft` writes it included, where the words of each condition end (the text of its numbered item up to the first colon), and when a finding of severity `HIGH` counts as answered. The skills of the `flow` plugin SHALL name that document for the format and SHALL NOT restate its tables. The skill and the agents of the `propositions` plugin that judge a flow cannot read a file of another plugin; they SHALL state only what they need (which file a reader is given, which is never given, and the five kinds of line), in the words of that document.
 
 #### Scenario: A skill of the flow plugin names the format document
 
@@ -461,3 +467,53 @@ tests:
   - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
   - tests/PropositionsKitTests/FlowSecondReadingTests.swift
 -->
+
+---
+### Requirement: The field line records the field in the author's words
+
+The second line of `SOURCES.md` MAY be a field line, `> field: <text>`, which gives the field of the manuscript or the conventions the author names for it, in the author's words and on one line. It SHALL stand directly after the version line and nowhere else, and SHALL NOT stand in `FLOW.md`. It SHALL be written, changed or taken out only on the author's word. A flow without a field line is in the format, and everything the skills do for it is what they do without this requirement. The field line decides one thing, whether steps supported only by analogy are marked.
+
+#### Scenario: A flow without a field line
+
+- **WHEN** the line after the version line of `SOURCES.md` is a section line
+- **THEN** no format problem is reported for it and no step is marked as supported only by analogy
+
+---
+### Requirement: A step supported only by analogy is marked where the field does not accept it
+
+A step is supported only by analogy when no position of the flow gives direct evidence for its claim and either the study the step cites is about another construct, population or outcome than the claim and the text gives no direct link between the two, or the step says that the reasoning is the same as elsewhere and does not give it. A position of role `example` that only illustrates a claim is not such a step. Steps SHALL be marked only when the field line says that analogy is not accepted, which it does in two cases: it names psychology or a field of psychology and does not say that analogy is accepted, or it says in its own words that analogy is not accepted as support. In every other case, and in a flow without a field line, no step SHALL be marked.
+
+The mark SHALL be one part of the source line of the step, `analogy: <the direct evidence that is missing>`, without a semicolon, after the sources and before the tags, and the step SHALL also be listed with that evidence under `Left for the author:` of the entry of the run that marks it. A mark SHALL change no line of `FLOW.md`; it is not a change of the position, has no tag, is not an item under `Applied:` and calls for no line `Read again in:`. A step SHALL NOT be removed, moved or reworded because of its mark without the author's word.
+
+A mark is open until the author settles it: the step is changed on the author's word so that it no longer rests only on analogy, and the same change takes the mark out; or an entry of `DECISIONS.md` records the author's words that the step stays as it is and names the position under `Read as:`, and the mark stays and is no longer open, until a later entry records a change of the position. When the field line is changed or taken out so that it no longer says that analogy is not accepted, every mark SHALL be taken out in the same run. An open mark is not one of the four conditions of a complete version and does not prevent an approval.
+
+#### Scenario: A hypothesis in psychology rests on a study of something else
+
+- **WHEN** the field line is `> field: psychology`, a claim says that passengers who choose their seat judge the crossing as shorter, and its one supporting position cites a study in which office workers chose their music
+- **THEN** the source line of that position holds a part `analogy:` that names the direct evidence that is missing, and its line in `FLOW.md` is unchanged
+
+##### Example: field lines and whether analogy is marked
+
+| Second line of `SOURCES.md` | Steps supported only by analogy are marked |
+| --------------------------- | ------------------------------------------ |
+| `> field: psychology` | yes |
+| `> field: social psychology, three experiments` | yes |
+| `> field: transport studies; an analogy is not accepted as support for a hypothesis` | yes |
+| `> field: psychology; this article may argue by analogy` | no |
+| `> field: mathematics` | no |
+| `# Section 1. Setting`, there being no field line | no |
+
+##### Example: steps with a mark
+
+The field line is `> field: psychology`.
+
+| Line of `FLOW.md` | Line of `SOURCES.md` |
+| ----------------- | -------------------- |
+| `- P3.1 \| claim \| Passengers who choose their seat judge the crossing as shorter.` | `- P3.1 \| manuscript: Section 2, fourth paragraph` |
+| `- P3.2 \| support \| Office workers who chose their music judged a task as shorter.` | `- P3.2 \| manuscript: Section 2, fourth paragraph; analogy: a study in which passengers choose their seat and judge the length of the crossing` |
+| `- P4.2 \| support \| The reasoning is the same as for the first hypothesis.` | `- P4.2 \| manuscript: Section 2, fifth paragraph; analogy: the reasoning for this hypothesis, written out, and a study of the fare` |
+
+#### Scenario: The author keeps a marked step
+
+- **WHEN** the source line of `P3.2` holds a mark and the author says that the step stays as it is
+- **THEN** an entry of `DECISIONS.md` records those words and names `P3.2` under `Read as:`, the mark stays in the source line, and the mark is no longer listed as open

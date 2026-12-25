@@ -1,0 +1,5 @@
+- [x] 1. Tests for the field line in the reader and through a renumbering, and for the documents
+- [x] 2. The Swift reader and the help of `flow check`
+- [x] 3. The format document, the four skills, the README and the skill table of the `flow` plugin
+- [x] 4. `prop-proofread`, `flow-reader` and `flow-sentence-checker`, with the README and `CLAUDE.md`
+- [x] 5. The specifications and the change log

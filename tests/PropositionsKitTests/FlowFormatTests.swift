@@ -22,6 +22,8 @@ struct FlowFormatTests {
         ("an idea id that begins lower-case", 3, "## k3 Why the timetable changed",
          "flow renumber: FLOW.md:3: k3 is not an idea id"),
         ("a blank line after the idea line", 4, "", "flow renumber: FLOW.md:3: the idea K3 has no point"),
+        ("a third function point", 4, "> point: — (function: summary)",
+         "flow renumber: FLOW.md:4: — (function: summary) is not one of the two function points"),
     ]
 
     // spec-example: flow-renumber / lines of FLOW.md and the problem each is reported with
@@ -260,6 +262,115 @@ struct FlowFormatTests {
         let twice = box.run(["renumber", "."])
         #expect(twice.stderr == ["flow renumber: SOURCES.md:5: K3.1 has more than one source line"])
         #expect(twice.exitCode == 2)
+    }
+
+    /// The lines of `SOURCES.md` after its version line, against the flow `twoSections`, in which
+    /// more than one line is out of place, or a section line is missing.
+    static let orderCases: [(name: String, rest: [String], messages: [String])] = [
+        ("one line far from its place", ["# Section 1. Setting", "# Section 2. Result", "- K3.1 | new", "- K3.2 | new", "- K4.1 | new"],
+         ["SOURCES.md:3: not the section line FLOW.md has here"]),
+        ("two lines out of place", ["# Section 1. Setting", "- K4.1 | new", "- K3.2 | new", "- K3.1 | new", "# Section 2. Result"],
+         ["SOURCES.md:3: the source line of K4.1 is not where FLOW.md has the position",
+          "SOURCES.md:4: the source line of K3.2 is not where FLOW.md has the position"]),
+        ("the two sections exchanged", ["# Section 2. Result", "- K4.1 | new", "# Section 1. Setting", "- K3.1 | new", "- K3.2 | new"],
+         ["SOURCES.md:2: not the section line FLOW.md has here",
+          "SOURCES.md:3: the source line of K4.1 is not where FLOW.md has the position"]),
+        ("two section lines written otherwise", ["# Section 1. The setting", "- K3.1 | new", "- K3.2 | new", "# Section 2. Results", "- K4.1 | new"],
+         ["SOURCES.md:2: not the section line FLOW.md has here", "SOURCES.md:5: not the section line FLOW.md has here"]),
+        ("a section line that is missing in the middle", ["# Section 1. Setting", "- K3.1 | new", "- K3.2 | new", "- K4.1 | new"],
+         ["SOURCES.md: the section line # Section 2. Result of FLOW.md is missing"]),
+        ("a section line written twice, and one missing", ["# Section 2. Result", "- K3.1 | new", "- K3.2 | new", "# Section 2. Result", "- K4.1 | new"],
+         ["SOURCES.md:2: not the section line FLOW.md has here"]),
+        ("two source lines exchanged, and a section line missing", ["# Section 1. Setting", "- K3.2 | new", "- K3.1 | new", "- K4.1 | new"],
+         ["SOURCES.md:3: the source line of K3.2 is not where FLOW.md has the position",
+          "SOURCES.md: the section line # Section 2. Result of FLOW.md is missing"]),
+    ]
+
+    // spec-example: flow-renumber / lines of SOURCES.md out of place
+    @Test(arguments: orderCases.map(\.name))
+    func `The fewest lines that have to move are reported, each of them`(name: String) throws {
+        let row = try #require(Self.orderCases.first { $0.name == name })
+        let box = try FlowBox()
+        try box.write(Self.twoSections, to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3"] + row.rest), to: "SOURCES.md")
+        let renumber = box.run(["renumber", "."])
+        #expect(renumber == CommandResult(stderr: row.messages.map { "flow renumber: \($0)" }, exitCode: 2))
+        let check = box.run(["check", "."])
+        #expect(check == CommandResult(stdout: row.messages + ["flow check: \(row.messages.count) problem(s) in the format"], exitCode: 1))
+    }
+
+    @Test func `Mending the lines reported leaves the files in the format, and one line moved is one line reported`() throws {
+        // Forty source lines; the numbers are places in the flow, the last line first and two more exchanged.
+        let ids = (1...40).map { "K3.\($0)" }
+        let flow = FlowCase.text(FlowCase.head + ids.map { "- \($0) | claim | The ferry was withdrawn." })
+        var order = [40] + Array(1...39)
+        order.swapAt(10, 20)
+        let box = try FlowBox()
+        try box.write(flow, to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting"] + order.map { "- K3.\($0) | new" }), to: "SOURCES.md")
+        let result = box.run(["check", "."])
+        #expect(result.stdout == [
+            "SOURCES.md:3: the source line of K3.40 is not where FLOW.md has the position",
+            "SOURCES.md:13: the source line of K3.20 is not where FLOW.md has the position",
+            "SOURCES.md:23: the source line of K3.10 is not where FLOW.md has the position",
+            "flow check: 3 problem(s) in the format",
+        ])
+        #expect(result.exitCode == 1)
+    }
+
+    @Test func `A flow of many positions in reverse order is read in a short time`() throws {
+        let count = 6000
+        let flow = FlowCase.text(FlowCase.head + (1...count).map { "- K3.\($0) | claim | A ferry." })
+        let box = try FlowBox()
+        try box.write(flow, to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting"] + (1...count).reversed().map { "- K3.\($0) | new" }), to: "SOURCES.md")
+        let clock = ContinuousClock()
+        var result: CommandResult?
+        let taken = clock.measure { result = box.run(["check", "."]) }
+        // One line stays, the last of the file; the others are out of place.
+        #expect(result?.stdout.last == "flow check: \(count - 1) problem(s) in the format")
+        #expect(taken < .seconds(30))
+    }
+
+    @Test func `A section line the flow repeats is tried at each of its places`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text(FlowCase.head + ["- K3.1 | claim | One.", "# Section 1. Setting", "## K4 What", "> point: Q.", "- K4.1 | claim | Two."]), to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3", "- K3.1 | new", "# Section 1. Setting", "- K4.1 | new"]), to: "SOURCES.md")
+        #expect(box.run(["check", "."]).stdout == [
+            "SOURCES.md: the section line # Section 1. Setting of FLOW.md is missing", "flow check: 1 problem(s) in the format",
+        ])
+    }
+
+    static let pointCases: [(point: String, other: Bool)] = [
+        ("— (function: road map)", false),
+        ("— (function: data availability)", false),
+        ("The function of the second ferry was to serve the evening.", false),
+        ("The timetable is a road map (function: the order of the crossings).", false),
+        ("— (function: summary)", true),
+        ("— (function: road map) and more", true),
+        ("— (function: road map) ", true),
+        ("—", true),
+        ("- (function: road map)", true),
+        ("(function: road map)", true),
+    ]
+
+    // spec-example: flow-renumber / points that are and are not one of the two function points
+    @Test(arguments: pointCases.map(\.point))
+    func `A function point is one of the two of the format document, in every flow command`(point: String) throws {
+        let row = try #require(Self.pointCases.first { $0.point == point })
+        var lines = FlowCase.head + [Self.goodLine]
+        lines[3] = "> point: \(point)"
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(lines), version: 1)
+        let message = "FLOW.md:4: \(point) is not one of the two function points"
+        let check = box.run(["check", "."])
+        #expect(check.exitCode == (row.other ? 1 : 0))
+        #expect(check.stdout.contains(message) == row.other)
+        for command in ["renumber", "renumber-check", "id"] {
+            let result = box.run(command == "id" ? ["id", ".", "K3.1"] : [command, "."])
+            #expect(result.stderr.contains("flow \(command): \(message)") == row.other, "\(command)")
+            if row.other { #expect(result.exitCode == 2) }
+        }
     }
 
     @Test func `The other two commands refuse the same file under their own names`() throws {

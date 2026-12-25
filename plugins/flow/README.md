@@ -47,6 +47,8 @@ In every order, the sentences are checked against the ledger and the sources: th
 
 The format of a flow is written in one place, `docs/FLOW.md`: the flow file a reader is given, the sources file beside it, the file of positions that left the flow, the record of the author's decisions, the readers' reports and the approval record. `templates/flow/` holds a small fictional flow in that format.
 
+The sources file can record the field of the manuscript, or the conventions the author names for it. In a field that does not accept an argument by analogy as support, such as psychology, `flow:flow-draft` and `flow:flow-revise` mark each step supported only by analogy and list it with the direct evidence that is missing, and the readers of `propositions:prop-proofread` report such steps. In other fields, and when no field is recorded, nothing is marked.
+
 ## Known limits
 
 - No command checks the files of a flow. The skills check the format, the ids and the source lines by reading the files, and each says in its output, check by check, that no command checked it. Commands for these checks are left to a later change.

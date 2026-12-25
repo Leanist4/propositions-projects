@@ -51,6 +51,13 @@ history and the issues they name.
 - `propositions outline show` makes the page an author reads before approving an outline, from the copies the
   approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
   their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
+- A flow can record its field: `SOURCES.md` takes one optional line `> field: <text>` after the version line, written
+  only on the author's word (#259). When it names psychology, or says that analogy is not accepted as support,
+  `flow:flow-draft` and `flow:flow-revise` mark each step supported only by analogy in its source line, with the
+  direct evidence that is missing, `flow:flow-status` and `flow:flow-approve` list the open marks, and
+  `propositions:prop-proofread` has its two flow agents report such steps: the reader as a `GAP`, the sentence
+  checker by a sixth item. No step is removed or reworded for it. A flow without the line is treated as before.
+  The flow commands in the source at 0.9.0, which is not released, accept the line.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 
@@ -123,6 +130,11 @@ history and the issues they name.
 - The `propositions` plugin holds `docs/SCHEMA.md`, the schema that `prop-onboard` copies into a new ledger; an
   installed plugin had no such file, so the step could not be done (#163, #210). It is the file of the repository
   root, byte for byte, and a test compares the two. A ledger that exists still goes by its own copy.
+- `propositions flow`: of lines of `SOURCES.md` in another order than `FLOW.md`, the fewest that have to move
+  are reported, each of them, and no longer the first one only; a section line that is missing is named
+  wherever it belongs. A function point other than the two of the format is a format problem, and an
+  empty directory argument is a wrong argument (#255). `flow check` and the three commands of the
+  renumbering share these. They are in the source at 0.9.0, which is not released.
 - `propositions flow`: two ids outside the form that look alike and have other bytes are no longer reported as
   one id carried twice; `--help` of `renumber` and `renumber-check` says more exactly what stops a write, what
   is kept when one fails and which approval entry stops the check (#187).

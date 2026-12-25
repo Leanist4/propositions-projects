@@ -120,6 +120,9 @@ struct FlowDirectory: Sendable {
     static let sourcesFile = "SOURCES.md"
     static let approvalsFile = "APPROVALS.md"
     static let roles: Set<String> = ["question", "context", "definition", "claim", "support", "example", "contrast", "scope", "transition"]
+    /// The two points of an idea that has a function and no proposition, as they are written.
+    static let functionPoints = ["\u{2014} (function: road map)", "\u{2014} (function: data availability)"]
+    static let fieldMark = "> field: "
     static let notes = ["> enters with: ", "> hands on: ", "> note: ", "> displays: "]
     /// What the name of a file that `flow renumber --write` creates holds: `.<name>.renumber-<tag>`.
     static let stagedMark = ".renumber-"
@@ -256,6 +259,24 @@ struct FlowDirectory: Sendable {
         return false
     }
 
+    /// The text of a point line that is a function point other than the two of the format, or nil. A
+    /// point is a function point when its text begins with the em dash that stands for the missing
+    /// proposition, or, spaces, tabs and dashes at its beginning aside, with `(function:`. A point
+    /// that holds the word anywhere else is a proposition.
+    static func otherFunctionPoint(_ line: [UInt8]) -> String? {
+        let text = line.dropFirst("> point: ".utf8.count).drop { $0 == 0x20 || $0 == 0x09 }
+        var rest = text
+        while true {
+            let dash = ["\u{2014}", "\u{2013}", "-", " ", "\t"].first { starts(rest, $0) }
+            guard let dash else { break }
+            rest = rest.dropFirst(dash.utf8.count)
+        }
+        guard starts(text, "\u{2014}") || starts(rest, "(function:") else { return nil }
+        // The two forms are compared with everything after the mark, a space at the end included.
+        let written = string(line.dropFirst("> point: ".utf8.count))
+        return functionPoints.contains { $0.utf8.elementsEqual(written.utf8) } ? nil : written
+    }
+
     /// The kind of a line of `FLOW.md`, from its bytes without the carriage return at their end.
     static func kind(ofFlowLine line: [UInt8], number: Int) -> FlowKind {
         let bytes = line[...]
@@ -287,6 +308,10 @@ struct FlowDirectory: Sendable {
 
     enum SourcesKind {
         case version(Int)
+        /// The field of the manuscript or its conventions, on line 2.
+        case field
+        /// The same line in another place.
+        case strayField
         case section
         case note
         case source(id: String)
@@ -302,6 +327,10 @@ struct FlowDirectory: Sendable {
             return .version(version)
         }
         if isBlank(bytes) { return .blank }
+        if starts(bytes, fieldMark) {
+            if isBlank(bytes.dropFirst(fieldMark.utf8.count)) { return .unknown }
+            return number == 2 ? .field : .strayField
+        }
         if starts(bytes, "# ") { return isSection(bytes) ? .section : .unknown }
         if let note = notes.first(where: { starts(bytes, $0) }) { return isBlank(bytes.dropFirst(note.utf8.count)) ? .unknown : .note }
         if starts(bytes, "- ") {
@@ -316,7 +345,7 @@ struct FlowDirectory: Sendable {
 
     /// What stands in a flow file in the order `SOURCES.md` has to follow. A section line is
     /// compared by its bytes: two lines that only look alike are two lines.
-    private enum Item: Equatable {
+    private enum Item: Hashable {
         case section([UInt8])
         case position(String)
     }
@@ -371,7 +400,12 @@ struct FlowDirectory: Sendable {
             kinds.append(kind)
             switch kind {
             case .blank: break
-            case .title, .point: continues = false
+            case .title: continues = false
+            case .point:
+                if let text = otherFunctionPoint(content) {
+                    flowProblems.append(Problem(line: number, text: "\(CiteOrder.visible(text)) is not one of the two function points"))
+                }
+                continues = false
             case .section:
                 expected.append(.section(content))
                 continues = false
@@ -447,7 +481,9 @@ struct FlowDirectory: Sendable {
             let kind = FlowBytes.exact(content) == nil ? SourcesKind.unknown : kind(ofSourcesLine: content, number: number)
             switch kind {
             case let .version(value): version = value
-            case .blank: break
+            case .blank, .field: break
+            case .strayField:
+                sourcesProblems.append(Problem(line: number, text: "the field line is not directly after the version line"))
             case .section:
                 actual.append((.section(content), number))
                 sectionSeen = true
@@ -493,7 +529,8 @@ struct FlowDirectory: Sendable {
 
     /// The problems of the source lines and section lines of `SOURCES.md` against `FLOW.md`: first
     /// the ids that do not match (an id the flow lacks, a second source line for one id, a position
-    /// without a source line), and only when those match, the first place where the order differs.
+    /// without a source line), and only when those match, the lines out of place and the section
+    /// lines that are missing.
     private static func against(expected: [Item], actual: [(item: Item, number: Int)], positions: Set<String>,
                                 sourceLines: inout [String: Int]) -> [Problem] {
         var problems: [Problem] = []
@@ -514,16 +551,95 @@ struct FlowDirectory: Sendable {
             problems.append(Problem(line: nil, text: "no source line for \(id)"))
         }
         guard problems.isEmpty else { return problems }
+
+        // The lines that keep the order of `FLOW.md` are left alone; the others are out of place.
+        let kept = inOrder(expected: expected, actual: actual.map(\.item))
+        let keptExpected = Set(kept.map(\.expected))
+        var displaced: [Item: Int] = [:]
+        // For each stretch between two kept lines, the section lines out of place that `FLOW.md` has nowhere else.
+        var unknown = [Int](repeating: 0, count: kept.count + 1)
+        var moved: [(item: Item, stretch: Int)] = []
+        var stretch = 0
         for (index, entry) in actual.enumerated() {
-            if index < expected.count && expected[index] == entry.item { continue }
+            if stretch < kept.count, kept[stretch].actual == index {
+                stretch += 1
+                continue
+            }
             switch entry.item {
-            case let .position(id): return [Problem(line: entry.number, text: "the source line of \(id) is not where \(flowFile) has the position")]
-            case .section: return [Problem(line: entry.number, text: "not the section line \(flowFile) has here")]
+            case let .position(id):
+                problems.append(Problem(line: entry.number, text: "the source line of \(id) is not where \(flowFile) has the position"))
+            case .section:
+                problems.append(Problem(line: entry.number, text: "not the section line \(flowFile) has here"))
+                displaced[entry.item, default: 0] += 1
+                moved.append((entry.item, stretch))
             }
         }
-        if actual.count < expected.count, case let .section(line) = expected[actual.count] {
-            return [Problem(line: nil, text: "the section line \(CiteOrder.visible(String(decoding: line, as: UTF8.self))) of \(flowFile) is missing")]
+        // A section line of `FLOW.md` that is not kept is missing, unless it stands elsewhere in
+        // `SOURCES.md` or another section line stands in its place: that line is reported already.
+        var lacking: [(line: [UInt8], stretch: Int)] = []
+        stretch = 0
+        for (index, item) in expected.enumerated() {
+            if keptExpected.contains(index) {
+                stretch += 1
+                continue
+            }
+            guard case let .section(line) = item else { continue }
+            if let left = displaced[item], left > 0 {
+                displaced[item] = left - 1
+            } else {
+                lacking.append((line, stretch))
+            }
         }
-        return []
+        for entry in moved where (displaced[entry.item] ?? 0) > 0 {
+            displaced[entry.item]! -= 1
+            unknown[entry.stretch] += 1
+        }
+        for section in lacking {
+            if unknown[section.stretch] > 0 {
+                unknown[section.stretch] -= 1
+            } else {
+                problems.append(Problem(line: nil, text: "the section line \(CiteOrder.visible(String(decoding: section.line, as: UTF8.self))) of \(flowFile) is missing"))
+            }
+        }
+        return problems
+    }
+
+    /// The lines of `actual` that can stay where they are: a longest run of lines, not always next
+    /// to each other, that has the order of `expected`. The lines outside it are the fewest that
+    /// have to move. Of several such runs it is the one whose first line outside it comes earliest,
+    /// then the second, and so on, so that of two lines exchanged the first is out of place.
+    ///
+    /// Ids are unique, so for the source lines this is a longest increasing run of their places,
+    /// found in n log n steps; a section line that `FLOW.md` repeats is tried at each of its places.
+    private static func inOrder(expected: [Item], actual: [Item]) -> [(actual: Int, expected: Int)] {
+        var places: [Item: [Int]] = [:]
+        for (index, item) in expected.enumerated() { places[item, default: []].append(index) }
+        // From the last line to the first: `levels[n]` holds the pairs from which a run of n + 1 lines
+        // begins, and `furthest[n]` the last of their places in `expected`. The places of one level never
+        // step back, and those of `furthest` always do.
+        var levels: [[(actual: Int, expected: Int)]] = [], furthest: [Int] = []
+        for (index, item) in actual.enumerated().reversed() {
+            for place in places[item] ?? [] {
+                var low = 0, high = furthest.count
+                while low < high {
+                    let middle = (low + high) / 2
+                    if furthest[middle] > place { low = middle + 1 } else { high = middle }
+                }
+                if low == furthest.count {
+                    furthest.append(place)
+                    levels.append([(index, place)])
+                } else {
+                    furthest[low] = place
+                    levels[low].append((index, place))
+                }
+            }
+        }
+        var kept: [(actual: Int, expected: Int)] = []
+        for level in levels.reversed() {
+            let after = kept.last?.expected ?? -1
+            // The first pair of a level is the one furthest down the file.
+            kept.append(level.first { $0.expected > after }!)
+        }
+        return kept
     }
 }

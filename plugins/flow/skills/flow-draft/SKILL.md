@@ -44,6 +44,7 @@ It writes, in the directory of the flow and only after the author's agreement, f
 - It keeps the body of each theorem-like environment unchanged as one position. The content of that position begins `[<environment> <label>: <name>]`, as in `[lemma <label>: <name>]` for a lemma, followed by the body exactly as the base text has it. When the environment has no label or no name, the content begins with the shorter form of step 4 instead.
 - It writes `new` in the sources of every position that says something the base text does not, and it lists those new positions and any problem it found in the base text for the author.
 - It does not state a result, a number or a citation that neither the base text nor the author supplied.
+- It writes the field line of `SOURCES.md` only from the author's word, and marks a step supported only by analogy only when that line says that analogy is not accepted. It lists each marked step with the direct evidence that is missing, and does not remove or reword a step because its support is an analogy.
 - It writes the files only after showing the author what it will write and receiving the author's agreement.
 - It does not overwrite a flow that exists: a change to an existing flow is a revision. When the directory of the flow already holds `FLOW.md`, it writes nothing, says which files of a flow it found, and names `flow:flow-revise`. When the directory holds another file of a flow but no `FLOW.md`, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
@@ -81,6 +82,8 @@ Read the base text in full for the range to lay out: for a manuscript, the main 
 
 The ledger of a manuscript is the `propositions/` directory that `propositions:prop-onboard` placed for it, by default in a stable location one level above the directories that change with each version of the manuscript. When the manuscript has a ledger, read it: each source line will cite the ledger propositions its position comes from, as `ledger: <id>`. When there is none, say that the sources cannot cite ledger propositions, and that a ledger is made by `propositions:prop-onboard` (which sets one up for a manuscript that has none) and `propositions:prop-extract` (which fills it from the manuscript). This skill writes no ledger file. It goes on with places in the manuscript as sources (`manuscript: Section 2, third paragraph`) unless the author prefers to make the ledger first; ask that in step 7 together with the agreement. Checking a ledger that exists is `propositions:prop-validate`; this skill does not do it.
 
+Settle also the field of the manuscript, which the field line of `SOURCES.md` records. When the author has named the field, or conventions of the field, the line gives the author's words. When the base text makes the field plain, propose the line in the words of the base text; the agreement of step 7 to what was shown is then the author's word for it. When neither is the case, ask for the field in step 7, once. The field is not taken from the topic of the base text alone: an article about passengers can belong to psychology or to transport studies.
+
 ### 4. Lay out ideas, points and positions (most important step)
 
 This is the step the flow is made in. Do not rush it.
@@ -97,13 +100,14 @@ This is the step the flow is made in. Do not rush it.
 - Every position that says something the base text does not, such as a question or a transition the base text lacks, has `new` in its source line. Keep the list of these positions for step 7.
 - Do not state a result, a number or a citation that neither the base text nor the author supplied. Where the flow needs one and neither has it, write the position without it and put `author to decide` in its source line.
 - List each problem found in the base text while laying it out: a term or symbol used before it is given, a claim made twice, a symbol with two meanings, a result never used, a claim with no support given. The flow keeps the claims as they are; the problems go to the author.
+- Find the steps supported only by analogy, as the section "Support by analogy" of the format document says. When the field line, given or proposed, says that analogy is not accepted, write the mark in the source line of each and keep the list, each step with the direct evidence that is missing, for step 7. When the field is still to be asked, keep the list and write no mark yet. When the field line says something else, mark nothing and list nothing. The steps stay as the base text has them in every case.
 - Write `enters with` and `hands on` notes for a section in `SOURCES.md` where the base text makes them clear.
 
 ### 6. Check the draft by reading
 
 Read the draft of `FLOW.md` and `SOURCES.md` line by line against the format document and note what you find. No command checks these files; the checks are made by reading.
 
-- both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, and every line of `SOURCES.md` is one of its four kinds;
+- both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, and every line of `SOURCES.md` is one of its five kinds, a field line standing only directly after the version line;
 - ids are unique: no idea id and no position id appears twice, and every id is well formed;
 - every position has one source line: `SOURCES.md` has exactly one source line for each position of `FLOW.md`, in its order and under its section, and none for an id `FLOW.md` lacks;
 - every claim of the base text is in some position: each ledger proposition of the range, or each claim of the base text, is stated by some position whose source line names where it comes from; with a ledger, a claim of the base text that the ledger lacks is on the list for the author.
@@ -116,19 +120,20 @@ Show the author, in the reply:
 
 - the directory the files will go in;
 - the full text of `FLOW.md` and of `SOURCES.md`, and the entry of `DECISIONS.md` with the author's request under `Author's words:`; the author's agreement is still to come, and is added to that field after the reply; when the flow is too long for one reply, show it section by section and ask once, after the last section;
+- the field line as it will be written, and the steps marked as supported only by analogy, each with the direct evidence that is missing; when the field is still to be asked, the question which field the manuscript belongs to and whether the field accepts support by analogy, and beside it the steps that would be marked if it does not, so that one reply settles the field and the files;
 - the new positions, the problems found in the base text, the claims of the base text that the ledger lacks, the candidate splits and the positions marked `author to decide`;
 - the checks made by reading, as in step 9;
 - when there is no ledger, the question whether to go on with places in the manuscript as sources.
 
-Then ask whether to write these files and, when the conversation does not give the date for the heading of the entry of `DECISIONS.md`, ask for the date in the same question; wait for the author's reply. Write only when the reply agrees. When the reply asks for a change, make it and show the changed draft again. This agreement is to writing the files; it is not an approval of the flow, which is recorded by `flow:flow-approve` alone.
+Then ask whether to write these files and, when the conversation does not give the date for the heading of the entry of `DECISIONS.md`, ask for the date in the same question; wait for the author's reply. Write only when the reply agrees. When the reply asks for a change, make it and show the changed draft again. When this step asked for the field, a reply that agrees and names it is not a change to show again: write the field line in the words of the reply, on one line, and, when it says that analogy is not accepted, the marks as they were listed; when the reply agrees and does not name the field, write no field line and no mark, and do not ask again. This agreement is to writing the files; it is not an approval of the flow, which is recorded by `flow:flow-approve` alone.
 
 ### 8. Write the four files and read them back
 
 After the agreement, and only then: when the date for the heading of the entry of `DECISIONS.md` is still missing after the author's reply to step 7, write none of the four files and ask for it, in the form of step 9 for a draft waiting for its date. When the author's next reply gives the date and nothing else, the agreement already given stands: go on with that date, since what was shown has not changed; a reply that asks for a change is handled as in step 7. Once the date is settled, look at the directory of the flow again, immediately before writing. When a file of a flow, or a directory `readers/`, has appeared there since step 2, stop: write nothing, say which of them appeared, and name a skill or none as step 2 says, from all the files of a flow the directory then holds; report in the form of step 9 for nothing written. Otherwise write with the Write tool:
 
-- `FLOW.md` and `SOURCES.md`, as shown, with `> version: 1` as the first line of `SOURCES.md`;
+- `FLOW.md` and `SOURCES.md`, as shown, with `> version: 1` as the first line of `SOURCES.md` and the field line, when there is one, as the second;
 - `REMOVED.md`, empty;
-- `DECISIONS.md`, with one entry for version 1 in the form of the format document: its heading with the date, the time of day with its UTC offset when the conversation gives it, and `version 1`; the author's request and the author's agreement verbatim under `Author's words:`; under `Read as:` the base text, the range and the directory; under `Applied:` that version 1 was laid out, with the new positions; under `Left for the author:` the problems of the base text, the claims the ledger lacks, the candidate splits and the positions marked `author to decide`. Take the date from the conversation or from the author's reply to step 7, and the time of day, when it is given, from the conversation; do not guess a time and do not run a command for it.
+- `DECISIONS.md`, with one entry for version 1 in the form of the format document: its heading with the date, the time of day with its UTC offset when the conversation gives it, and `version 1`; the author's request and the author's agreement verbatim under `Author's words:`; under `Read as:` the base text, the range and the directory; under `Applied:` that version 1 was laid out, with the new positions; under `Left for the author:` the problems of the base text, the claims the ledger lacks, the candidate splits, the positions marked `author to decide` and the steps marked as supported only by analogy, each with the direct evidence that is missing. Take the date from the conversation or from the author's reply to step 7, and the time of day, when it is given, from the conversation; do not guess a time and do not run a command for it.
 
 Then read the four files back and compare them with what was shown. When they differ, say where.
 
@@ -142,6 +147,8 @@ Wrote <directory>: FLOW.md, SOURCES.md (version 1), REMOVED.md (empty), DECISION
 New positions: <ids>
 Problems found in the base text: <list, or none>
 Left for the author: <candidate splits and positions marked author to decide, or none>
+Field line: <the line as written, or none>
+Supported only by analogy: <each marked step with the direct evidence that is missing, or none, or not marked: the field line does not say that analogy is not accepted>
 Checked by reading; no command checked any of these:
 - both files follow the format: <no problem found, or each problem with its line> (no command checked the format)
 - ids are unique: <no problem found, or the ids> (no command checked the ids)

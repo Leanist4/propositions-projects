@@ -67,6 +67,7 @@ An approval is of the whole flow. A statement that approves some sections or som
 - It appends an approval entry only when the author, in the message being answered, states approval of the flow that was shown; the five statements above do not count.
 - It does not record an approval of a version that is incomplete under the four conditions of a version.
 - It shows the author the findings of severity HIGH that no later version or decision has answered before asking, answered as the last section of the format document defines it; such findings do not prevent the approval. Before it records, it computes the two values and the list of those findings again, from the records read again, and decides the four conditions again. When a condition no longer holds it records nothing and does not ask again; otherwise, when either differs from what was shown, it shows the flow again and asks again, unless the version is found incomplete when the flow is read again to be shown again, when it shows nothing and asks nothing again.
+- It shows the author, before asking, the steps marked as supported only by analogy whose mark is still open; they do not prevent the approval.
 - It records an approval of the whole flow only, with the two SHA-256 values as they were shown.
 - It only appends: it does not change or remove an earlier entry of `APPROVALS.md`.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
@@ -100,7 +101,7 @@ When the directory holds no `FLOW.md`, stop: there is no flow to approve; say wh
 
 Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md` when it exists, and list `readers/`. The version is the integer of the first line of `SOURCES.md`. Check by reading, against the format document, and note what you find:
 
-- both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its four kinds;
+- both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its five kinds, a field line standing only directly after the version line;
 - ids are unique: no idea id and no position id appears twice, and every id is well formed;
 - every position has one source line: exactly one in `SOURCES.md` for each position of `FLOW.md`, in its order and under its section, and none for an id `FLOW.md` lacks.
 
@@ -121,13 +122,15 @@ Decide each from the records, as the last section of the format document says. W
 
 Read the reports in `readers/`, and judge each against the `DECISIONS.md` read with them. List every finding of severity `HIGH` that is not answered, as the last section of the format document says, with its report and its position. When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge. These findings are shown to the author; they do not prevent the approval.
 
+Collect also the open marks of support by analogy: every position whose source line holds a part `analogy:`, with the direct evidence the part names, except one for which an entry of `DECISIONS.md` records the author's words that the step stays as it is and after which no entry records a change of that position. They are shown to the author with the findings and do not prevent the approval either.
+
 ### 5. Compute the two values
 
 Run `shasum -a 256 FLOW.md SOURCES.md` with the directory of the flow as the working directory, and keep the two values it prints.
 
 ### 6. Show and ask
 
-Show the author, in the reply: the directory, the version, the paths of the `FLOW.md` and the `SOURCES.md` whose values are shown, the two SHA-256 values, that the four conditions hold, the unanswered `HIGH` findings (or that there are none), any format problem found in step 2, and the checks made by reading, as in step 9. Then ask, in plain words, whether the author approves this flow, version and values as shown, and wait for the author's reply. Do not offer a list of options. When the conversation does not give the time of day, ask in the same question for the time to record, so that the approval and the time come in one reply. When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing. When the message that asked for this skill already states approval, say in the same reply that no entry is written for it: it came before the flow, its version and its two values were shown, and an approval is recorded only from the author's reply to what was shown.
+Show the author, in the reply: the directory, the version, the paths of the `FLOW.md` and the `SOURCES.md` whose values are shown, the two SHA-256 values, that the four conditions hold, the unanswered `HIGH` findings (or that there are none), the steps whose mark of support by analogy is still open, each with the direct evidence that is missing (or that there are none), any format problem found in step 2, and the checks made by reading, as in step 9. Then ask, in plain words, whether the author approves this flow, version and values as shown, and wait for the author's reply. Do not offer a list of options. When the conversation does not give the time of day, ask in the same question for the time to record, so that the approval and the time come in one reply. When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing. When the message that asked for this skill already states approval, say in the same reply that no entry is written for it: it came before the flow, its version and its two values were shown, and an approval is recorded only from the author's reply to what was shown.
 
 ### 7. Read the author's reply (most important step)
 
@@ -160,6 +163,7 @@ Approval recorded in APPROVALS.md: <yes, with the heading of the entry | no, and
 FLOW.md: <the SHA-256 as shown>
 SOURCES.md: <the SHA-256 as shown>
 Unanswered HIGH findings shown to the author: <list, or none>
+Supported only by analogy, shown to the author: <each id with the direct evidence that is missing, or none>
 Checked by reading; no command checked any of these:
 - both files follow the format: <no problem found, or each problem with its line> (no command checked the format)
 - ids are unique: <no problem found, or the ids> (no command checked the ids)

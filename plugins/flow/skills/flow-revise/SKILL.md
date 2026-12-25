@@ -52,6 +52,8 @@ It starts a new version only when the previous version is complete; otherwise it
 
 Within a version, only these are applied: the corrections, which are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version; an item the version still owes; and a comment the author says to apply at once. A correction made after the version's sequential reading gives the entry its lines `Read again in:` like any other change. The author's comments on a version go to the next version unless the author says to apply one at once. Words that settle a conflict a sentence check reported, or withdraw a request, and ask for no change are recorded at once in an entry of the current version, and nothing is applied.
 
+The field line of `SOURCES.md` and the marks of support by analogy are nothing a reader is given. They are written within the current version, on the author's word, without waiting for a next version: they change no line of `FLOW.md`, so they call for no line `Read again in:`. A flow that stood as approved no longer does after such a change, since `SOURCES.md` has changed.
+
 | Change asked during version 3 | Applied in |
 | ----------------------------- | ---------- |
 | a date a reader found wrong against the cited page | version 3 |
@@ -71,6 +73,7 @@ Within a version, only these are applied: the corrections, which are the correct
 - It leaves every position line that no comment touches unchanged byte for byte, and the continuation lines of that position too.
 - It adds a version tag naming the comment to the source line of each position it changes.
 - It keeps the identifier rules of the format: a position keeps its id when reworded or moved, a new position takes the next unused integer, and an id that left the flow, of an idea or of a position, is not given again.
+- It writes, changes or takes out the field line only on the author's word, and marks a step supported only by analogy only when that line says that analogy is not accepted. It lists each marked step with the direct evidence that is missing, and does not remove, move or reword a step because of its mark without the author's word.
 - It moves dropped positions to `REMOVED.md`, with their continuation lines and their source lines; it deletes no position.
 - It does not change or remove a completed entry of `DECISIONS.md`; an earlier request stops counting for a position or point only through a line `Supersedes:` written from the author's words.
 - It raises the version line by one when it starts a new version, and only then.
@@ -108,7 +111,7 @@ Read `FLOW.md`, `SOURCES.md`, `REMOVED.md` and `DECISIONS.md` in full, and list 
 
 Check by reading, against the format document, and note what you find:
 
-- both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its four kinds;
+- both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its five kinds, a field line standing only directly after the version line;
 - ids are unique: no idea id and no position id appears twice, and every id is well formed;
 - every position has one source line: exactly one in `SOURCES.md` for each position of `FLOW.md`, in its order and under its section, and none for an id `FLOW.md` lacks.
 
@@ -119,6 +122,8 @@ When the reading finds a format problem, list it with its line number. A format 
 - The author gives comments on the flow and asks for the next version, or asks for the next version from the comments already recorded under `To do in version <next>`: go to step 4.
 - The author asks to correct what a reading found (name the report it answers), names an error of fact, of mathematics or of citation, asks for an item the version still owes, or says of a comment to apply it at once ("apply it now"): this is a change within the version. Skip step 4; the version line stays as it is.
 - The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines `Supersedes:` and `Applied: none`, with the reason when the position already meets the request that stands. Skip step 4; no new version is started and the version line stays. When the position does not meet the request that stands, the words ask for a change and take the branch that fits it. When the same words also ask for a change, that change takes the branch of this list that fits it, and the lines `Supersedes:` are written in the entry that records the words. When the same words also ask for a change and no entry of this run records those words, the part of them that settles the conflict or withdraws the request is recorded at once in an entry of the current version, as for words that ask for no change. Only the settling or withdrawing words are recorded this way: the request for a change is recorded only as its own branch says, so that a comment the author did not agree to record stays unrecorded.
+- The author names the field of the manuscript or its conventions, or changes or withdraws them: this is a change within the version that touches only `SOURCES.md` and `DECISIONS.md`. Skip step 4; the version line stays as it is.
+- The author says that a step marked as supported only by analogy stays as it is: record the words at once, in an entry of the current version that names the position under `Read as:` and carries `Applied: none`. Skip step 4; the mark stays in the source line and is no longer open.
 - Any other comment during a version goes to the next version. Say so, and record it in `DECISIONS.md` under `To do in version <next>` when the author agrees.
 
 When it is unclear which of these the author asked, ask, once, before changing anything.
@@ -157,6 +162,8 @@ Apply each comment or correction to the positions it touches, and to nothing els
 - The body of a theorem-like environment is not changed unless the author's word names that environment. A comment that would change one without such a word is not applied to it; list it for the author.
 - When the comment changes what an idea's positions support, rewrite the point so that it adds nothing its positions lack, and record the change in the entry as an item of its own under `Applied:`: `<idea id> point`, what was changed, and, for a change that an earlier entry recorded as to do, the heading of that entry; two changes to one point are two items.
 - Do not state a result, a number or a citation that neither the base text nor the author supplied; where one is needed, write `author to decide` in the source line.
+- Write the field line directly after the version line, on one line and in the author's words, or change it or take it out, only when the author's words ask for it. Then go through every position of the flow, as the section "Support by analogy" of the format document says: when the line says that analogy is not accepted, mark each step supported only by analogy that has no mark yet; when it does not, or was taken out, take every mark out.
+- When the field line says that analogy is not accepted, mark also each position this run writes or rewords that is supported only by analogy. When a change gives a marked step direct evidence, or rewords it so that it no longer rests only on analogy, take the mark out of its source line in the same change. A dropped position goes to `REMOVED.md` with its source line as written, the mark included.
 - For a new version, raise the version line of `SOURCES.md` by one.
 - Any change made to `FLOW.md` within a version after the version's sequential reading, that is, once `readers/` holds a report `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, gives the entry lines `Read again in:`: a correction, an item the version owed and a comment applied at once alike. The entry gets one line `Read again in:` for each part of the flow that holds a changed idea, the main sections being one part and each appendix another, with the name of the report the reading of the changed ideas of that part is to be saved as: `v<version>-read-<first changed idea of the part>-<last changed idea of the part>-<integer>.md`, the integer one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` of the entries for this version already give, and 1 when there is neither. A name that a line `Read again in:` already gives is taken whether or not its report is in `readers/`: no two lines `Read again in:` give the same name. A change that only removes positions is read at the idea they were removed from when that idea is still in the flow, and otherwise at the ideas on either side of where it stood.
 - When the change ends the range of a reading still owed, one that a line `Read again in:` of an earlier entry for this version gives, that no line `Releases:` of a later entry names, and whose report is not in `readers/`, because an idea at an end of the range leaves the flow, the last end now stands before the first, or the two ends now stand in different parts of the flow, add a line `Releases:` naming that report, and count the ideas of that range still in the flow among the changed ideas of this entry, as the format document says.
@@ -172,13 +179,14 @@ Read `FLOW.md`, `SOURCES.md` and `REMOVED.md` again, compare them with the previ
 - every position has one source line, as in step 2;
 - every id of the previous version is in the flow file or the removed file, in exactly one of them and once;
 - every position that no comment touches is, with its continuation lines, the text of the previous version byte for byte;
-- every changed position has a tag of this version in its source line.
+- every changed position has a tag of this version in its source line;
+- every step supported only by analogy is marked when the field line says that analogy is not accepted, and no step is marked when it does not.
 
 Correct what the reading finds that this change introduced, then read again. A format problem that step 2 already listed stays as listed unless the author asked for its correction.
 
 ### 8. Complete the entry
 
-Fill in the rest of the entry of step 5: `Applied:` with the positions changed, added, moved and removed, each change of a point as an item of its own, `<idea id> point` with what was changed, and the items owed by the version that were done, each with the heading of the entry that recorded it; `Not applied, and why:`; `To do in version <next>:` with the comments that go to the next version, or `none`; `Left for the author:` with the open choices and the comments not applied to an environment, or `none`; and the lines `Read again in:` and `Releases:` that step 6 calls for, taken from the files as step 7 left them. The range of a line `Read again in:` is fixed when the entry is completed here: a correction made after that is a new entry with its own lines.
+Fill in the rest of the entry of step 5: `Applied:` with the positions changed, added, moved and removed, each change of a point as an item of its own, `<idea id> point` with what was changed, and the items owed by the version that were done, each with the heading of the entry that recorded it, and the field line when it was written, changed or taken out; `Not applied, and why:`; `To do in version <next>:` with the comments that go to the next version, or `none`; `Left for the author:` with the open choices and the comments not applied to an environment, and each step this run marked as supported only by analogy with the direct evidence that is missing, or `none`; and the lines `Read again in:` and `Releases:` that step 6 calls for, taken from the files as step 7 left them. The range of a line `Read again in:` is fixed when the entry is completed here: a correction made after that is a new entry with its own lines.
 
 ### 9. Report
 
@@ -189,6 +197,8 @@ Report in this form:
 Recorded in DECISIONS.md: <the heading of the entry>
 Changed: <ids>  Added: <ids>  Moved: <ids>  Removed to REMOVED.md: <ids>
 Left for the author: <list, or none>
+Field line: <the line as it stands, or none>
+Supported only by analogy: <each step this run marked, with the direct evidence that is missing, or none>
 Checked by reading; no command checked any of these:
 - both files follow the format: <no problem found, or each problem with its line> (no command checked the format)
 - ids are unique: <no problem found, or the ids> (no command checked the ids)
