@@ -14,8 +14,6 @@ allowed-tools:
   - Read
   - Glob
   - Grep
-  - Write
-  - Edit
   - Bash(shasum -a 256 FLOW.md SOURCES.md)
 ---
 

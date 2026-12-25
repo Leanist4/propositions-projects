@@ -197,7 +197,7 @@ struct AnnotateSkillTests {
 
     @Test func `It keeps the tools of the batches`() throws {
         let tools = try ConstructionSkill.tools("prop-annotate")
-        for tool in ["Read", "Write", "Bash", "Agent", "AskUserQuestion"] {
+        for tool in ["Read", "Bash", "AskUserQuestion"] {
             #expect(tools.contains(tool), "allowed-tools lacks \(tool): \(tools)")
         }
     }

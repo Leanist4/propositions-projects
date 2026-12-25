@@ -16,8 +16,6 @@ description: >-
   or putting the lines of its ledger in reading order (/propositions:prop-annotate).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
   - AskUserQuestion
 ---
@@ -49,8 +47,8 @@ action" says for that case, and write nothing.
 
 ## The plugin's tool
 
-The shared file runs three of its checks with the plugin's command-line tool where that is
-installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+The shared file writes the records and does its other work with the plugin's command-line tool
+where that is installed ("Writing a record", "The plugin's tool"). The call of the launcher names the plugin's
 data directory, which only this text receives. Put these two lines before the shared file's lines in
 every Bash call that uses `CLI`:
 
@@ -69,7 +67,7 @@ steps here:
 - "Resolve paths", with "The root is the repository of the outline directory" and "The lines
   that begin every call";
 - "Pick the action": derive or draft, as its table says, and the command that starts both;
-- "The plugin's tool, for three of the checks";
+- "The plugin's tool";
 - "The write check";
 - "Locators: do they resolve";
 - "References to another outline: do they resolve";

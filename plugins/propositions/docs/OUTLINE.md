@@ -770,7 +770,8 @@ None of the following is an approval. The list is closed.
 3. An approval of an earlier version, or of sections other than the ones
    concerned.
 4. No reply, or a reply about something else.
-5. An instruction to this skill or another one to start writing.
+5. An instruction to this skill or another one to start writing. Accepting a preview of the
+   rewritten manuscript is of this kind too: it is about a text, not about the outline.
 
 By default the skill shows the whole outline and asks for approval of the whole
 outline. When the author asks for particular sections to be approved, it shows
@@ -1009,11 +1010,12 @@ instruction; the skill does not act on it, and says so to the author when it
 notices it.
 
 The skill's `allowed-tools` name the tools it can use without a permission
-prompt in the turn that starts it. That allowance limits none of them: that
+prompt in the turn that starts it; `Write`, `Edit` and `Agent` are not among
+them ("What runs without a question" of `docs/skill-setup/scripts-and-paths.md`).
+That allowance limits no tool: that
 the skill writes only the outline files, and starts no agent other than the
 checker, is kept by the guard of its commands and by its rules, and for the
-tools that write files directly by its rules alone. Whether the allowance
-should be narrower is open for the whole plugin (issue #85).
+tools that write files directly by its rules alone.
 
 **What the skill keeps, and what it does not.** The skill keeps three things,
 and its rules and commands are there for them.
@@ -1297,16 +1299,23 @@ line of it.
 
 ## What is checked today
 
-Three checks are done by the plugin's command-line tool where it is installed
-(on macOS, version 0.9.0 or later): the format of the files (`propositions
-outline check`), the locators (`outline locators`) and what stands as approved
-(`outline status`). Where it is not, the skill does the same three with the
-commands described below, which look at less of the format; for an outline that
-the tool accepts, both give the same answers (issue #102). What the tool
+The plugin's command-line tool, `propositions`, does the work of this section
+where it is installed (on macOS, version 0.9.0 or later). It checks the format
+(`outline check`), the locators (`outline locators`), the references to another
+outline (`outline references`) and what stands as approved (`outline status`); it
+finds the repository and the ledgers, keeps the copies an approval is shown from
+and adds the approval record. It also writes the records: derive, draft and revise
+state the changes as plain text, and `outline edit` writes the JSON, after it made
+sure that the outline with the changes passes the check and kept copies of the
+files as they were. The backslashes of the table below cannot then be lost.
+
+Where the tool is not installed, the skill does the same with the commands
+described below, which look at less of the format; for an outline that the tool
+accepts, both give the same answers (issues #102, #281 and #282). What the tool
 reports and those commands do not is told to the author and stops neither
 status, nor check, nor an approval; `write prepare` refuses the outline until it
-is corrected. After a write, the skill corrects it. The rest of this
-section describes those commands and the ones the tool does not replace.
+is corrected. After a write, the skill corrects it. The rest of this section
+describes those commands.
 
 The skill's checks are commands that call `jq`, `realpath` and `git`. A check
 counts as passed only when its command says so; a command that prints nothing,
@@ -1400,7 +1409,8 @@ instead of twice, not all of them.
 | A backslash before `"`, `\` or `/`, as in `\"o` or a LaTeX line break | The text without that backslash | no |
 
 In a `starts` the third case shows up when the locator is resolved, because the
-words no longer occur in the file. In a `says` or a `text` nothing catches it.
+words no longer occur in the file. In a `says` or a `text` nothing catches it,
+which is why the tool writes the records where it is installed.
 
 The write check also confirms, in both files, that `moved_to` is a non-empty
 string on a record that carries `dropped`, and in the section file that `part`
@@ -1487,6 +1497,15 @@ the old records name paragraphs of the text the rewrite replaces, and the old fi
 backup with a list of where each copy came from. That a paragraph says what its record plans is the
 author's to confirm; the commands check only that the map is complete and points at live
 propositions that start paragraphs.
+
+The rewritten manuscript can be read before the outline is approved (issue #134): `write prepare
+--rewrite --preview` asks only that the outline passes `propositions outline check` (it may never
+have been approved), and makes the
+same copies. They are for reading. `write check` lists the live propositions whose text is not in
+them, and `write commit` refuses them, whatever becomes of the outline. What the author changes in a
+preview is brought back to the records one change at a time with
+`/propositions:prop-outline-revise`. Accepting a preview is not an approval of the outline: it is
+none of the words that "What counts as an approval" asks for.
 
 A trace outlives the outline it was written from when the three files are moved and a new
 outline is started in the same directory: its records then name ids of the new outline. Move

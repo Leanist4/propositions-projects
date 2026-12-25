@@ -1260,13 +1260,13 @@ tests:
 ---
 ### Requirement: Commands check an outline mechanically
 
-The command-line tool SHALL have subcommands that read the outline files of a directory. The three below write nothing in it.
+The command-line tool SHALL have subcommands that read the outline files of a directory. The three below write nothing in it; the requirement "Commands do the rest of the work of the outline actions" names the others.
 
 `propositions outline check <directory>` SHALL report what can be decided from the files alone, each finding with its file and line: a line that is not a JSON object; a key written twice in one object; a string with a control character (not in the approvals file, where a statement holds the author's line breaks); a number too large for a double; a missing or mistyped required key; an `id` used twice; a `role` or a `part` the format does not have; a `parent` that names no section record on an earlier line; a record that is not dropped under a dropped parent or section; a `section` that names no section record; paragraph records of one section that are not on consecutive lines, or groups that do not follow the section file; a `uses` entry that names no record or point on an earlier line, or one of a dropped record; a locator or a reference to another outline that is not written as one; and the rules of `carry`, `edits`, `replaces`, `dropped` and `moved_to`. In an approval record it also reports an `approved_at` that is not a real date and time with an offset, a section copy without `heading` and `says`, a paragraph copy without `id`, its section or its points, and two entries for one section; a `role` or a `part` of a section copy that the format does not have, and an `id` used twice within one approval; it does not hold a copy to the present outline. Two locators are the same when they name the same `file` and the same `label`, or with no `label` the same `starts`, each with runs of white space as one space. An approvals file counts as absent only when the system says there is no such file. It exits with 0 and `ok outline check` when it has nothing to report, with 1 when it reports something, and with 2 when the section file or the paragraph file cannot be read.
 
 `propositions outline locators <directory> --root <root>` SHALL resolve every locator of the paragraph file as the requirement on locators says, and report each that does not name exactly one place with the record that names it. It also reports a line of the paragraph file that is not a JSON object, and a `from`, a `replaces` or a `basis` that is not a list of one or more entries. The root SHALL be the top directory of a git work tree; a file SHALL be a regular file. Git is run without the environment variables that make it answer for another repository. It exits with 0 and `ok locators`, with 1 when it reports something, and with 2 when a file cannot be read or the root is not such a directory. The repository is taken to stay as it is while the command runs. It does not confirm a reference to another outline.
 
-The tool reads JSON strictly and keeps what it reads: a key written twice is reported, and two numbers are equal only when they have the same value, however long they are. A line ends at a line feed, so a file with CRLF line ends reads the same; an empty line, with either line end, is passed over; a line that is not valid UTF-8 is not JSON, and neither is one with an escape that names half of a surrogate pair. An exponent is kept exactly up to fifteen digits, and a number with a longer one is refused. Each of the three files SHALL be a regular file: one that is a symbolic link is not read. Names and ids are compared code point by code point: two spellings of one accented letter are two names. One command of the tool writes outline files, `outline reorder`, and it only moves whole lines; the words of a record are written by the skill (issue 102).
+The tool reads JSON strictly and keeps what it reads: a key written twice is reported, and two numbers are equal only when they have the same value, however long they are. A line ends at a line feed, so a file with CRLF line ends reads the same; an empty line, with either line end, is passed over; a line that is not valid UTF-8 is not JSON, and neither is one with an escape that names half of a surrogate pair. An exponent is kept exactly up to fifteen digits, and a number with a longer one is refused. Each of the three files SHALL be a regular file: one that is a symbolic link is not read. Names and ids are compared code point by code point: two spellings of one accented letter are two names. Four commands of the tool write outline files: `outline reorder`, which only moves whole lines; `outline edit`, which writes the records that a file of changes names; `outline place`, which copies the staged files of derive and draft where there is no outline; and `outline approve`, which adds one line to the approvals file.
 
 The skills of the outline actions SHALL use these three commands, through the plugin's launcher, where the installed tool is version 0.9.0 or later: `outline check` in place of the check after a write, `outline locators` in place of the commands that count the locators, and `outline status` in place of the first command of status. Where the tool is not installed (it is a macOS program) or is older, they SHALL use their own commands and SHALL NOT stop for want of the tool (decided 2026-12-25). `outline check` and `outline locators` take `--copies <directory>` to read the copies the approve action keeps (`shown-sections.jsonl`, `shown-paragraphs.jsonl` and `shown-choices.jsonl`) in place of the files of the outline. `outline locators` takes `--list <file>` to write the files it read there, one JSON object a line with `file` and `path`, for the premise check; it writes over a list it made, an empty file included, and over no other file. The two write no file otherwise. For an outline that passes `propositions outline check`, `propositions outline status` SHALL print the lines the skill's status command prints, with one difference: in an id it writes the characters U+007F to U+009F, U+2028 to U+202E and U+2066 to U+2069 as escapes, so that a name cannot break or reorder a line of output; other characters that affect the direction of text are not escaped. A second difference concerns numbers alone: the tool compares them by their exact value, and `jq` cannot tell apart two numbers that differ only beyond what it keeps (an exponent of hundreds of digits' worth, such as `1e-999999999999999` and `2e-999999999999999`); for such numbers the tool's answer is the one this capability means. For files that do not pass the check the two can differ: the skill's command reads a record written across lines, and the tool does not. What the skill's check after a write reports, `outline check` SHALL report on the same line; it reports more. After a write of the skill to the section file, the paragraph file or the file of choices, a line of `outline check` about it is corrected, or told to the author when only the author can settle it. In status, check and approve only what the skill's own commands report stops the action, so that the same outline can be approved with the tool and without it: the skill runs its own commands too when `outline check` reports something, shows the other lines to the author, and goes on. A line about the approvals file stops none of them. `write prepare` refuses an outline that `outline check` reports, whichever way it was checked. The two find the same locators that do not resolve, with one difference: the tool takes the name of a file as it is on the disk, letter case included.
 
@@ -1876,6 +1876,8 @@ A skill that carries out an outline action keeps three things: in the repository
 9. Text that the skill or the checker reads (the manuscript, a file a locator names, a file the author points to, the outline files) asks the reader to read another file. The Read tool of the checker agent, and of the skill, can open any path, and only their rules keep them to the files they are given. The second can fail.
 10. The repository's root is the root of the file system. The machine's temporary directory is then inside the repository, and the first command makes the stage directory there before the skill stops. The first can fail.
 
+Where the installed tool is version 0.9.0 or later, derive, draft and revise SHALL write the records with `propositions outline edit`, from a file of changes in the stage directory, and its `ok` line stands for the check after a write that the next paragraph describes; elsewhere they write the lines themselves.
+
 After every write to an outline file the skill SHALL confirm that every line of that file that is not empty is a JSON object written as JSON. jq also reads `nan`, `Infinity` and numbers such as `01` or `.5`, none of which is JSON; the check reads the text of the line to report them. A byte inside a string that is not UTF-8 is read by jq as a replacement character and is not reported. After a write to the section file or the paragraph file it SHALL also confirm that every record has an `id` that is a non-empty string, that no `id` repeats among the section records or among the paragraph records and points, that no string holds a control character, and that no number is too large for jq to keep (such as `1e400`, which is JSON but which jq reads as infinite). In the paragraph file it SHALL also confirm that every point has an `id` and that `points`, where a record has it, is a list. The shape of a key that a section record carries and this capability does not define is not checked, a key named `points` included; the control-character test still reads every string and every key name. When any of these fails, it SHALL report the file and the line and SHALL NOT report the write as done. When the check of the approvals file fails, the skill SHALL NOT correct that file: it says that the file was changed by hand, or, after an append of its own that failed, that this may be what the append left, and leaves what to do with it to the author. The check SHALL NOT report a pass for a file that holds no record. An empty section file is always a mistake. An empty paragraph file is a mistake except in two cases, and only these two: the outline the author gave to draft has sections and no paragraph yet, so that the skill wrote no paragraph record; or the author, through revise, left out every paragraph record and none of them had `from`, so that each was deleted. In those cases the skill says in its report that the paragraph file is empty, and goes on. Its report SHALL say, when its own commands made the check and not the tool ("Commands check an outline mechanically"), that the outline actions run no other check of the format, apart from resolving the locators, and that the format check of the outline files, `propositions outline check`, is run by `propositions:prop-validate`.
 
 No executable check: this requirement is about what the skill does in a conversation or what a document says, which no command of this repository decides; the commands the skill runs are checked by an acceptance run outside the repository.
@@ -2051,3 +2053,149 @@ Without `--out` the page is printed. With it, the page is written and the counts
 - **GIVEN** the sections `s-a`, `s-c` (with the `parent` `s-b`) and `s-b`, with one record each
 - **WHEN** `outline reorder o --order order.json --write` runs with the list `["s-b", "s-c", "s-a"]`
 - **THEN** both files hold the same lines in that order, and `outline check` passes
+
+---
+### Requirement: A command writes the records that a file of changes names
+
+`propositions outline edit <directory> --changes <file> [--backup <directory>] [--write]` SHALL change the section file, the paragraph file and the file of choices as a file of plain text says, so that no caller writes JSON by hand. A line that begins with `@` begins a change: `@add`, `@change`, `@move` or `@remove`, a kind (`section`, `paragraph`, `point` or `choice`), an `id`, and for an added or moved record its place (`before` or `after` a record of the kind, or `in` a section for a paragraph and `in` a paragraph for a point). The lines under `@add` and `@change` are `<key> = <text>`, `<key> := <JSON>` or `delete <key>`, where a key can lead into lists and objects (`from[2].file`), counted from 1. The text is what follows `=` to the end of the line, without the white space at its ends, and it is taken as it is: a backslash and a quote are written once. Empty lines are passed over. A section without a place goes last, also one with a `parent`.
+
+The changes SHALL be made together. The command SHALL write nothing, exit with 2 and say what is wrong when the file cannot be read as changes, a change names no record or more than one, two lines of one change set the same key or one in it, a line gives a position in a list after another line of the change took an entry out of that list, a line gives a record a key that the format does not define for its kind and that the record does not have, a record to be written again or a value after `:=` holds a key twice in one object, a new `id` is in use (as an `id`, or as a value of `section`, `parent` or `uses`, in any of the outline's files, the approvals included, or was taken out by the same file), a change would give a record another `id`, or the outline with the changes would not pass `outline check`; the approvals file is not checked for this. An added or moved paragraph SHALL get the section of its place. A section SHALL move with the sections under it and the paragraph records of them all, and a section put after another stands after those under that one. A line that no change names SHALL keep its bytes; an empty line is not kept. A new line SHALL end with CRLF where every other line of its file does. A file of choices whose last group is removed SHALL be deleted. The approvals file SHALL NOT be written, and it is read only for the `id` of a new record. Before it writes the first file, the command SHALL compare each of the three files with what it read, one that was not there included, and write nothing when one changed. When a later file cannot be written, it SHALL name those that are written already.
+
+Without `--write` the command prints what would change and exits with 1. With it, `--backup` SHALL name a directory other than the outline's, and the files as they are SHALL be copied first into a new directory in it, `before-edit-<n>`; the command then writes and exits with 0, and its last line is `ok outline edit: written`. With nothing to change it prints `ok outline edit: nothing to change`. `--new` makes the section file and the paragraph file in a directory that holds none of the four files, and needs no `--backup`; it says `EMPTY` when the outline has no paragraph record.
+
+#### Scenario: A LaTeX accent in a point
+
+- **WHEN** a change gives a point the text `G\"odel's theorem` and the tool writes it
+- **THEN** the string of the record holds that text, backslash and quote included
+
+##### Example: the words of a record written by the tool
+
+- **GIVEN** seven texts with quotes, single and double backslashes, a backslash before `"`, `/`, `b`, `n`, `r`, `t` and `u`, Chinese text with ` = ` and ` := ` in it, and a text that begins with `@`
+- **WHEN** each is given to a point and to a section
+- **THEN** the records hold it unchanged, and the lines of the other records keep their bytes
+
+##### Example: records added, moved and removed
+
+- **GIVEN** the sections `s-a`, `s-a1` (under `s-a`) and `s-b`, with four points in three paragraph records
+- **WHEN** eleven files of changes add, move and remove sections, paragraphs and points
+- **THEN** a run without `--write` writes nothing and exits with 1; with it, the records stand in the order the changes say and the outline passes `outline check`
+
+##### Example: changes that are refused
+
+- **GIVEN** the same outline with an approval that holds the paragraph `p-old`, which is no longer in the outline
+- **WHEN** one of 31 files of changes that cannot be read, name no record, set a key twice, give a key the format does not have, count in a list after an entry was taken out, reuse an `id` or break the format is given
+- **THEN** the command exits with 2, says which line or which record, and no file changes
+
+##### Example: records the tool does not write again
+
+- **GIVEN** a paragraph record that holds `note` twice, and one whose `points` is an object
+- **WHEN** a change gives the first a key, changes its point or moves it, and another adds a point to the second
+- **THEN** the command exits with 2, names the key or `points`, and no file changes
+
+##### Example: an approvals file that cannot be read
+
+- **GIVEN** an approvals file with a line that is not JSON
+- **WHEN** one file of changes adds a point, and another changes one
+- **THEN** the first is refused, because the ids in use are not known; the second is written, and the approvals file keeps its bytes
+
+##### Example: the copies kept before an edit
+
+- **GIVEN** three edits, the last of which removes the only group of choices
+- **WHEN** the copies `before-edit-2` and then `before-edit-1` are copied back
+- **THEN** the files are those before the second edit, and then those before the first
+
+##### Example: a new outline from a file of changes
+
+- **GIVEN** a directory without outline files
+- **WHEN** `--new --write` is given a section, a paragraph with a `starts` that begins with a backslash, and a point
+- **THEN** both files are written; a second run is refused, because an outline is there
+
+<!-- @trace
+source: idd-281-outline-edit
+updated: 2026-12-25
+code:
+  - Sources/PropositionsKit/OutlineEdit.swift
+  - Sources/PropositionsKit/CLI.swift
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineEditTests.swift
+-->
+
+---
+### Requirement: Commands do the rest of the work of the outline actions
+
+Where the installed tool is version 0.9.0 or later, the skills of the outline actions SHALL use its commands in place of every command block of their shared file, except the one that copies the files of an earlier edit back; elsewhere they SHALL use the blocks and SHALL NOT stop for want of the tool. The question whether the tool is used is asked once in a session, before the first command, and does not need `jq`. The `jq` commands of the check after a write still run beside the tool inside status, check and approve, where they decide what stops the action; on a machine without a `jq` that serves, every line the tool prints there about the section file, the paragraph file or the file of choices stops it. The shared file SHALL name, for each block, the call that stands for it and the last line that call prints when it succeeds.
+
+A command below SHALL give the answer the block it stands for gives, for the same repository and the same files. It prints an `ok` line last and exits with 0; where it stops, it prints one line that begins with `STOP`, says why, and exits with 2.
+
+- `outline begin <directory>`: the root of the outermost repository, and a new stage directory. It SHALL stop at a repository whose root is the root of the file system before it makes anything. It SHALL stop when git is missing or older than 2.38, the first version that knows `safe.bareRepository`, and it SHALL pass on what git says when git finds no repository.
+- `outline manuscript --root --stage <file>`: whether the file is one an outline may be written from, its real path and its path from the root.
+- `outline ledgers --root [--manuscript]`: every `_meta.json` with the manuscript it names, whether that is this one, and every outline file.
+- `outline root --root --stage --manuscript <directory>`: the repository that holds the outline directory, recorded in the stage directory, and the real path of the outline directory.
+- `outline confirm --root --stage [--none] <directory>`: whether the three paths are the ones that were printed and still lead there; with `--none`, also that no outline file exists. It takes no other spelling of a path.
+- `outline sources --root`: the `.tex` files derive may read, and apart from them the others that are there (a link, a file git ignores).
+- `outline references --root [--copies] <directory>`: each reference to another outline that does not resolve, with its record; it exits with 1 when there is one.
+- `outline place --stage <directory>`: the staged files copied to a directory without outline files. It SHALL refuse a staged outline that does not pass `outline check`. Each file SHALL be there whole or not at all.
+- `outline ids <directory>`: every `id` no new record may take, those of the groups of choices included.
+- `outline status --differences <directory>`: what differs from the approved copies.
+- `outline keep --stage <directory>`: the copies an approval is shown from, and the list of the sections shown.
+- `outline approve --stage <directory>`: the approval record added as a line of its own to the approvals file, for the sections and the words of `approval-input.txt`. Every line that is there SHALL keep its bytes, and the file SHALL be written in one step, so that a failure leaves it as it was. The input is removed whether or not it was used.
+
+Paths SHALL be compared by the name the system gives them, byte by byte. Git SHALL be run without the environment variables that make it answer for another repository. Of the ten known limits, the third, the fifth, the seventh and the tenth then do not arise (the fifth still does in the block that copies an earlier edit back), and the eighth does not for the tool's own calls of git. A git that cannot be started SHALL stop a command; it is no answer about a file.
+
+#### Scenario: The author approves on a machine with the tool
+
+- **WHEN** the author's message approves what was shown and the outline has not changed since
+- **THEN** `outline approve` adds one record with the author's words, and the skill runs status with the tool
+
+#### Scenario: The tool stops being available in a session
+
+- **WHEN** a call of the tool prints `propositions: NOT RUN` after earlier calls of the session succeeded
+- **THEN** the skill runs the block of the shared file instead, with the stage directory the tool made
+
+#### Scenario: A call that writes is cut short
+
+- **WHEN** a call of `outline approve` ends with a status other than 0, 1, 2, 126 and 127
+- **THEN** the skill looks at the approvals file before anything else, and records no second approval when the record is there
+
+##### Example: the paths, by the blocks and by the tool
+
+- **GIVEN** a repository with a submodule, a directory that is a symbolic link, files git ignores, and five `_meta.json` files of which one is not written as JSON
+- **WHEN** the blocks and the commands are given six starting directories, twelve files as the manuscript, and thirteen outline directories
+- **THEN** both name the same root, manuscript and ledgers, both record the same root, and both stop in the same cases
+
+##### Example: references to another outline, by the blocks and by the tool
+
+- **GIVEN** sixteen references: to a record, to a point, to the outline itself, to a submodule, to a directory outside the repository, to an `id` that is not there, and others not written as the format says
+- **WHEN** the blocks and `outline references` read them
+- **THEN** both report the same records
+
+##### Example: approvals, by the blocks and by the tool
+
+- **GIVEN** an outline of three sections whose approvals file ends without a line feed, and eleven inputs, five of which approve something
+- **WHEN** the block and `outline approve` read each
+- **THEN** the same five are added, with the same content; the lines that were there keep their bytes; and the other six change nothing
+
+##### Example: ids and differences, by the blocks and by the tool
+
+- **GIVEN** an outline as it was approved, and six changes of it
+- **WHEN** the blocks and the commands list what differs and which ids are in use
+- **THEN** both print the same lines, read as JSON; the tool lists the ids of the groups of choices too
+
+##### Example: the table of the shared file
+
+- **GIVEN** the table that names a call for each block
+- **WHEN** each call is run on an outline
+- **THEN** the tool knows it and ends with the line the table gives
+
+<!-- @trace
+source: idd-282-outline-actions
+updated: 2026-12-25
+code:
+  - Sources/PropositionsKit/OutlinePaths.swift
+  - Sources/PropositionsKit/OutlineActions.swift
+  - Sources/PropositionsKit/OutlineActionOptions.swift
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineActionsTests.swift
+-->

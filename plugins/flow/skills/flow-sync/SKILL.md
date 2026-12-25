@@ -17,8 +17,6 @@ allowed-tools:
   - Read
   - Glob
   - Grep
-  - Write
-  - Edit
 ---
 
 # Sync — bring the flow into line with its manuscript

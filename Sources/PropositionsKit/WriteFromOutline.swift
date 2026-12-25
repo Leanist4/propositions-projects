@@ -49,9 +49,14 @@ public enum WriteFromOutline {
     }
 
     /// The outline files, each read once, in the order of `files`: three, or four with the choices.
-    static func read(_ directory: URL) throws -> [Data] {
+    /// For a `preview` an outline that was never approved has no approvals file, which reads as an empty one.
+    static func read(_ directory: URL, preview: Bool = false) throws -> [Data] {
         let choices = try absent(directory.appendingPathComponent(Outline.choiceFile))
-        return try (choices ? Array(files.dropLast()) : files).map { try regular(directory.appendingPathComponent($0)).data }
+        return try (choices ? Array(files.dropLast()) : files).map { name in
+            let url = directory.appendingPathComponent(name)
+            if preview, name == Outline.approvalFile, try absent(url) { return Data() }
+            return try regular(url).data
+        }
     }
 
     /// Refuses unless the outline passes `outline check`, names `paragraph` in exactly one paragraph
