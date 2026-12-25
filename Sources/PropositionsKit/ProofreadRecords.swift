@@ -33,6 +33,9 @@ enum ProofreadRecords {
         #"[—–-]\#(space)*["“]([^\n]+?)["”]\#(space)*(?=\(|\[|\z)"#)
     private static let fullID = try! NSRegularExpression(pattern: #"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z"#)
 
+    /// White space that some readers take for the end of a line. A checklist line does not end there.
+    private static let breaks: Set<Unicode.Scalar> = ["\u{0B}", "\u{0C}", "\u{1C}", "\u{1D}", "\u{1E}", "\u{85}", "\u{2028}", "\u{2029}"]
+
     private static func groups(_ pattern: NSRegularExpression, in text: String) -> [String]? {
         let whole = text as NSString
         guard let match = pattern.firstMatch(in: text, range: NSRange(location: 0, length: whole.length)) else { return nil }
@@ -78,13 +81,36 @@ enum ProofreadRecords {
         return lines + [String(current)]
     }
 
+    /// The character in front of a walked entry that begins inside the line, after `skipped` characters, or nil.
+    private static func entryAfterABreak(_ line: String, skipped: Int) -> Unicode.Scalar? {
+        var rest = line.unicodeScalars.dropFirst(skipped)
+        while let index = rest.firstIndex(where: { breaks.contains($0) }) {
+            let scalar = rest[index]
+            rest = rest[rest.index(after: index)...]
+            if let found = groups(Self.line, in: String(String.UnicodeScalarView(rest))), found[1] != " " { return scalar }
+        }
+        return nil
+    }
+
+    /// Whether the path, an absolute one, is that of a second checklist, `.proofread/ledger/<file>.md`.
+    static func isLedgerWalk(_ path: String) -> Bool {
+        let directories = URL(fileURLWithPath: path).standardizedFileURL.pathComponents.dropLast()
+        return zip(directories, directories.dropFirst()).contains { $0.0 == ".proofread" && $0.1 == "ledger" }
+    }
+
     /// The walked lines with the proposition of each, what keeps the run from being trusted, and what is left
     /// out because `allowUnmatched` says so. Identity comes from the full id alone.
     static func read(_ text: String, ledger: VerificationLedger, allowUnmatched: Bool) -> (entries: [Entry], problems: [String], skipped: [String]) {
         var entries: [Entry] = [], problems: [String] = [], skipped: [String] = []
         for (index, line) in lines(text).enumerated() {
-            guard let found = groups(Self.line, in: line), found[1] != " " else { continue }
-            let number = "L\(index + 1)"
+            let number = "L\(index + 1)", entry = groups(Self.line, in: line)
+            if let scalar = entryAfterABreak(line, skipped: entry?[0].unicodeScalars.count ?? 0) {
+                let hex = String(scalar.value, radix: 16, uppercase: true)
+                let name = "U+" + String(repeating: "0", count: max(0, 4 - hex.count)) + hex
+                problems.append("\(number): has a checklist entry after \(name), which ends no line; put each entry on a line of its own")
+                continue
+            }
+            guard let found = entry, found[1] != " " else { continue }
             guard let status = statuses.first(where: { JSONKey($0.mark) == JSONKey(found[1]) })?.status else {
                 let shown = found[1].unicodeScalars.map { scalar -> String in
                     if PythonText.isPrintable(scalar) { return String(scalar) }
@@ -236,6 +262,9 @@ struct ProofreadRecordsOptions: ResultCommand {
             before anything it read changes. --read-ledger gives the ledger as it was, and so the \
             propositions; it gives no other file. Each file of which nothing shows that it is as it \
             was read is named on standard error.
+            A checklist under .proofread/ledger/ is that of the second walk of an empirical section and \
+            needs --reading ledger. --reading empirical takes a walked line only with its note [E6: ...], \
+            which a checklist of the walk that read E1 to E7 does not have.
             Exit codes: 0 the records were printed; 1 a line or the note cannot be used; 2 a file \
             cannot be read or an argument is wrong.
             """)
@@ -337,10 +366,18 @@ struct ProofreadRecordsOptions: ResultCommand {
             if !input.isEmpty || artifactRoot != nil || readLedger != nil || !facts.files.isEmpty || facts.ledger != nil {
                 throw Stop("what was read is recorded together with the walk: give --reading")
             }
+            if ProofreadRecords.isLedgerWalk(resolve(checklist)) {
+                let why = "is the checklist of the second walk of an empirical section, and a record that does not say so would stand for the empirical walk"
+                throw Stop("\(shown) \(why); only `propositions records proofread --reading ledger` writes it")
+            }
             return CommandResult(stdout: entries.map { record($0, shown, date, facts, []) }, stderr: notes, exitCode: 0)
         }
         if walk != .empirical, let entry = entries.first(where: { PythonText.contains($0.text, "[E6: ") }) {
             return refuse(["L\(entry.line): has the note [E6: …] of an empirical walk, and the reading is \(walk.rawValue)"])
+        }
+        // An older walk read E1 to E7 and wrote no note, and its marks say nothing about the other three.
+        if walk == .empirical, let entry = entries.first(where: { $0.status != "not_attempted" && !PythonText.contains($0.text, "[E6: ") }) {
+            return refuse(["L\(entry.line): has no note [E6: …], which the walk of E1 to E10 writes on each line it reads; walk the line again"])
         }
 
         // The ledger that was read: the one given for it, or the present one.

@@ -47,6 +47,53 @@ struct PropositionWalkTests {
         #expect(flat.contains("compare the rank of the model matrix with its number of columns"))
     }
 
+    /// The text of one layer of Step 3 in Mode B, up to the next item.
+    static func layer(_ name: String) throws -> String {
+        let modeB = try LedgerSkill.section(try step3(), from: "**Mode B.**", to: "\nA Mode B walk reads none")
+        return LedgerSkill.flat(try LedgerSkill.section(modeB + "\n- ", from: "\n- \(name) — ", to: "\n- "))
+    }
+
+    // spec-example: proposition-walk / exposures with more levels, and models with different samples
+    @Test func `E10 compares levels, continuous exposures, and each model on its own sample`() throws {
+        let item = try Self.layer("E10")
+        #expect(item.contains("cross-tabulate every pair of categorical exposures"))
+        #expect(item.contains("ask this of each of its levels, the reference included"))
+        #expect(item.contains("When a continuous exposure is among them, compare the rank of the model matrix"))
+        #expect(item.contains("compare the pair on the sample of each model that uses one of the two"))
+    }
+
+    // spec-example: proposition-walk / the propositions that the empirical walk reads
+    @Test func `The empirical walk reads four evidence classes and marks any other out of scope`() throws {
+        let flat = LedgerSkill.flat(try Self.step3())
+        #expect(flat.contains("those whose `evidence_class` is `measured`, `tested`, `descriptive` or `not_computable`. A prop of any other class"))
+        #expect(flat.contains("gets `[-]` and no `[E6: …]` note"))
+        #expect(flat.contains("in a prop that this walk reads (no composite, no second exposure) is clean for it: the layer was read"))
+        // The obligations on the layers E1 to E10 apply to the same classes.
+        let table = try String(contentsOf: repositoryRoot.appending(path: "plugins/propositions/catalog/obligations.yaml"), encoding: .utf8)
+        #expect(table.contains("evidence_class: [measured, tested, descriptive, not_computable]"))
+    }
+
+    // spec-example: proposition-walk / roles that fit together and roles that do not
+    @Test func `E8 names the roles that do not fit together`() throws {
+        let item = try Self.layer("E8")
+        #expect(item.contains("in two roles that one analysis cannot give it at once: outcome and exposure, covariate and outcome, or grouping variable and result"))
+        #expect(item.contains("a baseline covariate that is also a row of Table 1 is none"))
+    }
+
+    // spec-example: proposition-walk / a composite claim and its components
+    @Test func `E9 names the groups it compares and what it means for the claim to hold`() throws {
+        let item = try Self.layer("E9")
+        #expect(item.contains("Compare all who have the component, whether or not they have the other one too, with the comparison group of the claim itself"))
+        #expect(item.contains("goes in the direction that the sentence states and meets the sentence's own criterion of support, which is significance only when the sentence claims it"))
+    }
+
+    @Test func `prop-fix has a route for each layer of the empirical walk`() throws {
+        let routes = try LedgerSkill.section(try LedgerSkill.text("prop-fix"), from: "Mode B routes differently", to: "\n**Discipline**")
+        let lines: [String] = routes.components(separatedBy: "\n").filter { $0.hasPrefix("- E") }
+        let named: [String] = lines.flatMap { $0.components(separatedBy: "→")[0].components(separatedBy: " ") }
+        for number in 1...10 { #expect(named.contains("E\(number)"), "no route for E\(number)") }
+    }
+
     // spec-example: proposition-walk / a line that says whether E6 compared
     @Test func `A line says whether E6 compared, and a command is read before it is run`() throws {
         let flat = LedgerSkill.flat(try Self.step3())
@@ -95,6 +142,7 @@ struct PropositionWalkTests {
         let document = try String(contentsOf: repositoryRoot.appending(path: "plugins/propositions/docs/VERIFICATION.md"), encoding: .utf8)
         let conversion = LedgerSkill.flat(try LedgerSkill.section(document, from: "\n### proofread\n", to: "\n### "))
         #expect(conversion.contains(second) && conversion.contains("do not convert it"), "\(conversion)")
+        #expect(conversion.contains("The script refuses a checklist under `.proofread/ledger/`"), "\(conversion)")
         let supported = LedgerSkill.flat(try LedgerSkill.section(document, from: "\n### What proofread's `supported` means", to: "\n## "))
         #expect(supported.contains("After the empirical walk, `supported` means that the proposition passed the layers E1 to E10"), "\(supported)")
     }

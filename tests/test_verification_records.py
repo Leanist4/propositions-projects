@@ -322,6 +322,36 @@ def test_a_checklist_line_ends_only_at_a_line_end():
         assert [(r["prop_id"], r["evidence_ref"]) for r in records] == [(ID_A, "c.md:L1"), (ID_B, "c.md:L2")], repr(char)
 
 
+# spec-example: verification-records / two entries on one line
+def test_a_second_entry_on_a_line_is_a_problem():
+    for char, name in (("\u2028", "U+2028"), ("\u2029", "U+2029"), ("\x0b", "U+000B"), ("\x1e", "U+001E"), ("\x85", "U+0085")):
+        for first in (line("x", ID_A, "First claim holds…").rstrip("\n"), line(" ", ID_A, "First claim holds…").rstrip("\n"), "## Results"):
+            records, problems, _ = convert(first + char + line("~", ID_B, "Second, define…") + line("x", ID_C, "Third"), allow_unmatched=True)
+            assert records == [], (first, name)
+            assert problems == [f"L1: has a checklist entry after {name}, which ends no line; put each entry on a line of its own"]
+        # One that is not walked yet gives no record on a line of its own either.
+        records, problems, _ = convert(line("x", ID_A, "First claim holds…").rstrip("\n") + char + line(" ", ID_B, "Second, define…"))
+        assert problems == [] and [r["prop_id"] for r in records] == [ID_A]
+
+
+# spec-example: verification-records / the checklist of the second walk
+def test_the_checklist_of_the_second_walk_is_refused(tmp_path):
+    _, ledger = write(tmp_path, [])
+
+    def run(place, cwd=tmp_path, given=None):
+        path = tmp_path / place
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(line("x", ID_A, "First claim holds…"), encoding="utf-8")
+        return subprocess.run([sys.executable, str(CONVERT), "--checklist", given or str(path), "--ledger", str(ledger)],
+                              capture_output=True, text=True, encoding="utf-8", cwd=cwd)
+
+    for r in (run(".proofread/ledger/main.md"), run(".proofread/ledger/main.md", tmp_path / ".proofread/ledger", "main.md")):
+        assert r.returncode == 2 and r.stdout == "" and "the second walk of an empirical section" in r.stderr
+    for place in (".proofread/main.md", ".proofread/ledger.md", "ledger/main.md"):
+        r = run(place)
+        assert r.returncode == 0 and r.stdout.count("\n") == 1, place
+
+
 # spec-example: verification-records / a line broken inside its quoted text
 def test_a_walked_line_broken_inside_its_snippet_aborts():
     ledger = [{"id": ID_A, "text": "First\nclaim holds."}]

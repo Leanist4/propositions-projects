@@ -25,6 +25,10 @@ no longer exists, and an old checklist may carry only short id prefixes;
 ``--allow-unmatched`` skips both kinds (listing them on stderr) instead of
 aborting. Ambiguous lines abort regardless.
 
+The checklist of the second walk of an empirical section, under
+`.proofread/ledger/`, is refused: a record of this script does not say which
+walk it came from, and would stand for the empirical one.
+
 Exit code: 0 ok, 1 unresolved line, 2 usage or I/O error.
 """
 from __future__ import annotations
@@ -33,6 +37,7 @@ import argparse
 import datetime
 import importlib.util
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -40,6 +45,8 @@ from pathlib import Path
 MARK_TO_STATUS = {"x": "supported", "X": "supported", "~": "partial", "-": "not_attempted"}
 # `[ ]` ends the mark whatever follows it: a line not walked yet may carry a note in brackets.
 _LINE_RE = re.compile(r"^\s*-\s*\[(?! \](?!\s*\*\*))(?P<mark>.*?)\]\s*\*\*[PC]\d+\*\*\s*`(?P<prefix>[0-9a-fA-F-]+)`")
+# White space that some readers take for the end of a line. A checklist line does not end there.
+_BREAK_RE = re.compile("[\x0b\x0c\x1c-\x1e\x85\u2028\u2029]")
 TAIPEI = datetime.timezone(datetime.timedelta(hours=8))
 
 
@@ -108,6 +115,21 @@ def _resolve(line: str, prefix: str, ledger) -> tuple[list[str], str | None]:
             and _collapse(p.get("text")).startswith(snip)], None
 
 
+def _entry_after_a_break(line: str, start: int) -> str | None:
+    """The character in front of a walked entry that begins inside the line, after ``start``, or None."""
+    for found in _BREAK_RE.finditer(line, start):
+        entry = _LINE_RE.match(line[found.end():])
+        if entry and entry.group("mark") != " ":
+            return found.group()
+    return None
+
+
+def _is_ledger_walk(checklist: Path) -> bool:
+    """Whether the path is that of a second checklist, `.proofread/ledger/<file>.md`."""
+    directories = Path(os.path.abspath(checklist)).parts[:-1]
+    return (".proofread", "ledger") in zip(directories, directories[1:])
+
+
 def convert(text: str, checklist_ref: str, ledger, checked_at: str,
             checker: str | None = None, allow_unmatched: bool = False):
     """Return (records, problems, skipped). Records are empty whenever problems exist.
@@ -124,6 +146,11 @@ def convert(text: str, checklist_ref: str, ledger, checked_at: str,
     # may hold and which `_collapse` reads as white space. A file is read with "\n" line ends.
     for lineno, line in enumerate(text.split("\n"), 1):
         m = _LINE_RE.match(line)
+        char = _entry_after_a_break(line, m.end() if m else 0)
+        if char is not None:
+            problems.append(f"L{lineno}: has a checklist entry after U+{ord(char):04X}, which ends no line; "
+                            "put each entry on a line of its own")
+            continue
         if not m or m.group("mark") == " ":
             continue
         status = MARK_TO_STATUS.get(m.group("mark"))
@@ -176,6 +203,11 @@ def main(argv=None) -> int:
     records, problems, skipped = convert(text, str(args.checklist), ledger,
                                          args.checked_at, args.checker,
                                          args.allow_unmatched)
+    if not problems and _is_ledger_walk(args.checklist):
+        print(f"✗ {args.checklist} is the checklist of the second walk of an empirical section, and a record "
+              "that does not say so would stand for the empirical walk; "
+              "only `propositions records proofread --reading ledger` writes it", file=sys.stderr)
+        return 2
     for sk in skipped:
         print(f"⚠ {args.checklist} {sk} — skipped", file=sys.stderr)
     if problems:

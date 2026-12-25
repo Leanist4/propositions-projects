@@ -537,6 +537,26 @@ import Testing
         #expect(ledger.of(faithful, 2) == "passed" && ledger.of(imply, 2) == "unverified")
     }
 
+    // spec-example: obligation-outcomes / a layer that is read across the manuscript
+    @Test func `The layers read across the manuscript need its files among what was read`() throws {
+        let across = ["support.strength-matches-test", "consistency.variable-roles", "support.exposures-separable"]
+        func run(_ files: [String: String]) throws -> ObligationRun.Outcomes {
+            try outcomes([]) { article in
+                let inputs = try article.inputs(4, files: files)
+                article.records = [("proofread", "one"), ("cross_model", "two")].map { method, model in
+                    Case.record(method, "supported", on: 4, model: model, covers: Case.empirical, inputs: inputs)
+                }
+            }
+        }
+        let script = ["../../code/fit.py": "artifact"]
+        let alone = try run(script), both = try run(script.merging(["../main.tex": "manuscript"]) { $1 })
+        for entry in across {
+            #expect(alone.of(entry, 4) == "unverified" && both.of(entry, 4) == "passed", "\(entry): \(both.why(entry, 4))")
+            #expect(alone.why(entry, 4).contains("main.tex, "), "\(alone.why(entry, 4))")
+        }
+        #expect(alone.of("truth.numbers-match-artifact", 4) == "passed", "E1 asks for the artifact alone")
+    }
+
     /// A verdict against the proposition that is out of date fails nothing, and nothing passes until it is answered.
     @Test func `An outdated verdict against a proposition is answered by what read the same things`() throws {
         let numbers = "truth.numbers-match-artifact", script = "../../code/fit.py"

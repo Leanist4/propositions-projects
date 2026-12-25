@@ -326,8 +326,9 @@ the precondition on the sidecars described under [Two classes](#two-classes).
 The empirical layers of the proofread skill apply with two keys:
 `profile: [empirical]` and
 `evidence_class: [measured, tested, descriptive, not_computable]`. Those four
-classes mark a claim made about data. The skill says that its layers E1 to E10
-do not apply to an `external` proposition, which has no artifact to re-run.
+classes mark a claim made about data. The empirical walk of the skill reads the
+propositions of these four classes and marks any other `[-]`, an `external` one
+for instance, which has no artifact to re-run.
 `not_computable`
 is one of the four because it marks a quantity the data cannot produce, and
 the entry for E2 is the one that fails it. Without the `profile` key, a
@@ -743,8 +744,10 @@ Under an entry that lists methods, the verdicts count by the rule in
   their `inputs` what the check compares the proposition with, since a change of it
   would go unseen otherwise: for `proofread:L4` each cited proposition, for the
   empirical layers at least one artifact and every file that the proposition's
-  `artifacts` name, and for the readings of [`READINGS.md`](READINGS.md) every file
-  of the manuscript and what the table below lists.
+  `artifacts` name, for `proofread:E6`, `E8` and `E10`, which are read across the
+  manuscript, every file of the manuscript as well, and for the readings of
+  [`READINGS.md`](READINGS.md) every file of the manuscript and what the table below
+  lists.
 - `unverified`: everything else. A verdict against the proposition that is about an
   earlier version is part of it. It fails nothing, and the entry does not pass
   until a later record of the same method and the same `covers` lists everything it

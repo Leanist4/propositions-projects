@@ -144,13 +144,18 @@ gives when it is run again (E1), and the data can give them at all (E2); the fig
 cites shows what it says (E3) and is drawn from a model or data, not from numbers
 typed in (E4); the comparison it states was estimated (E5), and it claims no more
 than its test returned (E6); the sample is the one the model used (E7); each
-variable it names has one role in the article (E8); what it claims of a composite
-group holds for each component it names (E9); and exposures it treats as separate
-are not nested or collinear (E10). A layer with nothing to look at in the
-proposition is clean for it. The location is right as well. E6, E8 and E10 are
-read across propositions, and the record names only its own among its inputs, so a
-later change of another proposition does not make it outdated; to have a change of
-the text do so, name the manuscript with `--input`. The walk does not say that the
+variable it names plays roles that fit together across the article (E8); what it
+claims of a composite group holds for each component it names (E9), in direction
+and by the claim's own criterion of support; and exposures it treats as separate
+are not nested or collinear (E10). The location is right as well. The walk reads
+the propositions of the classes `measured`, `tested`, `descriptive` and
+`not_computable`; one of any other class is marked `[-]`, which makes a
+`not_attempted`. A layer with nothing to look at in a proposition that is read is
+clean for it. E6, E8 and E10 are read across propositions, and the record names
+only its own among its inputs, so a later change of another proposition does not
+make it outdated. Its inputs therefore have to name every file of the manuscript,
+with `--input manuscript=<path>` for each: without them the obligations table does
+not count the record for these three layers. The walk does not say that the
 ledger states the sentence rightly: that is asked by a second walk of the same
 section, whose records cover L1, L2, L3 and L5.
 
@@ -353,9 +358,12 @@ the layers L1, L2, L3 and L5 and the location: do not convert it with this
 script. Its record would carry the same `prop_id` and `method` as the one of the
 empirical walk and would not say which walk it came from. Of such records only
 the latest counts, so an open finding of the empirical walk would drop out. What
-the second walk finds stays in the § Findings table of its checklist.
-`propositions records proofread --reading ledger`, described below, writes the
-walk into `covers`; its records keep the two walks apart.
+the second walk finds stays in the § Findings table of its checklist. The script
+refuses a checklist under `.proofread/ledger/`, with exit code 2, and so does
+`propositions records proofread`, described below, when nothing names the walk.
+With `--reading ledger` that command writes the walk into `covers`, and
+`propositions validate verification` then keeps the two walks apart;
+`validate-verification.py` does not read `covers`, and takes the latest record.
 
 Checklist marks map to `[x]` (or `[X]`) → `supported`, `[~]` → `partial`, `[-]`
 → `not_attempted`; unwalked `[ ]` lines are skipped, and any other mark aborts
@@ -373,7 +381,8 @@ text and in the snippet. It makes no difference whether the snippet was cut befo
 its white space was joined or after, so a checklist written before the skill had this
 rule still converts, as long as each entry is one line. An entry that a line break in the
 text cut in two has no closing quote on its first line, and once walked it aborts the
-run: write its two halves as one line.
+run: write its two halves as one line. The opposite aborts the run too: a second entry on
+a line, after a character such as U+2028 that ends no line, would give no record.
 
 A short id prefix (older checklists) is never resolved, with or without a
 matching text: UUIDv7 ids minted in one extraction batch share their leading
@@ -397,11 +406,17 @@ records. With them it fills in the newer fields:
 
 | Option | Field |
 |---|---|
-| `--reading derivation`, `empirical` or `ledger` | `covers`: L1 to L5, E1 to E10, or L1, L2, L3 and L5. Also `inputs`: the proposition, and in the first and the last the propositions it cites |
+| `--reading derivation`, `empirical` or `ledger` | `covers`: L1 to L5, E1 to E10, or L1, L2, L3 and L5. The empirical walk is taken only from lines that carry its note `[E6: …]`. Also `inputs`: the proposition, and in the first and the last the propositions it cites |
 | `--input manuscript=<path>`, `artifact=<path>`, `sidecar=<path>` | `inputs`: a file that was read for every proposition; repeat it for each file |
 | `--artifact-root <directory>` | `inputs`: in an empirical walk, the files in the `artifacts` of each proposition, whose paths are written from that directory |
 | `--read-at <date>` | `read_at` |
 | `--model <name>`, `--run <id>` | `reader` |
+
+A checklist of an empirical walk made before the walk read E8, E9 and E10 has no
+`[E6: …]` notes. `--reading empirical`, or a note that says so, is refused for a
+walked line without one, because its mark says nothing about those three layers:
+walk the section again. Without `--reading` such a checklist converts as before,
+and its records name no layer.
 
 The digests are those of the files at the conversion. To show that they are what
 was read, the checklist can carry a note, on one line, that was written when it

@@ -89,12 +89,16 @@ Mode B routes differently, because most findings are **not** ledger edits:
 - E6 → weaken the assertion to the test's outcome. The title is the highest-yield surface.
 - E7 → disclose the analytic N; do not quietly change the stated cohort.
 - E8 → resolve what the variable *is* before touching any sentence that uses it.
+- E9 → restate the claim for the components for which it holds, or report each component with its
+  own estimate. Which of the two is the authors' choice.
+- E10 → the authors choose which of the two exposures stays, or report the two as one. No sentence
+  then claims a separate effect for each.
 
 After each prose correction the value is re-checked against the artifact, as § Mode B ROI and
 § Provenance of `propositions:prop-proofread` say; that re-check is a pass of its walk, not of
 this skill.
 
-**Discipline**: E2, E5, E7 and E8 change what the paper claims. Those belong to the authors.
+**Discipline**: E2, E5, E7, E8, E9 and E10 change what the paper claims. Those belong to the authors.
 Produce the evidence and the options; do not decide.
 
 Commit with a cross-link to the `.proofread` ledger entry.

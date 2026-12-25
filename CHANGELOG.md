@@ -240,7 +240,8 @@ history and the issues they name.
   where the Python version warned only of two methods that disagree. The validator also reports records whose
   inputs have changed (`stale`) and a second reading by the model of the first (`same-model`), and `--report`
   writes which units each rule examined and which it skipped. The converter fills in the new fields from its
-  options or from a note in the checklist. The obligations table names the check `records:not-refuted` for
+  options or from a note in the checklist; as an empirical walk it takes only lines with the note `[E6: …]`,
+  which a checklist of the layers E1 to E7 does not have. The obligations table names the check `records:not-refuted` for
   `truth.not-refuted`, which was a gap. Both commands are in the source at 0.9.0, which is not released, so no
   skill runs them and the Python versions stay.
 - `propositions obligations` says for each entry of the obligations table whether an article keeps it, and
@@ -393,7 +394,8 @@ history and the issues they name.
 - `prop-proofread`: a proposition whose text holds a line break stays on one line of the checklist, where
   each run of white space becomes one space before the 80 characters are counted.
   `proofread-to-verification.py` no longer ends a checklist line at a character that is white space and no
-  line end, such as U+2028; older checklists convert as before. The layer E6 compares each proposition
+  line end, such as U+2028; a second entry on such a line is now an error, and other older checklists
+  convert as before. The layer E6 compares each proposition
   with its own test, also when its claim is made only once. When `readers/` of a flow is a symbolic link,
   no agent is dispatched and no report is saved, and the author is told (#213).
 - The `propositions` plugin holds `docs/SCHEMA.md`, the schema that `prop-onboard` copies into a new ledger; an
@@ -494,7 +496,10 @@ history and the issues they name.
   the location. The layer L5 has a test for each evidence class. The obligations table counts E8, E9 and E10 as
   checks (#57). The layers L1, L2, L3 and L5 of an empirical section are read in a second walk with a checklist of
   its own, `.proofread/ledger/<file>.md`; `prop-fix` takes its findings too, and it is not converted to
-  verification records.
+  verification records: `proofread-to-verification.py` refuses it. The empirical walk reads the propositions of
+  the classes `measured`, `tested`, `descriptive` and `not_computable` and marks any other `[-]`. `prop-fix` has
+  a route for E9 and E10. For the obligations table, a record on E6, E8 or E10 has to name the files of the
+  manuscript.
 - The description of `prop-proofread` fits in the 1,536 characters that the skill listing shows, so the
   sentences that send a request to `prop-fix`, `prop-clarify` and the `flow` skills are read there. The
   phrases a user says are the same (#232).

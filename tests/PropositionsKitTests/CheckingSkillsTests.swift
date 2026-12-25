@@ -121,11 +121,11 @@ struct ProofreadJudgesOnlyTests {
         #expect(!sweep.contains(CheckingSkill.rewriting), "the sweep reads the rewriting method")
     }
 
-    /// The rule that E2, E5, E7 and E8 belong to the authors went to prop-fix with the routes; the
+    /// The rule that E2, E5, E7, E8, E9 and E10 belong to the authors went to prop-fix with the routes; the
     /// walk still says that it reports them without deciding.
     @Test func `Findings that change what the paper claims are reported, not decided`() throws {
         let flat = LedgerSkill.flat(try LedgerSkill.text("prop-proofread"))
-        #expect(flat.contains("The walk reports findings on E2, E5, E7 and E8 without deciding them"))
+        #expect(flat.contains("The walk reports findings on E2, E5, E7, E8, E9 and E10 without deciding them"))
     }
 
     @Test func `The gate and the extraction it points to are the new skills`() throws {
@@ -229,7 +229,9 @@ struct FixSkillTests {
         "Mode B routes differently, because most findings are **not** ledger edits:",
         "- E7 → disclose the analytic N; do not quietly change the stated cohort.",
         "- E8 → resolve what the variable *is* before touching any sentence that uses it.",
-        "**Discipline**: E2, E5, E7 and E8 change what the paper claims. Those belong to the authors.",
+        "- E9 → restate the claim for the components for which it holds, or report each component with its",
+        "- E10 → the authors choose which of the two exposures stays, or report the two as one. No sentence",
+        "**Discipline**: E2, E5, E7, E8, E9 and E10 change what the paper claims. Those belong to the authors.",
         "Produce the evidence and the options; do not decide.",
         "Commit with a cross-link to the `.proofread` ledger entry.",
     ]
