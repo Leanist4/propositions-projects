@@ -242,7 +242,7 @@ enum Reading: String, CaseIterable {
     static let ofTheTable = ["contradiction", "structure", "interpretation", "profile", "data-class"].map { "proofread:\($0)" }
 
     /// Every check that a reading of the proofread skill can cover.
-    static let everyLayer = Set(Reading.derivation.checks + Reading.empirical.checks + Reading.ofTheTable)
+    static let everyLayer: Set<String> = Set(Reading.derivation.checks).union(Reading.empirical.checks).union(Reading.ofTheTable)
 
     /// Covered checks as a message names them.
     static func name(of covers: [String]) -> String {

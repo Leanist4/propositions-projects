@@ -287,7 +287,8 @@ history and the issues they name.
   reason of each: those that list the same mathematical object, a proposition with those that cite it, and those
   whose artifacts name the same file (#61). The number of groups does not follow the number of pairs. A group of
   more than 20 propositions (`--largest`) is left out and named, and so is every proposition that is in no listed
-  group. It judges nothing. In the source at 0.9.0, which is not released, so no skill calls it.
+  group. A connective or a reference without `asserts` is listed apart, for the reader to say whether it states
+  anything. It judges nothing. In the source at 0.9.0, which is not released, so no skill calls it.
 
 ### Fixed
 

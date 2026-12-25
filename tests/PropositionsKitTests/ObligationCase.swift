@@ -100,13 +100,18 @@ struct ObligationCase {
         func digest(_ n: Int) throws -> String {
             CanonicalJSON.digest(ofRow: try JSONValue.parse(ObligationCase.json(try #require(rows.first { $0["id"] as? String == ObligationCase.id(n) }))))
         }
-        return try [["kind": "proposition", "ref": ObligationCase.id(own), "sha256": digest(own)]]
-            + compared.map { ["kind": "proposition", "ref": ObligationCase.id($0), "sha256": try digest($0)] }
-            + cited.map { ["kind": "cited_proposition", "ref": ObligationCase.id($0), "sha256": try digest($0)] }
-            + named.sorted { $0.key < $1.key }.map { path, kind in
-                let text = path == "../main.tex" ? tex : try #require(sidecars[path] ?? files[path.replacingOccurrences(of: "../../", with: "")], "\(path)")
-                return ["kind": kind, "ref": path, "sha256": CheckReport.digest(Data(text.utf8))]
-            }
+        var all: [Object] = []
+        func add(_ kind: String, _ n: Int) throws { all.append(["kind": kind, "ref": ObligationCase.id(n), "sha256": try digest(n)]) }
+        try add("proposition", own)
+        for n in compared { try add("proposition", n) }
+        for n in cited { try add("cited_proposition", n) }
+        for path in named.keys.sorted() {
+            var content: String? = sidecars[path] ?? files[path.replacingOccurrences(of: "../../", with: "")]
+            if path == "../main.tex" { content = tex }
+            let text = try #require(content, "\(path)")
+            all.append(["kind": named[path]!, "ref": path, "sha256": CheckReport.digest(Data(text.utf8))])
+        }
+        return all
     }
 
     static func record(_ method: String, _ status: String, on n: Int, model: String? = nil, covers: [String]? = nil, judges: (String, String)? = nil,

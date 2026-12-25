@@ -554,7 +554,7 @@ import Testing
             #expect(try check(name, on: n) == ("passed", ""), "\(name)")
         }
         let directory = Case.directory
-        for (name, n, ref, words) in [
+        let left: [(String, Int, String, String)] = [
             (contradiction, 4, Case.id(5), "\(Case.id(5)) among what it read, which is in a comparison group with the proposition"),
             (contradiction, 4, "../main.tex", "manuscript/main.tex, a file of the manuscript, among what it read"),
             (structure, 4, "structure.json", "\(directory)/structure.json, the structure file, among what it read"),
@@ -565,7 +565,8 @@ import Testing
             (dataClass, 4, "../main.tex", "manuscript/main.tex, a file of the manuscript, among what it read"),
             (interpretation, 3, "structure.json", "\(directory)/structure.json, the structure file, among what it read"),
             (interpretation, 3, "../main.tex", "manuscript/main.tex, a file of the manuscript, among what it read"),
-        ] {
+        ]
+        for (name, n, ref, words) in left {
             #expect(try check(name, on: n, without: ref) == ("unverified", "the proofread record on line 1 does not name \(words)"), "\(name) \(ref)")
         }
         // A ledger without metadata has the default profile, and there is no such file to name.

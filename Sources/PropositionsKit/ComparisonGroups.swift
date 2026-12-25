@@ -39,12 +39,11 @@ enum ComparisonGroups {
 
         var lines: [String] {
             func name(_ place: Int) -> String { propositions[place].name }
+            func text(_ place: Int) -> String { CiteOrder.visible(ProofreadRecords.collapsed(propositions[place].value["text"]?.string ?? "")) }
             var out: [String] = []
             for (number, group) in listed.enumerated() {
                 out.append("GROUP \(number + 1) (\(group.members.count) propositions) \(shown(group.reasons))")
-                out += group.members.map {
-                    "  \(name($0)): \(CiteOrder.visible(ProofreadRecords.collapsed(propositions[$0].value["text"]?.string ?? "")))"
-                }
+                out += group.members.map { "  \(name($0)): \(text($0))" }
             }
             out += leftOut.map {
                 "LEFT OUT (\($0.members.count) propositions) \(shown($0.reasons)): \($0.members.map(name).joined(separator: ", "))"
@@ -53,10 +52,21 @@ enum ComparisonGroups {
             out += rule.findings.filter { $0.message.hasPrefix("not read") }.map {
                 "NOT READ \(name(places[JSONKey($0.unit)]!)): \(CiteOrder.visible($0.message))"
             }
-            let notCompared = rule.skipped.map { (place: places[JSONKey($0.unit)]!, reason: $0.reason) }.filter { !propositions[$0.place].retiredIsWellFormed }
-            out += notCompared.map { "NOT COMPARED \(name($0.place)): \(CiteOrder.visible($0.reason))" }
-            out.append("comparison-groups: \(listed.count) group(s) of \(rule.examined.count) proposition(s), \(inside) more inside one of them; "
-                + "\(leftOut.count) left out; \(notCompared.count) proposition(s) not compared, \(rule.nothingToCompare.count) that assert nothing")
+            var notCompared: [String] = []
+            for skipped in rule.skipped {
+                let place = places[JSONKey(skipped.unit)]!
+                if !propositions[place].retiredIsWellFormed { notCompared.append("NOT COMPARED \(name(place)): \(CiteOrder.visible(skipped.reason))") }
+            }
+            out += notCompared
+            // The reader says whether that is so (docs/READINGS.md).
+            for unit in rule.nothingToCompare {
+                let place = places[JSONKey(unit)]!
+                out.append("ASSERTS NOTHING \(name(place)): \(text(place))")
+            }
+            let listing: String = "\(listed.count) group(s) of \(rule.examined.count) proposition(s), \(inside) more inside one of them"
+            let left: String = "\(leftOut.count) left out"
+            let rest: String = "\(notCompared.count) proposition(s) not compared, \(rule.nothingToCompare.count) that assert nothing"
+            out.append("comparison-groups: \(listing); \(left); \(rest)")
             return out
         }
 
@@ -75,15 +85,17 @@ enum ComparisonGroups {
         func read(_ field: String, _ what: String, _ name: (JSONValue) -> String?) {
             guard let content = value[field] else { return }
             let items = content.array?.map(name)
-            names += (items ?? []).compactMap { $0 }
+            let found: [String] = (items ?? []).compactMap { $0 }
+            names += found.filter { !$0.isEmpty }
             if items == nil || items!.contains(nil) { unread.append("not read: its \(field) is not a list of \(what)") }
+            if found.contains("") { unread.append("not read: an entry of its \(field) is empty") }
         }
         switch kind {
         case .object: for field in ["mathematical_objects", "introduces"] { read(field, "strings") { $0.string.map(ProofreadRecords.collapsed) } }
         case .cited: read("cites", "strings") { $0.string }
         case .artifact: read("artifacts", "objects with a path") { $0["path"]?.string }
         }
-        return (names.filter { !$0.isEmpty }, unread)
+        return (names, unread)
     }
 
     static func find(_ propositions: [SectionPlacement.Proposition], largest: Int) -> Result {
@@ -121,9 +133,8 @@ enum ComparisonGroups {
             whole.append(Group(reasons: [group.reason], members: members))
         }
         func sorted(_ groups: [Group]) -> [Group] {
-            groups.enumerated().sorted {
-                ($0.element.members.count, $0.element.members[0], $0.offset) < ($1.element.members.count, $1.element.members[0], $1.offset)
-            }.map(\.element)
+            func key(_ place: Int) -> (Int, Int, Int) { (groups[place].members.count, groups[place].members[0], place) }
+            return groups.indices.sorted { (one: Int, other: Int) -> Bool in key(one) < key(other) }.map { groups[$0] }
         }
         result.leftOut = sorted(whole.filter { $0.members.count > largest })
         // A group inside a listed one is read with it.
@@ -175,8 +186,9 @@ struct ComparisonGroupsOptions: ResultCommand {
             artifacts. A group that lies whole in another one is not listed. The smallest come first. \
             The command does not say whether two propositions contradict each other: that is a reading.
             It names what is not compared: a group of more than --largest propositions (LEFT OUT), a \
-            field that is no list of what it should hold (NOT READ), and a proposition that is in no \
-            listed group (NOT COMPARED).
+            field that is no list of what it should hold or has an empty entry (NOT READ), and a proposition \
+            that is in no listed group (NOT COMPARED). A connective or a reference without asserts is in no \
+            group either and is listed with its text (ASSERTS NOTHING), for the reader to confirm.
             Exit codes: 0 the groups were listed; 2 the ledger cannot be read, or an argument is wrong.
             """)
 
