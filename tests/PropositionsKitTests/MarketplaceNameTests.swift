@@ -82,7 +82,7 @@ struct MarketplaceNameTests {
         #expect(requirement.contains("the marketplace name `\(Self.name)`"))
         let install = try LedgerSkill.section(try Self.text("README.md"), from: "\n## Install\n", to: "\n## Migration notes\n")
         #expect(FlowPlugin.missing(["claude plugin marketplace add ManuscriptTools/\(Self.name)",
-                                    "propositions@\(Self.name)", "flow@\(Self.name)", "tschema-check@\(Self.name)"],
+                                    "propositions@\(Self.name)", "flow@\(Self.name)", "tschema-check@\(Self.name)", "cite-check@\(Self.name)"],
                                    in: install).isEmpty)
         #expect(!install.contains(Self.formerName))
         let flow = try Self.text("docs/RELEASE-FLOW.md")

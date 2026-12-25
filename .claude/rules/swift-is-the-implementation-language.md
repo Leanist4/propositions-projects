@@ -9,7 +9,7 @@
 與兩支稽核（`audit symbols`、`citations`，#69）；binary 0.2.0（2026-11-21 發布）有以上這些子命令。改版重抽的四個子命令（`revise relocate`、
 `retire`、`check`、`redirect`，#56）在 binary 0.3.0 裡（2026-11-21 發布），由 `/propositions:prop-sync` 呼叫（帳冊跟上改過的稿件）。寫入一段的
 `write prepare`、`check`、`commit`（#49）在 binary 0.4.0 裡（2026-11-21 發布），由 `/propositions:prop-write` 呼叫。照綱要寫的部分（#51：`write prepare --outline`、
-`outline trace`）在 binary 0.5.0 裡（2026-11-21 發布），也由 `prop-write` 呼叫。整份重寫的 `write prepare --rewrite`（#115）在 binary 0.6.0 裡，由 `prop-reorganize` 呼叫。全文的禁用說法（`phrasing`，#118）、承諾的規劃與比對（#116）、長度（`outline length`，#119）、沒讀的檔（#117）與多份去處（#120）在 binary 0.7.0 裡（2026-11-22 發布），由 `prop-write`、`prop-reorganize` 與 `prop-outline-draft`、`prop-outline-revise` 使用。重組只讀一次暫存位元組、巢狀的重複鍵（#131），以及 `replaced_by` 指到另一份帳冊的命題（`revise retire`、`check`、`redirect` 的 `<帳冊>#<id>` 與 `--ledger-dir`，#133）在 binary 0.8.0 裡（2026-11-23 發布）；0.8.1（同日發布）補上 `redirect` 的 `--ledger-dir`，由 `prop-reorganize` 與 `prop-sync` 使用。flow 的位置 id 重新編號（`flow renumber`、`flow renumber-check`、`flow id`，#185，規格 `flow-renumber`）、flow 的格式檢查（`flow check`，#186，規格 `flow-check`）、單句段落的清單（`single-sentence-paragraphs`，#219，規格 `single-sentence-paragraphs`）、討論與方法兩種章節的檢查（`placement`，#60，規格 `section-placement`）與佔位的清單（`placeholders`，#81，規格 `placeholders`）與改已退役命題的取代句（`revise repoint`，#136，規格 `revise`）在 binary 0.9.0 裡；0.9.0 還沒有發布，這八個都還沒有 skill 呼叫（#184、#219、#60、#81、#136）。propositions plugin 在
+`outline trace`）在 binary 0.5.0 裡（2026-11-21 發布），也由 `prop-write` 呼叫。整份重寫的 `write prepare --rewrite`（#115）在 binary 0.6.0 裡，由 `prop-reorganize` 呼叫。全文的禁用說法（`phrasing`，#118）、承諾的規劃與比對（#116）、長度（`outline length`，#119）、沒讀的檔（#117）與多份去處（#120）在 binary 0.7.0 裡（2026-11-22 發布），由 `prop-write`、`prop-reorganize` 與 `prop-outline-draft`、`prop-outline-revise` 使用。重組只讀一次暫存位元組、巢狀的重複鍵（#131），以及 `replaced_by` 指到另一份帳冊的命題（`revise retire`、`check`、`redirect` 的 `<帳冊>#<id>` 與 `--ledger-dir`，#133）在 binary 0.8.0 裡（2026-11-23 發布）；0.8.1（同日發布）補上 `redirect` 的 `--ledger-dir`，由 `prop-reorganize` 與 `prop-sync` 使用。flow 的位置 id 重新編號（`flow renumber`、`flow renumber-check`、`flow id`，#185，規格 `flow-renumber`）、flow 的格式檢查（`flow check`，#186，規格 `flow-check`）、單句段落的清單（`single-sentence-paragraphs`，#219，規格 `single-sentence-paragraphs`）、討論與方法兩種章節的檢查（`placement`，#60，規格 `section-placement`）與佔位的清單（`placeholders`，#81，規格 `placeholders`）與改已退役命題的取代句（`revise repoint`，#136，規格 `revise`）在 binary 0.9.0 裡；0.9.0 還沒有發布，這八個都還沒有 skill 呼叫（#184、#219、#60、#81、#136）。同一版的 `cite-order` 多兩個選項：`--discourse`（#93，預告的引用另外計數）與 `--structure`（#235，摘要裡的引用另外計數，預設讀帳冊旁的 `structure.json`），也還沒有 skill 傳它們。propositions plugin 在
 session 開始時用 hook 取得 `hooks/cli.lock` 鎖定的版本（現在是 0.8.1）（只有 macOS；`hooks/fetch-cli.sh`），skill 經由
 `hooks/run-cli.sh` 呼叫（skill 名稱照 2026-12-02 #165 的分工）：`prop-validate` 在驗證器之後呼叫 `cite-order`，`prop-write` 與
 `prop-reorganize` 的閘門也呼叫它；`prop-annotate` 呼叫 `paragraphs`，它的分批路徑與 `prop-sync` 呼叫 `ledger-order`，`prop-audit` 讓 `run-audit.sh` 呼叫兩支稽核。綱要的 `outline check` 由 `prop-validate` 呼叫，`outline status` 與 `outline trace` 由 `prop-write` 與 `prop-reorganize` 呼叫，`outline locators` 還沒有 skill 呼叫（#102）。
@@ -21,7 +21,7 @@ plugin 內的腳本，所以使用者端要有 Python 3.10 以上；帳冊附檔
 
 **目標**：和 Akashic-Library 一樣，本體是 repo 根目錄的一個 Swift package。library `PropositionsKit`
 放帳冊與附檔的型別、讀寫和各條檢查規則；executable `propositions` 是 CLI，skill 直接呼叫它的子命令；
-`tschema-check` 是另一個 executable。既有的 Python 依〈移植〉換成 Swift，最後全部刪除。
+`tschema-check` 與 `cite-check` 是另外兩個 executable。既有的 Python 依〈移植〉換成 Swift，最後全部刪除。
 
 ## 什麼算可執行程式碼
 
@@ -37,7 +37,7 @@ plugin 內的腳本，所以使用者端要有 Python 3.10 以上；帳冊附檔
 
 ## 規則
 
-**新增的可執行程式碼一律寫成 Swift，並放進下表其中一處。** 下表是封閉列舉，只有四列。遇到表裡沒有的
+**新增的可執行程式碼一律寫成 Swift，並放進下表其中一處。** 下表是封閉列舉，只有五列。遇到表裡沒有的
 情形，先在本檔加一列並寫明理由，不要從既有列推導。
 
 | 要寫的東西 | 放在哪裡 | 理由 |
@@ -45,11 +45,13 @@ plugin 內的腳本，所以使用者端要有 Python 3.10 以上；帳冊附檔
 | 帳冊與附檔的型別、讀寫、`normalize`，以及各條檢查規則（R1–R13、S1–S9、驗證紀錄） | library target `PropositionsKit` | 每條規則只有一份實作，CLI 子命令和測試都用它 |
 | skill 需要的確定性計算（驗證、行號定位、抽取前後的檢查、結構查詢、目錄產生、量測、給使用者的摘要） | `propositions` CLI 的子命令，skill 用指令呼叫 | skill 裡不再寫程式；使用者端不需要 Python |
 | `tschema-check` 的驗證 | 同一個 package 裡另一個 executable product `tschema-check` | 兩個 plugin 安裝後彼此隔離，各自下載各自的 binary；共用的程式碼在建置時連結，不在執行時跨 plugin 讀取 |
+| `cite-check` 的清單與紀錄檢查（#220，規格 `cite-check`） | 同一個 package 裡另一個 executable product `cite-check` | 它的 plugin 不需要帳冊、不依賴 `propositions`，安裝後也讀不到 `propositions` 的 binary；讀引用與文獻表的程式和 `propositions audit citations` 是同一份，在建置時連結 |
 | 測試，含 repo 層級的守衛（marketplace 條目、plugin 內容有沒有被追蹤這一類） | Swift Testing target，放在 `tests/PropositionsKitTests/`（`Package.swift` 明寫路徑：repo 已有小寫的 `tests/`，在不分大小寫的檔案系統上另開 `Tests/` 會是同一個目錄） | 測試和被測程式用同一個 toolchain，版本不會歪斜 |
 
 repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；不要在 plugin 目錄或其他位置另建 package。
 `tschema-check` 這個 executable 做得到 plugin 的全部檢查（#96），還沒有發布，plugin 仍呼叫 Python 版。兩版的
 輸出由 `TschemaCheckTests.swift` 逐位元組比對，差異的封閉清單在規格 `tschema-check`。
+`cite-check` 這個 executable（#220）也還沒有發布；它的 skill 在找不到這個命令時靠讀檔檢查，並在報告裡說明。
 
 ## 例外：可以不是 Swift 的程式碼
 
