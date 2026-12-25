@@ -14,7 +14,7 @@ A command that has the option `--report <file>` SHALL, when it is given, also wr
 
 `mode` SHALL name what relaxed or changed the criteria of the run, and is empty when nothing did. `inputs` SHALL list every file that was judged, with its path and the SHA-256 of the bytes that were judged; a file SHALL NOT be read a second time for the digest. No date of a file is recorded.
 
-A proposition SHALL be named by its id. It SHALL be named by its line in the ledger when it has no id that is a non-empty string or when another proposition that is not retired has the same id, as the specification `article-obligations` has it for a unit. That name is `line <n>` in every report. A record is named by its line too, and by the file as well, as in `discourse line <n>`, in a report that names lines of the ledger.
+A proposition SHALL be named by its id. It SHALL be named by its line in the ledger when it has no id that is a non-empty string or when another proposition that is not retired has the same id, as the specification `article-obligations` has it for a unit. That name is `line <n>` in every report. A record is named by its line in the file that holds it, `line <n>`, and a record of the discourse file by the file as well, `discourse line <n>`.
 
 #### Scenario: A clean result says what it is about
 
