@@ -37,6 +37,8 @@ struct TreeSource {
     var read: (URL) -> String? = { try? String(contentsOf: $0, encoding: .utf8) }
     /// The path a file is named by: links followed, letters as they are written (issue 154).
     var named: (String) -> String = { ReadingOrder.following($0) }
+    /// Whether two paths, which differ in letter case at most, lead to one file.
+    var oneFile: @Sendable (URL, URL) -> Bool = { a, b in ReadingOrder.identity(a).map { $0 == ReadingOrder.identity(b) } ?? false }
 
     static var disk: TreeSource { TreeSource() }
 }
@@ -65,6 +67,7 @@ public struct ReadingOrder: Sendable {
     private let prefixes: [String: [Int]]
     /// The directory of the main file.
     private let root: URL
+    private let oneFile: @Sendable (URL, URL) -> Bool
     /// The name of the main file, without its directory.
     public let mainName: String
     /// Files in the order they are first included, the main file first.
@@ -130,6 +133,7 @@ public struct ReadingOrder: Sendable {
         try visit(main, name: main.lastPathComponent, prefix: [], stack: [])
         self.prefixes = prefixes
         self.root = root
+        self.oneFile = source.oneFile
         self.mainName = main.lastPathComponent
         self.files = files
         self.skippedImports = skipped
@@ -163,11 +167,11 @@ public struct ReadingOrder: Sendable {
     /// lead to one file.
     func isOneFile(_ a: String, _ b: String) -> Bool {
         guard a.compare(b, options: .caseInsensitive) == .orderedSame else { return false }
-        return a == b || (Self.identity(root.appendingPathComponent(a)).map { $0 == Self.identity(root.appendingPathComponent(b)) } ?? false)
+        return a == b || oneFile(root.appendingPathComponent(a), root.appendingPathComponent(b))
     }
 
     /// The device and the number of a file, links followed.
-    private static func identity(_ url: URL) -> [UInt64]? {
+    fileprivate static func identity(_ url: URL) -> [UInt64]? {
         var info = stat()
         guard stat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
         return [UInt64(bitPattern: Int64(info.st_dev)), UInt64(info.st_ino)]

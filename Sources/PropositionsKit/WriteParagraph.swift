@@ -354,17 +354,27 @@ public enum WriteParagraph {
         var banned: [Article.Banned] = []
         var articleProblem: String?
         var article: Article?
+        /// The ledger and its staged copy: their paths, and the files that were read there.
+        var thisLedger = ReviseLedger.OtherLedgers.Itself()
+        /// Whether the volume of the staged manuscript ignores letter case, asked when the files are read.
+        var ignoresCase = false
     }
 
     static func load(_ manifest: Manifest) throws -> Payload {
+        var thisLedger = ReviseLedger.OtherLedgers.Itself()
+        for path in [manifest.originals["ledger"]!, manifest.staged["ledger"]!] { thisLedger.add(URL(fileURLWithPath: path)) }
+        let stagedDirectory = URL(fileURLWithPath: manifest.stagedMain).deletingLastPathComponent().resolvingSymlinksInPath()
+        let ignoresCase = (try? stagedDirectory.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?
+            .volumeSupportsCaseSensitiveNames == false
         var originals: [String: LedgerOrder.Snapshot] = [:]
         var staged: [String: Data] = [:]
         for role in roles {
             originals[role] = try snapshot(manifest.originals[role]!)
-            guard let data = LedgerOrder.read(URL(fileURLWithPath: manifest.staged[role]!))?.data else {
+            guard let copy = LedgerOrder.read(URL(fileURLWithPath: manifest.staged[role]!)) else {
                 throw Failure(message: "the staged \(role), \(CiteOrder.visible(manifest.staged[role]!)), cannot be read; nothing was written")
             }
-            staged[role] = data
+            staged[role] = copy.data
+            if role == "ledger" { thisLedger.add(originals[role]!); thisLedger.add(copy) }
         }
         var changed: [String] = []
         for input in manifest.inputs {
@@ -373,7 +383,7 @@ public enum WriteParagraph {
             if original != input.hash { changed.append("\(CiteOrder.visible(input.original)) changed after prepare") }
             if copy != input.hash { changed.append("its copy \(CiteOrder.visible(input.staged)) was changed; only the four files are written") }
         }
-        var payload = Payload(originals: originals, staged: staged, changedInputs: changed)
+        var payload = Payload(originals: originals, staged: staged, changedInputs: changed, thisLedger: thisLedger, ignoresCase: ignoresCase)
         for file in manifest.rewriteFiles ?? [] {
             payload.rewriteOriginals[file.original] = try snapshot(file.original)
             guard let data = LedgerOrder.read(URL(fileURLWithPath: file.staged))?.data else {
@@ -602,32 +612,43 @@ public enum WriteParagraph {
     }
 
     /// The staged tree as `load` read it: a staged file is the file at the path the manifest gives it,
-    /// whatever stands at that path now, and its text is the bytes `commit` writes. Any other file is
-    /// looked up on disk, only to name it.
+    /// whatever stands at that path now, and its text is the bytes `commit` writes. On a volume that ignores
+    /// letter case that path in another letter case names it too (issue 242). Any other file is looked up on
+    /// disk, only to name it.
     static func stagedSource(_ manifest: Manifest, _ payload: Payload) -> TreeSource {
         /// The path as it is written, without asking the disk.
-        func written(_ url: URL) -> String { "/" + ReadingOrder.normalise(url.path) }
+        @Sendable func written(_ url: URL) -> String { "/" + ReadingOrder.normalise(url.path) }
         let main = URL(fileURLWithPath: manifest.stagedMain)
         var bytes = [written(main): payload.staged["manuscript"]!]
         for file in manifest.rewriteFiles ?? [] {
             if let data = payload.rewriteStaged[file.original] { bytes[written(URL(fileURLWithPath: file.staged))] = data }
         }
+        let paths = Array(bytes.keys), read = bytes, ignoresCase = payload.ignoresCase
+        /// The staged file a path names, or `nil`.
+        @Sendable func staged(_ url: URL) -> String? {
+            let path = written(url)
+            return paths.first { $0 == path }
+                ?? (ignoresCase ? paths.first { $0.compare(path, options: .caseInsensitive) == .orderedSame } : nil)
+        }
         let root = written(main.deletingLastPathComponent())
         let disk = TreeSource.disk
         return TreeSource(place: { url in
-            if bytes[written(url)] != nil { return URL(fileURLWithPath: written(url)) }
+            if let path = staged(url) { return URL(fileURLWithPath: path) }
             // Another spelling of a file of the stage is brought back under the root as it is written.
             let real = disk.place(url).path, realRoot = disk.place(URL(fileURLWithPath: root)).path + "/"
             return URL(fileURLWithPath: real.hasPrefix(realRoot) ? root + "/" + real.dropFirst(realRoot.count) : real)
-        }, exists: { bytes[written($0)] != nil || disk.exists($0) }, read: { url in
-            if let data = bytes[written(url)] { return String(data: data, encoding: .utf8) }
+        }, exists: { staged($0) != nil || disk.exists($0) }, read: { url in
+            if let path = staged(url) { return String(data: read[path]!, encoding: .utf8) }
             return disk.read(url)
         }, named: { path in
-            // No link is followed at the path of a staged file.
+            // No link is followed at the path of a staged file, whose name keeps the letters it is written in.
             let plain = "/" + ReadingOrder.normalise(path)
-            if bytes[plain] != nil { return plain }
+            if staged(URL(fileURLWithPath: plain)) != nil { return plain }
             let real = disk.named(path), realRoot = disk.named(root) + "/"
             return real.hasPrefix(realRoot) ? root + "/" + real.dropFirst(realRoot.count) : real
+        }, oneFile: { a, b in
+            if let one = staged(a), let other = staged(b) { return one == other }
+            return TreeSource.disk.oneFile(a, b)
         })
     }
 
@@ -669,7 +690,7 @@ public enum WriteParagraph {
         report.problems += ledger.problems
         report.problems += WriteRewrite.replacements(old: payload.originals["ledger"]!.data, new: payload.staged["ledger"]!,
                                                      ledger: URL(fileURLWithPath: manifest.originals["ledger"]!),
-                                                     staged: URL(fileURLWithPath: manifest.staged["ledger"]!))
+                                                     itself: payload.thisLedger)
         report.newPropositions = ledger.added.count
         report.firstNew = ledger.added.first
         if String(data: payload.staged["discourse"]!, encoding: .utf8) == nil || (try? ReviseLedger.lines(payload.staged["discourse"]!)) == nil {

@@ -90,6 +90,10 @@ history and the issues they name.
   commands took `chapter.tex`, so no location suited both. The commands now take either on a volume
   that ignores letter case, and `revise relocate` writes the one the validator takes. In the source
   at 0.9.0, which is not released.
+- Two more checks of a rewrite no longer ask the disk about a staged file after it was read (#242). A
+  staged file that the text includes in another letter case is found when the file is gone since, and
+  a staged ledger replaced by a symbolic link does not make the ledger it leads to count as this one.
+  In the source at 0.9.0, which is not released.
 - `validate-verification.py` and `proofread-to-verification.py` take only a calendar date (#182): an ISO
   week date such as `2026-W01-1` passed, and could then count as the newest record. A ledger line that
   is JSON but no object is an input error (exit 2) in every script that reads the ledger with the
