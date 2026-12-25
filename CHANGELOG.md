@@ -268,6 +268,9 @@ history and the issues they name.
   texts find a phrase over a line break and do not take a heading for an opening (#203).
 - The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
   installs `propositions`.
+- `docs/OBLIGATIONS.md` says what "sound" does not promise: that the article is interesting, or that its
+  argument persuades. It also says why the table does not record how much the argument rests on a
+  proposition. No entry of the table changed (#74).
 
 ## [0.24.5] - 2026-12-22
 
