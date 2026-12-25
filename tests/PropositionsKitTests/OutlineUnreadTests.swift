@@ -23,7 +23,7 @@ struct OutlineUnreadTests {
         #expect(PropositionsCLI.run(["outline", "check", "o"], workingDirectory: box.url) == CommandResult(stdout: ["ok outline check"], exitCode: 0))
         let status = PropositionsCLI.run(["outline", "status", "o"], workingDirectory: box.url)
         #expect(status.exitCode == 0)
-        #expect(status.stdout.suffix(2) == ["sections that carry unread\t2\t[\"s-a\",\"s-b\"]", "ok status"])
+        #expect(status.stdout.suffix(3) == ["sections that carry unread\t2\t[\"s-a\",\"s-b\"]", "groups that wait for a choice\t0", "ok status"])
     }
 
     // spec-example: article-outline / an unread list that is not in the format
@@ -42,7 +42,7 @@ struct OutlineUnreadTests {
     @Test func `A dropped section is not counted`() throws {
         let outline = Outline(sections: Self.section("s-a") + "\n" + Self.section("s-b", #","dropped":"cut","unread":[\#(Self.numbers)]"#) + "\n",
                               paragraphs: "", approvals: nil)
-        #expect(try OutlineStatus.lines(outline).suffix(2) == ["sections that carry unread\t0", "ok status"])
+        #expect(try OutlineStatus.lines(outline).suffix(3) == ["sections that carry unread\t0", "groups that wait for a choice\t0", "ok status"])
     }
 
     func write(_ arguments: [String], in box: Box) -> CommandResult { PropositionsCLI.run(["write"] + arguments, workingDirectory: box.url) }

@@ -35,7 +35,7 @@ struct HelpTests {
     // spec-example: citation-order / the help of every command
     @Test(arguments: [([String](), "propositions <subcommand>"), (["bogus"], "propositions <subcommand>"),
                       (["outline", "bogus"], "propositions outline <subcommand>"),
-                      (["outline", "check", "status"], "propositions outline check <directory>")])
+                      (["outline", "check", "status"], "propositions outline check <directory> [--copies <copies>]")])
     func `A word that names no command changes no help`(words: [String], usage: String) {
         let result = PropositionsCLI.run(words + ["--help"], workingDirectory: repositoryRoot)
         #expect(result.exitCode == 0)
