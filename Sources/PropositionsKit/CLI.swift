@@ -170,7 +170,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self, ValidateOptions.self, RecordsOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, LocationsOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self, ValidateOptions.self, RecordsOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -688,8 +688,8 @@ struct AuditSymbolsOptions: ParsableCommand {
         abstract: "Rule R1: a path to a working file written in the manuscript.",
         discussion: """
             Reads every file of the main file's \\input tree, and looks for a path with a code \
-            or note extension in \\texttt, \\url, \\path, \\href, \\verb, \\lstinline, \
-            verbatim-like environments and running text. Comments are not read.
+            or note extension in \\texttt, \\url, \\path, \\href, \\verb, \\Verb, \
+            \\lstinline, \\mintinline, verbatim-like environments and running text. Comments are not read.
             Exit codes: 0 no finding; 1 at least one finding; 2 a file cannot be read, or an \
             argument is wrong.
             """)

@@ -233,7 +233,7 @@ public struct ReadingOrder: Sendable {
 
 /// The few facts about one line of LaTeX that reading the input tree needs.
 enum LatexLine {
-    static let verbatimEnvironments = ["verbatim", "Verbatim", "BVerbatim", "lstlisting", "minted", "comment", "filecontents"]
+    static let verbatimEnvironments = LatexLiteral.environments.keys.sorted()
 
     /// The lines of a text, split where the tool that writes `location` splits them: at a line
     /// feed, at a carriage return, and at the two together as one line end. A form feed and the
@@ -260,8 +260,8 @@ enum LatexLine {
     }
 
     /// The line with each `\verb|…|`, `\Verb|…|`, `\lstinline|…|` and `\mintinline{…}|…|` on it,
-    /// delimiters included, the braced argument of `\url`, `\path`, `\nolinkurl` and `\href`, and the
-    /// command or character after `\string`, replaced by spaces: a command written
+    /// delimiters included, the braced argument of `\url`, `\path`, `\nolinkurl` and `\href`, the
+    /// command or character after `\string`, and the two after `\let`, replaced by spaces: a command written
     /// there as an example (`\verb|\input{x}|`) is not read, nor is a `%` there a comment. A span
     /// that does not close on the line is left as it is.
     static func maskingLiteralText(_ line: String) -> String {
@@ -276,17 +276,9 @@ enum LatexLine {
             let name = String(chars[(index + 1)..<end])
             var at = end
             switch name {
-            case "string":
-                while at < chars.count, chars[at] == " " || chars[at] == "\t" { at += 1 }
-                index = end
-                guard at < chars.count, chars[at] != "%" else { continue }
-                var stop = at + 1
-                if chars[at] == "\\" {
-                    guard stop < chars.count else { continue }
-                    if chars[stop].isLetter { while stop < chars.count, chars[stop].isLetter { stop += 1 } } else { stop += 1 }
-                }
-                blank(end..<stop)
-                index = stop
+            case "string", "let":
+                index = LatexLiteral.tokens(name == "let" ? 2 : 1, in: chars, from: end).end
+                blank(end..<index)
             case "verb", "Verb", "lstinline", "mintinline":
                 if name == "verb" || name == "Verb", at < chars.count, chars[at] == "*" { at += 1 }
                 if name != "verb", at < chars.count, chars[at] == "[", let options = LatexText.group(chars, at: at) {

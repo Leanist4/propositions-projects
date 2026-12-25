@@ -229,6 +229,11 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 清單在規格 `proposition-extraction` 與 `manuscript-audit`。這兩個子命令還沒有發布，skill 與 `run-audit.sh` 仍呼叫 Python 版；
 還沒有用兩篇參考稿件比對過（〈移植〉第 2 步）。
 
+其中 `refresh-prop-locations.py`（連同它用到的 `_lib/normalize.py`）已有 Swift 版（#158）：`propositions locations`。
+它和輸入樹、稽核用同一份字面命令與環境的清單（`LatexLiteral.swift`）。兩版的輸出、結束碼與寫出的帳冊由
+`LocationsTests.swift` 比對，差異的封閉清單在規格 `location-refresh`。這個子命令還沒有發布，skill 仍呼叫 Python 版；
+還沒有用兩篇參考稿件比對過（〈移植〉第 2 步）。
+
 **propositions plugin 的共用函式（7 個）**，都在 `plugins/propositions/scripts/_lib/`：
 `latex_env_parser.py`、`link_catalog.py`、`move_metrics.py`、`move_vocabulary.py`、`normalize.py`、
 `structure_io.py`、`structure_tree.py`

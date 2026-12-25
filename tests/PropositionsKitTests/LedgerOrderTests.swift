@@ -221,7 +221,7 @@ struct LedgerOrderTests {
             _ = try LedgerOrder.write(plan.content, to: ledger, replacing: read)
         }
         // It says why: a link is not reported as a change, nor a change as a link.
-        #expect(failure?.message.contains(change == .link ? "named through a link" : "changed while it was being ordered") == true)
+        #expect(failure?.message.contains(change == .link ? "named through a link" : "changed while the command ran") == true)
         #expect(try Data(contentsOf: ledger) == expected)
         let names = try FileManager.default.contentsOfDirectory(atPath: box.url.path).sorted()
         #expect(names == (change == .link ? ["main.jsonl", "real"] : ["main.jsonl"]))

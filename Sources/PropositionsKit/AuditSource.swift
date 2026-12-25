@@ -149,13 +149,10 @@ public enum Audit {
 /// Reading LaTeX source a character at a time.
 enum LatexText {
     /// Verbatim-like environments, and whether they print their body.
-    static let literalEnvironments: [String: Bool] = [
-        "verbatim": true, "Verbatim": true, "BVerbatim": true, "lstlisting": true, "minted": true,
-        "comment": false, "filecontents": false,
-    ]
+    static let literalEnvironments = LatexLiteral.environments
 
     /// Commands whose braced argument TeX reads as it is written, `%` included.
-    static let literalArgument: Set<String> = ["url", "path", "nolinkurl", "href"]
+    static let literalArgument = Set(LatexLiteral.commands.filter { $0.value == .address }.keys)
 
     /// What stands in the source for text read as it is written (`\verb|…|`, the body of a verbatim
     /// environment, the address of `\url`): not white space, so that what is around it is not joined,
@@ -246,9 +243,11 @@ enum LatexText {
                     index = close + 1
                     continue
                 }
-            case "lstinline":
+            case "lstinline", "Verb", "mintinline":
                 var at = end
+                if name == "Verb", at < count, text[at] == "*" { at += 1 }
                 if at < count, text[at] == "[", let group = group(text, at: at) { at = group.end }
+                if name == "mintinline", at < count, text[at] == "{", let language = group(text, at: at) { at = language.end }
                 if at < count, text[at] == "{", let group = group(text, at: at) {
                     hide(at: index)
                     show(group.range)
@@ -261,6 +260,17 @@ enum LatexText {
                     index = close + 1
                     continue
                 }
+            case "string":
+                // The token is typeset: a command, a brace or a `$` there does nothing.
+                let (starts, stop) = LatexLiteral.tokens(1, in: text, from: end)
+                guard let token = starts.first, "\\{}$".contains(text[token]) else { break }
+                code.take(text, index..<token)
+                hide(at: token)
+                index = stop
+                continue
+            case "let":
+                // The tokens stay in the source, where the name that is defined is looked for.
+                end = LatexLiteral.tokens(2, in: text, from: end).end
             default:
                 guard literalArgument.contains(name) else { break }
                 code.take(text, index..<end)
