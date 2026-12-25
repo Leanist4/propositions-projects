@@ -305,7 +305,7 @@ R3 預設只比對 Python AST symbol,不認識這些 LaTeX-domain 名稱。
 
 `audit-code-manuscript.py` 內建 `collect_latex_allowlist()` 自動 scan:
 - `<manuscript-root>/**/*.tex` 的 `\label{}` 與 `\cite{}` keys
-- `<manuscript-root>/**/*.bib` 的 entry keys(只認可 BibTeX 標準 type,不抓 `@string`/`@comment`/`@preamble`)
+- `<manuscript-root>/**/*.bib` 的 entry keys(每一種 type 都算,只有 `@string`/`@comment`/`@preamble` 不算,和 `propositions audit citations` 相同)
 - Sibling `<manuscript-root>/../references/**/*.tex`(working note .tex,自動發現)
 
 可額外用 `--latex-source-root <path>` 加入其他 directory(例如 Overleaf 共筆夾)。

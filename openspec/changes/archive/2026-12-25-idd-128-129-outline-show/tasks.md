@@ -1,0 +1,3 @@
+- [x] 1. `outline show`, its tests and its requirement
+- [x] 2. `outline reorder`, its tests and its requirement
+- [ ] 3. After 0.9.0 is released and locked: derive, approve and revise use them, and `OUTLINE.md` says so

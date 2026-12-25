@@ -11,6 +11,31 @@ history and the issues they name.
 
 ### Added
 
+- A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
+  the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
+  lists the entries that differ from what the work prints, works that were withdrawn, retracted or
+  corrected, citations the work does not bear out or that name the wrong place, works readers cannot
+  get, and entries and citations that do not match. A second reader tries to overturn each verdict. A
+  work whose full text was not read is `unconfirmed`, never supported. It needs no ledger and changes
+  nothing in the manuscript. The plugin is not released: its version is 0.0.0 until then.
+- The `cite-check` executable of the Swift package makes the mechanical part (#220): `cite-check list`
+  lists every entry and every citation, `cite-check pages` prints a full text with its page numbers for
+  the readers, and `cite-check check` says whether the records of a check cover
+  the manuscript, whether each passage is on the page of the full text that the record names, and what
+  waits for the author. It ends with `cite-check: CLEAR` or `cite-check: STOP`, by which a skill that
+  makes a manuscript public can tell whether to go on. It is never `CLEAR` while something of the
+  manuscript was not read: a file (`\input a` without braces, the packages `import` and `subfiles`, a
+  second bibliography), a citation or an entry whose key it cannot find, or a macro whose uses it does
+  not list. Each is named with its place. The executable is not released; without it the skill checks
+  by reading, and says so.
+- `propositions audit citations` (rule R2) reads the entries a manuscript writes itself with `\bibitem`,
+  in every file of the input tree (#220). Until now each citation of such a manuscript was reported as
+  one without an entry. It also reads the citations of apacite (`\cite<see>[p.~4]{K}`), `\newcite`, the
+  quotations of csquotes that cite (`\textcquote` and its kin) and those in the options of a listing, and
+  no longer takes for a citation the name in a definition, what a style writes into the label of a
+  `\bibitem`, or the hooks of biblatex (`\AtEveryCitekey`). A `comment` environment that ends on the line
+  on which it begins no longer hides the rest of the file. `refs.bib` is no longer read beside such a
+  list when the manuscript declares no bibliography file. In the source at 0.9.0, which is not released.
 - `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
   (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
@@ -18,8 +43,16 @@ history and the issues they name.
   released binary, and the `flow` skills still check by reading (#184).
 - `propositions cite-order --discourse <discourse.jsonl>` counts apart the forward citations made by a
   sentence whose record opens a `plan` or an `announcement`, and lists them: a roadmap or a promissory
-  note is no warning (#93). Those made in the abstract stay warnings (#235). `claim_type` is not read, and without the option every forward citation is a warning,
-  as before. In the source at 0.9.0, which is not released, so no skill passes the option yet.
+  note is no warning (#93). `claim_type` is not read, and without the option no citation is announced.
+  In the source at 0.9.0, which is not released, so no skill passes the option yet.
+- `propositions cite-order` counts apart the forward citations made in the abstract, and lists them on
+  lines that start with `ABSTRACT`: an abstract states results before the article gives them (#235). It
+  finds the abstract by the section role `abstract` in `structure.json`, taken from the ledger's
+  directory or from `--structure <file>`. Without that file the output is as before. When its section
+  list cannot be used, the citations of the abstract stay warnings and standard error says why; only a
+  sentence of the abstract that opens a `plan` or an `announcement`, which check S5 forbids, is then
+  listed as `ANNOUNCED` with `--discourse` (#236). The obligation `dependence.cites-backward` names the
+  abstract as its third exception. In the source at 0.9.0, which is not released.
 - The `tschema-check` executable of the Swift package makes the checks of `validate-tschema.py` (#96).
   A test compares what the two print, byte for byte. The executable is not released, and the plugin
   still runs the Python script.
@@ -48,9 +81,25 @@ history and the issues they name.
   obligations table names it, `placeholder:left`, for `completeness.no-placeholder`, which was a gap. The
   command is in the source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so
   no skill runs it.
+- `propositions outline show` makes the page an author reads before approving an outline, from the copies the
+  approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
+  their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
+- A flow can record its field: `SOURCES.md` takes one optional line `> field: <text>` after the version line, written
+  only on the author's word (#259). When it names psychology, or says that analogy is not accepted as support,
+  `flow:flow-draft` and `flow:flow-revise` mark each step supported only by analogy in its source line, with the
+  direct evidence that is missing, `flow:flow-status` and `flow:flow-approve` list the open marks, and
+  `propositions:prop-proofread` has its two flow agents report such steps: the reader as a `GAP`, the sentence
+  checker by a sixth item. No step is removed or reworded for it. A flow without the line is treated as before.
+  The flow commands in the source at 0.9.0, which is not released, accept the line.
+- `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
+  of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 
 ### Fixed
 
+- `propositions phrasing --help` and `propositions outline length --help` print the help of those two
+  commands; they printed that of the whole tool and of `outline` (#230). The help is now looked up in the
+  list of commands the parser reads, and a test asks every command of that list for its help. In the
+  source at 0.9.0, which is not released.
 - The command blocks of ten skills, and of the file `prop-status` and `prop-all` share, no longer rely
   on shell variables of an earlier Bash call, which is a new shell each time: `scripts-and-paths.md`
   says which lines begin every call, and a stage directory is printed when it is made. The checks at
@@ -79,6 +128,8 @@ history and the issues they name.
   such text no longer lose their closing line.
 - `validate-tschema.py` no longer stops with a traceback when a source path holds a NUL character. It
   reports the source as one that cannot be read (T4) (#96).
+- `validate-tschema.py` reports a source path that is a loop of symbolic links as a source that cannot
+  be read (T4). Before Python 3.13 it stopped with a traceback (#240).
 - A replacement in another ledger that cannot be used is reported with its cause: the ledger is not
   there or cannot be opened, or a line of it cannot be parsed, with the line number (#135). In the
   source at 0.9.0, which is not released.
@@ -90,6 +141,14 @@ history and the issues they name.
   commands took `chapter.tex`, so no location suited both. The commands now take either on a volume
   that ignores letter case, and `revise relocate` writes the one the validator takes. In the source
   at 0.9.0, which is not released.
+- Two more checks of a rewrite no longer ask the disk about a staged file after it was read (#242). A
+  staged file that the text includes in another letter case is found when the file is gone since, and
+  a staged ledger replaced by a symbolic link does not make the ledger it leads to count as this one.
+  In the source at 0.9.0, which is not released.
+- `propositions outline length` counts a paragraph once when two traced propositions of it write its
+  file in two ways, as `Part.tex` and `part.tex` or through a symbolic link (#246). A location in
+  `MAIN.tex` is no longer placed in an included `main.tex` that the `\input` writes as `Main`. In the
+  source at 0.9.0, which is not released.
 - `validate-verification.py` and `proofread-to-verification.py` take only a calendar date (#182): an ISO
   week date such as `2026-W01-1` passed, and could then count as the newest record. A ledger line that
   is JSON but no object is an input error (exit 2) in every script that reads the ledger with the
@@ -111,6 +170,40 @@ history and the issues they name.
   line end, such as U+2028; older checklists convert as before. The layer E6 compares each proposition
   with its own test, also when its claim is made only once. When `readers/` of a flow is a symbolic link,
   no agent is dispatched and no report is saved, and the author is told (#213).
+- The `propositions` plugin holds `docs/SCHEMA.md`, the schema that `prop-onboard` copies into a new ledger; an
+  installed plugin had no such file, so the step could not be done (#163, #210). It is the file of the repository
+  root, byte for byte, and a test compares the two. A ledger that exists still goes by its own copy.
+- `propositions flow`: of lines of `SOURCES.md` in another order than `FLOW.md`, the fewest that have to move
+  are reported, each of them, and no longer the first one only; a section line that is missing is named
+  wherever it belongs. A function point other than the two of the format is a format problem, and an
+  empty directory argument is a wrong argument (#255). `flow check` and the three commands of the
+  renumbering share these. They are in the source at 0.9.0, which is not released.
+- `propositions flow`: two ids outside the form that look alike and have other bytes are no longer reported as
+  one id carried twice; `--help` of `renumber` and `renumber-check` says more exactly what stops a write, what
+  is kept when one fails and which approval entry stops the check (#187).
+- `check-extraction-coverage.py` no longer reports `\addcontentsline` with its three arguments as
+  uncovered text, and lists a step heading of a proof as excluded instead: a line that begins a
+  paragraph inside `proof` and holds only `\emph{…}` or `\textit{…}` ending in a period or a colon (#214).
+- `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
+  a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
+  `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
+  encoding is read in it; one that declares an encoding Python does not know, or that the system does not
+  let the pass read, gave a warning or was read as UTF-8, and now stops it.
+- The same pass takes the keys of every type of bibliography entry for keys, as `propositions audit
+  citations` does (#226). The key of a `@software`, `@dataset`, `@thesis` or `@report` that a document names was
+  reported as a name missing from the code. A key in the body of a `@comment`, or of an entry that is never
+  closed, no longer counts, so a document that names it can now give a definite finding.
+- `refresh-prop-locations.py` no longer moves or shortens a right location when the same text stands nearby,
+  or when the text differs from the manuscript in anything else that the comparison with the ledger
+  ignores (#248): `equation*` or `$$` for `equation`, `lemma` for `theorem`, an optional argument, `\qquad`,
+  `\,`, `&`, `\\`, `\item`, `\noindent`, `α` for `\alpha`, an empty line between items, or a label written
+  `\label {eq}` or with braces inside. Of several places it takes the nearest that holds the delimiters of the
+  proposition too, unless that one starts 40 lines or more from the nearest place that holds the words. Two
+  equal texts exactly 40 lines apart are told apart. A label between two printed parts of the text is still refused, with a message.
+- The same script does not carry out the two tokens of `\let`, so that `\let\quotecs=\string` before a display
+  does not hide its first line, and it gives an empty line after `\string` to `\string`, as TeX does (#250).
+- The same script reads the argument of `\nolinkurl` as that of `\url` (#252). A width or an optional argument
+  that never closes is looked for up to the next empty line, not to the end of the file.
 
 ### Changed
 
@@ -145,6 +238,12 @@ history and the issues they name.
 - The description of `prop-proofread` fits in the 1,536 characters that the skill listing shows, so the
   sentences that send a request to `prop-fix`, `prop-clarify` and the `flow` skills are read there. The
   phrases a user says are the same (#232).
+- The README of the `flow` plugin: without a draft the flow is laid out first, from the author's plan, whether or not
+  the content is settled; and it says what "the sources" are, and what a source line shows when there is no ledger
+  (#201). The purpose of the specification `flow-skills` names both orders of writing (#200). The checks of these
+  texts find a phrase over a line break and do not take a heading for an opening (#203).
+- The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
+  installs `propositions`.
 
 ## [0.24.5] - 2026-12-22
 

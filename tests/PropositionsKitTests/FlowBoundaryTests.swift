@@ -30,9 +30,14 @@ struct FlowBoundaryTests {
         let flowSkills = try Self.text("openspec/specs/flow-skills/spec.md")
         #expect(flowSkills.contains("SHALL ship exactly these four skills, each in"))
 
-        let skills = try FileManager.default.contentsOfDirectory(atPath: repositoryRoot.appendingPathComponent("plugins/flow/skills").path)
-            .filter { !$0.hasPrefix(".") }.sorted()
+        let directory = repositoryRoot.appendingPathComponent("plugins/flow/skills")
+        // `.DS_Store` is the Finder's; any other name that begins with a period counts.
+        let skills = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0 != ".DS_Store" }.sorted()
         #expect(skills == ["flow-approve", "flow-draft", "flow-revise", "flow-status"])
+        for skill in skills {
+            let kind = try FileManager.default.attributesOfItem(atPath: directory.appendingPathComponent(skill).path)[.type] as? FileAttributeType
+            #expect(kind == .typeDirectory, "plugins/flow/skills/\(skill) is not a directory")
+        }
 
         let files = try Self.pluginFiles()
         #expect(files.count > 20)

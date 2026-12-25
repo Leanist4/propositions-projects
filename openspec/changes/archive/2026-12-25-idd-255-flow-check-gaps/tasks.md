@@ -1,0 +1,4 @@
+- [x] 1. Tests for lines out of order, function points, an empty argument, a problem of `SOURCES.md` and a file left behind
+- [x] 2. The reader, the commands and their help
+- [x] 3. The format document
+- [x] 4. The specifications, the purpose of `flow-check`, `CLAUDE.md`, the language rule and the change log

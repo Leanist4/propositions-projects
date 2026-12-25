@@ -336,19 +336,25 @@ enum TschemaCheck {
         }
 
         private func load(_ path: String) -> String? {
-            guard let base = Self.real(directory), let file = Self.real(directory + "/" + path),
-                  file == base || file.utf8.starts(with: (base == "/" ? base : base + "/").utf8) else { return nil }
-            var info = stat()
-            guard stat(file, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size <= maximumSourceBytes,
-                  let text = PythonText.decoded(FileManager.default.contents(atPath: file)) else { return nil }
+            guard let text = TschemaCheck.sourceText(path, in: directory) else { return nil }
             return PythonText.normalized(PythonText.suffix(path) == ".srt" ? withoutCues(text) : text)
         }
+    }
 
-        /// Nil too for a path that holds a NUL, where the C library would stop and name another file.
-        private static func real(_ path: String) -> String? {
-            guard !path.utf8.contains(0), let resolved = realpath(path, nil) else { return nil }
-            defer { free(resolved) }
-            return String(cString: resolved)
-        }
+    /// The text of a source file inside a directory, links followed: a regular file of at most
+    /// `maximumSourceBytes` in UTF-8, or nil.
+    static func sourceText(_ path: String, in directory: String) -> String? {
+        guard let base = real(directory), let file = real(directory + "/" + path),
+              file == base || file.utf8.starts(with: (base == "/" ? base : base + "/").utf8) else { return nil }
+        var info = stat()
+        guard stat(file, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size <= maximumSourceBytes else { return nil }
+        return PythonText.decoded(FileManager.default.contents(atPath: file))
+    }
+
+    /// Nil too for a path that holds a NUL, where the C library would stop and name another file.
+    private static func real(_ path: String) -> String? {
+        guard !path.utf8.contains(0), let resolved = realpath(path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
     }
 }

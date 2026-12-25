@@ -97,13 +97,13 @@ public enum WriteRewrite {
     /// proposition of that ledger, the path read from the directory of the original ledger, since the
     /// staged copy lives elsewhere (issue 133). A retirement already in the ledger is judged only when
     /// the rewrite changed its `replaced_by`, as `revise repoint` does (issue 136); its ids of this
-    /// ledger have to be live too.
-    static func replacements(old: Data, new: Data, ledger: URL, staged: URL) -> [String] {
+    /// ledger have to be live too. `itself` is the ledger and its staged copy as they were read.
+    static func replacements(old: Data, new: Data, ledger: URL, itself: ReviseLedger.OtherLedgers.Itself) -> [String] {
         guard let before = try? ReviseLedger.lines(old), let after = try? ReviseLedger.lines(new) else { return [] }
         func list(_ line: ReviseLedger.Line) -> JSONValue? { line.retired?.members?.last { $0.key == "replaced_by" }?.value }
         let wasRetired = Dictionary(before.filter(\.isRetired).compactMap { line in line.id.map { (ReviseLedger.key($0), line) } }, uniquingKeysWith: { $1 })
         let census = ReviseLedger.census(after)
-        let others = ReviseLedger.OtherLedgers(directory: ledger.deletingLastPathComponent(), itself: [ledger, staged])
+        let others = ReviseLedger.OtherLedgers(directory: ledger.deletingLastPathComponent(), itself: itself)
         var problems: [String] = []
         for line in after where line.isRetired {
             guard let id = line.id else { continue }

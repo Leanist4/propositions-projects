@@ -396,7 +396,7 @@ struct FlowSecondReadingFindingTests {
     @Test func `prop-proofread reads to route its work and says so in its reply`() throws {
         let common = try LedgerSkill.section(try SecondReading.judging(), from: "## Judging a flow", to: "\n### The sequential reading")
         let absent = FlowPlugin.missing([
-            "To route its work this skill reads, of the files of a flow, only the version line of SOURCES.md, the section, appendix and idea lines of FLOW.md and the ids of its position lines, and the headings and the lines Read again in: and Releases: of DECISIONS.md",
+            "To route its work this skill reads, of the files of a flow, only the version line of SOURCES.md and the field line after it when there is one, the section, appendix and idea lines of FLOW.md and the ids of its position lines, and the headings and the lines Read again in: and Releases: of DECISIONS.md",
             "Reading them does not check their format",
             "That statement is part of this skill's reply to the author; a report saved under readers/ is what the agent returned, unchanged",
         ], in: common)
@@ -404,8 +404,10 @@ struct FlowSecondReadingFindingTests {
         let rows = try SecondReading.specExample("flow-skills", "what the judging skill reads of each file")
         #expect(rows.count == 4)
         // Round 4, B1 and B9: the ids of the position lines and the lines Releases: are read to route.
-        #expect(rows.map { $0.dropFirst().first ?? "" } == ["the version line", "the section, appendix and idea lines, and the ids of the position lines",
-                                                           "the headings and the lines `Read again in:` and `Releases:`", "nothing"], "\(rows)")
+        // The specification names the field line too once the change of #259 is archived.
+        let read = rows.map { ($0.dropFirst().first ?? "").replacingOccurrences(of: "the version line and the field line", with: "the version line") }
+        #expect(read == ["the version line", "the section, appendix and idea lines, and the ids of the position lines",
+                         "the headings and the lines `Read again in:` and `Releases:`", "nothing"], "\(rows)")
     }
 
     /// Finding 16: item 5 applies to a sentence that a line Applied: names, not to a comment left

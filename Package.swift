@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "PropositionsKit", targets: ["PropositionsKit"]),
         .executable(name: "propositions", targets: ["propositions"]),
         .executable(name: "tschema-check", targets: ["tschema-check"]),
+        .executable(name: "cite-check", targets: ["cite-check"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.3.0"),
@@ -21,6 +22,7 @@ let package = Package(
         ]),
         .executableTarget(name: "propositions", dependencies: ["PropositionsKit"]),
         .executableTarget(name: "tschema-check", dependencies: ["PropositionsKit"]),
+        .executableTarget(name: "cite-check", dependencies: ["PropositionsKit"]),
         // The path is spelled out: the repository already has a lower-case `tests/` (pytest), and
         // SwiftPM's default `Tests/` is another directory on a case-sensitive file system.
         .testTarget(name: "PropositionsKitTests", dependencies: ["PropositionsKit"],

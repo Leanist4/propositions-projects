@@ -19,10 +19,13 @@ or the prefix `main.tex`, means the main file; other prefixes resolve against
 the main file's directory) and whose line span intersects the range. `--main`
 defaults to FILE, which is right for single-file manuscripts.
 
-Excluded structure — exactly these five kinds, no others: comments from an
+Excluded structure — exactly these seven kinds, no others: comments from an
 unescaped `%`; `\\label{...}`; sectioning commands with their titles;
-`\\begin{...}` / `\\end{...}` markers; the full content of table/figure floats.
-Excluded floats are listed in the output.
+`\\begin{...}` / `\\end{...}` markers; the full content of table/figure floats;
+`\\addcontentsline` with its three arguments; a step heading of a proof, which is
+a paragraph's first line, holds only `\\emph{...}` or `\\textit{...}` and ends in
+a period or a colon.
+Excluded floats and step headings are listed in the output.
 
 A run counts as text only if it holds a letter or digit once the commands in
 LAYOUT_COMMANDS are removed, so a bare `\\maketitle` or `\\footnote{` is not
@@ -51,6 +54,11 @@ FLOAT_ENVS = ("table", "table*", "figure", "figure*")
 _RANGE_RE = re.compile(r"(\d+)-(\d+)")
 _LABEL_RE = re.compile(r"\\label\{")
 _SECTIONING_RE = re.compile(r"\\(?:section|subsection|subsubsection|paragraph)\*?\{")
+_ADDCONTENTSLINE_RE = re.compile(r"\\addcontentsline(?![A-Za-z])")
+_ARGUMENT_RE = re.compile(r"[ \t]*\n?[ \t]*\{")
+_STEP_HEADING_RE = re.compile(r"^[ \t]*\\(?:emph|textit)[ \t]*\{", re.M)
+_PROOF_MARKER_RE = re.compile(r"\\(begin|end)\{proof\}")
+_PROOF_BEGIN_RE = re.compile(r"\\begin\{proof\}(?:\[[^\]]*\])?\s*(?:\\label\{[^{}]*\})?")
 _ENV_MARKER_RE = re.compile(r"\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?")
 _FLOAT_BEGIN_RE = re.compile(r"\\begin\{(table\*?|figure\*?)\}")
 # Commands that carry no text of their own. Closed on purpose: removing every
@@ -135,6 +143,20 @@ def _brace_end(text: str, open_brace: int) -> int:
     return len(text)
 
 
+def _group_end(text: str, open_brace: int) -> int | None:
+    """Offset just past the brace group opening at `open_brace`, None when it never closes."""
+    depth, i = 0, open_brace
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        depth += (text[i] == "{") - (text[i] == "}")
+        i += 1
+        if depth == 0:
+            return i
+    return None
+
+
 def _comment_spans(text: str) -> list[tuple[int, int]]:
     spans = []
     for m in re.finditer("%", text):
@@ -145,6 +167,14 @@ def _comment_spans(text: str) -> list[tuple[int, int]]:
             eol = text.find("\n", i)
             spans.append((i, len(text) if eol == -1 else eol))
     return spans
+
+
+def _without_comments(text: str) -> str:
+    """`text` with each comment written as spaces, so that every offset stays."""
+    chars = list(text)
+    for a, b in _comment_spans(text):
+        chars[a:b] = " " * (b - a)
+    return "".join(chars)
 
 
 def float_spans(text: str) -> list[tuple[str, int, int]]:
@@ -159,12 +189,70 @@ def float_spans(text: str) -> list[tuple[str, int, int]]:
     return floats
 
 
+def _addcontentsline_spans(text: str) -> list[tuple[int, int]]:
+    """Each `\\addcontentsline` with its three braced arguments.
+
+    A command with fewer arguments, or one that never closes, is not excluded;
+    its text stays visible. One inside a comment is none.
+    """
+    spans, code = [], _without_comments(text)
+    for m in _ADDCONTENTSLINE_RE.finditer(code):
+        end = m.end()
+        for _ in range(3):
+            arg = _ARGUMENT_RE.match(code, end)
+            close = None if arg is None else _group_end(code, arg.end() - 1)
+            if close is None:
+                break
+            end = close
+        else:
+            spans.append((m.start(), end))
+    return spans
+
+
+def step_heading_spans(text: str) -> list[tuple[str, int, int]]:
+    """(kind, start, end) for each step heading of a proof (#214).
+
+    A line that holds only `\\emph{...}` or `\\textit{...}`, inside a `proof`
+    environment, whose text ends in a period or a colon, and which begins a
+    paragraph, so that an empty line or the `\\begin{proof}` stands before it: an
+    emphasized phrase in the middle of a sentence, also one after a display, is
+    text and stays reported. Comments are left out first; a line that holds only
+    one is not there for TeX and is no empty line.
+    """
+    code, depth, headings, marks = _without_comments(text), 0, [], []
+    for m in _PROOF_MARKER_RE.finditer(code):
+        depth = depth + 1 if m.group(1) == "begin" else max(depth - 1, 0)
+        marks.append((m.end(), depth))
+    for m in _STEP_HEADING_RE.finditer(code):
+        end = _group_end(code, m.end() - 1)
+        if end is None:
+            continue
+        eol = code.find("\n", end)
+        eol = len(code) if eol == -1 else eol
+        inner = code[m.end():end - 1]
+        top = m.start()
+        while top > 0:  # the line before, past those that hold only a comment
+            bottom, top = top - 1, code.rfind("\n", 0, top - 1) + 1
+            previous = code[top:bottom].strip()
+            if previous or not text[top:bottom].strip():
+                break
+        else:
+            previous = ""
+        inside = next((d for at, d in reversed(marks) if at <= m.start()), 0) > 0
+        begins = not previous or _PROOF_BEGIN_RE.fullmatch(previous) is not None
+        if (inside and begins and "\n" not in inner and not code[end:eol].strip()
+                and inner.rstrip()[-1:] in (".", ":")):
+            headings.append(("step heading", m.start() + len(m.group()) - len(m.group().lstrip()), end))
+    return headings
+
+
 def excluded_spans(text: str) -> list[tuple[int, int]]:
     spans = _comment_spans(text)
     for rx in (_LABEL_RE, _SECTIONING_RE):
         spans += [(m.start(), _brace_end(text, m.end() - 1)) for m in rx.finditer(text)]
+    spans += _addcontentsline_spans(text)
     spans += [m.span() for m in _ENV_MARKER_RE.finditer(text)]
-    spans += [(a, b) for _, a, b in float_spans(text)]
+    spans += [(a, b) for _, a, b in float_spans(text) + step_heading_spans(text)]
     return spans
 
 
@@ -257,7 +345,8 @@ def check(tex: Path, main: Path, spec: str, props: list[dict]) -> dict:
             covered[k] = True
     floats = [
         {"kind": kind, "start_line": src.line_of(a), "end_line": src.line_of(b - 1)}
-        for kind, a, b in float_spans(src.text)
+        | ({"text": src.text[a:b]} if kind == "step heading" else {})
+        for kind, a, b in sorted(float_spans(src.text) + step_heading_spans(src.text), key=lambda s: s[1])
         if src.line_of(a) <= end and src.line_of(b - 1) >= start
     ]
     return {
@@ -273,7 +362,8 @@ def render_text(rep: dict) -> str:
     for r in rep["uncovered"]:
         out.append(f"  UNCOVERED L{r['start_line']}-L{r['end_line']}: {r['excerpt']}")
     for f in rep["excluded"]:
-        out.append(f"  excluded {f['kind']} L{f['start_line']}-L{f['end_line']}")
+        out.append(f"  excluded {f['kind']} L{f['start_line']}-L{f['end_line']}"
+                   + (f": {f['text']}" if "text" in f else ""))
     for w in rep["warnings"]:
         out.append(f"  WARNING {w['id']}: {w['message']}")
     n = len(rep["uncovered"])

@@ -375,7 +375,7 @@ struct FlowPluginTreeTests {
     @Test func `The marketplace lists flow at the version of its manifest`() throws {
         let marketplace = try Self.json(FlowPlugin.marketplace)
         let entries = marketplace["plugins"] as? [[String: Any]] ?? []
-        #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow"])
+        #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow", "cite-check"])
         let entry = try #require(entries.first { $0["name"] as? String == "flow" })
         #expect(entry["source"] as? String == "./plugins/flow")
         let manifest = try Self.json(FlowPlugin.manifest)
@@ -440,7 +440,7 @@ struct FlowPluginTreeTests {
         #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.flowKindNames) == FlowPlugin.flowKinds)
     }
 
-    @Test func `The format document gives the four kinds of line of the sources file as the specification does`() throws {
+    @Test func `The format document gives the five kinds of line of the sources file as the specification does`() throws {
         let text = try Self.text(FlowPlugin.formatDocument)
         #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.sourceKinds.map { $0[0] }) == FlowPlugin.sourceKinds)
     }
@@ -897,10 +897,10 @@ struct FlowPluginTreeTests {
     }
 
     // spec-example: flow-skills / lines of a sentence report
-    @Test func `The sentence checker gives every sentence one line against the five items`() throws {
+    @Test func `The sentence checker gives every sentence one line against the six items`() throws {
         let text = try Self.agent("flow-sentence-checker")
         let absent = FlowPlugin.missingWords(FlowPlugin.results, in: text) + FlowPlugin.missing(FlowPlugin.items + [
-            "these five items and no other", "every point and every position", "K2.4 | ok",
+            "these six items and no other", "every point and every position", "K2.4 | ok",
             "K2 point | finding 1 |", "K3 point | cannot-tell 5 | Applied: names it as changed; 2026-12-01, version 2 gives no words of the author for that change",
             "K2.3 | finding 2 | \"its inequality\": none named in K2.3 or before",
         ], in: text)
@@ -1042,7 +1042,7 @@ struct FlowPluginTreeTests {
         let absent = FlowPlugin.missing([
             "no command checked the format of the flow files",
             "this skill did not check them by reading either",
-            "of SOURCES.md it reads only the version line",
+            "of SOURCES.md it reads only the version line and the field line",
             "flow:flow-status reports those checks",
         ], in: part)
         #expect(absent.isEmpty, "\(heading) of prop-proofread lacks \(absent)")
