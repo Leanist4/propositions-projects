@@ -16,6 +16,7 @@ enum OutlineActions {
     static func begin(directory: String, temporary: String) -> CommandResult {
         answer {
             guard directory.hasPrefix("/") else { throw OutlinePaths.Stop("the directory does not begin with /") }
+            try OutlinePaths.checkGit()
             let root = try OutlinePaths.outermost(directory)
             guard root != "/" else { throw OutlinePaths.Stop("a repository whose root is the root of the file system is not supported") }
             let stage = try OutlinePaths.makeStage(root: root, temporary: temporary)
@@ -33,12 +34,12 @@ enum OutlineActions {
 
     static func ledgers(root: String, manuscript: String?) -> CommandResult {
         answer {
-            guard OutlinePaths.real(root) == root else { throw OutlinePaths.Stop("the root is not written as it was printed") }
+            guard OutlinePaths.same(OutlinePaths.real(root), root) else { throw OutlinePaths.Stop("the root is not written as it was printed") }
             let main = try manuscript.map { try OutlinePaths.manuscript($0, root: root) }
             var out: [String] = []
             for meta in try OutlinePaths.files(root, { $0 == "_meta.json" }) {
                 func line(_ file: String?, _ words: String) -> String { "ledger\t\(quoted(meta))\tfor \(quoted(file ?? "?"))\t\(words)" }
-                switch OutlinePaths.ledger(meta, manuscript: main, root: root) {
+                switch try OutlinePaths.ledger(meta, manuscript: main, root: root) {
                 case .notOne: out.append("not one ledger\t\(quoted(meta))")
                 case let .unknown(file): out.append(line(file, "could not be compared"))
                 case let .names(file, isMain): out.append(line(file, isMain.map { $0 ? "names MAIN" : "names another manuscript, or none" } ?? "there is no manuscript yet"))
@@ -69,8 +70,8 @@ enum OutlineActions {
     static func confirm(directory: String, root: String, stage: String, none: Bool) -> CommandResult {
         answer {
             try OutlinePaths.confirm(stage: stage, root: root)
-            guard try OutlinePaths.directory(directory, root: root) == directory else { throw OutlinePaths.Stop("the outline directory is not written as it was printed") }
-            guard try OutlinePaths.root(of: directory, inside: root) == root else {
+            guard OutlinePaths.same(try OutlinePaths.directory(directory, root: root), directory) else { throw OutlinePaths.Stop("the outline directory is not written as it was printed") }
+            guard OutlinePaths.same(try OutlinePaths.root(of: directory, inside: root), root) else {
                 throw OutlinePaths.Stop("the root is not the repository that holds the outline directory")
             }
             let there = (OutlinePaths.files + [Outline.approvalFile]).filter { OutlinePaths.kind(OutlinePaths.joined(directory, $0)) != nil }
@@ -81,27 +82,29 @@ enum OutlineActions {
 
     static func sources(root: String) -> CommandResult {
         answer {
-            guard OutlinePaths.real(root) == root else { throw OutlinePaths.Stop("the root is not written as it was printed") }
+            guard OutlinePaths.same(OutlinePaths.real(root), root) else { throw OutlinePaths.Stop("the root is not written as it was printed") }
             let all = try OutlinePaths.files(root, all: true) { $0.lowercased().hasSuffix(".tex") }
-            let readable = all.filter { path in
-                OutlinePaths.isFile(path) && OutlinePaths.below(path, root).map(OutlineText.isClean) == true && OutlinePaths.isListed(path, root: root)
-            }
             // The others are there and are not read: whether an include names one of them says from which
             // directory the manuscript is compiled (issue 89).
-            return readable + all.filter { !readable.contains($0) }.map { "left out\t\(quoted($0))" } + ["ok files listed"]
+            var readable: [String] = [], others: [String] = []
+            for path in all {
+                let isNamed = OutlinePaths.isFile(path) && OutlinePaths.below(path, root).map(OutlineText.isClean) == true
+                if isNamed, try OutlinePaths.isListed(path, root: root) { readable.append(path) } else { others.append("left out\t\(quoted(path))") }
+            }
+            return readable + others + ["ok files listed"]
         }
     }
 
     // MARK: references to another outline
 
     /// Every reference to another outline that does not resolve, with the record that names it.
-    static func references(_ paragraphs: [OutlineLine], directory: String, root: String) -> [String] {
+    static func references(_ paragraphs: [OutlineLine], directory: String, root: String) throws -> [String] {
         var out: [String] = [], known: [JSONKey: Set<JSONKey>?] = [:]
-        func ids(_ outline: String) -> Set<JSONKey>? {
+        func ids(_ outline: String) throws -> Set<JSONKey>? {
             guard !outline.hasPrefix("/"), let place = OutlinePaths.real(OutlinePaths.joined(root, outline)), OutlinePaths.isDirectory(place),
-                  let below = OutlinePaths.below(place, root), OutlinePaths.isAllowed(below), place != directory,
-                  OutlinePaths.repository(place) == root, OutlinePaths.isInSubmodule(below, root) == false,
-                  let own = OutlinePaths.git(place, ["rev-parse", "--absolute-git-dir"]), own == OutlinePaths.git(root, ["rev-parse", "--absolute-git-dir"]) else { return nil }
+                  let below = OutlinePaths.below(place, root), OutlinePaths.isAllowed(below), !OutlinePaths.same(place, directory),
+                  OutlinePaths.same(try OutlinePaths.repository(place), root), try OutlinePaths.isInSubmodule(below, root) == false,
+                  let own = try OutlinePaths.git(place, ["rev-parse", "--absolute-git-dir"]), try own == OutlinePaths.git(root, ["rev-parse", "--absolute-git-dir"]) else { return nil }
             let file = OutlinePaths.joined(place, Outline.paragraphFile)
             guard OutlinePaths.isFile(file), let data = FileManager.default.contents(atPath: file) else { return nil }
             let records = Outline.lines(of: data).map(\.value)
@@ -129,7 +132,7 @@ enum OutlineActions {
                 if let problem = OutlineCheck.referenceProblem(reference) { out.append("\(owner): \(problem)"); continue }
                 guard let outline = reference["outline"]?.string, let id = reference["id"]?.string else { continue }
                 let key = JSONKey(outline)
-                if known[key] == nil { known[key] = .some(ids(outline)) }
+                if known[key] == nil { known[key] = .some(try ids(outline)) }
                 if let there = known[key]!, there.contains(JSONKey(id)) { continue }
                 out.append(known[key]! == nil
                     ? "\(owner): \(quoted(id)) in \(quoted(outline)): that is not the directory of another outline of this repository that can be read"
@@ -201,7 +204,7 @@ enum OutlineActions {
             for name in [Outline.sectionFile, Outline.paragraphFile] {
                 do {
                     let data = try Data(contentsOf: URL(fileURLWithPath: OutlinePaths.joined(stage, name)))
-                    try data.write(to: URL(fileURLWithPath: OutlinePaths.joined(directory, name)), options: .withoutOverwriting)
+                    try OutlinePaths.create(data, at: OutlinePaths.joined(directory, name))
                     done.append(name)
                 } catch { throw OutlinePaths.Stop("\(name) could not be written; \(done.first.map { "\($0) is there" } ?? "nothing was written")") }
             }
@@ -242,7 +245,8 @@ enum OutlineActions {
     /// from the lines after it, built from the copies that were shown.
     static func record(input: String, shown ids: [JSONValue], outline: Outline, at time: String) throws -> JSONValue {
         let reading = try OutlineStatus.Reading(outline), id = OutlineStatus.Reading.id
-        let lines = input.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        // Split by scalars: a CRLF is one `Character`, and no line feed.
+        let lines = input.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false).map { String($0.last == "\r" ? $0.dropLast() : $0) }
         let first = lines.first.flatMap { try? JSONValue.parse($0) }
         let named = first == .string("all-shown") ? ids : first?.array ?? []
         var words = Substring(lines.dropFirst().joined(separator: "\n"))
@@ -316,8 +320,8 @@ enum OutlineActions {
                     guard let was = LedgerOrder.read(target) else { throw OutlinePaths.Stop("") }
                     let end = was.data.isEmpty || was.data.last == 0x0A ? Data() : Data([0x0A])
                     _ = try LedgerOrder.write(was.data + end + line, to: target, replacing: was)
-                } else { try line.write(to: target, options: .withoutOverwriting) }
-            } catch { throw OutlinePaths.Stop("the approvals file could not be written; it is as it was") }
+                } else { try OutlinePaths.create(line, at: target.path) }
+            } catch { throw OutlinePaths.Stop("the approvals file could not be written, or changed meanwhile; nothing was appended") }
             return ["ok approval appended"]
         }
     }

@@ -2128,20 +2128,20 @@ Where the installed tool is version 0.9.0 or later, the skills of the outline ac
 
 A command below SHALL give the answer the block it stands for gives, for the same repository and the same files. It prints an `ok` line last and exits with 0; where it stops, it prints one line that begins with `STOP`, says why, and exits with 2.
 
-- `outline begin <directory>`: the root of the outermost repository, and a new stage directory. It SHALL stop at a repository whose root is the root of the file system before it makes anything.
+- `outline begin <directory>`: the root of the outermost repository, and a new stage directory. It SHALL stop at a repository whose root is the root of the file system before it makes anything. It SHALL stop when git is missing or older than 2.38, the first version that knows `safe.bareRepository`, and it SHALL pass on what git says when git finds no repository.
 - `outline manuscript --root --stage <file>`: whether the file is one an outline may be written from, its real path and its path from the root.
 - `outline ledgers --root [--manuscript]`: every `_meta.json` with the manuscript it names, whether that is this one, and every outline file.
 - `outline root --root --stage --manuscript <directory>`: the repository that holds the outline directory, recorded in the stage directory, and the real path of the outline directory.
 - `outline confirm --root --stage [--none] <directory>`: whether the three paths are the ones that were printed and still lead there; with `--none`, also that no outline file exists. It takes no other spelling of a path.
 - `outline sources --root`: the `.tex` files derive may read, and apart from them the others that are there (a link, a file git ignores).
 - `outline references --root [--copies] <directory>`: each reference to another outline that does not resolve, with its record; it exits with 1 when there is one.
-- `outline place --stage <directory>`: the staged files copied to a directory without outline files. It SHALL refuse a staged outline that does not pass `outline check`.
+- `outline place --stage <directory>`: the staged files copied to a directory without outline files. It SHALL refuse a staged outline that does not pass `outline check`. Each file SHALL be there whole or not at all.
 - `outline ids <directory>`: every `id` no new record may take, those of the groups of choices included.
 - `outline status --differences <directory>`: what differs from the approved copies.
 - `outline keep --stage <directory>`: the copies an approval is shown from, and the list of the sections shown.
 - `outline approve --stage <directory>`: the approval record added as a line of its own to the approvals file, for the sections and the words of `approval-input.txt`. Every line that is there SHALL keep its bytes, and the file SHALL be written in one step, so that a failure leaves it as it was. The input is removed whether or not it was used.
 
-Paths SHALL be compared by the name the system gives them, byte by byte. Git SHALL be run without the environment variables that make it answer for another repository. Of the ten known limits, the third, the fifth, the seventh and the tenth then do not arise, and the eighth does not for the tool's own calls of git.
+Paths SHALL be compared by the name the system gives them, byte by byte. Git SHALL be run without the environment variables that make it answer for another repository. Of the ten known limits, the third, the fifth, the seventh and the tenth then do not arise (the fifth still does in the block that copies an earlier edit back), and the eighth does not for the tool's own calls of git. A git that cannot be started SHALL stop a command; it is no answer about a file.
 
 #### Scenario: The author approves on a machine with the tool
 
@@ -2152,6 +2152,11 @@ Paths SHALL be compared by the name the system gives them, byte by byte. Git SHA
 
 - **WHEN** a call of the tool prints `propositions: NOT RUN` after earlier calls of the session succeeded
 - **THEN** the skill runs the block of the shared file instead, with the stage directory the tool made
+
+#### Scenario: A call that writes is cut short
+
+- **WHEN** a call of `outline approve` ends with a status other than 0, 1, 2, 126 and 127
+- **THEN** the skill looks at the approvals file before anything else, and records no second approval when the record is there
 
 ##### Example: the paths, by the blocks and by the tool
 

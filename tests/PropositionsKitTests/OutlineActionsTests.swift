@@ -91,6 +91,43 @@ struct OutlineActionsTests {
         #expect(OutlineActions.begin(directory: place.outer, temporary: place.outer + "/no").stdout == ["STOP the temporary directory of this machine cannot be entered"])
     }
 
+    @Test func `Git that is missing, too old, or refuses to answer`() throws {
+        let box = try Box(), directory = try #require(OutlinePaths.real(box.url.path))
+        // Nothing was asked, so this is no answer such as "git does not list the file".
+        #expect(throws: OutlinePaths.Stop("missing git")) { try OutlinePaths.git(directory, ["version"], program: "git-that-is-not-there") }
+        for (version, knows) in [("git version 2.38.0", true), ("git version 2.39.5 (Apple Git-154)", true), ("git version 3.0", true), ("git version 2.37.9", false), ("git version 1.99.1", false), ("", false)] {
+            #expect(OutlinePaths.knowsBareRepository(version) == knows, "\(version)")
+        }
+        // What git says itself is passed on: here, a directory laid out like a repository.
+        let made = OutlineActionCommands.run("git init -q --bare bare && touch said.txt && echo done", in: box.url)
+        #expect(made.out == ["done"])
+        let said = box.url.appendingPathComponent("said.txt"), errors = try FileHandle(forWritingTo: said)
+        #expect(throws: OutlinePaths.Stop.self) { try OutlinePaths.outermost(directory + "/bare", errors: errors) }
+        try errors.close()
+        #expect(try String(contentsOf: said, encoding: .utf8).contains("bareRepository"))
+    }
+
+    @Test func `Many questions to git leave no file open`() throws {
+        let box = try Box(), directory = try #require(OutlinePaths.real(box.url.path))
+        func open() -> Int { (0..<4096).filter { fcntl($0, F_GETFD) != -1 }.count }
+        let before = open()
+        for _ in 0..<300 { #expect(try OutlinePaths.git(directory, ["version"]) != nil) }
+        // Other tests run at the same time and have files of their own open.
+        #expect(open() < before + 150)
+    }
+
+    @Test func `A new file is written whole or not at all`() throws {
+        let box = try Box(), path = try #require(OutlinePaths.real(box.url.path)) + "/new.jsonl"
+        try OutlinePaths.create(Data("one\n".utf8), at: path)
+        #expect(throws: OutlinePaths.Stop("a file of that name is there")) { try OutlinePaths.create(Data("two\n".utf8), at: path) }
+        #expect(throws: OutlinePaths.Stop.self) { try OutlinePaths.create(Data("three\n".utf8), at: box.url.path + "/no/new.jsonl") }
+        #expect(FileManager.default.contents(atPath: path) == Data("one\n".utf8))
+        // Nothing else is left, and the file has the permissions any new file gets.
+        #expect(try FileManager.default.contentsOfDirectory(atPath: box.url.path) == ["new.jsonl"])
+        #expect(((try FileManager.default.attributesOfItem(atPath: path))[.posixPermissions] as? Int) != 0o600)
+        #expect(!OutlinePaths.same("/caf\u{e9}", "/cafe\u{301}") && OutlinePaths.same("/a", "/a") && !OutlinePaths.same(nil, "/a"))
+    }
+
     @Test func `The manuscript check`() throws {
         guard OutlineActionCommands.available else { return }
         let place = try Place(), stage = try Self.stage(place.outer, place)
@@ -306,6 +343,13 @@ struct OutlineActionsTests {
             }
             #expect(records[0] == records[1] && records[0].count == (one.added ? 2 : 1), "\(one)")
         }
+    }
+
+    @Test func `An approval input with CRLF line ends`() throws {
+        let place = try Place(), directory = try Self.outline(in: place)
+        #expect(try Self.approve(#"["s-a"]"# + "\r", "Yes, this one.\r\nOnly this one.\r\n", byTool: true, directory: directory, in: place) == ["ok approval appended"])
+        let record = try #require(Self.approvals(directory).first)
+        #expect(record["statement"]?.string == "Yes, this one.\nOnly this one." && record["sections"]?.array?.count == 1)
     }
 
     @Test func `An outline that changed after it was shown is not approved`() throws {

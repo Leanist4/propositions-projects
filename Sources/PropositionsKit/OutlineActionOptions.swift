@@ -123,12 +123,14 @@ extension OutlineRun {
         case let c as OutlineReferencesOptions:
             let (outline, failure) = read(c.directory, copies: c.copies, workingDirectory, "references")
             guard let outline else { return failure }
-            guard let root = OutlinePaths.real(ReviseRun.resolve(c.root, workingDirectory).path), OutlinePaths.repository(root) == root else {
-                return CommandResult(stderr: ["outline references: \(CiteOrder.visible(c.root)) is not the root of a git repository"], exitCode: 2)
-            }
-            let own = OutlinePaths.real(ReviseRun.resolve(c.directory, workingDirectory).path) ?? c.directory
-            let findings = OutlineActions.references(outline.paragraphs, directory: own, root: root)
-            return CommandResult(stdout: findings.isEmpty ? ["ok references"] : findings, exitCode: findings.isEmpty ? 0 : 1)
+            do {
+                guard let root = OutlinePaths.real(ReviseRun.resolve(c.root, workingDirectory).path), OutlinePaths.same(try OutlinePaths.repository(root), root) else {
+                    return CommandResult(stderr: ["outline references: \(CiteOrder.visible(c.root)) is not the root of a git repository"], exitCode: 2)
+                }
+                let own = OutlinePaths.real(ReviseRun.resolve(c.directory, workingDirectory).path) ?? c.directory
+                let findings = try OutlineActions.references(outline.paragraphs, directory: own, root: root)
+                return CommandResult(stdout: findings.isEmpty ? ["ok references"] : findings, exitCode: findings.isEmpty ? 0 : 1)
+            } catch { return CommandResult(stderr: ["outline references: \(error)"], exitCode: 2) }
         default: return nil
         }
     }

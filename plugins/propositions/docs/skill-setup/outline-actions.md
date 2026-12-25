@@ -253,8 +253,11 @@ V=$("${CLI[@]}" --version 2>/dev/null); case "$V" in *[!0-9.]*|'') false ;; 0.[0
 - The other line: run the blocks of this file as they stand, and none that begins with `"${CLI[@]}"`.
   Nothing is missing for the author, so do not stop, and do not ask for the tool to be installed.
 
-When a call of the tool prints `propositions: NOT RUN`, or ends with a status other than 0, 1 and 2,
-nothing was done: run the block instead. A `STOP` line of the tool means what one of the blocks means.
+When a call of the tool prints `propositions: NOT RUN`, or ends with status 126 or 127, nothing was done:
+run the block instead. After any other status than 0, 1 and 2 the call was cut short, and a call that
+writes (`outline edit`, `outline place`, `outline approve`) may have written: look at the outline files
+first, and do not run a block or the call again for what is there already. A `STOP` line of the tool
+means what one of the blocks means.
 
 The lines that begin every call, once the paths are known. The three paths are written as the tool
 printed them, in single quotes. The `ok outline directory:` line of this call says nothing of the command
@@ -284,6 +287,8 @@ R=$ROOT; O=$OUTDIR; SEC="$O/outline-sections.jsonl"; PAR="$O/outline-paragraphs.
 | The two commands of step 1 of approve | `"${CLI[@]}" outline keep --stage="$STAGE" -- "$O"` | `ok every section will be shown` |
 | The command that appends the approval | `"${CLI[@]}" outline approve --stage="$STAGE" -- "$O"` | `ok approval appended` |
 
+- **`outline begin`** has no `missing` lines: when git is missing or older than 2.38 it says so after
+  `STOP`. When git finds no repository, git's own error is printed too.
 - **`outline ledgers`** says it all in one call. A `ledger` line ends with `names MAIN`, `names another
   manuscript, or none`, `there is no manuscript yet` or `could not be compared` (then that ledger counts
   as one that could not be read, as a `not one ledger` line does). The lines have no number.
@@ -299,7 +304,8 @@ R=$ROOT; O=$OUTDIR; SEC="$O/outline-sections.jsonl"; PAR="$O/outline-paragraphs.
   approvals file as it was.
 - For particular sections, write `$STAGE/shown-ids.json` after `outline keep`, as step 1 of approve says.
 
-Of the ten limits above, the third, the fifth, the seventh and the tenth do not arise with the tool, and
+Of the ten limits above, the third, the fifth, the seventh and the tenth do not arise with the tool (the
+fifth still does in the block that takes an edit back, which no call stands for), and
 the eighth does not for its own calls of git: it runs git without those variables, and `outline begin`
 stops at a repository whose root is `/` before it makes anything.
 
@@ -707,9 +713,10 @@ No `ok`: an outline file exists. When the section file or the paragraph file is 
 an outline exists and that revise is the action to use. When only the approvals file or the file of
 choices is there, say that a file of an earlier outline is in the directory and that a new outline
 cannot be started beside it; what to do with that file is the author's decision. Do not overwrite the
-files and do not add to them. The command also removes what an earlier derive or draft of this
+files and do not add to them. The block also removes what an earlier derive or draft of this
 session left in the stage directory, so that nothing of another outline can be written into
-this one.
+this one. `outline confirm --none` removes nothing: with the tool, the lines of step 7 of derive that
+write the staged files do that.
 
 ## The write check
 
