@@ -28,4 +28,6 @@ After the manuscript was edited, the agreement check of `propositions:prop-proof
 
 Which side a change begins on once there is text, the flow or the manuscript, is said in the section "What follows the flow, and what follows the manuscript" of `docs/FLOW.md`.
 
+After `flow:flow-write` rewrote a manuscript that has a ledger, `propositions:prop-sync` brings the ledger up to the new text.
+
 The format of the files these skills read and write is in `docs/FLOW.md`, which also defines the markers that link the text of a manuscript to the positions of its flow.

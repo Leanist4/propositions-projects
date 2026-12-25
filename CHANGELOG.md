@@ -16,7 +16,9 @@ history and the issues they name.
   one section as a trial, shows each section before it is written, and leaves the check of its text to the agreement check of
   `propositions:prop-proofread`. `WRITING.md` beside the flow keeps the record. `docs/FLOW.md` says what follows the flow and
   what follows the manuscript, how a paragraph with its topic sentence and a destination are recorded, and that a statement
-  stands once.
+  stands once. After the flow changed, the skill takes the positions named in the entries of `DECISIONS.md` since each
+  section was written, those of the same version included. The agreement check no longer takes a placeholder `{PENDING: …}`
+  or a topic sentence for a difference, and `flow:flow-sync` keeps the paragraph notes in line with the positions it changes.
 - Where the plugin's tool is installed and is version 0.9.0 or later, the outline skills no longer run
   shell and `jq` commands of their own (#282). `propositions outline` has a command for each: `begin`,
   `manuscript`, `ledgers`, `root` and `confirm` for the paths, `sources`, `references`, `ids`, `place`,

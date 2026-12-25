@@ -194,7 +194,7 @@ What the appendices take over from the main sections is recorded in one place, a
 
 Two more things about the text are recorded in section notes, once they are decided:
 
-- the paragraphs of an idea, one note for each paragraph in the order of the text: `> note: paragraph: <position ids>: <topic sentence>`. The topic sentence is understood by a reader who has read only the paragraphs before it. The positions of a paragraph stand next to each other in `FLOW.md`, and each position of an idea with such notes is in exactly one of them. A topic sentence states nothing its positions lack.
+- the paragraphs of an idea, one note for each paragraph in the order of the text: `> note: paragraph: <position ids>: <topic sentence>`. The topic sentence is understood by a reader who has read only the paragraphs before it. The positions of a paragraph stand next to each other in `FLOW.md`, and each position of an idea with such notes is in exactly one of them. A topic sentence states nothing its positions lack. A skill that adds, moves or drops a position of such an idea, `flow:flow-revise` or `flow:flow-sync`, brings the notes into line in the same change, and lists a topic sentence that no longer fits for the author.
 - the destination of a section or an appendix: `> note: destination: <main text, appendix or supplement>`. Without the note a section is main text and an appendix is an appendix. A reader is expected to read an appendix through; a supplement is only looked up, such as instructions for a program or a table of every value.
 
 Both are decided before the flow is approved when they can be, since a note changes `SOURCES.md` and an approval stands only while that file is unchanged.
@@ -531,6 +531,11 @@ The text of a position differs from its content only in wording and in two delib
 
 A check of agreement does not report a deliberate difference as a difference. Any other difference between the text and the content is one.
 
+Two things that `flow:flow-write` puts into the text are no differences either:
+
+- a placeholder, `{PENDING: <what is to be supplied>}`, which stands for something the author has still to give. It says nothing, so a check cannot tell yet whether the text of its position agrees: the result is `cannot-tell`, with the placeholder named in the note, unless the rest of the text differs, and no change of the flow is proposed because of it;
+- the topic sentence of a paragraph. It stands in the text of the first position of its paragraph, after the marker, and adds nothing when it only says together what positions or the point of its idea say.
+
 Differences and whether they are deliberate:
 
 | Difference between the text and the position | Deliberate |
@@ -560,21 +565,26 @@ The author can comment on either side and need not say which one is to be change
 
 `flow:flow-write` keeps `WRITING.md` beside the flow. It is no part of the flow, a reader is not given it, and an approval does not cover it. It has these six sections, in this order, and a section with nothing in it says `none`:
 
-- `## Written from`: the version, the SHA-256 of `FLOW.md` and of `SOURCES.md`, whether the flow stood as approved then or the text is a working draft, the revision or the copy of the manuscript the writing began from, and the sections written so far;
+- `## Written from`: the revision or the copy of the manuscript the writing began from, and one line for each section written so far, as below: the version, the SHA-256 of `FLOW.md` and of `SOURCES.md`, the heading of the last entry of `DECISIONS.md`, or `none`, all as they were when the text of the section was prepared, and whether the flow stood as approved then or the text is a working draft. The line is written anew when the section is brought into line with a later state of the flow, whether or not a sentence of it changed. What the flow changed since is read from the entries after that heading, and not from the version, since a correction, a comment applied at once and every change of `flow:flow-sync` stay within a version;
 - `## Style rules`: the closed list the author gave, each rule with its id, in three parts, `used as it stands`, `set aside, with the reason`, and `the author's own`; or `none given`;
 - `## Environments`: the table below, made once, before the first sentence was written;
-- `## Changes of environments`: one line for each environment moved, reworded, taken apart, taken out or added since that table was made, with the heading of the entry of `DECISIONS.md` that decided it. `flow:flow-revise` adds the line when it makes such a change, and `flow:flow-write` when the author decides one while text is written. The table itself is not made again;
+- `## Changes of environments`: one line for each environment moved, reworded, taken apart, taken out or added since that table was made, with what decided it. `flow:flow-revise` adds the line when it makes such a change, and `flow:flow-write` when the author decides one while text is written. The table itself is not made again;
 - `## Placeholders and open places`: each `{PENDING: …}` in the text, with its position;
 - `## Read by the author`: the ranges of positions whose text the author says they have read, with the date, only from the author's words. A later change of their text is shown to the author as old and new before it is written, also when only the wording changes.
 
 ```
+## Written from
+
+- began from: commit 4f1c2aa
+- Section 2: version 3; FLOW.md <SHA-256>; SOURCES.md <SHA-256>; last entry 2026-12-02 16:20 +08:00, version 3; approved
+
 ## Environments
 
 | Environment | In the manuscript | In the flow | What is done |
 | ----------- | ----------------- | ----------- | ------------ |
 | lemma `lem:fare` | main.tex | K5.2 | kept |
 | theorem `thm:two` | main.tex | B1.4 | moved to Appendix B |
-| table `tab:winter` | results.tex | none | not printed (2026-12-02, version 3) |
+| table `tab:winter` | results.tex | none | not printed (the author, 2026-12-04: "leave the winter table out") |
 | proposition, no label yet | none | K6.3 | new |
 
 ## Changes of environments
@@ -582,7 +592,7 @@ The author can comment on either side and need not say which one is to be change
 - lemma `lem:fare`: reworded, "at least 3 euros" is now "at least 4 euros" (2026-12-05 09:30 +08:00, version 4)
 ```
 
-What is done is one of these six: `kept`, the body byte for byte; `moved to <place>`, the body byte for byte in another place; `reworded`; `taken apart`, its content now in positions of its own; `not printed`; and `new`. Each of the last five gives the heading of the entry of `DECISIONS.md` that decided it, unless the flow itself shows it by the place or the content of the position. For an article without earlier text every row is `new`.
+What is done is one of these six: `kept`, the body byte for byte; `moved to <place>`, the body byte for byte in another place; `reworded`; `taken apart`, its content now in positions of its own; `not printed`; and `new`. Each of the last five gives what decided it, unless the flow itself shows it by the place or the content of the position: the heading of the entry of `DECISIONS.md`, or, when the author decided it while the text was written and nothing the flow says changed, the author's words with the date, since `flow:flow-write` writes no entry. For an article without earlier text every row is `new`.
 
 ## A flow in an earlier format
 
