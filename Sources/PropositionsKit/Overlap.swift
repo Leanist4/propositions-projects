@@ -4,7 +4,8 @@ import Foundation
 /// (issue 138). The ledger validator's R1 asks only whether each text is in the manuscript.
 ///
 /// A text is found with every run of white space read as one space, so that it is found where its
-/// lines break in another place too, and never in a comment. A text that stands in several places is placed by its
+/// lines break in another place too, never in a comment, and with each line that is all comment passed
+/// over, as `revise relocate` reads it. A text that stands in several places is placed by its
 /// `location`: the one place whose lines lie in it. Where that leaves none or several, the
 /// proposition is named in a warning and compared with nothing.
 enum Overlap {
@@ -24,7 +25,7 @@ enum Overlap {
     static func find(ledger: Data, files: [Revise.ManuscriptFile], order: ReadingOrder) throws -> Result {
         var result = Result()
         var placed = [[Placed]](repeating: [], count: files.count)
-        let collapsedFiles = files.map { Relocate.collapsed($0.text) }
+        let pages = files.map(Relocate.Page.init)
         let lines = try ReviseLedger.lines(ledger)
         let objects = lines.filter { $0.members != nil }
         let names = Dictionary(uniqueKeysWithValues: zip(objects.map(\.number), CheckReport.names(of: objects.map {
@@ -46,13 +47,7 @@ enum Overlap {
             let id = CiteOrder.visible(line.id ?? "?")
             let text = Relocate.trimmed(Array((members.last { $0.key == "text" }?.value.string ?? "").unicodeScalars))
             guard !text.isEmpty else { throw Revise.Failure(message: "the proposition \(id) on line \(line.number) has no text") }
-            let short = Relocate.collapsed(text).scalars
-            let found = files.indices.flatMap { file -> [Relocate.Occurrence] in
-                let (scalars, spans) = collapsedFiles[file]
-                return Relocate.occurrences(of: short, in: files[file],
-                                            map: { spans[$0.lowerBound].lowerBound..<spans[$0.upperBound - 1].upperBound },
-                                            haystack: scalars).map { Relocate.Occurrence(file: file, range: $0) }
-            }
+            let found = Relocate.collapsedPlaces(of: text, in: pages)
             guard !found.isEmpty else {
                 result.absent.append(id)
                 passed.append(unit)

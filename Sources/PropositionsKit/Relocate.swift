@@ -4,13 +4,16 @@ import Foundation
 ///
 /// For each proposition that is not retired, the text is looked for as it is written, in every file
 /// of the main file's input tree. Where that fails, it is looked for with every run of white space
-/// read as one space: a sentence whose lines were broken again. Each proposition comes out in one
-/// of five kinds:
+/// read as one space: a sentence whose lines were broken again. A line of the manuscript that is all
+/// comment is passed over, as LaTeX does, so a sentence with such a line between two of its lines is
+/// found (issue 196). A ledger from before that rule may hold the comment line in the text: such a
+/// text is found where the same line stands in the manuscript, and otherwise it is looked for without
+/// the line. Each proposition comes out in one of five kinds:
 ///
 /// - in place: its text stands where its `location` says;
 /// - moved: its text stands elsewhere, and the new `location` is written;
-/// - rewrapped: only its white space differs; the new `text`, as the manuscript has it, and the new
-///   `location` are written;
+/// - rewrapped: only its white space differs, or a comment line that its text holds; the new `text`,
+///   as the manuscript has it with no comment line, and the new `location` are written;
 /// - ambiguous: its text stands in several places, none of them in the file its `location` names;
 /// - missing: its text is not in the manuscript. These are what `revise retire` is for. A text the
 ///   ledger validator matches only after its normalisation (math, macros) is missing here too.
@@ -40,22 +43,83 @@ public enum Relocate {
         scalar.properties.isAlphabetic || scalar.properties.numericType != nil || scalar == "_"
     }
 
-    /// Every place `needle` stands in a file as a whole: not inside a `%` comment, and not part of a
-    /// longer word (`A is prime` does not stand in `A is primeval`).
-    static func occurrences(of needle: [Unicode.Scalar], in file: Revise.ManuscriptFile,
-                            map: (Range<Int>) -> Range<Int> = { $0 }, haystack: [Unicode.Scalar]? = nil) -> [Range<Int>] {
-        let text = haystack ?? file.text
+    /// Scalars to look for a text in, and for each the range of the file it stands for.
+    struct Reading {
+        var scalars: [Unicode.Scalar] = []
+        var spans: [Range<Int>] = []
+    }
+
+    /// A file in the three ways a text is looked for in it: as it is written, without the lines that
+    /// are all comment, and without them with every run of white space as one space.
+    struct Page {
+        let file: Revise.ManuscriptFile
+        let written: Reading
+        let read: Reading
+        let collapsed: Reading
+
+        init(_ file: Revise.ManuscriptFile) {
+            self.file = file
+            written = Reading(scalars: file.text, spans: file.text.indices.map { $0..<($0 + 1) })
+            let kept = file.text.indices.filter { !file.commentLine[$0] }
+            read = Reading(scalars: kept.map { file.text[$0] }, spans: kept.map { $0..<($0 + 1) })
+            let (scalars, spans) = Relocate.collapsed(read.scalars)
+            let places = read.spans
+            collapsed = Reading(scalars: scalars, spans: spans.map { places[$0.lowerBound].lowerBound..<places[$0.upperBound - 1].upperBound })
+        }
+
+        /// The text of a range as a ledger row holds it: without the comment lines.
+        func text(_ range: Range<Int>) -> String {
+            var view = String.UnicodeScalarView()
+            view.append(contentsOf: range.lazy.filter { !file.commentLine[$0] }.map { file.text[$0] })
+            return String(view)
+        }
+    }
+
+    private static func search(_ needle: [Unicode.Scalar], in pages: [Page], _ reading: (Page) -> Reading) -> [Occurrence] {
+        pages.indices.flatMap { index in
+            occurrences(of: needle, in: pages[index].file, reading(pages[index])).map { Occurrence(file: index, range: $0) }
+        }
+    }
+
+    /// Every place a text stands, as it is written or else with other white space.
+    static func places(of text: [Unicode.Scalar], in pages: [Page]) -> (found: [Occurrence], asWritten: Bool) {
+        let found = search(text, in: pages, withoutCommentLines(text) == nil ? { $0.read } : { $0.written })
+        return found.isEmpty ? (collapsedPlaces(of: text, in: pages), false) : (found, true)
+    }
+
+    /// Every place a text stands with each run of white space read as one space and without the comment lines.
+    static func collapsedPlaces(of text: [Unicode.Scalar], in pages: [Page]) -> [Occurrence] {
+        search(collapsed(trimmed(withoutCommentLines(text) ?? text)).scalars, in: pages) { $0.collapsed }
+    }
+
+    /// The text without the comment lines between its first line and its last, or nil when it has none.
+    static func withoutCommentLines(_ text: [Unicode.Scalar]) -> [Unicode.Scalar]? {
+        var view = String.UnicodeScalarView()
+        view.append(contentsOf: text)
+        let lines = LatexLine.splitLines(String(view)).map { Array($0.unicodeScalars) }
+        guard let first = lines.firstIndex(where: { !$0.allSatisfy(isSpace) }),
+              let last = lines.lastIndex(where: { !$0.allSatisfy(isSpace) }) else { return nil }
+        let kept = lines.indices.filter { !(first < $0 && $0 < last && Revise.isCommentLine(lines[$0])) }
+        return kept.count == lines.count ? nil : Array(kept.map { lines[$0] }.joined(separator: ["\n"]))
+    }
+
+    /// Every place `needle` stands in a file as a whole: not part of a longer word (`A is prime` does
+    /// not stand in `A is primeval`), and no part of it in a `%` comment, except that a line which is
+    /// all comment may stand between two of its lines.
+    static func occurrences(of needle: [Unicode.Scalar], in file: Revise.ManuscriptFile, _ reading: Reading) -> [Range<Int>] {
+        let text = reading.scalars
         guard !needle.isEmpty, needle.count <= text.count else { return [] }
         var found: [Range<Int>] = []
         var index = 0
         while index <= text.count - needle.count {
             if text[index] == needle[0], text[index..<(index + needle.count)].elementsEqual(needle) {
-                let original = map(index..<(index + needle.count))
+                let original = reading.spans[index].lowerBound..<reading.spans[index + needle.count - 1].upperBound
                 let before = original.lowerBound > 0 ? file.text[original.lowerBound - 1] : nil
                 let after = original.upperBound < file.text.count ? file.text[original.upperBound] : nil
                 let joinsBefore = before.map { isWordScalar($0) && isWordScalar(file.text[original.lowerBound]) } ?? false
                 let joinsAfter = after.map { isWordScalar($0) && isWordScalar(file.text[original.upperBound - 1]) } ?? false
-                let inComment = original.contains { file.commented[$0] }
+                let inComment = file.commented[original.lowerBound] || file.commented[original.upperBound - 1]
+                    || original.contains { file.commented[$0] && !file.commentLine[$0] }
                 if !joinsBefore, !joinsAfter, !inComment { found.append(original) }
             }
             index += 1
@@ -114,7 +178,7 @@ public enum Relocate {
     /// `named` gives the tree's name for the file a location names.
     static func plan(ledger: Data, files: [Revise.ManuscriptFile], named: (String?) -> String?) throws -> [Result] {
         var results: [Result] = []
-        let collapsedFiles = files.map { collapsed($0.text) }
+        let pages = files.map(Page.init)
         for (index, line) in Revise.lines(ledger).enumerated() {
             guard let raw = String(data: line, encoding: .utf8) else {
                 throw Revise.Failure(message: "line \(index + 1) of the ledger is not UTF-8")
@@ -133,28 +197,15 @@ public enum Relocate {
                 throw Revise.Failure(message: "the proposition \(CiteOrder.visible(id)) on line \(index + 1) has no text")
             }
             let claimed = Location.parse(old)
-            let needle = Array(text.unicodeScalars)
-            var found = files.indices.flatMap { file in
-                occurrences(of: needle, in: files[file]).map { Occurrence(file: file, range: $0) }
-            }
-            var rewrapped = false
-            if found.isEmpty {
-                let short = collapsed(trimmed(needle)).scalars
-                found = files.indices.flatMap { file -> [Occurrence] in
-                    let (scalars, spans) = collapsedFiles[file]
-                    return occurrences(of: short, in: files[file], map: { spans[$0.lowerBound].lowerBound..<spans[$0.upperBound - 1].upperBound },
-                                       haystack: scalars).map { Occurrence(file: file, range: $0) }
-                }
-                rewrapped = !found.isEmpty
-            }
+            let (found, asWritten) = places(of: Array(text.unicodeScalars), in: pages)
             switch choose(found, files: files, claimed: claimed, named: named) {
             case .none:
                 results.append(Result(id: id, kind: .missing, old: old, new: [], text: nil, line: index + 1))
             case .one(let place):
                 let location = files[place.file].location(of: place.range)
-                if rewrapped {
+                if !asWritten {
                     results.append(Result(id: id, kind: .rewrapped, old: old, new: [location],
-                                          text: files[place.file].string(place.range), line: index + 1))
+                                          text: pages[place.file].text(place.range), line: index + 1))
                 } else if Location.parse(location).map({ sameLocation($0, claimed) }) == true {
                     results.append(Result(id: id, kind: .inPlace, old: old, new: [], text: nil, line: index + 1))
                 } else {

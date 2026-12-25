@@ -86,6 +86,12 @@ enum Placeholders {
                 if at < text.count, text[at] == "*" { at += 1 }
                 option()
                 if name == "mintinline", at < text.count, text[at] == "{", let language = LatexText.group(text, at: at) { at = language.end }
+            case "string":
+                // A command after it is typeset.
+                let (starts, stop) = LatexLiteral.tokens(1, in: text, from: nameEnd)
+                guard let token = starts.first, text[token] == "\\" else { return nameEnd }
+                literal.append(token..<stop)
+                return stop
             case "url", "path", "nolinkurl", "href":
                 option()
                 at = LatexText.skipSpace(text, from: at)
@@ -125,13 +131,34 @@ enum Placeholders {
         return (found, inComments)
     }
 
+    /// What `\let` takes in a text: where its tokens are, which are not carried out, and the names it
+    /// gives to `\input` or `\include` (`\let\read=\input`).
+    private static func letTokens(in code: [Character]) -> (tokens: Set<Int>, inputs: Set<String>) {
+        func name(_ start: Int) -> String { String(code[(start + 1)...].prefix(while: \.isLetter)) }
+        var tokens = Set<Int>(), inputs = Set<String>()
+        for command in LatexText.commands(code) where command.name == "let" {
+            let starts = LatexLiteral.tokens(2, in: code, from: command.end).starts
+            tokens.formUnion(starts)
+            guard starts.count == 2, starts.allSatisfy({ code[$0] == "\\" }), ["input", "include"].contains(name(starts[1])) else { continue }
+            inputs.insert(name(starts[0]))
+        }
+        return (tokens, inputs.subtracting(["", "input", "include"]))
+    }
+
+    /// The names that `\let` gives to `\input` or `\include` in any file of the manuscript.
+    static func inputNames(_ readings: [Reading]) -> Set<String> {
+        readings.reduce(into: []) { $0.formUnion(letTokens(in: $1.masked).inputs) }
+    }
+
     /// The commands that name a file which the input tree does not hold. `isRead` says whether the
-    /// tree holds the file that `\input` or `\include` names.
-    static func unread(in reading: Reading, isRead: (String) -> Bool) -> [Unread] {
+    /// tree holds the file that `\input` or `\include` names; `inputNames` are other names of the two.
+    static func unread(in reading: Reading, inputNames: Set<String>, isRead: (String) -> Bool) -> [Unread] {
         let code = reading.masked
+        let quoted = letTokens(in: code).tokens
         return LatexText.commands(code).compactMap { command in
-            let own = command.name == "input" || command.name == "include"
-            guard own || otherImports.contains(command.name), !LatexReading.isDefined(code, at: command.start) else { return nil }
+            let own = command.name == "input" || command.name == "include" || inputNames.contains(command.name)
+            guard own || otherImports.contains(command.name), !quoted.contains(command.start),
+                  !LatexReading.isDefined(code, at: command.start) else { return nil }
             var end = command.end
             if end < code.count, code[end] == "*" { end += 1 }
             var at = LatexText.skipSpace(code, from: end)
@@ -162,7 +189,8 @@ enum Placeholders {
 
     /// The files that commands name and the input tree does not hold, by the index of the source.
     static func unread(_ manuscript: Audit.Manuscript, _ readings: [Reading]) -> [[Unread]] {
-        readings.map { unread(in: $0, isRead: { isRead($0, in: manuscript) }) }
+        let names = inputNames(readings)
+        return readings.map { unread(in: $0, inputNames: names, isRead: { isRead($0, in: manuscript) }) }
     }
 }
 

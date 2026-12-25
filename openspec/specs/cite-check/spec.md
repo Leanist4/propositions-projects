@@ -119,12 +119,18 @@ Exit codes: 0, everything was read; 1, something was not read; 2, an input canno
 | `\cite\thekey`, `\cite[a][b][c]{K}` | `\cite` |
 | `\newcommand{\entry}[1]{\bibitem{#1}}` | `\bibitem` |
 | `\newcommand{\bc}{\begin{comment}}`, and `\cite{K}` on the next line | `\cite` |
-| `\Verb\|50%\| \cite{K}` | `\cite` |
+| `\url\|50%\| \cite{K}` | `\cite` |
+
+##### Example: a command that is typeset
+
+- **GIVEN** the manuscript of the example "what is not read"
+- **WHEN** `Type \string\cite{K}.` is added
+- **THEN** `check` prints what it printed before: nothing is cited there
 
 ##### Example: citations in rare forms
 
 - **GIVEN** the manuscript of the example "what is not read"
-- **WHEN** one of these is added: `\cite<see>[p.~4]{K}`, `\citeA<compare>{K}`, `\newcite{K}`, `\textcquote[4]{K}{text}`, `\foreigntextcquote{german}[4]{K}{text}`, `\begin{displaycquote}[4]{K}`, a `lstlisting` whose caption holds `\cite{K}`, `\begin{comment} old \end{comment}` on one line and `\cite{K}` on the next
+- **WHEN** one of these is added: `\Verb|50%| \cite{K}`, `\cite<see>[p.~4]{K}`, `\citeA<compare>{K}`, `\newcite{K}`, `\textcquote[4]{K}{text}`, `\foreigntextcquote{german}[4]{K}{text}`, `\begin{displaycquote}[4]{K}`, a `lstlisting` whose caption holds `\cite{K}`, `\begin{comment} old \end{comment}` on one line and `\cite{K}` on the next
 - **THEN** the citation is listed, and `check` asks for its record with `C3`
 
 

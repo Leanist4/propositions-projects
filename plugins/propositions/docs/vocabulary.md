@@ -233,6 +233,10 @@ Patterns settled in the pilot:
   takes either.
 - **An explanation being considered** is `propose-explanation` until the text has
   tested it, however confidently it is worded.
+- **An objection to the article's own claim** is `raise-objection`, a rhetorical
+  question included. The sentence that sets it aside is `rule-out`, and one that
+  narrows the article's claim because of it is `qualify`. The paragraph that holds
+  both is `discussion`. (Added after the pilot, #126.)
 - **A short paragraph still gets a type**, from what it does in its section. A
   one-sentence paragraph that finishes a statement or corrects a detail is `remark`.
 

@@ -10,7 +10,7 @@ TBD - created by archiving change 'idd-69-audits'. Update Purpose after archive.
 
 The command-line tool SHALL have two subcommands, `propositions audit symbols` and `propositions audit citations`, each taking `--manuscript-root <directory>`, `--tex <main file>` (by default `main.tex` in that directory) and `--report-format md|json` (by default `md`). They write no file. They are the successors of `audit-symbols.py` and `audit-citations.py`, which were retired on 2026-11-21 and now only say so, name the command to run instead and exit with 2, at their place in the plugin and as the root `scripts/` entry points. `run-audit.sh` runs the two commands for R1 and R2: the binary named by `PROPOSITIONS_CLI`, else the plugin's launcher with the data directory named by `PROPOSITIONS_PLUGIN_DATA`, else `propositions` on `PATH`; with none of them it stops with exit 2 and says how to get the tool. When the launcher runs nothing (exit 3, the pinned binary is not there), `run-audit.sh` stops with exit 2 and names each pass that did not run with the launcher's reason. The skill `manuscript-audit` runs it through the launcher only, with an inherited `PROPOSITIONS_CLI` dropped, and reports such a run as not run.
 
-Both SHALL read every file of the main file's input tree, by the rules of the capability `citation-order`, and no other `.tex` file. A file is read as UTF-8; a byte-order mark is kept as the character it is. Each file is read as one stream, as TeX reads it, so that a command and its arguments may run over several lines; every finding keeps the file and line where it stands. A comment (`%` up to the end of the line, where the `%` is not escaped) is not read, and the line end it swallows does not end a word: `\cite{Doble%` followed by `Hsu2020}` cites `DobleHsu2020`. The text of `\verb` (any delimiter that is not a letter or white space, a `{` included, up to the next one on the line), of `\lstinline` (after its options, with a delimiter or braces), of the environments `verbatim`, `Verbatim`, `BVerbatim`, `lstlisting`, `minted` (after their options and the language of `minted`), `comment` and `filecontents`, starred or not, and of the braced argument of `\url`, `\path`, `\nolinkurl` and `\href` (after its options; white space and a line end may stand before the brace) is not read as source: a command written there is an example, and a `%` there is not a comment. Such a text stands in the source as one character that is neither white space nor part of a command, a key or a path, so that what is around it is not joined. White space and a comment may stand between `\begin` and its brace. A `comment` environment ends at the first `\end{comment}` that begins its line and, when none does, at the first there is; the others end at their own `\end`, wherever it stands. The options of `lstlisting`, `minted`, `Verbatim` and `BVerbatim` are read as source for the citations they hold, such as one in a caption, and for nothing else.
+Both SHALL read every file of the main file's input tree, by the rules of the capability `citation-order`, and no other `.tex` file. A file is read as UTF-8; a byte-order mark is kept as the character it is. Each file is read as one stream, as TeX reads it, so that a command and its arguments may run over several lines; every finding keeps the file and line where it stands. A comment (`%` up to the end of the line, where the `%` is not escaped) is not read, and the line end it swallows does not end a word: `\cite{Doble%` followed by `Hsu2020}` cites `DobleHsu2020`. The text of `\verb` (any delimiter that is not a letter or white space, a `{` included, up to the next one on the line), of `\lstinline`, `\Verb` and `\mintinline` (after the star of `\Verb`, the options and the language of `\mintinline`, with a delimiter or braces), of the environments `verbatim`, `Verbatim`, `BVerbatim`, `lstlisting`, `minted` (after their options and the language of `minted`), `comment` and `filecontents`, starred or not, and of the braced argument of `\url`, `\path`, `\nolinkurl` and `\href` (after its options; white space and a line end may stand before the brace) is not read as source: a command written there is an example, and a `%` there is not a comment. Such a text stands in the source as one character that is neither white space nor part of a command, a key or a path, so that what is around it is not joined. After `\string`, a command, a brace or a `$` is typeset and stands in the source as that one character; any other character stays, so that `run\string_all.py` still shows its path. The two tokens after `\let` stay in the source, and neither is carried out: `\let\link=\url` hides no text after it. White space and a comment may stand between `\begin` and its brace. A `comment` environment ends at the first `\end{comment}` that begins its line and, when none does, at the first there is; the others end at their own `\end`, wherever it stands. The options of `lstlisting`, `minted`, `Verbatim` and `BVerbatim` are read as source for the citations they hold, such as one in a caption, and for nothing else.
 
 A report names each file by the manuscript directory as it was given, followed by the path from it; a file outside that directory is named by its full path. Both formats SHALL list the files that were read: the JSON report under the key `files`, after `total`; the Markdown report in a line `Files read: ` after its title. Otherwise the reports keep the layout of the Python tools: in JSON the keys `rule`, `tool`, `version`, `severity_counts` (with `definite`, `likely`, `suspicious` and `FYI`), `total` and `findings`, each finding with `rule`, `severity`, `file`, `line`, `match`, `context` and `proposed_fix`; in Markdown one section `## Definite (<n>)`, `## Likely (<n>)`, `## Suspicious (<n>)` or `## Fyi (<n>)` for each severity that has findings, which is what `run-audit.sh` reads. In the Markdown report a line of the manuscript's context that starts with `#` is written after a space, and the fence around the context is longer than any run of backticks in it, so that no line of the manuscript reads as a heading of the report or closes the fence.
 
@@ -26,6 +26,12 @@ An audit exits with 0 when it finds nothing, with 1 when it finds at least one t
 - **GIVEN** a main file that reads `sections/a` and `sections/b`; `sections/a` names `analysis/a.py` in `\texttt` on its line 2; `sections/b` names `analysis/commented.py` in a comment; and a file `sections/unused` that no file reads, which names `analysis/unused.py`
 - **WHEN** `propositions audit symbols --manuscript-root manuscript --report-format json` runs
 - **THEN** it exits with 1, its `files` are `manuscript/main.tex`, `manuscript/sections/a.tex` and `manuscript/sections/b.tex`, and its one finding is at `manuscript/sections/a.tex`, line 2
+
+##### Example: a command after \string or \let, and in \Verb
+
+- **GIVEN** the texts `\string\cite{K}`, `\let\old\url` with `{\cite{K}}` on the next line, `\Verb|\cite{K}|` and `\mintinline{latex}{\cite{K}}`
+- **WHEN** an audit reads each
+- **THEN** only the second holds a citation of `K`
 
 
 <!-- @trace
@@ -52,7 +58,7 @@ code:
 ---
 ### Requirement: The symbols audit finds a working file wherever the manuscript shows a path
 
-`propositions audit symbols` (rule R1) SHALL report each path that ends in `.py`, `.md`, `.tex`, `.sh`, `.rs`, `.swift`, `.R` or `.jl` and that the manuscript shows to its reader: in the text of `\url`, `\path`, `\nolinkurl`, the address of `\href`, `\verb`, `\lstinline`, the body of `verbatim`, `Verbatim`, `BVerbatim`, `lstlisting` and `minted`, and running text, `\texttt` and other formatted text included. Running text is read as it is printed: a command's name is not printed; `\_`, `\%`, `\&`, `\#`, `\$`, `\{` and `\}` are their character; `\ `, `\\` and `~` are a space; a brace that only groups prints nothing, so that `\texttt{analysis/{run}.py}` shows `analysis/run.py`. The body of `comment` and `filecontents` is not printed and is not read. The arguments of the commands that name a file, a package or a label for LaTeX (`\input`, `\include`, `\includegraphics`, `\bibliography`, `\addbibresource`, `\label`, `\ref` and its kin, `\usepackage`, `\documentclass` and the others the implementation lists, each with the number of arguments it takes, a `*` after white space allowed), also where they stand inside formatted text, and the keys of every citation command, are not shown text and are not read; the arguments after those, such as the text of `\hyperref[label]{text}`, and the notes of a citation, are. A path's body has no white space but one parenthesised group after a space (`note (Hsu 2024-02).tex`, which may run over two lines), and no colon, so the path of an address is read from its `//`. A `%` may stand in a path, as in a percent-encoded address. The extension ends the path: `report.py.pdf`, `tools.py/README` and `run.py~` are not reported as paths that end in `.py`. Findings are listed in the order they stand in each file.
+`propositions audit symbols` (rule R1) SHALL report each path that ends in `.py`, `.md`, `.tex`, `.sh`, `.rs`, `.swift`, `.R` or `.jl` and that the manuscript shows to its reader: in the text of `\url`, `\path`, `\nolinkurl`, the address of `\href`, `\verb`, `\Verb`, `\lstinline`, `\mintinline`, the body of `verbatim`, `Verbatim`, `BVerbatim`, `lstlisting` and `minted`, and running text, `\texttt` and other formatted text included. Running text is read as it is printed: a command's name is not printed; `\_`, `\%`, `\&`, `\#`, `\$`, `\{` and `\}` are their character; `\ `, `\\` and `~` are a space; a brace that only groups prints nothing, so that `\texttt{analysis/{run}.py}` shows `analysis/run.py`. The body of `comment` and `filecontents` is not printed and is not read. The arguments of the commands that name a file, a package or a label for LaTeX (`\input`, `\include`, `\includegraphics`, `\bibliography`, `\addbibresource`, `\label`, `\ref` and its kin, `\usepackage`, `\documentclass` and the others the implementation lists, each with the number of arguments it takes, a `*` after white space allowed), also where they stand inside formatted text, and the keys of every citation command, are not shown text and are not read; the arguments after those, such as the text of `\hyperref[label]{text}`, and the notes of a citation, are. A path's body has no white space but one parenthesised group after a space (`note (Hsu 2024-02).tex`, which may run over two lines), and no colon, so the path of an address is read from its `//`. A `%` may stand in a path, as in a percent-encoded address. The extension ends the path: `report.py.pdf`, `tools.py/README` and `run.py~` are not reported as paths that end in `.py`. Findings are listed in the order they stand in each file.
 
 A file name that ends in `.bib`, and the names the manuscript declares as its bibliography, are not reported. The severity is as the Python tool had it: `definite` for a path under a directory `analysis/` that ends in `.py`, under a directory `manuscript/docs/` that ends in `.md` or `.tex` (`notanalysis/` is not `analysis/`), and a working note `note (…).tex`; `likely` for another `.tex` or `.sh`; `suspicious` otherwise.
 
@@ -260,3 +266,72 @@ code:
 tests:
   - tests/test_audit_code_manuscript.py
 -->
+
+---
+### Requirement: The Swift command and the code pass answer alike
+
+The code pass (rule R3) is written twice until `run-audit.sh` calls a published binary for it: in `plugins/propositions/scripts/audit-code-manuscript.py`, which it runs now, and in `propositions audit code` of the Swift package. For the same files and the same `--manuscript-root`, `--code-root`, `--latex-source-root`, `--report-format` and `--fyi-min-length` the two SHALL print the same bytes on standard output and on standard error, and exit with the same code. A test SHALL run both on the same cases, listed and generated, and compare them. The script takes no new feature; a bug fixed in one is fixed in the other in the same change.
+
+These are the differences, and the list is closed:
+
+1. The names that one script defines and no document mentions are listed in the order of their characters. The Python script takes them from a set, so that their order there changes from run to run. The scripts themselves are in the same order in both.
+2. The Swift command reads a script by its tokens and its indentation, and Python with its whole grammar. The names of a script without a syntax error are the same. An error in a bracket or the indentation, a string that does not end, two values side by side (`print "x"`), and an operator with no value before it (a mark that a merge left) are seen by both, and so are some errors in a number (`0777`, `10L`) and in an f-string; the words after the line number differ, and so can the line. Every other error in a number or a string (`1__0`, `"\x1"`, `b"é"`, `f'{}'`) and an error that only the grammar shows are not seen by the Swift command, which then takes the names of that script; Python warns and takes none.
+3. A script whose syntax is newer than the Python that runs the script is refused there and read by the Swift command: an expression inside an f-string that holds the quote of the f-string or a backslash (Python 3.12), `t'…'` (3.14), and `lazy import` (3.15).
+4. Python writes its own warnings about a script on standard error, such as one for `"\d"`; the Swift command writes none.
+5. Of the encodings a script can declare, the Swift command knows UTF-8, ASCII, Latin-1 and Latin-2, the Windows code pages 1250 to 1254, Shift JIS, EUC-JP, ISO-2022-JP and Mac Roman. One it does not know stops it, as one that Python does not know, or that is no encoding of text, stops the script; the reason after the name of the file can differ.
+6. With `--report-format json`, `tool` and `version` name the Swift command and its version, as in the other two audits, and the output ends with a line end.
+7. The words of the help and of a message about a wrong argument differ, an option of the Swift command cannot be shortened, and a value that begins with `-` is taken only when it is joined to its option with `=`.
+
+#### Scenario: A change to one version
+
+- **WHEN** a change alters what one of the two prints for a case of the test and leaves the other as it was
+- **THEN** the test fails
+
+##### Example: the two code passes print the same
+
+- **GIVEN** manuscripts and code with names on one side only, names of LaTeX, fenced code blocks, frozen records, links that lead nowhere, declared encodings, files that cannot be read and directories that are missing; 120 cases put together at random; and this repository
+- **WHEN** both versions run on each, in both formats
+- **THEN** standard output, standard error and the exit code are the same but for the list above
+
+##### Example: encodings that stop the code pass
+
+- **GIVEN** scripts that declare the encodings `rot13`, `undefined` and `hex`
+- **WHEN** both versions run on each
+- **THEN** each says `error: cannot read ` with the name of the script on standard error, prints nothing on standard output, and exits with 2
+
+##### Example: the names of a script
+
+- **GIVEN** scripts with definitions inside others, several targets of one assignment, imports with other names, lambdas, f-strings inside f-strings, statements over several lines, words that are names elsewhere, and sixteen kinds of error; the scripts of this repository; and five packages of Python's standard library
+- **WHEN** the Swift command and Python's parser read each
+- **THEN** both find the same names, or both find an error; for `a = f(b=1, 2)`, whose error only the grammar shows, the Swift command finds `a`; and it finds `a`, `d`, `g` and `h` in `lazy import a.b, c as d` and `lazy from ...e import f as g, h`
+
+---
+### Requirement: The code pass reports what it compared
+
+With `--report <file>`, `propositions audit code` SHALL write the report of the specification `check-report`, with four rules. `mode` SHALL have `fyi-min-length` and `latex-source-root` when they are not the default.
+
+| Rule | Unit | Examined | Nothing to compare | Skipped |
+| ---- | ---- | -------- | ------------------ | ------- |
+| `R3` | the article | a name of either side was compared, or a file was not read | neither side has a name to compare | (none) |
+| `R3/references` | each name in backticks in a document that was read | the code defines it, or it looks like a name of code | (none) | it is not defined and is shorter than 3 characters, a common word, or has neither `_` nor a capital letter after its first |
+| `R3/definitions` | each name the code defines | a document mentions it, or it is listed | (none) | no document mentions it, and it begins with `_`, is `main`, `args` or `parser`, or is shorter than `--fyi-min-length` |
+| `R3/files` | each `.py`, `.md`, `.tex` and `.bib` file under the directories, and each directory that cannot be listed | it was read and gave a name | it was read and gave none | its name begins with `test_`, it is a frozen record, it is not a file, it has a syntax error, or it cannot be read |
+
+A `definite` finding has the severity `error` and an `FYI` one `info`, under the rule of its side and under `R3`. A script or a document that gave no name because it is not a file or has a syntax error, and a directory that cannot be listed, SHALL also be a `warning` of `R3`. Where the manuscript directory has no `docs`, `R3/references` SHALL have `not_run` with that reason. For a run that stops with exit code 2 each rule SHALL have `not_run` with the reason.
+
+#### Scenario: The code pass finds nothing
+
+- **WHEN** the code pass exits with 0 and a report was asked for
+- **THEN** the report tells a pass that compared names from one that had no document, no script or no name to compare
+
+##### Example: the report of the code pass
+
+- **GIVEN** a script that defines `fit_model`, `_hidden`, `mse` and `unused_name`, one that is not Python, an empty one and one named `test_a.py`; a document that names `fit_model`, `no_such`, `word`, `ab` and the label `thm_one`, one without names, and one under `legacy`; and a LaTeX file with the label
+- **WHEN** `propositions audit code` runs with `--report`
+- **THEN** `R3/references` examined `fit_model`, `no_such` and `thm_one` and skipped `word` and `ab`; `R3/definitions` examined `fit_model` and `unused_name` and skipped `_hidden` and `mse`; `R3/files` skipped the script that is not Python, the one named `test_a.py` and the one under `legacy`, and found no name in two; and `R3` has one error, two notes and one warning
+
+##### Example: a code pass with no documents, and one that stops
+
+- **GIVEN** a manuscript directory without `docs`, and a script that defines one name of five characters; and then a second script that is not UTF-8
+- **WHEN** the command runs with `--report` on the first, and again with the second
+- **THEN** the first report has `not_run` for `R3/references` and the article under `nothing_to_compare` of `R3`; the second run exits with 2, and in its report each rule has `not_run` with the reason that names the file

@@ -233,7 +233,7 @@ public struct ReadingOrder: Sendable {
 
 /// The few facts about one line of LaTeX that reading the input tree needs.
 enum LatexLine {
-    static let verbatimEnvironments = ["verbatim", "Verbatim", "BVerbatim", "lstlisting", "minted", "comment", "filecontents"]
+    static let verbatimEnvironments = LatexLiteral.environments.keys.sorted()
 
     /// The lines of a text, split where the tool that writes `location` splits them: at a line
     /// feed, at a carriage return, and at the two together as one line end. A form feed and the
@@ -260,8 +260,8 @@ enum LatexLine {
     }
 
     /// The line with each `\verb|…|`, `\Verb|…|`, `\lstinline|…|` and `\mintinline{…}|…|` on it,
-    /// delimiters included, the braced argument of `\url`, `\path`, `\nolinkurl` and `\href`, and the
-    /// command or character after `\string`, replaced by spaces: a command written
+    /// delimiters included, the braced argument of `\url`, `\path`, `\nolinkurl` and `\href`, the
+    /// command or character after `\string`, and the two after `\let`, replaced by spaces: a command written
     /// there as an example (`\verb|\input{x}|`) is not read, nor is a `%` there a comment. A span
     /// that does not close on the line is left as it is.
     static func maskingLiteralText(_ line: String) -> String {
@@ -276,17 +276,9 @@ enum LatexLine {
             let name = String(chars[(index + 1)..<end])
             var at = end
             switch name {
-            case "string":
-                while at < chars.count, chars[at] == " " || chars[at] == "\t" { at += 1 }
-                index = end
-                guard at < chars.count, chars[at] != "%" else { continue }
-                var stop = at + 1
-                if chars[at] == "\\" {
-                    guard stop < chars.count else { continue }
-                    if chars[stop].isLetter { while stop < chars.count, chars[stop].isLetter { stop += 1 } } else { stop += 1 }
-                }
-                blank(end..<stop)
-                index = stop
+            case "string", "let":
+                index = LatexLiteral.tokens(name == "let" ? 2 : 1, in: chars, from: end).end
+                blank(end..<index)
             case "verb", "Verb", "lstinline", "mintinline":
                 if name == "verb" || name == "Verb", at < chars.count, chars[at] == "*" { at += 1 }
                 if name != "verb", at < chars.count, chars[at] == "[", let options = LatexText.group(chars, at: at) {
@@ -329,16 +321,24 @@ enum LatexLine {
     }
 
     /// Reads one line. `environment` is the verbatim-like environment the line starts inside, and
-    /// is left as the one it ends inside. An environment ends only at its own `\end`; a `%`
-    /// starts a comment only outside one; text before and after an environment on the same line
-    /// is read like any other.
+    /// is left as the one it ends inside.
     static func scan(_ raw: String, environment: inout String?) -> Found {
         var found = Found()
+        for piece in visible(raw, environment: &environment) { read(piece, into: &found) }
+        return found
+    }
+
+    /// The pieces of one line outside comments and verbatim-like environments. An environment ends
+    /// only at its own `\end`; a `%` starts a comment only outside one; text before and after an
+    /// environment on the same line is read like any other.
+    static func visible(_ raw: String, environment: inout String?) -> [String] {
+        var pieces: [String] = []
         var rest = raw[...]
         while true {
             if let inside = environment {
-                // Only its own \end closes it: `verbatim*` does not end at `\end{verbatim}`.
-                guard let end = command("\\end{\(inside)}", in: rest) else { return found }
+                // Only its own \end closes it: `verbatim*` does not end at `\end{verbatim}`. No command is
+                // carried out inside it, so a backslash before that \end does not make it a line break.
+                guard let end = rest.range(of: "\\end{\(inside)}", options: .literal) else { return pieces }
                 environment = nil
                 rest = rest[end.upperBound...]
                 continue
@@ -352,13 +352,13 @@ enum LatexLine {
                 }
             }
             if let begin, comment == nil || begin.range.lowerBound < comment! {
-                read(String(rest[..<begin.range.lowerBound]), into: &found)
+                pieces.append(String(rest[..<begin.range.lowerBound]))
                 environment = begin.name
                 rest = rest[begin.range.upperBound...]
                 continue
             }
-            read(String(comment.map { rest[..<$0] } ?? rest), into: &found)
-            return found
+            pieces.append(String(comment.map { rest[..<$0] } ?? rest))
+            return pieces
         }
     }
 

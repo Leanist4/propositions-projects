@@ -5,10 +5,7 @@ import Foundation
 /// It does not resolve a locator (see `OutlineLocators`) and does not judge a sentence. Every
 /// finding names the file and the line.
 public enum OutlineCheck {
-    static let roles: Set<String> = [
-        "abstract", "introduction", "background", "formal_setup", "method", "results", "proofs",
-        "discussion", "conclusion", "appendix",
-    ]
+    static let roles = Set(StructureVocabulary.roles)
     static let parts: Set<String> = ["main", "appendix", "supplement"]
 
     public static func findings(_ outline: Outline) -> [String] {

@@ -1228,3 +1228,15 @@ def test_nested_boxes_and_braces(tmp_path: Path, lines, own, stored):
 
 def test_the_first_of_two_equally_near_places_is_taken(tmp_path: Path):
     assert _location_of(tmp_path, ["a b.", "c", "a b."], ["a b."], "L2") == "main.tex:L1"
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored, expected",
+    [
+        (["A formula to", "display", "x=1.", "\\]"], ["\\[", "x=1.", "\\]"], "L3", "L3"),
+        (["The next", "environment", "x=1.", "\\end{theorem}"], THEOREM, "L3", "L3"),
+    ],
+)
+def test_the_name_of_a_kind_of_delimiter_is_no_delimiter(tmp_path: Path, lines, own, stored, expected):
+    """A word in the manuscript that reads like the name the script has for a delimiter."""
+    assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{expected}"

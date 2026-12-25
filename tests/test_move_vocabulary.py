@@ -85,3 +85,25 @@ def test_shipped_vocabulary_is_valid() -> None:
     vocabulary = load_vocabulary(DEFAULT_VOCABULARY)
     assert vocabulary.moves and vocabulary.paragraph_types
     assert all(e.does.endswith(".") and e.zh for e in (*vocabulary.moves.values(), *vocabulary.paragraph_types.values()))
+
+
+# ---------- objections and worked examples (issue 126) ----------
+
+
+def test_shipped_vocabulary_covers_objections_and_illustrations() -> None:
+    vocabulary = load_vocabulary(DEFAULT_VOCABULARY)
+    raised = vocabulary.moves["raise-objection"]
+    assert "objection" in raised.does
+    # The hint names the move of the sentence that answers, and that of a narrowed claim.
+    assert raised.not_ and "rule-out" in raised.not_ and "qualify" in raised.not_
+    assert "competing explanation" in vocabulary.moves["rule-out"].does and "objection" in vocabulary.moves["rule-out"].does
+    illustration = vocabulary.paragraph_types["illustration"]
+    assert illustration.not_ and "setup" in illustration.not_ and "give-example" in illustration.not_
+
+
+def test_a_paragraph_of_objection_and_reply_is_a_discussion() -> None:
+    """One move and no type of their own: the definition of `discussion` says that it covers them."""
+    vocabulary = load_vocabulary(DEFAULT_VOCABULARY)
+    assert "reply" not in vocabulary.moves
+    assert "objection-reply" not in vocabulary.paragraph_types
+    assert "objection" in vocabulary.paragraph_types["discussion"].does

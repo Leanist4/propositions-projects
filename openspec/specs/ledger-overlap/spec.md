@@ -8,7 +8,7 @@ Defines `propositions overlap`, which reports two live records of a ledger whose
 
 ### Requirement: Two live propositions do not take the same words
 
-`propositions overlap --jsonl <ledger> --tex <main file>` SHALL report each two propositions without `retired` whose texts share at least one character of one file of the main file's input tree, with the lines and the words they share, and exit with 1. A text SHALL be looked for with every run of white space read as one space, also where the same words stand elsewhere exactly as written; not in a comment, and not as part of a longer word. A text whose place in the manuscript is found only after mathematics or macros are normalised SHALL be named in a warning and compared with nothing.
+`propositions overlap --jsonl <ledger> --tex <main file>` SHALL report each two propositions without `retired` whose texts share at least one character of one file of the main file's input tree, with the lines and the words they share, and exit with 1. A text SHALL be looked for with every run of white space read as one space, also where the same words stand elsewhere exactly as written; not in a comment, and not as part of a longer word. A line that is all comment between two lines of the text is read as `revise relocate` reads it (the capability `revise`). A text whose place in the manuscript is found only after mathematics or macros are normalised SHALL be named in a warning and compared with nothing.
 
 A text that stands in several places SHALL be placed where its lines lie within its `location`. When none or several do, the proposition SHALL be named in a warning, with the places, and compared with nothing; a warning alone exits with 0.
 
@@ -38,3 +38,9 @@ A file that cannot be read, a line of the ledger that is not JSON, and a proposi
 - **GIVEN** a record of a sentence with its `\footnote{It is small in one group. We return to it.}`, and a record of `It is small in one group.`
 - **WHEN** `propositions overlap` runs
 - **THEN** it reports nothing and exits with 0
+
+##### Example: a sentence with a comment line in it
+
+- **GIVEN** a manuscript with `The map is`, `% why` and `open.` on its three lines, and records of `The map is open.`, with a line break and without the comment, and of `open.`
+- **WHEN** `propositions overlap` runs
+- **THEN** it prints `overlap a and b: main.tex:L3: open.` and exits with 1
