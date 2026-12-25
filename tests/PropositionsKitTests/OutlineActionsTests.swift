@@ -149,6 +149,8 @@ struct OutlineActionsTests {
         guard OutlineActionCommands.available else { return }
         let place = try Place(), stage = try Self.stage(place.outer, place), main = place.outer + "/paper/main.tex"
         _ = try place.box.write("", to: "outer/other/outline-sections.jsonl")
+        // Characters that turn the direction of text or break a line, in the name a ledger gives (issue 89).
+        _ = try place.box.write("{\"source\":{\"file\":\"paper/\u{202E}xet.niam\u{2066}\u{2028}\u{85}é\\u202c\\u007f\"}}", to: "outer/turned/_meta.json")
         let listed = try Self.own("ROOT=", "meta-all.txt", ["ROOT": place.outer, "STAGE": stage], in: place.box)
         var own = Set(listed.filter { $0.hasPrefix("not one ledger\t") || $0.hasPrefix("outline file\t") })
         for line in listed where line.first?.isNumber == true {
@@ -164,6 +166,7 @@ struct OutlineActionsTests {
         let with = Self.tool(["ledgers", "--root=\(place.outer)", "--manuscript=\(main)"], in: place.box), without = Self.tool(["ledgers", "--root=\(place.outer)"], in: place.box)
         #expect(with.stdout.last == "ok listed" && without.stdout.last == "ok listed")
         #expect(Set(with.stdout + without.stdout).subtracting(["ok listed"]) == own)
+        #expect(own.contains("ledger\t\"\(place.outer)/turned/_meta.json\"\tfor \"paper/\\u202exet.niam\\u2066\\u2028\\u0085é\\u202c\\u007f\"\tthere is no manuscript yet"))
         #expect(with.stdout.filter { $0.hasSuffix("\tnames MAIN") } == ["ledger\t\"\(place.outer)/paper/propositions/_meta.json\"\tfor \"paper/main.tex\"\tnames MAIN"])
         #expect(with.stdout.filter { $0.hasPrefix("not one ledger") } == ["not one ledger\t\"\(place.outer)/bad/_meta.json\""])
     }
