@@ -51,8 +51,6 @@ history and the issues they name.
   `\bibitem`, or the hooks of biblatex (`\AtEveryCitekey`). A `comment` environment that ends on the line
   on which it begins no longer hides the rest of the file. `refs.bib` is no longer read beside such a
   list when the manuscript declares no bibliography file. In the source at 0.9.0, which is not released.
-  one without an entry. `refs.bib` is no longer read beside such a list when the manuscript declares no
-  bibliography file. In the source at 0.9.0, which is not released.
 - `propositions validate ledger` is the ledger validator in Swift: the rules R1 to R13, the profile, the
   `source.parts` check and `view-ordinal`, with the options, the output and the exit codes of
   `validate-propositions.py` (#68). Where the two differ is a closed list in the specification

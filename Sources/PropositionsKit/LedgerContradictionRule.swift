@@ -12,7 +12,7 @@ extension LedgerValidator {
             a == b || ignoringCase && (a.properties.lowercaseMapping.unicodeScalars.elementsEqual([b]) || a == "\u{17F}" && b == "s")
         }
         return scalars.indices.contains { start in
-            guard start == 0 || !MatchText.isWord(scalars[start - 1]) else { return false }
+            guard start == 0 || !MappedText.isWord(scalars[start - 1]) else { return false }
             var at = start
             for (number, token) in tokens.enumerated() {
                 if number > 0 { while at < scalars.count, PythonText.isSpace(scalars[at]) { at += 1 } }
@@ -81,10 +81,10 @@ extension LedgerValidator {
         rule.scope.append("pattern C, " + part(introducers.first, "the first proposition that introduces H")
             + (introducers.count > 1 ? "; not examined, because they come later: \(named(Array(introducers.dropFirst())))" : ""))
         let hasSubject = axiom != nil || !conditional.isEmpty || hypothesis != nil || extended != nil || !introducers.isEmpty
-        if hasSubject { rule.examined = ["article"] } else { rule.nothingToCompare = ["article"] }
+        if hasSubject { rule.examined = [CheckReport.article] } else { rule.nothingToCompare = [CheckReport.article] }
 
         if axiom != nil, hypothesis != nil, extended != nil {
-            fail(&rule, "article", Finding("PATTERN-A", "boundary axiom η(1,s)=s + hypothesis η=f(s) + 'f may be any' claim → contradiction: boundary forces f=id (Iverson framework)"))
+            fail(&rule, CheckReport.article, Finding("PATTERN-A", "boundary axiom η(1,s)=s + hypothesis η=f(s) + 'f may be any' claim → contradiction: boundary forces f=id (Iverson framework)"))
         }
         let hasContradiction = !rule.findings.isEmpty
         if let first = introducers.first, try !LedgerValidator.asserts(first, {
@@ -92,7 +92,7 @@ extension LedgerValidator {
         }) {
             let message = "H is introduced as bijection but no 'H(0) = 0' boundary asserted — potential #61-style incoherence"
             warnings.append(("R4", Finding(first, message)))
-            rule.findings.append(.init("article", "warning", "\(first.unit): \(message)"))
+            rule.findings.append(.init(CheckReport.article, "warning", "\(first.unit): \(message)"))
         }
         if !hasContradiction { lines.append("[PASS] R4 mechanical-contradiction — no known pattern violations") }
         rules.append(rule)

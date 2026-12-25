@@ -44,15 +44,18 @@ extension JSONValue {
 struct LedgerRow {
     /// Its place among the propositions, from 1.
     let entry: Int
+    /// Its line in the ledger, from 1; its place among the propositions in the older layout, which is one object.
+    let line: Int
     var id: JSONValue
     let key: PythonKey
-    /// The name of its unit in a report: its id, with its place where several propositions have the id.
+    /// The name of its unit in a report (`CheckReport.names`).
     var unit = ""
     private let fields: [JSONKey: JSONValue]
 
-    init(_ value: JSONValue, entry: Int) throws {
+    init(_ value: JSONValue, entry: Int, line: Int) throws {
         fields = value.dictionary
         self.entry = entry
+        self.line = line
         guard let id = fields[JSONKey("id")] else {
             throw LedgerCheckStop(message: "parse error: prop at index \(entry - 1) missing required 'id' field")
         }
@@ -114,6 +117,7 @@ struct LedgerTexFile {
 
 /// What the ledger validator reads: the ledger, its metadata and the manuscript's files, each read once.
 struct LedgerInput {
+    let read: FilesRead
     var rows: [LedgerRow] = []
     /// `_meta.json`, or the whole file of the older layout; an empty object when there is none.
     var meta: JSONValue = .object([])
@@ -140,19 +144,19 @@ struct LedgerInput {
 
     /// The objects of a ledger with one to a line. `fails` words the error for a line that is none; it is
     /// given the number of the line and, when the line is not JSON, why.
-    static func objects(_ text: String, fails: (Int, String?) -> String) throws -> [JSONValue] {
+    static func objects(_ text: String, fails: (Int, String?) -> String) throws -> [(line: Int, value: JSONValue)] {
         try text.utf8.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false).enumerated().compactMap { index, raw in
             let line = PythonText.stripped(String(decoding: raw, as: UTF8.self))
             if line.utf8.isEmpty || line.utf8.starts(with: "//".utf8) { return nil }
             let value: JSONValue
             do { value = try JSONValue.parse(line) } catch { throw LedgerCheckStop(message: fails(index + 1, "\(error)")) }
             guard value.isObject else { throw LedgerCheckStop(message: fails(index + 1, nil)) }
-            return value
+            return (index + 1, value)
         }
     }
 
     private mutating func read(_ path: String, _ workingDirectory: URL) throws -> String {
-        guard let data = FileManager.default.contents(atPath: LedgerInput.resolve(path, workingDirectory).path) else {
+        guard let data = read.data(LedgerInput.resolve(path, workingDirectory)) else {
             throw LedgerCheckStop(message: "cannot read \(path)")
         }
         guard let text = LedgerInput.text(data) else { throw LedgerCheckStop(message: "parse error: \(path) is not UTF-8") }
@@ -198,31 +202,22 @@ struct LedgerInput {
         if let index = values.firstIndex(where: { !$0.isObject }) {
             throw LedgerCheckStop(message: "parse error: prop at index \(index) is not a JSON object")
         }
-        try take(values)
+        try take(values.enumerated().map { ($0 + 1, $1) }, word: "entry")
     }
 
-    private mutating func take(_ values: [JSONValue]) throws {
-        rows = try values.enumerated().map { try LedgerRow($1, entry: $0 + 1) }
-        var count: [JSONKey: Int] = [:]
-        for row in rows { count[JSONKey(row.id.pythonText), default: 0] += 1 }
-        var taken = Set(count.filter { $0.value == 1 }.map(\.key))
-        for index in rows.indices {
-            var name = rows[index].id.pythonText
-            if count[JSONKey(name)]! > 1 {
-                name += " (entry \(rows[index].entry))"
-                while !taken.insert(JSONKey(name)).inserted { name += "'" }
-            }
-            rows[index].unit = name
-        }
+    private mutating func take(_ values: [(line: Int, value: JSONValue)], word: String = "line") throws {
+        rows = try values.enumerated().map { try LedgerRow($1.value, entry: $0 + 1, line: $1.line) }
+        let names = CheckReport.names(of: rows.map { ($0.line, $0.id.string, Ledger.retires($0["retired"])) }, word: word)
+        for index in rows.indices { rows[index].unit = names[index] }
     }
 
     /// Reads the main file and every file of its input tree, in document order.
     mutating func readManuscript(tex: String, _ workingDirectory: URL) throws {
         final class Box { var read: [Data] = [] }
-        let box = Box()
+        let box = Box(), files = read
         var source = TreeSource.disk
         source.read = { url in
-            guard let data = FileManager.default.contents(atPath: url.path), let text = LedgerInput.text(data) else { return nil }
+            guard let data = files.data(url), let text = LedgerInput.text(data) else { return nil }
             box.read.append(data)
             return text
         }
@@ -245,7 +240,7 @@ struct LedgerInput {
             return LedgerInput.exists(beside, workingDirectory) ? beside : PythonText.parent(resolved) + name
         }
         for (index, (name, data)) in zip(order.files, box.read).enumerated() {
-            files.append(LedgerTexFile(key: index == 0 ? nil : name, text: LedgerInput.text(data)!))
+            self.files.append(LedgerTexFile(key: index == 0 ? nil : name, text: LedgerInput.text(data)!))
             inputs.append(CheckReport.Input(path: index == 0 ? tex : shown(name), bytes: data))
         }
     }

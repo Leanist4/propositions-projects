@@ -505,14 +505,9 @@ The R9 implementation inlines the LaTeX env parser from `scripts/audit-theorem-b
 
 `propositions validate ledger` 是 `validate-propositions.py` 的 Swift 版(#68),選項、印出的內容與結束碼相同,差異的封閉清單在規格 `ledger-validation`。它還沒有發布;在那之前 skill 呼叫的是 Python 版。
 
-加上 `--report <檔>` 時,它另外寫一份 JSON,印出的內容不變。報告逐條規則列出四份清單:
+加上 `--report <檔>` 時,它另外寫一份 JSON,印出的內容不變。報告逐條規則列出檢查過的單位、沒有東西要比的單位(例如不在定理類區塊裡的命題之於 R9、沒有引用的命題之於 R2)、略過的單位與原因(例如 R13 定位不到的命題、同一個 id 出現多次時 R2 與 R3 沒有讀的那幾筆),以及發現。格式、單位的寫法與三份清單的分別見 plugin 的 `docs/CHECK-REPORT.md`。
 
-- `examined`:規則檢查過的單位;有發現的單位一定在這裡面。
-- `nothing_to_compare`:檢查過,而規則對它沒有要求,例如不在定理類區塊裡的命題之於 R9、沒有引用的命題之於 R2。
-- `skipped`:沒有檢查的單位,各附原因,例如 R13 定位不到的命題、同一個 id 出現多次時 R2 與 R3 沒有讀的那幾筆。
-- `findings`:發現,各附單位、嚴重程度(`error`、`warning`、`info`)與內容。
-
-整條規則沒有執行時(例如 `schema_version` 低於 1.2 時的 R7、R11、R12),四份清單是空的,`not_run` 寫原因。`scope` 寫規則讀了什麼。單位是命題時寫它的 id;同一個 id 有好幾筆時,每一筆寫成 `<id> (entry <第幾筆>)`。R1.5 的單位是 `\section`,寫法和印出的相同(`section:<檔>:L<行>`);R4 判斷的是整份帳冊,單位是 `article`;`PROFILE` 與 `source.parts` 的單位是 `_meta.json`。`inputs` 列出讀過的每個檔與它內容的 SHA-256,`mode` 列出改變結果的選項(`strict`)。
+命題以外的單位:R1.5 是 `\section`,寫法和印出的相同(`section:<檔>:L<行>`);R4 判斷的是整份帳冊,單位是 `article`;`PROFILE` 與 `source.parts` 是 `_meta.json`。`mode` 列出改變結果的選項(`strict`)。
 
 ## View-time ordinal derivation (v1.2+)
 

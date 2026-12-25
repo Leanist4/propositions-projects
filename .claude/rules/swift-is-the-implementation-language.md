@@ -98,7 +98,7 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
    **退場條件**：守衛讀的詞彙在 Swift 裡有了來源之後，把這一組連同 `spec-example:` 標記搬到
    `tests/PropositionsKitTests/` 的 Swift Testing target，然後刪掉這一條例外。守衛直接從 Python 的驗證器讀詞彙
    （`PROFILE_VOCABULARIES`、`KINDS`、`ROLES`、`METHODS`）。這四份在 Swift 裡都有了來源，並以測試和 Python 比對
-   （#95）：profile 的詞彙與 `METHODS` 在 `LedgerVocabulary.swift`，`KINDS`、`ROLES` 在 `SectionPlacement.swift`。
+   （#95）：profile 的詞彙與 `METHODS` 在 `LedgerVocabulary.swift`，`KINDS`、`ROLES` 在 `StructureVocabulary.swift`。
    守衛還沒有搬，所以這一條還在。
 4. **指名的檔的指令區塊，在命令列工具涵蓋它們的工作之前。** 這是封閉清單，目前只有一份：
    - `plugins/propositions/docs/skill-setup/outline-actions.md` 的指令區塊（#75），整個區塊都算：交給 `jq` 執行的程式，

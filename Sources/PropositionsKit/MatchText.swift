@@ -4,15 +4,26 @@ import Foundation
 /// and structural macros, comments and runs of white space are taken out, and a Greek letter or a math
 /// symbol is written as its LaTeX command.
 ///
-/// The port of `normalize_for_match` (plugins/propositions/scripts/_lib/normalize.py). Its steps depend on
-/// their order, and are the same steps here in the same order; `MatchTextTests` compares the two on many
-/// texts. The text is handled as UTF-8 bytes, because a check compares thousands of propositions.
+/// The port of `normalize_for_match` and `normalize_with_map` (plugins/propositions/scripts/_lib/normalize.py).
+/// Its steps depend on their order, and are the same steps here in the same order; `MatchTextTests` and
+/// `CoverageCheckTests` compare them on many texts. The text is handled as UTF-8 bytes, because a check
+/// compares thousands of propositions; `MappedText` gives scalars with the place of each.
 enum MatchText {
     typealias Bytes = [UInt8]
 
+    /// A text on its way through the steps. `places`, when it is asked for, has for each byte the offset of the
+    /// source byte it came from. A byte that a step puts in has the place of the last one kept for the same
+    /// match, or of the first one matched. The places never decrease.
+    struct Text {
+        var bytes: Bytes
+        var places: [Int]?
+    }
+
     static func normalized(_ text: String) -> Bytes { normalized(Bytes(text.utf8)) }
 
-    static func normalized(_ text: Bytes) -> Bytes {
+    static func normalized(_ text: Bytes) -> Bytes { normalized(Text(bytes: text, places: nil)).bytes }
+
+    static func normalized(_ text: Text) -> Text {
         var s = withoutDelimiters(text)
         s = unwrapped(s, "text")
         s = unwrapped(s, "paragraph", dropsDot: true)
@@ -28,10 +39,10 @@ enum MatchText {
         s = withoutEnvironmentMarkers(s, "end")
         s = replacing(s, at: ampersand) { s, i in  // `&=`
             let next = afterSpace(s, i + 1)
-            return next < s.count && s[next] == UInt8(ascii: "=") ? (next + 1, .byte(UInt8(ascii: "="))) : nil
+            return next < s.count && s[next] == UInt8(ascii: "=") ? (next + 1, .byte(UInt8(ascii: "="), at: i)) : nil
         }
         s = replacing(s, at: backslash) { s, i in  // a line break
-            i + 1 < s.count && s[i + 1] == backslash ? (afterSpace(s, i + 2), .byte(space)) : nil
+            i + 1 < s.count && s[i + 1] == backslash ? (afterSpace(s, i + 2), .byte(space, at: i)) : nil
         }
         s = withoutAlignment(s)
         s = withoutLabelColon(s, body: wordLabel)
@@ -66,23 +77,48 @@ enum MatchText {
     private static let space = UInt8(ascii: " "), lineFeed = UInt8(ascii: "\n"), dot = UInt8(ascii: "."), colon = UInt8(ascii: ":")
 
     private enum Replacement {
-        case nothing, byte(UInt8), source(Range<Int>)
+        case nothing
+        /// A byte, with the index whose place it takes.
+        case byte(UInt8, at: Int)
+        case source(Range<Int>)
+    }
+
+    /// What a step has written so far.
+    private struct Output {
+        let source: Text
+        private(set) var text: Text
+
+        init(_ source: Text, more: Int = 0) {
+            self.source = source
+            text = Text(bytes: [], places: source.places == nil ? nil : [])
+            text.bytes.reserveCapacity(source.bytes.count + more)
+        }
+
+        mutating func keep(_ range: Range<Int>) {
+            text.bytes += source.bytes[range]
+            if let places = source.places { text.places?.append(contentsOf: places[range]) }
+        }
+
+        mutating func put(_ byte: UInt8, at index: Int) {
+            text.bytes.append(byte)
+            if let places = source.places { text.places?.append(places[index]) }
+        }
     }
 
     /// The text with each match that begins at the byte `mark` replaced, from left to right.
-    private static func replacing(_ s: Bytes, at mark: UInt8, _ match: (Bytes, Int) -> (end: Int, with: Replacement)?) -> Bytes {
-        guard var i = s.firstIndex(of: mark) else { return s }
-        var out = Bytes()
-        out.reserveCapacity(s.count)
+    private static func replacing(_ text: Text, at mark: UInt8, _ match: (Bytes, Int) -> (end: Int, with: Replacement)?) -> Text {
+        let s = text.bytes
+        guard var i = s.firstIndex(of: mark) else { return text }
+        var out = Output(text)
         var last = 0
         while true {
             var from = i + 1
             if let (end, with) = match(s, i) {
-                out += s[last..<i]
+                out.keep(last..<i)
                 switch with {
                 case .nothing: break
-                case let .byte(byte): out.append(byte)
-                case let .source(range): out += s[range]
+                case let .byte(byte, at): out.put(byte, at: at)
+                case let .source(range): out.keep(range)
                 }
                 last = end
                 from = end
@@ -90,32 +126,32 @@ enum MatchText {
             guard from < s.count, let next = s[from...].firstIndex(of: mark) else { break }
             i = next
         }
-        out += s[last...]
-        return out
+        out.keep(last..<s.count)
+        return out.text
     }
 
     /// Math delimiters and spacing macros, each a space.
-    private static func withoutDelimiters(_ s: Bytes) -> Bytes {
+    private static func withoutDelimiters(_ s: Text) -> Text {
         let marked = replacing(s, at: backslash) { s, i in
             guard i + 1 < s.count else { return nil }
             switch s[i + 1] {
             case UInt8(ascii: "["), UInt8(ascii: "]"), UInt8(ascii: ","), UInt8(ascii: ";"), UInt8(ascii: "!"), colon:
-                return (i + 2, .byte(space))
+                return (i + 2, .byte(space, at: i))
             case UInt8(ascii: "b"), UInt8(ascii: "e"):
                 guard let name = holds(s, "\\begin{equation", at: i) ?? holds(s, "\\end{equation", at: i) else { return nil }
                 let end = name < s.count && s[name] == UInt8(ascii: "*") ? name + 1 : name
-                return end < s.count && s[end] == close ? (end + 1, .byte(space)) : nil
+                return end < s.count && s[end] == close ? (end + 1, .byte(space, at: i)) : nil
             case UInt8(ascii: "q"):
                 guard let end = holds(s, "\\quad", at: i) ?? holds(s, "\\qquad", at: i), !isWord(s, at: end) else { return nil }
-                return (end, .byte(space))
+                return (end, .byte(space, at: i))
             default: return nil
             }
         }
-        return replacing(marked, at: dollar) { s, i in (i + 1 < s.count && s[i + 1] == dollar ? i + 2 : i + 1, .byte(space)) }
+        return replacing(marked, at: dollar) { s, i in (i + 1 < s.count && s[i + 1] == dollar ? i + 2 : i + 1, .byte(space, at: i)) }
     }
 
     /// `\name{X}` as `X`, up to the first closing brace.
-    private static func unwrapped(_ s: Bytes, _ name: String, star: Bool = false, dropsDot: Bool = false) -> Bytes {
+    private static func unwrapped(_ s: Text, _ name: String, star: Bool = false, dropsDot: Bool = false) -> Text {
         let command = Bytes("\\\(name)".utf8)
         return replacing(s, at: backslash) { s, i in
             guard var at = holds(s, command, at: i) else { return nil }
@@ -127,16 +163,16 @@ enum MatchText {
     }
 
     /// A comment up to its line end, which stays. A `%` after an odd run of backslashes is a percent sign.
-    private static func withoutComments(_ s: Bytes) -> Bytes {
+    private static func withoutComments(_ s: Text) -> Text {
         replacing(s, at: percent) { s, i in
             var run = i
             while run > 0, s[run - 1] == backslash { run -= 1 }
             guard (i - run) % 2 == 0, let end = s[i...].firstIndex(of: lineFeed) else { return nil }
-            return (end + 1, .byte(lineFeed))
+            return (end + 1, .byte(lineFeed, at: run < i ? i - 1 : i))
         }
     }
 
-    private static func withoutCommand(_ s: Bytes, _ name: String) -> Bytes {
+    private static func withoutCommand(_ s: Text, _ name: String) -> Text {
         let command = Bytes("\\\(name)".utf8)
         return replacing(s, at: backslash) { s, i in
             guard let end = holds(s, command, at: i), !isWord(s, at: end) else { return nil }
@@ -147,7 +183,7 @@ enum MatchText {
     private static let environments = Set(["itemize", "enumerate", "center", "tabular", "lemma", "theorem", "proof", "abstract",
                                            "document", "align", "gather", "cases"].map { Bytes($0.utf8) })
 
-    private static func withoutEnvironmentMarkers(_ s: Bytes, _ word: String) -> Bytes {
+    private static func withoutEnvironmentMarkers(_ s: Text, _ word: String) -> Text {
         let command = Bytes("\\\(word){".utf8)
         return replacing(s, at: backslash) { s, i in
             guard let start = holds(s, command, at: i) else { return nil }
@@ -165,26 +201,28 @@ enum MatchText {
     }
 
     /// An `&` with white space on both sides, and that white space, as one space.
-    private static func withoutAlignment(_ s: Bytes) -> Bytes {
-        guard s.contains(ampersand) else { return s }
-        var out = Bytes()
-        out.reserveCapacity(s.count)
+    private static func withoutAlignment(_ text: Text) -> Text {
+        let s = text.bytes
+        guard s.contains(ampersand) else { return text }
+        var out = Output(text)
         var last = 0
         for i in s.indices where s[i] == ampersand && i > last {
             var before = i - 1
             while before > last, s[before] & 0xC0 == 0x80 { before -= 1 }
             guard spaceLength(s, before) == i - before, i + 1 < s.count, case let after = spaceLength(s, i + 1), after > 0 else { continue }
-            out += s[last..<before]
-            out.append(space)
+            out.keep(last..<before)
+            out.put(space, at: before)
             last = i + 1 + after
         }
-        return out + s[last...]
+        out.keep(last..<s.count)
+        return out.text
     }
 
     /// The colon of a label at the start of the text or of a sentence (`Case A: x` as `Case A x`). `body`
     /// gives the index of the colon when a label begins at the index.
-    private static func withoutLabelColon(_ s: Bytes, body: (Bytes, Int) -> Int?) -> Bytes {
-        guard s.contains(colon) else { return s }
+    private static func withoutLabelColon(_ text: Text, body: (Bytes, Int) -> Int?) -> Text {
+        let s = text.bytes
+        guard s.contains(colon) else { return text }
         /// The end of the match whose label begins at `start`, and the index of its colon.
         func label(_ start: Int) -> (colon: Int, end: Int)? {
             guard let at = body(s, start), at < s.count, s[at] == colon else { return nil }
@@ -192,12 +230,11 @@ enum MatchText {
             guard end > at + 1, end < s.count, s[end] == backslash || isLetter(s[end]) else { return nil }
             return (at, end)
         }
-        var out = Bytes()
-        out.reserveCapacity(s.count)
+        var out = Output(text)
         var last = 0
         func take(_ found: (colon: Int, end: Int)) {
-            out += s[last..<found.colon]
-            out.append(space)
+            out.keep(last..<found.colon)
+            out.put(space, at: found.colon - 1)
             last = found.end
         }
         if let found = label(0) { take(found) }
@@ -210,7 +247,8 @@ enum MatchText {
                 i = last
             }
         }
-        return out + s[last...]
+        out.keep(last..<s.count)
+        return out.text
     }
 
     /// A letter and 2 to 30 letters, digits, `_` or `-`.
@@ -242,29 +280,30 @@ enum MatchText {
     }
 
     /// Stripped, and each run of white space one space.
-    private static func collapsed(_ s: Bytes) -> Bytes {
-        var out = Bytes()
-        out.reserveCapacity(s.count)
-        var pending = false
+    private static func collapsed(_ text: Text) -> Text {
+        let s = text.bytes
+        var out = Output(text)
+        /// Where the white space began that is not written yet.
+        var pending: Int?
         var i = 0
         while i < s.count {
             let length = spaceLength(s, i)
             if length > 0 {
-                pending = !out.isEmpty
+                if pending == nil, !out.text.bytes.isEmpty { pending = i }
                 i += length
                 continue
             }
-            if pending { out.append(space); pending = false }
-            out.append(s[i])
+            if let start = pending { out.put(space, at: start); pending = nil }
+            out.put(s[i], at: i)
             i += 1
         }
-        return out
+        return out.text
     }
 
     /// No space before a period, a comma, a semicolon or a colon, where every white space is one space.
-    private static func tight(_ s: Bytes) -> Bytes {
-        var out = Bytes()
-        out.reserveCapacity(s.count)
+    private static func tight(_ text: Text) -> Text {
+        let s = text.bytes
+        var out = Output(text)
         for i in s.indices {
             if s[i] == space, i + 1 < s.count {
                 switch s[i + 1] {
@@ -272,9 +311,9 @@ enum MatchText {
                 default: break
                 }
             }
-            out.append(s[i])
+            out.put(s[i], at: i)
         }
-        return out
+        return out.text
     }
 
     private static let macros: [UInt32: Bytes] = {
@@ -293,18 +332,18 @@ enum MatchText {
     }()
 
     /// Each Greek letter and math symbol as its command and a space.
-    private static func withMacros(_ s: Bytes) -> Bytes {
-        guard s.contains(where: { $0 >= 0x80 }) else { return s }
-        var out = Bytes()
-        out.reserveCapacity(s.count + s.count / 4)
+    private static func withMacros(_ text: Text) -> Text {
+        let s = text.bytes
+        guard s.contains(where: { $0 >= 0x80 }) else { return text }
+        var out = Output(text, more: s.count / 4)
         var i = 0
         while i < s.count {
-            guard s[i] >= 0x80 else { out.append(s[i]); i += 1; continue }
+            guard s[i] >= 0x80 else { out.put(s[i], at: i); i += 1; continue }
             let (value, next) = scalar(s, i)
-            if let macro = macros[value.value] { out += macro } else { out += s[i..<next] }
+            if let macro = macros[value.value] { for byte in macro { out.put(byte, at: i) } } else { out.keep(i..<next) }
             i = next
         }
-        return out
+        return out.text
     }
 
     // MARK: - Characters
@@ -338,14 +377,7 @@ enum MatchText {
     static func isWord(_ s: Bytes, at i: Int) -> Bool {
         guard i < s.count else { return false }
         if s[i] < 0x80 { return isLetter(s[i]) || (0x30...0x39).contains(s[i]) || s[i] == UInt8(ascii: "_") }
-        return isWord(scalar(s, i).value)
-    }
-
-    static func isWord(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.properties.generalCategory {
-        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter: true
-        default: scalar == "_" || scalar.properties.numericType != nil
-        }
+        return MappedText.isWord(scalar(s, i).value)
     }
 
     /// How many bytes the white-space character at the index takes, or 0 when none stands there.

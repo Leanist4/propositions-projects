@@ -191,18 +191,23 @@ struct LedgerValidatorTests {
 
     // MARK: - The report
 
+    /// The report of a case; nil when the check could not be done.
     static func report(_ test: Case) throws -> CheckReport? {
         guard test.given.first != "view-ordinal" else { return nil }
         let options = try ValidateLedgerOptions.parse(test.given)
         let box = try test.box()
         let paths = LedgerValidation.paths(jsonl: options.jsonl, json: options.json, meta: options.meta, tex: options.tex, box.root)
-        return withExtendedLifetime(box) { LedgerValidation.run(paths, strict: options.strict, workingDirectory: box.root).report }
+        let (result, report) = withExtendedLifetime(box) { LedgerValidation.run(paths, strict: options.strict, workingDirectory: box.root) }
+        guard result.exitCode == 2 else { return report }
+        #expect(report.rules.map(\.id) == LedgerValidator.ruleNames.map(\.id) && report.rules.map(\.unit) == LedgerValidator.ruleNames.map(\.unit) && report.inputs.isEmpty)
+        for rule in report.rules { #expect(rule.notRun == result.reason && rule.examined.isEmpty && rule.skipped.isEmpty) }
+        return nil
     }
 
     /// Every unit of the input is in exactly one list of every rule that ran, and what is printed is in it.
     private func judge(_ test: Case, _ report: CheckReport) throws {
         #expect(report.problems.isEmpty, "\(test.name): \(report.problems)")
-        #expect(report.rules.map(\.id) == ["PROFILE", "R1", "R1.5", "R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "source.parts"])
+        #expect(report.rules.map(\.id) == LedgerValidator.ruleNames.map(\.id))
         let units = try #require(report.rules.first { $0.id == "R8" }).examined
         #expect(Set(units.map { JSONKey($0) }).count == units.count)
         for rule in report.rules {
@@ -245,8 +250,9 @@ struct LedgerValidatorTests {
     @Test func `The report names what each rule passes over`() throws {
         let one = Case.id(1), two = Case.id(2)
         let twice = try rule("R2", of: "R8 an id used three times")
-        #expect(twice.skipped.map(\.unit) == ["\(one) (entry 1)", "\(one) (entry 3)"] && twice.examined.isEmpty)
-        #expect(twice.nothingToCompare == ["\(one) (entry 4)", two])
+        #expect(twice.skipped.map(\.unit) == ["line 1", "line 3"] && twice.examined.isEmpty)
+        #expect(twice.skipped.first?.reason == "line 3 has the same id, and the rule reads the last one only")
+        #expect(twice.nothingToCompare == ["line 4", two])
 
         let circles = try rule("R3", of: "R3 circles")
         #expect(circles.findings.filter { $0.message.contains("cycle") }.map(\.unit) == [one, one, Case.id(4), two, Case.id(3)])
@@ -284,7 +290,7 @@ struct LedgerValidatorTests {
         let anchors = try rule("R13", of: "R13 what cannot be anchored")
         #expect(anchors.examined.isEmpty && anchors.skipped.count == 7)
         #expect(anchors.skipped.first { $0.unit == Case.id(6) }?.reason == "its text is in no file of the manuscript, which is what R1 judges")
-        #expect(try rule("R13", of: "R13 one of two with an id is retired").skipped.map(\.unit) == ["\(one) (entry 1)"])
+        #expect(try rule("R13", of: "R13 one of two with an id is retired").skipped.map(\.unit) == [one])
     }
 
     // spec-example: ledger-validation / the report changes no line
@@ -334,13 +340,15 @@ struct LedgerValidatorTests {
         try FileManager.default.createSymbolicLink(atPath: box.root.path + "/link", withDestinationPath: "main.jsonl")
         for name in ["main.jsonl", "./main.tex", "link", "_meta.json"] {
             let output = Case.swift(test.given + ["--report", name], in: box)
-            #expect(output.exit == 2 && output.stderr.contains("is a file the check reads"), "\(name)")
+            #expect(output.exit == 2 && output.stderr == "error: the report \(name) would be written over a file that the command reads\n", "\(name)")
         }
         #expect(try String(contentsOf: box.root.appendingPathComponent("main.jsonl"), encoding: .utf8) == Case.four.joined(separator: "\n") + "\n")
         #expect(Case.swift(test.given + ["--report", "none/report.json"], in: box).exit == 2)
-        // A check that could not be done leaves no report.
-        #expect(Case.swift(["--jsonl", "none", "--report", "report.json"], in: box).exit == 2)
-        #expect(!FileManager.default.fileExists(atPath: box.root.path + "/report.json"))
+        // A check that could not be done says so in its report.
+        #expect(Case.swift(["--jsonl", "none", "--strict", "--report", "report.json"], in: box).exit == 2)
+        let report = try JSONValue.parse(try String(contentsOf: box.root.appendingPathComponent("report.json"), encoding: .utf8))
+        #expect(report["mode"]?["strict"]?.string == "true")
+        #expect(report["rules"]?.array?.allSatisfy { $0["not_run"]?.string == "propositions source not found: none" } == true)
     }
 }
 

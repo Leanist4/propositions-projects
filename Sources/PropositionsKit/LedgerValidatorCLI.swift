@@ -12,8 +12,7 @@ struct ValidateLedgerOptions: ResultCommand {
             with the reason, and the SHA-256 of every file it read. The lines it prints are the same \
             with and without that option.
             Exit codes: 0 no error; 1 at least one error, or a warning with --strict; 2 a file cannot \
-            be read, a field is not of its type so that a rule cannot use it, or an argument is wrong. \
-            With 2 there is no report.
+            be read, a field is not of its type so that a rule cannot use it, or an argument is wrong.
             """,
         subcommands: [ViewOrdinalOptions.self])
 
@@ -32,30 +31,17 @@ struct ValidateLedgerOptions: ResultCommand {
     @Flag(help: "Fail on a warning too.")
     var strict = false
 
-    @Option(help: "Write what each rule looked at to this file, as JSON.")
-    var report: String?
+    @OptionGroup var report: ReportFileOption
 
     func validate() throws {
         if json != nil, jsonl != nil { throw ValidationError("--json and --jsonl cannot be given together.") }
     }
 
     func result(workingDirectory: URL) -> CommandResult {
+        let files = FilesRead()
         let paths = LedgerValidation.paths(jsonl: jsonl, json: json, meta: meta, tex: tex, workingDirectory)
-        let (result, found) = LedgerValidation.run(paths, strict: strict, workingDirectory: workingDirectory)
-        guard let report, let found else { return result }
-        let target = LedgerInput.resolve(report, workingDirectory)
-        func place(_ url: URL) -> String { url.resolvingSymlinksInPath().standardizedFileURL.path }
-        let isInput = found.inputs.contains { place(LedgerInput.resolve($0.path, workingDirectory)) == place(target) }
-        func refuse(_ problem: String) -> CommandResult {
-            CommandResult(stdout: result.stdout, stderr: result.stderr + ["✗ the report was not written: \(problem)"], exitCode: 2)
-        }
-        if isInput { return refuse("\(report) is a file the check reads") }
-        do {
-            try Data((found.json.joined(separator: "\n") + "\n").utf8).write(to: target, options: .atomic)
-        } catch {
-            return refuse("\(report) cannot be written")
-        }
-        return result
+        let (result, found) = LedgerValidation.run(paths, strict: strict, files: files, workingDirectory: workingDirectory)
+        return result.reporting(found, to: report.path, workingDirectory: workingDirectory, inputs: files.asked)
     }
 }
 

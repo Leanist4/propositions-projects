@@ -1,8 +1,8 @@
 import Foundation
 
 /// The vocabularies of the ledger and of its verification records (issue 95), each written once in Swift.
-/// `LedgerVocabularyTests` compares each with the Python validator it comes from. The kinds of a commitment
-/// and the roles of a section are those of the structure sidecars (`SectionPlacement`).
+/// `MatchTextTests` compares each with the Python validator it comes from. The kinds of a commitment
+/// and the roles of a section are those of the structure sidecars (`StructureVocabulary`).
 public enum LedgerVocabulary {
     public struct Profile: Equatable, Sendable {
         public let name: String

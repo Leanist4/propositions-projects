@@ -51,6 +51,13 @@ struct LedgerValidator {
         self.metaName = metaName
     }
 
+    /// The rules with the unit of each, in the order in which they run.
+    static let ruleNames: [(id: String, unit: CheckReport.Unit)] = [
+        ("PROFILE", .file), ("R1", .proposition), ("R1.5", .section), ("R2", .proposition), ("R3", .proposition), ("R4", .article),
+        ("R7", .proposition), ("R8", .proposition), ("R9", .proposition), ("R10", .proposition), ("R11", .proposition), ("R12", .proposition),
+        ("R13", .proposition), ("source.parts", .file),
+    ]
+
     /// Runs every rule, in the order in which the lines are printed.
     mutating func run() throws {
         texts = try rows.map { row in
@@ -121,7 +128,7 @@ struct LedgerValidator {
                 kept.append(row)
                 continue
             }
-            rule.skipped.append(.init(kept[at].unit, "entry \(row.entry) has the same id, and the rule reads the last one only"))
+            rule.skipped.append(.init(kept[at].unit, "\(row.unit) has the same id, and the rule reads the last one only"))
             var last = row
             last.id = kept[at].id  // of `1` and `true`, one key in Python, the first is the name
             kept[at] = last
@@ -158,14 +165,20 @@ enum LedgerValidation {
         return Paths(source: ledger, isJSONL: true, meta: LedgerInput.exists(sidecar, workingDirectory) ? sidecar : nil, tex: tex)
     }
 
-    /// Runs the check. The report is nil when the check could not be done, which exits with 2.
-    static func run(_ paths: Paths, strict: Bool, workingDirectory: URL) -> (result: CommandResult, report: CheckReport?) {
+    /// Runs the check. When it could not be done, which exits with 2, no rule of the report ran.
+    static func run(_ paths: Paths, strict: Bool, files: FilesRead = FilesRead(), workingDirectory: URL) -> (result: CommandResult, report: CheckReport) {
+        let mode = strict ? ["strict": "true"] : [:]
+        let (result, report) = judge(paths, mode: mode, strict: strict, files: files, workingDirectory: workingDirectory)
+        return (result, report ?? .stopped("validate ledger", mode: mode, rules: LedgerValidator.ruleNames, reason: result.reason))
+    }
+
+    private static func judge(_ paths: Paths, mode: [String: String], strict: Bool, files: FilesRead, workingDirectory: URL) -> (result: CommandResult, report: CheckReport?) {
         func refuse(_ message: String, _ notes: [String] = []) -> (CommandResult, CheckReport?) {
             (CommandResult(stderr: notes + ["✗ \(message)"], exitCode: 2), nil)
         }
         guard LedgerInput.exists(paths.source, workingDirectory) else { return refuse("propositions source not found: \(paths.source)") }
         guard LedgerInput.exists(paths.tex, workingDirectory) else { return refuse(".tex not found: \(paths.tex)") }
-        var input = LedgerInput()
+        var input = LedgerInput(read: files)
         do {
             if paths.isJSONL {
                 try input.readLedger(jsonl: paths.source, meta: paths.meta, workingDirectory)
@@ -185,7 +198,7 @@ enum LedgerValidation {
                 for (ordinal, row) in try self.ordinals(input.rows, path: paths.source) { ordinals[row.key] = ordinal }
             }
             let exitCode = finish(&check, ordinals: ordinals, strict: strict)
-            let report = CheckReport(command: "validate ledger", mode: strict ? ["strict": "true"] : [:],
+            let report = CheckReport(command: "validate ledger", mode: mode,
                                      inputs: input.inputs, rules: check.rules)
             return (CommandResult(stdout: check.lines, stderr: input.notes, exitCode: exitCode), report)
         } catch {
@@ -246,7 +259,7 @@ enum LedgerValidation {
             guard let data = FileManager.default.contents(atPath: LedgerInput.resolve(path, workingDirectory).path),
                   let text = LedgerInput.text(data) else { throw LedgerCheckStop(message: "cannot read \(path) as UTF-8 text") }
             let rows = try LedgerInput.objects(text) { "\(path):\($0): " + ($1.map { "parse error: \($0)" } ?? "not a JSON object") }
-                .enumerated().map { try LedgerRow($1, entry: $0 + 1) }
+                .enumerated().map { try LedgerRow($1.value, entry: $0 + 1, line: $1.line) }
             let found = try ordinals(rows, path: path)
             guard let uuid else { return CommandResult(stdout: found.map { "\($0.ordinal) \($0.row.id.pythonText)" }, exitCode: 0) }
             guard let one = found.first(where: { $0.row.key == PythonKey(uuid) }) else {

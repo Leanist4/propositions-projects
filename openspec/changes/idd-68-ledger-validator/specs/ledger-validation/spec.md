@@ -67,9 +67,9 @@ These are the differences, and the list is closed:
 ---
 ### Requirement: The ledger validator reports what each rule looked at
 
-With `--report <file>` the Swift command SHALL write a JSON report and print the same as without it. The report SHALL have one entry for each rule, in the order in which the validator runs them: `PROFILE`, `R1`, `R1.5`, `R2`, `R3`, `R4`, `R7`, `R8`, `R9`, `R10`, `R11`, `R12`, `R13`, `source.parts`. For each rule that ran, every unit of the input SHALL be in exactly one of three lists: `examined`; `nothing_to_compare`, when the rule asks nothing of the unit; and `skipped`, with the reason. A finding SHALL be on a unit that was examined. A rule that did not run SHALL have `not_run` with the reason, and name no unit. The report SHALL also hold the SHA-256 of the bytes of each file that was read, the option `--strict` when it was given, and, for a rule that reads the manuscript or depends on the schema version, what it read as `scope`.
+With `--report <file>` the Swift command SHALL write the report of the specification `check-report`. The report SHALL have one entry for each rule, in the order in which the validator runs them: `PROFILE`, `R1`, `R1.5`, `R2`, `R3`, `R4`, `R7`, `R8`, `R9`, `R10`, `R11`, `R12`, `R13`, `source.parts`. `mode` SHALL have the option `--strict` when it was given, and `scope`, for a rule that reads the manuscript or depends on the schema version, what it read.
 
-The unit is the proposition, except for R1.5, whose units are the `\section` commands, R4, which judges the ledger as one unit, `article`, and `PROFILE` and `source.parts`, whose unit is `_meta.json`. A proposition is named by its `id`; when several entries have the `id`, each is named `<id> (entry <n>)` by its place among the propositions.
+The unit is the proposition, except for R1.5, whose units are the `\section` commands, R4, which judges the ledger as one unit, `article`, and `PROFILE` and `source.parts`, whose unit is `_meta.json`. A proposition is named as in every report. A ledger of the older layout has no lines, so a proposition of it that its `id` does not single out is named `entry <n>` by its place in the list.
 
 A unit is sorted as follows.
 
@@ -87,7 +87,7 @@ A unit is sorted as follows.
 
 R7, R11 and R12 do not run under a schema version below 1.2, R11 and R12 do not run when the profile is not valid, and R9 does not run when no theorem-like environment has a label. A retired proposition whose absence R1 confirmed has a finding of the severity `info`. On a circle of citations every proposition SHALL have a finding of R3, also those that the printed line does not name; one that nobody cites and whose `claim_type` need not be cited has a finding of the severity `info`. The scope of R1.5 SHALL name the propositions whose location covers no line; that of R4 what each of its two patterns found, that both are written in the words of one manuscript, and the propositions that introduce `H` after the first, which pattern C does not read.
 
-A check that exits with 2 because it could not be done SHALL write no report. A `--report` that names a file the check reads, also through a link, SHALL be refused, and one that cannot be written too: the command says so on standard error and exits with 2.
+In the report of a check that exits with 2 because it could not be done, every rule SHALL have `not_run` with the reason.
 
 #### Scenario: A rule that passes over a proposition
 
@@ -102,9 +102,9 @@ A check that exits with 2 because it could not be done SHALL write no report. A 
 
 ##### Example: what a rule passes over
 
-- **GIVEN** a ledger in which the entries 1, 3 and 4 have the same `id`
+- **GIVEN** a ledger in which the lines 1, 3 and 4 have the same `id`
 - **WHEN** the command reports on it
-- **THEN** R2 has the entries 1 and 3 in `skipped` and the entry 4 in one of the two other lists
+- **THEN** R2 has `line 1` and `line 3` in `skipped` and `line 4` in one of the two other lists
 
 ##### Example: the report changes no line
 
