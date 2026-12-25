@@ -1,18 +1,39 @@
 import Foundation
 
-/// `propositions flow renumber`, `flow renumber-check` and `flow id`.
+/// `propositions flow check`, `flow renumber`, `flow renumber-check` and `flow id`; `flow markers` is in
+/// `FlowMarkers.swift`.
 ///
-/// Exit codes of all three: 0 nothing to report, or written; 1 something is reported (ids that
+/// `flow check` exits with 1 for a problem in the format, which is what it is asked to find. Exit
+/// codes of the other three: 0 nothing to report, or written; 1 something is reported (ids that
 /// would change in a dry run, a check that does not hold, an id that is not found); 2 a file or
 /// the directory cannot be read or is not in the format, an argument is wrong, or a write is
 /// refused or left unfinished.
 public enum FlowRun {
-    private static func resolve(_ path: String, _ workingDirectory: URL) -> URL {
+    static func resolve(_ path: String, _ workingDirectory: URL) -> URL {
         path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
     }
 
-    private static func refuse(_ command: String, _ messages: [String], stdout: [String] = []) -> CommandResult {
+    static func refuse(_ command: String, _ messages: [String], stdout: [String] = []) -> CommandResult {
         CommandResult(stdout: stdout, stderr: messages.map { "flow \(command): \($0)" }, exitCode: 2)
+    }
+
+    /// The two files of the directory an argument names. An empty argument names no directory: it is
+    /// a wrong argument, and not the working directory.
+    static func files(of directory: String, _ workingDirectory: URL) -> Result<FlowDirectory, FlowDirectory.Failure> {
+        guard !directory.isEmpty else { return .failure(FlowDirectory.Failure(messages: ["the directory argument is empty"])) }
+        return FlowDirectory.read(resolve(directory, workingDirectory))
+    }
+
+    /// The format of the two files the other commands read, reported in place of refused.
+    public static func format(directory: String, workingDirectory: URL) -> CommandResult {
+        switch files(of: directory, workingDirectory) {
+        case let .failure(failure) where failure.isFormat:
+            return CommandResult(stdout: failure.messages + ["flow check: \(failure.messages.count) problem(s) in the format"], exitCode: 1)
+        case let .failure(failure): return refuse("check", failure.messages)
+        case let .success(read):
+            return CommandResult(stdout: ["flow check: version \(read.version), \(read.positions.count) positions, no problem in the format "
+                                          + "of \(FlowDirectory.flowFile) and \(FlowDirectory.sourcesFile)"], exitCode: 0)
+        }
     }
 
     public static func renumber(directory: String, write: Bool, all: Bool, workingDirectory: URL) -> CommandResult {
@@ -22,7 +43,7 @@ public enum FlowRun {
     /// `steps` are the operations on files a write is made of; a test gives its own.
     static func renumber(directory: String, write: Bool, all: Bool, workingDirectory: URL, steps: FlowWriteSteps) -> CommandResult {
         let read: FlowDirectory
-        switch FlowDirectory.read(resolve(directory, workingDirectory)) {
+        switch files(of: directory, workingDirectory) {
         case let .failure(failure): return refuse("renumber", failure.messages)
         case let .success(found): read = found
         }
@@ -93,7 +114,7 @@ public enum FlowRun {
 
     public static func check(directory: String, workingDirectory: URL) -> CommandResult {
         let read: FlowDirectory
-        switch FlowDirectory.read(resolve(directory, workingDirectory)) {
+        switch files(of: directory, workingDirectory) {
         case let .failure(failure): return refuse("renumber-check", failure.messages)
         case let .success(found): read = found
         }
@@ -113,7 +134,7 @@ public enum FlowRun {
     public static func id(directory: String, id: String, fromVersion: Int?, workingDirectory: URL) -> CommandResult {
         guard FlowID.isPosition(id) else { return refuse("id", ["\(CiteOrder.visible(id)) is not a position id"]) }
         let read: FlowDirectory
-        switch FlowDirectory.read(resolve(directory, workingDirectory)) {
+        switch files(of: directory, workingDirectory) {
         case let .failure(failure): return refuse("id", failure.messages)
         case let .success(found): read = found
         }

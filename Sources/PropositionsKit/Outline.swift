@@ -35,18 +35,30 @@ public struct Outline: Sendable {
     /// Reads the outline in `directory`. The section file and the paragraph file have to be
     /// there; the approvals file does not.
     public init(directory: URL) throws {
-        func text(_ name: String) -> Data? {
+        try self.init(sections: directory.appendingPathComponent(Outline.sectionFile),
+                      paragraphs: directory.appendingPathComponent(Outline.paragraphFile), approvalsOf: directory)
+    }
+
+    /// Reads the copies the approve action keeps of what it shows, with the approvals of the
+    /// outline they were made from.
+    init(shownIn stage: URL, approvalsOf directory: URL) throws {
+        try self.init(sections: stage.appendingPathComponent("shown-sections.jsonl"),
+                      paragraphs: stage.appendingPathComponent("shown-paragraphs.jsonl"), approvalsOf: directory)
+    }
+
+    private init(sections sectionURL: URL, paragraphs paragraphURL: URL, approvalsOf directory: URL) throws {
+        func text(_ url: URL) -> Data? {
             // A regular file only: a symbolic link could lead out of the directory, and a FIFO
             // would hold the command.
-            let path = directory.appendingPathComponent(name).path
+            let path = url.path
             guard (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType == .typeRegular else { return nil }
             return FileManager.default.contents(atPath: path)
         }
-        guard let sections = text(Outline.sectionFile) else { throw ReadError.missing(Outline.sectionFile) }
-        guard let paragraphs = text(Outline.paragraphFile) else { throw ReadError.missing(Outline.paragraphFile) }
+        guard let sections = text(sectionURL) else { throw ReadError.missing(sectionURL.lastPathComponent) }
+        guard let paragraphs = text(paragraphURL) else { throw ReadError.missing(paragraphURL.lastPathComponent) }
         // An approvals file that is there and cannot be read is not an outline that was never
         // approved: only a file that does not exist is.
-        let approvals = text(Outline.approvalFile)
+        let approvals = text(directory.appendingPathComponent(Outline.approvalFile))
         let approvalPath = directory.appendingPathComponent(Outline.approvalFile).path
         if approvals == nil {
             // Absent only when the system says there is no such file; any other failure to look

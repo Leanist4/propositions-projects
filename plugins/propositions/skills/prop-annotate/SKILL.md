@@ -1,12 +1,11 @@
 ---
 name: prop-annotate
 description: >-
-  Annotate how the sentences of a manuscript relate, for a manuscript that has a propositions
-  ledger: record beside the ledger the article's commitments to the reader, its section roles,
-  what each sentence and paragraph does, and the dependency tree of which proposition hangs on
-  which (S1–S9), drafted in staging and written only after confirmation. A ledger of 100
-  propositions or more, or one not in reading order, is annotated in batches by subagents (the
-  100 being 100 propositions or more that are not retired), and sidecars whose tree already
+  Annotate how the sentences of a manuscript with a propositions ledger relate: record beside it the article's commitments to the reader, its section roles,
+  what each sentence and paragraph does, and the dependency tree of the propositions (S1–S9), written
+  only after confirmation. A ledger of 100
+  propositions or more, or one not in reading order, is annotated in batches (counting only the
+  propositions that are not retired) by subagents, and sidecars whose tree already
   exists, with no head still `pending`, get only their moves and paragraph types. Use whenever a
   user wants to annotate the structure of this manuscript ("標註文章結構", "annotate the article
   structure", "check the structure" meaning annotate it (validating sidecars that exist is
@@ -16,8 +15,9 @@ description: >-
   what it promises ("organized as follows" followed, "we now examine" carried out: "研究問題有沒有回答到",
   "論證的走向有沒有斷掉", "承諾有沒有兌現") — even if they never name this skill. Not for splitting
   text into propositions (/propositions:prop-extract), how the sentences of one paragraph relate
-  (/propositions:prop-structure), what the next sentence should do (/propositions:prop-next), or
-  writing the next paragraph into the draft (/propositions:prop-write).
+  (/propositions:prop-structure), the next sentence (/propositions:prop-next),
+  writing the next paragraph (/propositions:prop-write), or outlining the paper or reordering its
+  sections and paragraphs (/propositions:prop-outline-draft).
 allowed-tools:
   - Read
   - Write
@@ -81,12 +81,15 @@ Resolve the plugin root, then run the lines of "The scripts" in `scripts-and-pat
 same call, with this skill's own line after them:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 for f in "$VALIDATOR" "$COVERAGE" "$VSTRUCT" "$METRICS" "$MIGRATE"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 ```
 
 Establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says.
+
+Each Bash call is a new shell: begin every call below with the lines that "The lines that begin
+every call" of `scripts-and-paths.md` names.
 
 If `LEDGER/_meta.json` is missing, the manuscript has no ledger: point to
 `/propositions:prop-onboard`, then `/propositions:prop-extract`.
@@ -95,7 +98,8 @@ Record the ledger's fingerprint before doing anything else; A6 compares it once 
 written, and no other stop of this skill compares it:
 
 ```bash
-LEDGER_SHA=$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)
+RUN=$(mktemp -d "${TMPDIR:-/tmp}/prop-annotate-XXXXXX") && echo "RUN=$RUN"
+shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1 > "$RUN/ledger.sha256"
 ```
 
 ## Annotate
@@ -111,6 +115,7 @@ Then run `check-extraction-coverage.py` over every line range the ledger is mean
 `_meta.json` coverage marks as excluded, such as appendices and declarations, stay excluded):
 
 ```bash
+FILE='<file of the range>'; A='<first line>'; B='<last line>'
 python3 "$COVERAGE" --tex "$FILE" --lines "$A-$B" --jsonl "$LEDGER/main.jsonl" --main "$MAIN"
 ```
 
@@ -128,7 +133,20 @@ Which path applies: when the sidecars exist, their tree is in place, and moves a
 only thing they lack, the moves-only path applies, at any length: it labels those two fields and
 leaves the tree alone ([Moves only](#moves-only-sidecars-whose-tree-already-exists)). Otherwise
 everything that is missing is done by one full annotation. A tree with a head still `pending` is
-not in place and does not already exist in the sense used here: it gets one full annotation. A ledger not in TeX reading order, or one of 100 propositions or more, goes through
+not in place and does not already exist in the sense used here: it gets one full annotation.
+
+Whether the tree is in place is read from two commands, not judged: `validate-structure.py --partial`
+reports no error of a rule other than S9, the rule on the moves and types that this path writes anyway,
+and `structure-metrics.py` gives 0 for `pending` under `heads`. `structure-batch.py split
+--moves-only` does not refuse a `pending` head, so run these before taking the moves-only path, and
+take the full annotation when either says otherwise:
+
+```bash
+python3 "$SCRIPTS/validate-structure.py" --jsonl "$LEDGER/main.jsonl" --partial
+python3 "$METRICS" --jsonl "$LEDGER/main.jsonl" --format json
+```
+
+A ledger not in TeX reading order, or one of 100 propositions or more, goes through
 the batched path ([Annotate in batches](#annotate-in-batches)), which replaces A3 and returns here at A4; any other
 ledger is annotated in one pass. The 100 counts the propositions that are not retired (records
 without a `retired` key).
@@ -143,7 +161,7 @@ every sentence that keeps one, every heading that starts a section with its own 
 which sections sit under which.
 
 ```bash
-STAGE=$(mktemp -d "${TMPDIR:-/tmp}/construct-XXXXXX")
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/construct-XXXXXX") && echo "STAGE=$STAGE"
 bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}" paragraphs --jsonl="$LEDGER/main.jsonl" --tex="$MAIN" > "$STAGE/paragraphs.json"
 ```
 
@@ -266,7 +284,8 @@ path, and the staged files stay in `$STAGE`. If the user confirms:
 ```bash
 cp "$STAGE/structure.json" "$STAGE/discourse.jsonl" "$LEDGER/"
 python3 "$VSTRUCT" --jsonl "$LEDGER/main.jsonl"        # add --partial for a draft
-[ "$(shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1)" = "$LEDGER_SHA" ] || echo "main.jsonl CHANGED — stop and report"
+shasum -a 256 "$LEDGER/main.jsonl" | cut -d' ' -f1 | diff "$RUN/ledger.sha256" - \
+  || echo "main.jsonl CHANGED, or the first fingerprint is gone — stop and report"
 ```
 
 After a reorder confirmed in step 1 of the batched path, the comparison prints `main.jsonl
@@ -282,7 +301,7 @@ Steps 1–7 annotate a manuscript from the start. Sidecars whose tree already ex
 [Moves only](#moves-only-sidecars-whose-tree-already-exists).
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 SCRIPTS="$PLUGIN_ROOT/scripts"
 : "${LEDGER:?set LEDGER to the ledger directory, as in Resolve scripts and paths}"
 : "${MAIN:?set MAIN to the manuscript's main .tex file, as in Resolve scripts and paths}"
@@ -351,7 +370,7 @@ Check the flagged paragraph heads.
 
 ### 7. Moves and types, then back to A4
 
-Set `TREE="$STAGE/batches"` and follow [Moves only](#moves-only-sidecars-whose-tree-already-exists) from
+In the lines that begin every call, set `TREE="$STAGE/batches"` from here on, and follow [Moves only](#moves-only-sidecars-whose-tree-already-exists) from
 its split step. It ends at A4. Report the crossings the subagents avoided or kept alongside
 the S7 count.
 
@@ -362,8 +381,8 @@ tree. Coming straight here, run A1 and stage a copy of the sidecars. Skip step 1
 A2: the ledger order and the paragraph plan stay as they are.
 
 ```bash
-STAGE=$(mktemp -d "${TMPDIR:-/tmp}/construct-XXXXXX")
-TREE="$STAGE/tree"
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/construct-XXXXXX") && echo "STAGE=$STAGE"
+TREE="$STAGE/tree"; echo "TREE=$TREE"
 mkdir "$TREE" && cp "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" "$TREE/"
 ```
 
@@ -404,7 +423,7 @@ python3 "$SCRIPTS/structure-batch.py" merge --moves-only --jsonl "$LEDGER/main.j
 Exit 2 names the missing answers, and no sidecar is written. If a subagent left an answer out because no
 value fits, stop and report the position to the user; otherwise fix that batch and rerun.
 
-**Back to A4.** Set `STAGE="$TREE/moves"` and continue at A4, so that its commands use
+**Back to A4.** In the lines that begin every call, set `STAGE` to the path of `$TREE/moves`, written out, and continue at A4, so that its commands use
 the merged files. Show the close calls the subagents reported beside A5's list: they are not in `note`
 fields.
 

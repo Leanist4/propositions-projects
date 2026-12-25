@@ -24,8 +24,10 @@ public enum CiteOrderRun {
     public static let defaultMainFile = "manuscript/main.tex"
 
     /// Paths that are not absolute are taken from `workingDirectory`. Messages show a path as
-    /// it was given, and text that comes from a file with its control characters escaped.
-    public static func run(jsonl: String, tex: String, json: Bool, workingDirectory: URL) -> CommandResult {
+    /// it was given, and text that comes from a file with its control characters escaped. Without
+    /// `structure`, `structure.json` beside the ledger is read when it is there.
+    public static func run(jsonl: String, tex: String, discourse: String? = nil, structure: String? = nil,
+                           json: Bool, workingDirectory: URL) -> CommandResult {
         func resolve(_ path: String) -> URL {
             path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
         }
@@ -37,16 +39,41 @@ public enum CiteOrderRun {
         guard FileManager.default.fileExists(atPath: mainURL.path) else {
             return CommandResult(stderr: ["cite-order: cannot read the main file \(tex)"], exitCode: 2)
         }
+        var announcers: Announcers?
+        if let discourse {
+            guard let records = try? String(contentsOf: resolve(discourse), encoding: .utf8) else {
+                return CommandResult(stderr: ["cite-order: cannot read the discourse file \(discourse)"], exitCode: 2)
+            }
+            announcers = Announcers(jsonl: records)
+        }
+        let structureURL = structure.map(resolve)
+            ?? ledgerURL.deletingLastPathComponent().appendingPathComponent("structure.json")
+        let sections = SectionPlacementRun.text(of: structureURL)
+        if let structure, sections == nil {
+            return CommandResult(stderr: ["cite-order: cannot read the structure file \(structure)"], exitCode: 2)
+        }
         let order: ReadingOrder
         do {
             order = try ReadingOrder(mainFile: mainURL)
         } catch {
             return CommandResult(stderr: ["cite-order: \(CiteOrder.visible("\(error)"))"], exitCode: 2)
         }
-        let notes = order.skippedImports.map {
+        var notes = order.skippedImports.map {
             "[warn] non-standard import macro skipped at \(CiteOrder.visible($0)) (\\subimport/\\subfile/\\import unsupported)"
         }
-        let report = CiteOrder.check(ledger: Ledger(jsonl: text), order: order)
+        // The abstract's propositions. A section list that cannot be used changes no result: its citations
+        // stay warnings, and the reason is said.
+        var abstract: Set<String>?
+        if sections != nil || FileManager.default.fileExists(atPath: structureURL.path) {
+            do {
+                guard let sections else { throw SectionPlacement.Failure(message: "the structure file cannot be read") }
+                abstract = try SectionPlacement.abstract(structure: sections, ledger: text)
+            } catch {
+                let reason = (error as? SectionPlacement.Failure)?.message ?? "\(error)"
+                notes.append("[warn] citations made in the abstract are not counted apart: \(reason)")
+            }
+        }
+        let report = CiteOrder.check(ledger: Ledger(jsonl: text), order: order, announcers: announcers, abstract: abstract)
         let lines: [String]
         if json {
             guard let object = try? CiteOrder.renderJSON(report) else {
@@ -57,21 +84,6 @@ public enum CiteOrderRun {
             lines = CiteOrder.render(report)
         }
         return CommandResult(stdout: lines, stderr: notes, exitCode: report.isComplete ? 0 : 1)
-    }
-}
-
-/// `tschema-check`, which validates nothing yet: the validation is still the Python script
-/// plugins/tschema-check/scripts/validate-tschema.py. Asked to validate, it says so and fails.
-public enum TschemaCheckPlaceholder {
-    public static func run(_ arguments: [String]) -> CommandResult {
-        if arguments == ["--version"] {
-            return CommandResult(stdout: [PropositionsVersion.current], exitCode: 0)
-        }
-        let message = [
-            "tschema-check \(PropositionsVersion.current): this executable validates nothing yet.",
-            "Validation is still done by plugins/tschema-check/scripts/validate-tschema.py.",
-        ]
-        return CommandResult(stderr: message, exitCode: arguments.isEmpty || arguments == ["--help"] ? 0 : 2)
     }
 }
 

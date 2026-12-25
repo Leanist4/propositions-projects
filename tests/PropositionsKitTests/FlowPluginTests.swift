@@ -375,7 +375,7 @@ struct FlowPluginTreeTests {
     @Test func `The marketplace lists flow at the version of its manifest`() throws {
         let marketplace = try Self.json(FlowPlugin.marketplace)
         let entries = marketplace["plugins"] as? [[String: Any]] ?? []
-        #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow"])
+        #expect(Set(entries.compactMap { $0["name"] as? String }) == ["propositions", "tschema-check", "flow", "cite-check"])
         let entry = try #require(entries.first { $0["name"] as? String == "flow" })
         #expect(entry["source"] as? String == "./plugins/flow")
         let manifest = try Self.json(FlowPlugin.manifest)
@@ -440,7 +440,7 @@ struct FlowPluginTreeTests {
         #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.flowKindNames) == FlowPlugin.flowKinds)
     }
 
-    @Test func `The format document gives the four kinds of line of the sources file as the specification does`() throws {
+    @Test func `The format document gives the five kinds of line of the sources file as the specification does`() throws {
         let text = try Self.text(FlowPlugin.formatDocument)
         #expect(FlowPlugin.table(in: text, firstColumn: FlowPlugin.sourceKinds.map { $0[0] }) == FlowPlugin.sourceKinds)
     }
@@ -649,7 +649,7 @@ struct FlowPluginTreeTests {
             // flow-status says of the same directory (G1); flow-revise has no rule for it.
             "When the directory of the flow already holds FLOW.md, it writes nothing, says which files of a flow it found, and names flow:flow-revise",
             "When the directory holds another file of a flow but no FLOW.md, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory",
-            "When FLOW.md is among them, say that a flow exists in that directory and name flow:flow-revise, the skill that makes its next version",
+            "When FLOW.md and SOURCES.md are among them, say that a flow exists in that directory and name flow:flow-revise, the skill that makes its next version",
             "When FLOW.md is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory",
             // Every file that appeared is named, and the skill is named from all of them (finding 10).
             "say which of them appeared, and name a skill or none as step 2 says, from all the files of a flow the directory then holds",
@@ -760,7 +760,7 @@ struct FlowPluginTreeTests {
             "The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9",
             // When a finding of severity HIGH is answered is stated in the format document, which
             // flow-approve names (decision 3-5); FlowSecondReadingDecisionTests checks both.
-            "When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge",
+            "When the position or the point it names was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge",
             "the paths of the FLOW.md and the SOURCES.md whose values are shown",
             "decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which",
             "When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing",
@@ -897,10 +897,10 @@ struct FlowPluginTreeTests {
     }
 
     // spec-example: flow-skills / lines of a sentence report
-    @Test func `The sentence checker gives every sentence one line against the five items`() throws {
+    @Test func `The sentence checker gives every sentence one line against the six items`() throws {
         let text = try Self.agent("flow-sentence-checker")
         let absent = FlowPlugin.missingWords(FlowPlugin.results, in: text) + FlowPlugin.missing(FlowPlugin.items + [
-            "these five items and no other", "every point and every position", "K2.4 | ok",
+            "these six items and no other", "every point and every position", "K2.4 | ok",
             "K2 point | finding 1 |", "K3 point | cannot-tell 5 | Applied: names it as changed; 2026-12-01, version 2 gives no words of the author for that change",
             "K2.3 | finding 2 | \"its inequality\": none named in K2.3 or before",
         ], in: text)
@@ -1023,13 +1023,13 @@ struct FlowPluginTreeTests {
 
     /// Requirement "What no command checks is said in the output", scenario "The judging skill says
     /// it did not check": each procedure says so in its reply (J4).
-    @Test(arguments: ["### The sequential reading", "### The sentence check"])
+    @Test(arguments: ["### The sequential reading", "### The sentence check", "### The agreement check"])
     func `Each judging procedure says that nothing checked the format`(heading: String) throws {
         let part = try LedgerSkill.section(try Self.judging(), from: heading, to: "\n### ")
         let absent = FlowPlugin.missing([
             "no command checked the format of the flow files",
             "this skill did not check them by reading either",
-            "of SOURCES.md it reads only the version line",
+            "of SOURCES.md it reads only the version line and the field line",
             "flow:flow-status reports those checks",
         ], in: part)
         #expect(absent.isEmpty, "\(heading) of prop-proofread lacks \(absent)")
@@ -1101,16 +1101,25 @@ struct FlowPluginTreeTests {
         return try #require(object?["version"] as? String, "the manifest of propositions gives no version")
     }
 
-    /// Each root document names the plugin, its four skills and the skill that judges a flow; in
-    /// the change log, the section of the version the manifest of propositions gives does.
+    /// Each root document names the plugin, its skills and the skill that judges a flow. In the
+    /// change log the section of the release that brought the plugin in names the four it brought;
+    /// a skill added later is named in a section of its own time.
     @Test(arguments: ["README.md", "CLAUDE.md", "CHANGELOG.md"])
     func `The root documents mention the flow plugin`(rel: String) throws {
         var text = try FlowPlugin.read(repositoryRoot.appendingPathComponent(rel))
+        var skills = FlowPlugin.skills
         if rel == "CHANGELOG.md" {
-            text = try LedgerSkill.section(text, from: "\n## [\(try Self.propositionsVersion())]", to: "\n## [")
+            // The version of the manifest has a section of its own.
+            _ = try LedgerSkill.section(text, from: "\n## [\(try Self.propositionsVersion())]", to: "\n## [")
+            // The release that brought the plugin in, not the newest: a release that leaves flow alone
+            // does not have to mention it (#195).
+            let unnamed = skills.filter { !text.contains("flow:\($0)") }
+            #expect(unnamed.isEmpty, "no section of \(rel) names \(unnamed)")
+            text = try LedgerSkill.section(text, from: "\n## [0.24.0]", to: "\n## [")
+            skills = ["flow-approve", "flow-draft", "flow-revise", "flow-status"]
         }
         #expect(text.contains("plugins/flow") || text.contains("flow:flow-"), "\(rel) does not mention the flow plugin")
-        let absent = (FlowPlugin.skills + ["prop-proofread"]).filter { !text.contains($0) }
+        let absent = (skills + ["prop-proofread"]).filter { !text.contains($0) }
         #expect(absent.isEmpty, "\(rel) does not name \(absent)")
     }
 }

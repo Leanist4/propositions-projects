@@ -383,3 +383,29 @@ def test_final_line_of_a_run_with_errors_is_the_error_count(tmp_path):
     assert r.returncode == 1
     assert r.stdout.rstrip().splitlines()[-1] == "=== 1 ERROR(s) ==="
 
+
+# spec-example: tschema-check / a path with a NUL character
+def test_a_path_with_a_nul_is_a_source_that_cannot_be_read(tmp_path):
+    r = run(tmp_path, [claim(source_locator={"type": "email", "ref": "x", "path": "sources/meeting.srt\0.none"})])
+    assert r.returncode == 1 and "Traceback" not in r.stderr
+    assert found(r) == {"[T4]"}
+
+
+def test_a_loop_of_symbolic_links_is_a_source_that_cannot_be_read(tmp_path):
+    (tmp_path / "sources").mkdir()
+    (tmp_path / "sources" / "loop.srt").symlink_to("again.srt")
+    (tmp_path / "sources" / "again.srt").symlink_to("loop.srt")
+    r = run(tmp_path, [claim(source_locator={"type": "email", "ref": "x", "path": "sources/loop.srt"})])
+    assert r.returncode == 1 and "Traceback" not in r.stderr
+    assert found(r) == {"[T4]"}
+
+
+def test_the_error_for_a_loop_before_python_3_13_is_caught(tmp_path, monkeypatch):
+    # Path.resolve raises RuntimeError for a loop before Python 3.13 and no longer does since, so the
+    # error is raised here on every version.
+    def resolve(self, strict=False):
+        raise RuntimeError(f"Symlink loop from {str(self)!r}")
+    monkeypatch.setattr(vt.Path, "resolve", resolve)
+    errors, _, summary = vt.check([(1, claim(), None)], DOC, tmp_path)
+    assert [(code, line) for code, line, _ in errors] == [("T4", 1)]
+    assert summary["transcript"]["checked"] == 0

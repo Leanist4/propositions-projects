@@ -7,3 +7,11 @@ Source-fidelity review for a document written from source material — meeting m
 - **Format** (`docs/SCHEMA.md`): record fields, vocabularies, T1–T7.
 
 It is the propositions core's R1 generalized: R1 checks that a ledger's text is in the manuscript it indexes; T4 checks that evidence is in a source outside the document. The validator is self-contained (installed plugins cannot import each other) and matches CJK text with NFKC and all whitespace removed.
+
+## Install
+
+Install, in one step on Claude Code 2.1.275 or later:
+
+```
+/plugin install tschema-check --marketplace ManuscriptTools/manuscript-tools
+```

@@ -61,7 +61,7 @@ Relation values: `causal`, `conditional`, `concessive`, `sequential`, `elaborati
 |---|---|---|
 | `id` | ✅ | UUID v7 |
 | `target` | ✅ | A claim id from this file |
-| `drift_type` | ✅ | One of the logic-level drift types |
+| `drift_type` | ✅ | One of the ten drift types; a problem between statements normally has a logic-level one, which the validator does not check |
 | `note` | — | Free text |
 
 ## Validator

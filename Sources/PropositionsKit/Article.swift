@@ -32,6 +32,9 @@ public struct Article: Equatable, Sendable {
     public var length: Length?
     /// By part; nil when the file has no `destinations`.
     public var destinations: [String: Destination]?
+    /// Whether the author wants no paragraph of one sentence (issue 219): `propositions
+    /// single-sentence-paragraphs` checks nothing when it is false.
+    public var singleSentenceParagraphs = true
 
     /// The parts whose destination is the main file `tex` with the ledger `jsonl`, in the order
     /// main, appendix, supplement. Paths are compared after links are resolved.
@@ -79,6 +82,10 @@ public struct Article: Equatable, Sendable {
                 }
                 article.banned.append(Banned(phrase: phrase, reason: reason))
             }
+        }
+        if let wanted = value["single_sentence_paragraphs"] {
+            guard case let .bool(on) = wanted else { throw fail("single_sentence_paragraphs is not true or false") }
+            article.singleSentenceParagraphs = on
         }
         if let destinations = value["destinations"] {
             guard destinations.isObject else { throw fail("destinations is not an object") }

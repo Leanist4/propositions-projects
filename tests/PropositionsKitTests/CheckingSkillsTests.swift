@@ -63,19 +63,20 @@ struct ProofreadJudgesOnlyTests {
     /// flow (idd-142, task 4.1).
     @Test func `It names its five procedures`() throws {
         let text = try LedgerSkill.text("prop-proofread")
-        #expect(text.contains("It hosts these five procedures:"))
+        #expect(text.contains("It hosts these six procedures:"))
         #expect(text.contains("**The per-proposition semantic walk**"))
         #expect(text.contains("**The readability sweep**"))
         #expect(text.contains("**The premise check**"))
         #expect(text.contains("**The sequential reading**"))
         #expect(text.contains("**The sentence check**"))
+        #expect(text.contains("**The agreement check**"))
         #expect(text.contains("\n## Readability sweep\n"))
         #expect(text.contains("\n## Premise check of an outline\n"))
         #expect(text.contains("\n## Judging a flow\n"))
         let description = try #require(SkillDivision.frontmatter(text)["description"])
         #expect(description.contains("per-proposition semantic walk") && description.contains("readability sweep")
                 && description.contains("premise check") && description.contains("sequential reading")
-                && description.contains("sentence check"), "\(description)")
+                && description.contains("sentence check") && description.contains("agreement check"), "\(description)")
     }
 
     /// Claude Code shows a skill's description in its skill listing cut at 1,536 characters
@@ -84,7 +85,8 @@ struct ProofreadJudgesOnlyTests {
     @Test func `The request of each procedure is within the part of the description the listing shows`() throws {
         let description = try #require(SkillDivision.frontmatter(try LedgerSkill.text("prop-proofread"))["description"])
         let late = ["per-proposition semantic walk", "where does a reader stall", "check this outline", "審綱要",
-                    "read this flow", "找沒看過的人讀這份 flow", "check every sentence of the flow", "逐句檢查這份 flow"].filter { phrase in
+                    "read this flow", "找沒看過的人讀這份 flow", "check every sentence of the flow", "逐句檢查這份 flow",
+                    "does the manuscript still say what the flow says"].filter { phrase in
             guard let found = description.range(of: phrase) else { return true }
             return description.distance(from: description.startIndex, to: found.upperBound) > 1536
         }
@@ -154,15 +156,37 @@ struct FixSkillTests {
         #expect(SkillDivision.frontmatter(try LedgerSkill.text("prop-fix"))["name"] == "prop-fix")
     }
 
-    /// The input is a closed list: these four sources and no other, in this order.
-    @Test func `It takes findings from exactly four sources`() throws {
+    /// The input is a closed list: these five sources and no other, in this order.
+    @Test func `It takes findings from exactly five sources`() throws {
         let section = try LedgerSkill.section(try LedgerSkill.text("prop-fix"), from: "## Its input", to: "\n## ")
         let items = section.split(separator: "\n").map(String.init).filter { $0.firstMatch(of: #/^\d+\. /#) != nil }
-        #expect(items.count == 4, "\(items)")
-        for (item, source) in zip(items, ["per-proposition walk", "premise check", "readability sweep", "audit report"]) {
+        #expect(items.count == 5, "\(items)")
+        for (item, source) in zip(items, ["per-proposition walk", "premise check", "readability sweep", "audit report", "paragraphs of one sentence"]) {
             #expect(item.contains(source), "\(item) does not name \(source)")
         }
-        #expect(LedgerSkill.flat(section).contains("these four sources and no other"))
+        #expect(LedgerSkill.flat(section).contains("these five sources and no other"))
+    }
+
+    /// Issue 219: where an added sentence goes is written once, in the shared file, in the order of
+    /// the three steps; the skills that add a sentence send to it, and none runs a command the
+    /// pinned tool lacks.
+    @Test func `An added sentence goes into a paragraph that is there`() throws {
+        let method = try String(contentsOf: repositoryRoot.appendingPathComponent("\(CheckingSkill.setupDirectory)/rewriting-method.md"), encoding: .utf8)
+        let places = LedgerSkill.flat(try LedgerSkill.section(method, from: "## Where an added sentence goes", to: "\n## "))
+        var previous = places.startIndex
+        for step in ["the paragraph before or after it", "the paragraph that leads to that definition or result", "a paragraph of its own. Write the reason"] {
+            let found = try #require(places.range(of: step), "the section lacks: \(step)")
+            #expect(found.lowerBound > previous, "\(step) is out of order")
+            previous = found.lowerBound
+        }
+        #expect(places.contains(#""single_sentence_paragraphs": false"#))
+        for skill in ["prop-fix", "prop-write"] {
+            let text = LedgerSkill.flat(try LedgerSkill.text(skill))
+            #expect(text.contains("§ Where an added sentence goes") && text.contains(CheckingSkill.named("rewriting-method.md")), "\(skill)")
+        }
+        for skill in ["prop-fix", "prop-write", "prop-clarify", "prop-validate"] {
+            #expect(!(try LedgerSkill.text(skill)).contains(#"}" single-sentence-paragraphs"#), "\(skill) runs a command the pinned tool lacks")
+        }
     }
 
     @Test func `It does not look for problems of its own`() throws {
@@ -353,7 +377,7 @@ struct AuditSkillTests {
     /// Lines of the retired skill's three command blocks, moved as they were.
     static let commands = [
         #"RUNNER="$PLUGIN_ROOT/scripts/run-audit.sh""#,
-        #"MANUSCRIPT_ROOT="${1:-manuscript/}"      # dir holding main.tex + propositions/, not a single file"#,
+        #"MANUSCRIPT_ROOT='manuscript/'      # or the directory the request names: it holds main.tex + propositions/, not a single file"#,
         #"( cd "$MANUSCRIPT_ROOT" && git status --short )     # expect empty"#,
         #"env -u PROPOSITIONS_CLI PROPOSITIONS_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" bash "$RUNNER" "$MANUSCRIPT_ROOT"   # R3 defaults --code-root to analysis/"#,
     ]
@@ -373,6 +397,71 @@ struct AuditSkillTests {
         let flat = LedgerSkill.flat(try LedgerSkill.text("prop-audit"))
         #expect(flat.contains("report the audit as not run, not as clean"))
         #expect(flat.contains("`2` tool error"))
+    }
+
+    /// The code pass needs a directory. A manuscript without analysis code gets an empty one; code in
+    /// another language than Python is not "no code" (#64).
+    // spectra-scenario: manuscript-audit / A manuscript without analysis code is audited
+    @Test func `The directory of the code pass is decided before the run`() throws {
+        let step2 = try LedgerSkill.section(try LedgerSkill.text("prop-audit"), from: "### Step 2:", to: "\n### ")
+        let cases = ["| all in `analysis/` | that directory; no option is needed |",
+                     "| all in another directory | that directory: add `--code-root path/to/code` |",
+                     "| in more than one directory | the closest directory that holds all of it, with `--code-root` |",
+                     "| none, in any language | an empty directory made for the run (the second command below) |"]
+        #expect(cases.filter { !step2.contains($0) } == [])
+        let run = try #require(step2.range(of: #"env -u PROPOSITIONS_CLI"#))
+        #expect(try #require(step2.range(of: cases[0])).lowerBound < run.lowerBound, "the directory is decided after the run")
+        for line in [#"EMPTY="$(mktemp -d)" && mkdir "$EMPTY/no-analysis-code" || exit 2"#,
+                     #"bash "$RUNNER" "$MANUSCRIPT_ROOT" --code-root "$EMPTY/no-analysis-code"; RC=$?"#,
+                     #"rmdir "$EMPTY/no-analysis-code" "$EMPTY""#, "(exit $RC)"] {
+            #expect(step2.contains(line), "Step 2 does not have \(line)")
+        }
+        let flat = LedgerSkill.flat(step2)
+        #expect(flat.contains("ask the author"))
+        #expect(flat.contains("the code pass ran on an empty directory because the manuscript has no analysis code"))
+        #expect(flat.contains("does not say that they refer to no code"), "exit code 0 is said to mean more than it does")
+        #expect(!step2.contains("at an existing dir"), "any existing directory would be compared with the documents")
+    }
+
+    // spectra-scenario: manuscript-audit / The analysis code is not all in Python
+    @Test func `A name that unread code defines is no finding`() throws {
+        let text = try LedgerSkill.text("prop-audit")
+        let step2 = LedgerSkill.flat(try LedgerSkill.section(text, from: "### Step 2:", to: "\n### "))
+        #expect(step2.contains("R3 reads only `.py` files") && step2.contains("not checked, not as clean"))
+        let step4 = LedgerSkill.flat(try LedgerSkill.section(text, from: "### Step 4:", to: "\n## "))
+        #expect(step4.contains("look for the name of each Definite R3 finding in the analysis code that R3 did not read"))
+        #expect(step4.contains("file no issue for it"))
+    }
+
+    // spectra-scenario: manuscript-audit / A manuscript without analysis code is audited / the code pass on an empty directory
+    @Test(.enabled(if: ParityTests.interpreter != nil), arguments: [
+        (nil, "", 0, []), ("note.md", "main_thm", 1, ["main_thm FYI"]), ("note.md", "fit_model", 1, ["fit_model definite"]),
+        ("note.md", "simulate", 0, []), ("note.md", "fit_model()", 0, []), ("legacy/note.md", "fit_model", 0, []),
+    ] as [(String?, String, Int32, [String])])
+    func `The code pass on an empty directory`(document: String?, name: String, exitCode: Int32, expected: [String]) throws {
+        let box = FileManager.default.temporaryDirectory.appendingPathComponent("code-pass-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: box) }
+        let manuscript = box.appendingPathComponent("manuscript"), code = box.appendingPathComponent("code")
+        for directory in [manuscript.appendingPathComponent("docs/legacy"), code] {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        try #"\begin{lemma}\label{main_thm}\end{lemma}"#.write(to: manuscript.appendingPathComponent("main.tex"), atomically: true, encoding: .utf8)
+        if let document {
+            try "See `\(name)`.\n".write(to: manuscript.appendingPathComponent("docs/\(document)"), atomically: true, encoding: .utf8)
+        }
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: try #require(ParityTests.interpreter))
+        process.arguments = ["plugins/propositions/scripts/audit-code-manuscript.py", "--manuscript-root", manuscript.path,
+                             "--code-root", code.path, "--report-format", "json"]
+        process.currentDirectoryURL = repositoryRoot
+        process.standardOutput = output
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == exitCode)
+        let report = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let findings = try #require(report["findings"] as? [[String: Any]])
+        #expect(findings.map { "\($0["match"] ?? "") \($0["severity"] ?? "")" } == expected)
     }
 
     @Test func `Definite and Likely findings get an issue, and items to be fixed go to the fix skill`() throws {

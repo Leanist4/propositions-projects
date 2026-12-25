@@ -11,8 +11,9 @@ description: >-
   next", "next sentence", "what should the next sentence do") — even if they never name this
   skill. When it is unclear whether a suggestion or a written paragraph is wanted, it is this
   skill. Not for writing the next paragraph into the draft (/propositions:prop-write), splitting
-  text into propositions (/propositions:prop-extract), or how the sentences of one paragraph
-  relate (/propositions:prop-structure).
+  text into propositions (/propositions:prop-extract), how the sentences of one paragraph
+  relate (/propositions:prop-structure), or planning the sections and paragraphs of the paper
+  (/propositions:prop-outline-draft).
 allowed-tools:
   - Read
   - Bash
@@ -36,12 +37,15 @@ Resolve the plugin root, then run the lines of "The scripts" in `scripts-and-pat
 same call, with this skill's own line after them:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 for f in "$VALIDATOR" "$VSTRUCT" "$STATE" "$LINKS"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 ```
 
 Establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says.
+
+Each Bash call is a new shell: begin every call below with the lines that "The lines that begin
+every call" of `scripts-and-paths.md` names.
 
 If `LEDGER/_meta.json` is missing, the manuscript has no ledger: point to
 `/propositions:prop-onboard`, then `/propositions:prop-extract`.
@@ -60,7 +64,8 @@ If the sidecars are missing or fail, run `/propositions:prop-annotate` on the te
 (with `--partial`), then come back. Fingerprint every file this skill must leave alone:
 
 ```bash
-BEFORE=$(shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl")
+RUN=$(mktemp -d "${TMPDIR:-/tmp}/prop-next-XXXXXX") && echo "RUN=$RUN"
+shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" > "$RUN/before.sha256"
 ```
 
 ### N2 — State at the end of the draft
@@ -147,8 +152,8 @@ citations in a draft sentence: write a placeholder such as `[result of the test]
 ### N6 — Leave every file untouched
 
 ```bash
-AFTER=$(shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl")
-[ "$BEFORE" = "$AFTER" ] || echo "a file changed in next mode — stop and report"
+shasum -a 256 "$MAIN" "$LEDGER/main.jsonl" "$LEDGER/structure.json" "$LEDGER/discourse.jsonl" | diff "$RUN/before.sha256" - \
+  || echo "a file changed in next mode, or the first fingerprint is gone — stop and report"
 ```
 
 This skill writes nothing: not the manuscript, not the ledger, not the sidecars. Adding the

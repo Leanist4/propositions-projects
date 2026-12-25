@@ -4,7 +4,8 @@ import Foundation
 ///
 /// Unlike a new paragraph, a rewrite may change every file of the input tree. What it may not do
 /// is lose a proposition: every line of the ledger keeps its id and everything but `location` and
-/// `cites`, and may gain `retired`; new propositions are added. The structure sidecars are rebuilt
+/// `cites`, and may gain `retired`; of a proposition retired before, only what replaces it may change
+/// (`replaced_by`, issue 136); new propositions are added. The structure sidecars are rebuilt
 /// and left to the structure validator. The paragraphs written from the outline are listed, one
 /// per line, in `outline-map.jsonl` of the staging directory, and `commit` copies them into
 /// `outline-trace.jsonl`.
@@ -71,6 +72,12 @@ public enum WriteRewrite {
         .object(Revise.deduplicated(members).filter { !changeable.contains($0.key) })
     }
 
+    /// The `retired` block without its `replaced_by`, the one key of it a rewrite may change.
+    static func retirement(_ members: [JSONMember]) -> JSONValue? {
+        let block = members.last { $0.key == "retired" }?.value
+        return block?.members.map { .object(Revise.deduplicated($0).filter { $0.key != "replaced_by" }) } ?? block
+    }
+
     /// Whether an object anywhere in the value, at any depth and inside arrays, writes a key
     /// twice; keys are compared scalar by scalar, as `Revise.deduplicated` compares them (issue 131).
     static func writesAKeyTwice(_ value: JSONValue) -> Bool {
@@ -88,22 +95,39 @@ public enum WriteRewrite {
 
     /// Each `{"ledger", "id"}` replacement of a proposition this rewrite retires has to name one live
     /// proposition of that ledger, the path read from the directory of the original ledger, since the
-    /// staged copy lives elsewhere (issue 133). Retirements already in the ledger are not judged again.
-    static func otherLedgers(old: Data, new: Data, ledger: URL, staged: URL) -> [String] {
+    /// staged copy lives elsewhere (issue 133). A retirement already in the ledger is judged only when
+    /// the rewrite changed its `replaced_by`, as `revise repoint` does (issue 136); its ids of this
+    /// ledger have to be live too. `itself` is the ledger and its staged copy as they were read.
+    static func replacements(old: Data, new: Data, ledger: URL, itself: ReviseLedger.OtherLedgers.Itself) -> [String] {
         guard let before = try? ReviseLedger.lines(old), let after = try? ReviseLedger.lines(new) else { return [] }
-        let wasRetired = Set(before.filter(\.isRetired).compactMap(\.id).map(ReviseLedger.key))
-        let others = ReviseLedger.OtherLedgers(directory: ledger.deletingLastPathComponent(), itself: [ledger, staged])
+        func list(_ line: ReviseLedger.Line) -> JSONValue? { line.retired?.members?.last { $0.key == "replaced_by" }?.value }
+        let wasRetired = Dictionary(before.filter(\.isRetired).compactMap { line in line.id.map { (ReviseLedger.key($0), line) } }, uniquingKeysWith: { $1 })
+        let census = ReviseLedger.census(after)
+        let others = ReviseLedger.OtherLedgers(directory: ledger.deletingLastPathComponent(), itself: itself)
         var problems: [String] = []
         for line in after where line.isRetired {
-            guard let id = line.id, !wasRetired.contains(ReviseLedger.key(id)),
-                  let items = line.retired?.members?.last(where: { $0.key == "replaced_by" })?.value.array else { continue }
+            guard let id = line.id else { continue }
+            let earlier = wasRetired[ReviseLedger.key(id)]
+            if let earlier, list(earlier) == list(line) { continue }
+            guard let list = list(line) else {
+                if earlier != nil { problems.append("the replaced_by of \(CiteOrder.visible(id)) was removed") }
+                continue
+            }
+            guard let items = list.array else {
+                problems.append("the replaced_by of \(CiteOrder.visible(id)) is not a list")
+                continue
+            }
             for item in items {
                 guard let replacement = ReviseLedger.replacement(item) else {
                     problems.append("the replaced_by of \(CiteOrder.visible(id)) holds a value that is neither an id nor {\"ledger\", \"id\"}")
                     continue
                 }
-                guard case .there(let path, let other) = replacement else { continue }
-                if let why = others.why(path, other) {
+                let why: String?
+                switch replacement {
+                case .there(let path, let other): why = others.why(path, other)
+                case .here(let other): why = earlier == nil ? nil : ReviseLedger.unresolved(other, census)
+                }
+                if let why {
                     problems.append("\(CiteOrder.visible(id)) is replaced by \(replacement.shown), which \(why)")
                 }
             }
@@ -141,9 +165,8 @@ public enum WriteRewrite {
             if fixed(members) != fixed(nowMembers) {
                 problems.append("\(CiteOrder.visible(id)) changed in more than location, cites and retired: a changed proposition is retired, and its new text is a new proposition")
             }
-            if line.isRetired, let was = members.last(where: { $0.key == "retired" })?.value,
-               nowMembers.last(where: { $0.key == "retired" })?.value != was {
-                problems.append("\(CiteOrder.visible(id)) was retired, and its retirement changed")
+            if line.isRetired, retirement(members) != retirement(nowMembers) {
+                problems.append("\(CiteOrder.visible(id)) was retired, and its retirement changed in more than replaced_by")
             }
         }
         var added: [String] = []
@@ -233,8 +256,8 @@ public enum WriteRewrite {
 
     /// Every live proposition of the staged ledger has to be located in the staged tree, and each
     /// mapped proposition has to start a paragraph: its line follows a blank line or a sectioning line.
-    static func locations(stagedMain: URL, read: (URL) -> String?, ledger: Data, mapped: [String]) -> [String] {
-        guard let order = try? ReadingOrder(mainFile: stagedMain, read: read), let rows = try? ReviseLedger.lines(ledger) else {
+    static func locations(stagedMain: URL, source: TreeSource, ledger: Data, mapped: [String]) -> [String] {
+        guard let order = try? ReadingOrder(mainFile: stagedMain, source: source), let rows = try? ReviseLedger.lines(ledger) else {
             return ["the staged manuscript or ledger cannot be read to check locations"]
         }
         let directory = stagedMain.deletingLastPathComponent()
@@ -254,7 +277,7 @@ public enum WriteRewrite {
             guard mapped.contains(where: { WriteFromOutline.same($0, id) }) else { continue }
             let name = location.file.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) }
             let url = name.map { directory.appendingPathComponent($0) } ?? stagedMain
-            let lines = LatexLine.splitLines(read(url) ?? "")
+            let lines = LatexLine.splitLines(source.read(url) ?? "")
             // A paragraph starts after a blank line, or right after a sectioning line.
             let i = location.start - 1
             let starts = i < lines.count && !LedgerOrder.stripped(lines[i]).isEmpty
@@ -269,10 +292,10 @@ public enum WriteRewrite {
     /// What each written paragraph opens and discharges, against what its outline record plans
     /// (issue 116). The propositions of a paragraph are the live ones from the proposition the
     /// map names up to the one the map names next, in reading order.
-    static func commitments(records: [(String, String)], outline: Outline, stagedMain: URL, read: (URL) -> String?,
+    static func commitments(records: [(String, String)], outline: Outline, stagedMain: URL, source: TreeSource,
                             ledger: Data, discourse: Data) -> [String] {
         guard OutlineCommitments.plansAny(outline.paragraphs.compactMap(\.value)),
-              let order = try? ReadingOrder(mainFile: stagedMain, read: read), let rows = try? ReviseLedger.lines(ledger) else { return [] }
+              let order = try? ReadingOrder(mainFile: stagedMain, source: source), let rows = try? ReviseLedger.lines(ledger) else { return [] }
         var placed: [(position: [Int], id: String)] = []
         for row in rows where !row.isRetired {
             guard let id = row.id, let location = row.location, let position = order.position(file: location.file, line: location.start) else { continue }

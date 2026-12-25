@@ -164,7 +164,7 @@ struct FlowSecondReadingDecisionTests {
     @Test func `The general rule of judging names the cases that save nothing`() throws {
         let common = try LedgerSkill.section(try SecondReading.judging(), from: "## Judging a flow", to: "\n### The sequential reading")
         let absent = FlowPlugin.missing([
-            "save it and report on it, except in the cases the two procedures below list in which nothing is saved",
+            "save it and report on it, except in the cases the procedures below list in which nothing is saved",
         ], in: common)
         #expect(absent.isEmpty, "the common part of judging a flow lacks \(absent)")
     }
@@ -176,10 +176,10 @@ struct FlowSecondReadingDecisionTests {
         let last = try SecondReading.lastSection()
         let absent = FlowPlugin.missing([
             "A finding of severity HIGH in a report under readers/ is answered in two cases only",
-            "the position it names was changed after the reading in answer to it",
+            "the position or the point it names was changed after the reading in answer to it",
             "names the report",
             "an entry of DECISIONS.md records the author's word on it",
-            "A finding whose position was changed after the reading for another reason is not answered by that change",
+            "A finding whose position or point was changed after the reading for another reason is not answered by that change",
         ], in: last)
         #expect(absent.isEmpty, "the last section of docs/FLOW.md lacks \(absent)")
         let approve = try SecondReading.skill("flow-approve")
@@ -281,6 +281,7 @@ struct FlowSecondReadingFindingTests {
                         "no FLOW.md in the directory, but another file of a flow",
                         "FLOW.md, but no SOURCES.md or no version line as its first line",
                         "a change or an item to do still owed in the files",
+                        "version 1 has had no reading, and a source line holds author to decide or a claim with no support given is not yet settled",
                         "no sequential reading of the whole flow for the version",
                         "a reading of the corrections still missing",
                         "a format problem in the files",
@@ -396,7 +397,7 @@ struct FlowSecondReadingFindingTests {
     @Test func `prop-proofread reads to route its work and says so in its reply`() throws {
         let common = try LedgerSkill.section(try SecondReading.judging(), from: "## Judging a flow", to: "\n### The sequential reading")
         let absent = FlowPlugin.missing([
-            "To route its work this skill reads, of the files of a flow, only the version line of SOURCES.md, the section, appendix and idea lines of FLOW.md and the ids of its position lines, and the headings and the lines Read again in: and Releases: of DECISIONS.md",
+            "To route its work this skill reads, of the files of a flow, only the version line of SOURCES.md and the field line after it when there is one, the section, appendix and idea lines of FLOW.md and the ids of its position lines, and the headings and the lines Read again in: and Releases: of DECISIONS.md",
             "Reading them does not check their format",
             "That statement is part of this skill's reply to the author; a report saved under readers/ is what the agent returned, unchanged",
         ], in: common)
@@ -404,8 +405,10 @@ struct FlowSecondReadingFindingTests {
         let rows = try SecondReading.specExample("flow-skills", "what the judging skill reads of each file")
         #expect(rows.count == 4)
         // Round 4, B1 and B9: the ids of the position lines and the lines Releases: are read to route.
-        #expect(rows.map { $0.dropFirst().first ?? "" } == ["the version line", "the section, appendix and idea lines, and the ids of the position lines",
-                                                           "the headings and the lines `Read again in:` and `Releases:`", "nothing"], "\(rows)")
+        // The specification names the field line too once the change of #259 is archived.
+        let read = rows.map { ($0.dropFirst().first ?? "").replacingOccurrences(of: "the version line and the field line", with: "the version line") }
+        #expect(read == ["the version line", "the section, appendix and idea lines, and the ids of the position lines",
+                         "the headings and the lines `Read again in:` and `Releases:`", "nothing"], "\(rows)")
     }
 
     /// Finding 16: item 5 applies to a sentence that a line Applied: names, not to a comment left

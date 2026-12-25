@@ -1,0 +1,3 @@
+- [x] 1. The command and its tests
+- [x] 2. The comments of R1 name it
+- [ ] 3. After 0.9.0 is released and locked: `prop-validate` runs it, and the table of failure modes in `docs/SCHEMA.md` names it

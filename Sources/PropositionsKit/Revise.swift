@@ -145,7 +145,7 @@ public enum Revise {
     }
 
     /// The files of the main file's input tree, the main file first.
-    static func manuscript(main: URL) throws -> (files: [ManuscriptFile], notes: [String]) {
+    static func manuscript(main: URL) throws -> (files: [ManuscriptFile], order: ReadingOrder, notes: [String]) {
         let order: ReadingOrder
         do {
             order = try ReadingOrder(mainFile: main)
@@ -162,6 +162,6 @@ public enum Revise {
         let notes = order.skippedImports.map {
             "[warn] non-standard import macro skipped at \(CiteOrder.visible($0)) (\\subimport/\\subfile/\\import unsupported)"
         }
-        return (files, notes)
+        return (files, order, notes)
     }
 }
