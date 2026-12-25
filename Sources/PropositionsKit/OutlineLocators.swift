@@ -93,7 +93,7 @@ public enum OutlineLocators {
                 let key = JSONKey(file)
                 if texts[key] == nil {
                     texts[key] = .some(readable(file, rootPath: rootPath, git: git))
-                    if texts[key]! != nil { files.append((file, real(file, rootPath: rootPath).path)) }
+                    if texts[key]! != nil { files.append((file, systemPath(real(file, rootPath: rootPath)))) }
                 }
                 guard let stored = texts[key], let text = stored else {
                     out.append("\(owner): \(JSONValue.quoted(file)) is not a file of the repository that git lists")
@@ -119,6 +119,14 @@ public enum OutlineLocators {
     /// Where a locator's file leads, with every symbolic link resolved.
     static func real(_ file: String, rootPath: String) -> URL {
         URL(fileURLWithPath: rootPath).appendingPathComponent(file).resolvingSymlinksInPath()
+    }
+
+    /// The path of a file that exists as the system itself gives it. Foundation takes `/private` off the
+    /// paths under `/private/var` and `/private/tmp` on macOS, and `pwd -P` and `realpath` do not.
+    static func systemPath(_ url: URL) -> String {
+        guard let real = realpath(url.path, nil) else { return url.path }
+        defer { free(real) }
+        return String(cString: real)
     }
 
     /// The text of a locator's file with every run of white space as one space, or nil when
