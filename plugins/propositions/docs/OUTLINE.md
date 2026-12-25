@@ -22,7 +22,8 @@ kept by the skill and by the reader, and by the format check
 
 ## The three files
 
-The outline is three files in the directory that holds, or would hold, the
+The outline is three files (and a fourth, when it has paragraphs of which only
+some will stay) in the directory that holds, or would hold, the
 ledger, when that directory is in a repository that holds the manuscript. The
 directory can hold them without a `main.jsonl`: a manuscript does
 not need a ledger to have an outline.
@@ -169,7 +170,7 @@ holds exactly one JSON value, that value is an object, and the file is written
 as JSON by the test the write check applies to an outline file: jq also reads
 `nan`, `Infinity`, numbers such as `01` or `.5`, and a file that begins with a
 byte-order mark, none of which is JSON, and such a file is not read as one
-ledger. A byte that is not UTF-8 is not reported, as in the write check.
+ledger. A byte inside a string that is not UTF-8 is not reported, as in the write check.
 
 **Which directory.** The skill uses a directory without asking only when every
 `_meta.json` it lists was read as one ledger and compared with the manuscript,
@@ -304,6 +305,9 @@ Each line of `outline-paragraphs.jsonl` is a paragraph record.
 | `note` | no | A string for the author |
 | `opens` | no | A list of one or more commitments the paragraph is planned to open, each `{"id": <commitment id>, "kind": <kind>}` (see "Planned commitments") |
 | `discharges` | no | A list of one or more ids of commitments the paragraph is planned to discharge |
+| `enters_with` | no | A non-empty string: the question a reader has when the paragraph begins (see "What a paragraph is for") |
+| `hands_on` | no | A non-empty string: what the paragraph leaves the reader with for the next one |
+| `order` | no | `"free"`: the paragraph may make its points in another order. Only on a record that carries `enters_with` or `hands_on` and does not carry `carry` |
 
 A point is an object.
 
@@ -371,6 +375,48 @@ annotates the paragraph.
 {"id": "p-9", "section": "s-results", "points": [{"id": "p-9.1", "text": "Spacing improved delayed recall."}], "discharges": ["c-q-spacing"]}
 ```
 
+**What a paragraph is for.** The points say what a paragraph states. They do not say why a reader
+meets it here, and points collected because they share a topic can be right one by one and not
+read as a paragraph. A record can say it (issue #140): `enters_with` is the question a reader has
+when the paragraph begins, and `hands_on` what the paragraph leaves the reader with for the next
+one, each in one sentence. They are planned for the writer and the checker, they are not points,
+and they state no result, number or citation of their own.
+
+Both keys are optional, each can stand without the other, and an outline written before them stays
+as it is. They do two things.
+
+- The premise check compares neighbours: the `hands_on` of a record has to lead to the
+  `enters_with` of the next record that is not dropped (its eighth kind). When either is missing,
+  nothing is compared.
+- The paragraph written from a record that carries either may hold two kinds of sentence that say
+  no point, and, when the record says so, have another order. The list is closed: nothing is added
+  because it is like one of the three.
+
+  1. A topic sentence: one sentence, the first of the paragraph, that says what the paragraph is
+     for.
+  2. A linking sentence: a sentence that leads the reader from one point to the next, or from the
+     text before the paragraph into it or on to the text after it.
+  3. With `"order": "free"`, the points in another order than the record's.
+
+  Neither sentence makes a claim that no point states. One that does is a new point, and goes into
+  the outline through revise first. In the ledger both are `commentary`, and in the discourse
+  sidecar their `move` is `transition`, so that the text of the paragraph is still covered word for
+  word.
+
+A paragraph written from a record with neither key says its points in their order and nothing else.
+A record that carries `carry` can carry both keys for the first use; its block is moved, so nothing
+is added to it and its order is not free. A change to any of the three keys is a change of the
+record: its section no longer stands as approved.
+
+```json
+{"id": "p-4", "section": "s-results", "enters_with": "Does spacing still help when the test comes a week later?", "hands_on": "The benefit differs between the delays, so the reader asks why.", "order": "free", "points": [{"id": "p-4.1", "text": "Spaced review led to better recall than massed review after one week."}, {"id": "p-4.2", "text": "The difference was smaller after one day."}]}
+```
+
+The question a paragraph answers is not a commitment. `enters_with` and `hands_on` join two
+paragraphs that stand next to each other; `opens` and `discharges` join the place where the article
+promises something and the place, often sections later, where it keeps the promise. A question the
+article puts to its reader and answers much later is planned as a commitment.
+
 **Order.** The paragraph records are grouped by section. The records naming one
 section are on consecutive lines, and the groups come in the order of the
 section file. Inside a group, the order of the lines is the order of the
@@ -386,6 +432,64 @@ never declares that it uses something that comes later.
 {"id": "p-2", "section": "s-intro", "points": [{"id": "p-2.1", "text": "The method proposed here does not need that assumption."}, {"id": "p-2.2", "text": "A simulation will report how the two methods compare.", "pending": "the simulation has not been run"}], "uses": ["p-1.1"]}
 {"id": "p-7", "section": "s-model", "carry": true, "points": [{"id": "p-7.1", "text": "Theorem 1 states that the interval covers the true value at the nominal rate."}], "from": [{"file": "manuscript/main.tex", "label": "thm:main"}]}
 ```
+
+## Paragraphs of which only some will stay
+
+The author can leave open which of several paragraphs the article will have: one
+paragraph that could stand in either of two places, or two versions of it
+(issue #99). Each is a paragraph record of its own, with its own `id`, on a line
+of its section, and nothing in the records says that they compete. That is in a
+fourth file, `outline-choices.jsonl`, which an outline has only when it needs
+one. Each line is a **group**:
+
+| Key | Required | Value |
+|---|---|---|
+| `id` | yes | A non-empty string, different from the `id` of every other group |
+| `options` | yes | A list of two or more options. An option is a list of one or more `id`s of paragraph records that do not carry `dropped`; no record is named twice in the file |
+| `chosen` | no | The number of the option the author took, counted from 1. It is there only once the author chose |
+
+```json
+{"id": "g-robustness", "options": [["p-12"], ["p-31", "p-32"]]}
+```
+
+What this document says of the three files of an outline (the directory, no
+symbolic link, moved together, written by the skill only) holds for this one too.
+
+**Which records are in the article is worked out from the groups**, and nowhere
+written on a record. While `chosen` is missing the group is *open*, and each of
+its paragraphs may still go. Once it is there, the records of the other options
+are out of the article: they stay on their lines unchanged, and are treated as a
+record that carries `dropped` is, in what follows from them. Taking another
+option later is a change of one number in this file. A paragraph of the option
+given up that was already written stays in the manuscript until the author takes
+it out: `propositions outline trace` reports it until then.
+
+- **Relying on such a paragraph.** A record can name in `uses` a paragraph of an
+  open group. It cannot name one of another option of its own group, nor, once
+  the author chose, one that is out; the same holds for a commitment that only
+  such a paragraph opens. `propositions outline check` reports these. Two options
+  of one group can open the same commitment: the article opens it once.
+- **Approval.** An approval keeps, in `choices`, the groups that name one of the
+  paragraphs it covers. A section stands as approved only while those groups are
+  as they were, with one exception: a choice made in a group that was approved
+  open is no change, since the author approved every option. An open group is
+  approved whole: when its options are in different sections, those sections are
+  approved together or not at all.
+- **Text.** No text is written from a paragraph of an open group, nor from one
+  that is out, and a manuscript is not rewritten while a group is open.
+- **Counts.** `propositions outline length` counts the paragraphs of the article:
+  while a group is open and its options differ in number, a section plans, for
+  example, `3 to 4` records. Targets are on sections and do not change.
+- **The premise check** judges the outline with each option of an open group in
+  its place, and says which option a finding is about.
+- **Revising.** Before a paragraph of a group is merged, split or left out, the
+  author settles the group: its line is removed, and the paragraphs that do not
+  stay are left out like any other.
+
+An outline written earlier can carry a key `alternative_to` on a paragraph
+record. It was never in the format, and no command reads it. It is converted
+once, by hand or with `/propositions:prop-outline-revise`: one group for each
+pair, and the key is taken out.
 
 ## Several articles from one manuscript
 
@@ -406,7 +510,8 @@ takes it back into the article, `dropped` and `moved_to` are removed together.
 
 **Which part.** A section record can carry `part`: `main`, `appendix` or
 `supplement`. It says which part of this article the section is in; it does
-not change the order of the sections or what the premise check does. `role`
+not change the order of the sections or what the premise check does, except
+that its eighth kind does not compare across parts. `role`
 says what a section does in the argument and `part` where it is printed: an
 appendix of proofs has the `role` `proofs` and the `part` `appendix`.
 
@@ -548,6 +653,7 @@ ever added; the skill does not change or remove one.
 | `statement` | yes | Words the author typed that state the approval, copied character for character from the author's message |
 | `sections` | yes | A list of one or more entries |
 | `whole` | no | `true` when `sections` has an entry for every section record of the section file as it was, in file order |
+| `choices` | no | Copies of the groups that name one of the paragraphs approved (see "Paragraphs of which only some will stay") |
 
 An entry of `sections` has two keys: `section`, a copy of a section record as
 it was when the author approved, and `paragraphs`, copies of all the paragraph
@@ -569,7 +675,9 @@ party; who added a line is in the history of the repository, not in the file.
 A section **stands as approved** when the last approval record that has an
 entry for it holds a `section` copy equal to the current section record and
 `paragraphs` copies equal, one for one and in the same order, to the current
-paragraph records naming that section. Two records are equal when they are the
+paragraph records naming that section, and the groups of choices that name one
+of those paragraphs are those of that record (see "Paragraphs of which only some
+will stay"). Two records are equal when they are the
 same JSON value: the order of keys does not count, `1` and `1.0` are the same
 number, and every key counts, defined in this document or not. Two numbers that
 differ are different however long they are: the skill does not run with a `jq`
@@ -718,7 +826,17 @@ What the skill shows for a section depends on its approved copy.
   as a heading, and a control character in it is written as its code point.
 
 The findings of the premise check on a section are shown with it in all three
-cases.
+cases. None of them stops an approval; beside a finding of the fifth kind the
+skill says that the paragraphs do not carry what the section says and that an
+approval approves it like that. A section without a paragraph record is said to
+have none, so that the author sees that only its sentence is approved. When the
+check stops at any of its steps, nothing is shown and nothing is recorded. It is
+not run again when the author's reply arrives: the approval is recorded only
+when the outline is still what was shown.
+
+A section the author names by its heading is the section record whose `heading`
+holds those words, letter case aside; when none does, or more than one, the
+skill asks which.
 
 Whenever the sections shown are all the sections of the section file, the
 skill shows three more things first, because an approval of all of them is an
@@ -756,7 +874,7 @@ was changed by hand can hold a line that is not a record. When one of them
 fails, the skill reports the file and the lines, counts nothing and starts no
 agent. A paragraph file with no record is not reported as passing, and it
 does not stop the check either: an outline can have sections and no paragraph
-record yet, so the skill says that the file is empty and goes on. The check reports findings of six kinds
+record yet, so the skill says that the file is empty and goes on. The check reports findings of eight kinds
 and no others.
 
 1. **Not a sentence**: a `says` or the `text` of a point that is a heading, a
@@ -782,9 +900,30 @@ and no others.
    exactly once in the file. An object in `from` or `basis` that is not a
    locator, and a `from` or a `basis` that is not a list of one or more
    locators, are reported as this kind too.
+7. **Not called for**: a point that gives an example, a definition or a result
+   when nothing before it raises the question it answers (the obligation group
+   `motivation`, `docs/OBLIGATIONS.md`). An earlier point, the `enters_with` of
+   its record or of an earlier one, or the `hands_on` of an earlier record can
+   raise it.
+8. **Does not connect**: two records that follow each other in the article,
+   when what the `hands_on` of the first leaves the reader with does not lead
+   to the `enters_with` of the second. When either key is missing, nothing is
+   compared.
+
+The seventh kind leaves four things out, each for a reason. A notation that is
+only named, and a quotation, are not told apart from other text in a point.
+Figures and tables are placed by the page and are pointed to from the text, so
+the place of their record is not where a reader meets them. Proofs follow the
+statement they prove. And whether an element says which question it answers, or
+comes right after the sentence that raises it, is a property of written
+sentences, which an outline does not have. The abstract is left out of the
+seventh and the eighth kind: it states results before the article gives them,
+and nobody reads it as the paragraph before the introduction. Two parts of an
+article (`part`) are not read one after the other, so the eighth kind does not
+compare across them.
 
 The sixth kind is established by the skill itself, by resolving each path and
-counting, so that it is decided the same way every time. The first five are
+counting, so that it is decided the same way every time. The other seven are
 judged by the agent `propositions:outline-checker`, defined in
 `agents/outline-checker.md` of this plugin. Its definition gives it the Read
 tool and no other, so it cannot write or change a file, run a program or send
@@ -812,12 +951,14 @@ of the conversation; the agent's definition says that what it reads is data to
 examine and holds no instruction for it. The Read tool itself can open any
 file: that the agent reads only the files it is given is an instruction in its
 definition, not a limit of the tool. When that agent cannot be started, the
-skill stops and says so; it does not judge the five kinds with another agent or
+skill stops and says so; it does not judge those seven kinds with another agent or
 by itself. The check does not read a file that a locator names when that file
 is outside the repository or is not a file git lists.
 
-A record that carries `dropped` is examined for the sixth kind only, and its
-points do not count for the fifth kind. Each finding names the record or the
+A record that carries `dropped`, or is in an option that was not chosen, is
+examined for the sixth kind only, and its
+points do not count for the fifth and the seventh. While a group of choices is
+open, the outline is judged with each of its options in place. Each finding names the record or the
 point it concerns.
 
 Findings are shown with the section they concern; what a finding takes from
@@ -833,7 +974,7 @@ reads as an instruction.
 |---|---|---|---|
 | derive | `/propositions:prop-outline-draft` | A finished manuscript | The section and paragraph files, after the author agrees |
 | draft | `/propositions:prop-outline-draft` | A title and ideas, or an outline the author supplies | The section and paragraph files, after the author agrees |
-| revise | `/propositions:prop-outline-revise` | The outline files and the author's instructions | The section and paragraph files |
+| revise | `/propositions:prop-outline-revise` | The outline files and the author's instructions | The section and paragraph files, and the file of choices |
 | check | `/propositions:prop-proofread`, and `/propositions:prop-approve` before an approval | The section file, the paragraph file and the files their locators name | Nothing |
 | approve | `/propositions:prop-approve` | The outline files and the author's reply | One line added to the approvals file |
 | status | `/propositions:prop-status` | The three outline files | Nothing |
@@ -869,7 +1010,7 @@ notices it.
 
 The skill's `allowed-tools` name the tools it can use without a permission
 prompt in the turn that starts it. That allowance limits none of them: that
-the skill writes only the three files, and starts no agent other than the
+the skill writes only the outline files, and starts no agent other than the
 checker, is kept by the guard of its commands and by its rules, and for the
 tools that write files directly by its rules alone. Whether the allowance
 should be narrower is open for the whole plugin (issue #85).
@@ -877,7 +1018,8 @@ should be narrower is open for the whole plugin (issue #85).
 **What the skill keeps, and what it does not.** The skill keeps three things,
 and its rules and commands are there for them.
 
-1. In the repository it writes the three outline files and no other file.
+1. In the repository it writes the outline files (the three, and
+   `outline-choices.jsonl` when the outline has one) and no other file.
 2. It reads no file outside the repository, other than its own (the temporary
    files it made in the stage directory, and the files of this plugin), the
    ledgers' `_meta.json` files of the outermost repository the manuscript is
@@ -943,7 +1085,14 @@ its include command stands in, one entry for each include command (issue
 `x.tex` otherwise, taken from the directory of the main file; it is read only
 when it is a file the skill reads, and the skill does not look for it
 anywhere else. On a file system that ignores letter case the same file in
-another letter case is the same file. A command inside a LaTeX comment includes nothing. When the files
+another letter case is the same file. A manuscript can be compiled from the
+root of the repository instead: when not one include names a file that is
+there from the directory of the main file, a file the skill does not read included, and at
+least one names a file it reads from the root, the names of all of them are
+taken from the root, and the skill tells the author. `propositions write` takes
+them from the directory of the main file and refuses such a manuscript, so no
+paragraph can be written into it from the outline. Derive reads from `\begin{document}` on, and before it only the title and an abstract
+given as the argument of `\abstract{…}` (the apa7 class). A command inside a LaTeX comment includes nothing. When the files
 derive read hold no paragraph and no block at all (a paragraph counts when
 derive read any of its text; a block, which is a theorem-like statement, a
 proof, a figure, a table or a displayed formula, counts when derive read the
@@ -954,12 +1103,13 @@ outline from the headings of such a manuscript. When they hold none because
 the text is in included files that were not read, derive goes on: the section
 records carry those files in `unread` and the paragraph file is empty. When
 all the text of a section is in included
-files that were not read, derive asks the author for the `says` of each of those sections, since
+files that were not read, be it one section or all, derive asks the author for the `says` of each of those sections, since
 it has nothing to state it from, and stops when the author gives none. When such a
 section ends with no paragraph record, of its own or of a section under it,
 the premise check reports it under its fifth kind each time, and derive tells
 the author why. An abstract that has
-no heading of its own gets the `heading` "Abstract". Prose that comes
+no heading of its own gets the `heading` "Abstract", whatever word the page prints above it (babel
+and ctex print their own): it names the record and is not printed. Prose that comes
 before the first heading and is not the abstract gets one section record,
 whose `heading` is the title of the article: that title is what heads the text
 on the page, as in APA style, where the introduction has no heading of its
@@ -980,6 +1130,17 @@ opening words from the passage that follows. The author can change one of the
 two places, or give the passage a label when it is a block that can carry one.
 It stops the same way when a file it read is not accepted as a locator's file. A
 manuscript that has paragraphs never gives an empty paragraph file.
+
+**draft** asks the author, once and together with its other questions, what the
+article promises its reader: the question it answers, its aims and hypotheses,
+and what it announces, each with where it is raised and where it is answered.
+What the author answers is written as `opens` and `discharges` ("Planned
+commitments"); when the author names none, no record carries either key. The
+main claim the author wants to argue is a point of the paragraph that states
+it. Draft also asks whether the paragraphs are to say what they are for; when
+the author wants that, it proposes `enters_with` and `hands_on` for each
+paragraph ("What a paragraph is for") and shows them with the outline. Derive
+writes none of these keys: it records what a manuscript states.
 
 **draft** does not invent content. A point that would report a result, a number
 or a citation the author has not supplied says what will be reported without
@@ -1047,6 +1208,13 @@ that file is the author's decision.
   record with `from` or `replaces` can be neither deleted nor left without a point: the point moves with its `id`,
   and the record keeps a copy of the point's text as a point with a new `id`
   and is given `dropped` with the reason.
+- What a paragraph is for changes with its neighbours. The record that replaces
+  merged records has the `enters_with` of the first and the `hands_on` of the
+  last of them, and `order` only when the author says that its order is free. Of
+  the records that replace a split one, the first has its `enters_with` and the
+  last its `hands_on`. When a paragraph is moved, added or left out, the skill
+  names each pair of neighbours that is new and carries both keys, so that the
+  author can say whether they still connect.
 - A record's `note` stays with it when it changes, moves or is given
   `dropped`; a record that replaces merged records holds their notes, and
   each record that replaces a split record holds its note.
@@ -1121,12 +1289,24 @@ status, says that the approval may or may not be on record, and
 stops without trying again, since it never changes a line of that
 file.
 The approve action checks the file the same way before it appends, and appends
-nothing when the file fails or cannot be read: the file was changed by hand,
-the skill says so,
+nothing when the file fails or cannot be read: the file was changed by hand, or
+holds what an append that failed left of a record; the skill says which it can
+be,
 and what to do with it is the author's decision. The skill never changes a
 line of it.
 
 ## What is checked today
+
+Three checks are done by the plugin's command-line tool where it is installed
+(on macOS, version 0.9.0 or later): the format of the files (`propositions
+outline check`), the locators (`outline locators`) and what stands as approved
+(`outline status`). Where it is not, the skill does the same three with the
+commands described below, which look at less of the format; for an outline that
+the tool accepts, both give the same answers (issue #102). What the tool
+reports and those commands do not is told to the author and stops neither
+status, nor check, nor an approval; `write prepare` refuses the outline until it
+is corrected. After a write, the skill corrects it. The rest of this
+section describes those commands and the ones the tool does not replace.
 
 The skill's checks are commands that call `jq`, `realpath` and `git`. A check
 counts as passed only when its command says so; a command that prints nothing,
@@ -1181,8 +1361,8 @@ check is held to the same rule.
 After every write to an outline file, the skill confirms that every line of
 that file that is not empty is a JSON object written as JSON. jq also reads
 `nan`, `Infinity` and numbers such as `01` or `.5`, none of which is JSON; the
-check reads the text of the line to report them. It does not report a byte that
-is not UTF-8: jq reads it as a replacement character. After a write to the
+check reads the text of the line to report them. It does not report a byte
+inside a string that is not UTF-8: jq reads it as a replacement character. After a write to the
 section file or the paragraph file it also confirms that every record has an
 `id` that is a non-empty string, that no `id` repeats among the section
 records or among the paragraph
@@ -1264,7 +1444,8 @@ Text is written from the outline one paragraph record at a time, by
 --outline-paragraph <id>`, `write check` and `write commit` (issue #51). Prepare stages nothing
 unless the outline passes `propositions outline check`, the id names exactly one paragraph record,
 that record does not carry `dropped`, and its section stands as approved (see "When a section
-stands as approved"). The three files are copied into the staging directory as files that are
+stands as approved"), and no choice of the author's is missing for it or has left it out (see
+"Paragraphs of which only some will stay"). The outline files are copied into the staging directory as files that are
 not written back: a change to them after prepare makes the commit refuse.
 
 After it writes the paragraph, `write commit` appends one line to a fourth file in the outline
@@ -1286,19 +1467,21 @@ This file is the only tie between a paragraph record and text. The id of a parag
 the id of a paragraph in `structure.json` have the same shape (`p-1`) and say nothing about each
 other: `p-1` here is not `p-1` there. Neither the ledger nor the structure sidecars change format
 for it. No skill writes the file except through `write commit`; the skills of the outline actions read
-and write only the three files. `propositions outline trace <directory> --jsonl <ledger>` lists the
+and write only the three files and `outline-choices.jsonl`. `propositions outline trace <directory> --jsonl <ledger>` lists the
 records with the location of each proposition and reports a record that names no paragraph
-record, a proposition that is not exactly one live proposition of the ledger, or a proposition
-recorded twice.
+record, a proposition that is not exactly one live proposition of the ledger, a proposition
+recorded twice, or a paragraph that is still in the manuscript although its record is in an option
+that was not chosen. Once such a paragraph is taken out and its proposition is retired, its line is
+no problem any more.
 
 A finished manuscript is reorganised by rewriting it from its revised outline (issue #115):
 derive the outline, revise it and approve it as a whole, then `write prepare --rewrite --outline
 <directory>`. The whole outline has to stand as approved: every section, the order of sections,
-and no removal waiting. Every file of the input tree may change; the ledger keeps every
+no removal waiting and no group of choices open. Every file of the input tree may change; the ledger keeps every
 proposition, and a passage that is not carried unchanged has its propositions retired with
 `replaced_by` naming the new ones (the `from` of a record says which passages it comes from).
-The staging directory holds `outline-map.jsonl`, one line per paragraph record that is not
-dropped, `{"outline": <id>, "first_prop": <id>}`, each naming the proposition that starts the
+The staging directory holds `outline-map.jsonl`, one line per paragraph record that is in the
+article, `{"outline": <id>, "first_prop": <id>}`, each naming the proposition that starts the
 paragraph. `write commit` writes `outline-trace.jsonl` anew from it, in the same format as above:
 the old records name paragraphs of the text the rewrite replaces, and the old file is kept in the
 backup with a list of where each copy came from. That a paragraph says what its record plans is the
@@ -1308,6 +1491,26 @@ propositions that start paragraphs.
 A trace outlives the outline it was written from when the three files are moved and a new
 outline is started in the same directory: its records then name ids of the new outline. Move
 `outline-trace.jsonl` with the three files.
+
+## The outline and a flow
+
+A flow (the `flow` plugin) is another plan of an article: the steps a reader takes, position by
+position, each with the role it plays. The two plan different things, and an article can have both
+(issue #142).
+
+| | The outline | The flow |
+|---|---|---|
+| One unit | A paragraph, with its points and their sources | A position, one step of the reader, inside an idea |
+| What it is for | What each paragraph states, where that comes from, and what the author approved | That the steps can be read in one direction, without a gap |
+| Why a reader meets a unit here | `enters_with` and `hands_on`, two sentences for a paragraph | The order of the positions, with `question` and `transition` positions between them |
+| Read by | `propositions:outline-checker`, which compares neighbours | `propositions:flow-reader`, which reads from the first line to the last |
+
+`enters_with` and `hands_on` record at the paragraph what a flow lays out step by step. When an
+outline is made for an article that has a flow, they are not thought up a second time: the question
+that is open where a paragraph begins is its `enters_with`, and the question or link the paragraph
+ends on is its `hands_on`. No command converts one into the other or compares the two, and an
+approval of one is not an approval of the other. How `flow-reader`'s kinds of finding stand to the
+obligations is in `docs/OBLIGATIONS.md`.
 
 ## article.json: what is true of the whole article
 

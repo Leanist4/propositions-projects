@@ -77,9 +77,20 @@ Follow these sections of that file, without restating their steps here:
 - "How commands are run";
 - "Resolve paths", with "The root is the repository of the outline directory" and "The lines
   that begin every call";
+- "The plugin's tool, for three of the checks";
 - "The write check", which "status" runs first;
 - "status", both of its commands;
 - "Hard rules".
+
+The shared file runs three of its checks with the plugin's command-line tool where that is
+installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+data directory, which only this text receives. Put these two lines before the shared file's lines in
+every Bash call that uses `CLI`:
+
+```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
+CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
+```
 
 The outline's commands make their own stage directory and set their own variables in each call;
 they are not the `STAGE` of this skill's lines above.

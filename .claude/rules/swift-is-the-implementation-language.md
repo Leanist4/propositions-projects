@@ -12,7 +12,7 @@
 `outline trace`）在 binary 0.5.0 裡（2026-11-21 發布），也由 `prop-write` 呼叫。整份重寫的 `write prepare --rewrite`（#115）在 binary 0.6.0 裡，由 `prop-reorganize` 呼叫。全文的禁用說法（`phrasing`，#118）、承諾的規劃與比對（#116）、長度（`outline length`，#119）、沒讀的檔（#117）與多份去處（#120）在 binary 0.7.0 裡（2026-11-22 發布），由 `prop-write`、`prop-reorganize` 與 `prop-outline-draft`、`prop-outline-revise` 使用。重組只讀一次暫存位元組、巢狀的重複鍵（#131），以及 `replaced_by` 指到另一份帳冊的命題（`revise retire`、`check`、`redirect` 的 `<帳冊>#<id>` 與 `--ledger-dir`，#133）在 binary 0.8.0 裡（2026-11-23 發布）；0.8.1（同日發布）補上 `redirect` 的 `--ledger-dir`，由 `prop-reorganize` 與 `prop-sync` 使用。flow 的位置 id 重新編號（`flow renumber`、`flow renumber-check`、`flow id`，#185，規格 `flow-renumber`）、flow 的格式檢查（`flow check`，#186，規格 `flow-check`）、稿件標記的檢查（`flow markers`，#191，規格 `flow-markers`）、flow 引用查核的五步（`flow cite-split`、`cite-works`、`cite-quotes`、`cite-apply`、`cite-report`，#145，規格 `flow-citations`；PDF 的文字由外部程式 `pdftotext` 抽）、單句段落的清單（`single-sentence-paragraphs`，#219，規格 `single-sentence-paragraphs`）、討論與方法兩種章節的檢查（`placement`，#60，規格 `section-placement`）與佔位的清單（`placeholders`，#81，規格 `placeholders`）與改已退役命題的取代句（`revise repoint`，#136，規格 `revise`）在 binary 0.9.0 裡；0.9.0 還沒有發布，這九個都還沒有 skill 呼叫（#184、#191、#219、#60、#81、#136）。同一版的 `cite-order` 多兩個選項：`--discourse`（#93，預告的引用另外計數）與 `--structure`（#235，摘要裡的引用另外計數，預設讀帳冊旁的 `structure.json`），也還沒有 skill 傳它們。propositions plugin 在
 session 開始時用 hook 取得 `hooks/cli.lock` 鎖定的版本（現在是 0.8.1）（只有 macOS；`hooks/fetch-cli.sh`），skill 經由
 `hooks/run-cli.sh` 呼叫（skill 名稱照 2026-12-02 #165 的分工）：`prop-validate` 在驗證器之後呼叫 `cite-order`，`prop-write` 與
-`prop-reorganize` 的閘門也呼叫它；`prop-annotate` 呼叫 `paragraphs`，它的分批路徑與 `prop-sync` 呼叫 `ledger-order`，`prop-audit` 讓 `run-audit.sh` 呼叫兩支稽核。綱要的 `outline check` 由 `prop-validate` 呼叫，`outline status` 與 `outline trace` 由 `prop-write` 與 `prop-reorganize` 呼叫，`outline locators` 還沒有 skill 呼叫（#102）。
+`prop-reorganize` 的閘門也呼叫它；`prop-annotate` 呼叫 `paragraphs`，它的分批路徑與 `prop-sync` 呼叫 `ledger-order`，`prop-audit` 讓 `run-audit.sh` 呼叫兩支稽核。綱要的 `outline check` 由 `prop-validate` 呼叫，`outline status` 與 `outline trace` 由 `prop-write` 與 `prop-reorganize` 呼叫，綱要的動作在工具是 0.9.0 以上時，用 `outline check`、`outline locators`、`outline status` 做寫入檢查、來源指標與狀態的第一段指令；工具沒裝或較舊時用自己的 `jq` 指令（#102）。
 被取代的四支 Python 版（`reorder-ledger.py`、`derive-paragraphs.py`、`audit-symbols.py`、`audit-citations.py`）
 2026-11-21 退役，見〈例外〉第 5 類。
 其餘受追蹤的可執行程式碼是 72 個 Python 檔、6 個 shell 檔，
@@ -100,10 +100,10 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
    - `plugins/propositions/docs/skill-setup/outline-actions.md` 的指令區塊（#75），整個區塊都算：交給 `jq` 執行的程式，
      以及同一個區塊裡把 `jq`、`git`、`realpath`、`find` 這些現成工具接起來的 shell 指令。它們做這些事：
      找出 repo 的根目錄並建立暫存目錄、檢查主稿件、每次呼叫開頭的守門、列出帳冊並比對帳冊指到哪一份稿件、
-     確認還沒有綱要檔、三個綱要檔的寫入檢查、來源指標的列舉與計數、指向另一份綱要的參照的列舉與確認（#92）、列出可讀的 `.tex` 檔、
+     確認還沒有綱要檔、綱要各檔的寫入檢查（含互斥段落的組，#99）、來源指標的列舉與計數、指向另一份綱要的參照的列舉與確認（#92）、列出可讀的 `.tex` 檔、
      決定 root 是綱要目錄所在的 repository（#91）、把暫存的綱要檔寫進綱要目錄、顯示綱要目錄、使用中的 id、狀態與差異、
      保留展示給作者的副本並記下展示了哪些節、確認紀錄的組裝與追加前的檢查。這 16 項涵蓋那份檔現有的
-     22 段指令。#165 之前，同樣的指令區塊在綱要的 skill 自己的 SKILL.md 裡；#165 把那個 skill 依動作拆開，
+     27 段指令。#165 之前，同樣的指令區塊在綱要的 skill 自己的 SKILL.md 裡；#165 把那個 skill 依動作拆開，
      本文整份搬成這份檔，沒有新增任何區塊。
 
    清單裡的這一份可以修改，也可以在同一份檔裡加指令區塊；不得在別的 skill 或文件裡比照新增，
@@ -112,9 +112,10 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
    幾個工具接起來」就比照辦理。
 
    **退場條件**：`propositions` CLI 的子命令涵蓋上面列的每一項工作之後，把這份檔的指令區塊換成
-   呼叫子命令，然後刪掉這一條例外。#78 做的是寫入檢查、來源指標與狀態三項；其餘幾項還沒有子命令時，
-   那幾項照這一條留著，這一條也留著。plugin 鎖定的 binary（0.2.0）已有綱要的三個子命令，但 16 項裡只有 3 項
-   有子命令（#102）；在那之前，skill 的確定性檢查只能交給使用者機器上已有的工具。
+   呼叫子命令，然後刪掉這一條例外。16 項裡有 3 項有子命令（#78：寫入檢查、來源指標與狀態）；
+   從 #102 起，工具裝了而且是 0.9.0 以上時，這 3 項由子命令做。其餘幾項還沒有子命令，照這一條留著。
+   這 3 項的 `jq` 也留著：binary 只有 macOS 版，維護者 2026-12-25 決定沒有 binary 的平台繼續用 `jq`。所以退場還要
+   另一個條件：維護者決定綱要的動作不再支援沒有 binary 的平台。
 5. **已退役的 Python 工具留下的退役提示。** 這是封閉清單，目前只有這幾個檔：
    - `plugins/propositions/scripts/` 的 `reorder-ledger.py`、`derive-paragraphs.py`、`audit-symbols.py`、
      `audit-citations.py`；

@@ -68,7 +68,13 @@ OUTDIR='<outline directory>'
 ```
 
 Every section has to stand as approved, and so does the order of sections; otherwise stop and say
-that the outline has to be approved as a whole first. The preconditions of W1 of `/propositions:prop-write` hold as well.
+that the outline has to be approved as a whole first. When the directory holds
+`outline-choices.jsonl`, read it (`docs/OUTLINE.md`, "Paragraphs of which only some will stay"):
+while a group has no `chosen`, stop and name it to the author. The records of the options that were
+not chosen are not part of the rewrite and are not in the map. The installed command may not know
+that file yet: when, after G2, `outline/` of the staging directory has no copy of it, stop, and say
+that the paragraphs that do not stay are first left out of the outline with
+`/propositions:prop-outline-revise`. The preconditions of W1 of `/propositions:prop-write` hold as well.
 
 **G2 — Prepare.**
 
@@ -99,7 +105,9 @@ line, and in each section its paragraph records in order. A record that carries 
 block its `from` names, copied character for character with only the changes its `edits` lists. Any
 other record says its points, in order: where a sentence of the passages its `from` names still
 says a point, keep that sentence as it is written, so that its proposition is found again in G4.
-A point with `pending` gets `{PENDING: <the pending text>}`; results, numbers and citations follow
+A record that carries `enters_with` or `hands_on` allows a topic sentence, linking sentences and,
+with `"order": "free"`, another order of its points, as O2 of `/propositions:prop-write` says and no
+further. A point with `pending` gets `{PENDING: <the pending text>}`; results, numbers and citations follow
 the rules of O2 of `/propositions:prop-write`, and so does what comes first (an example, a definition or a result whose question
 nothing earlier raises is told to the author in G8). Keep what is not a paragraph as it was: the preamble, `\begin{document}`, the
 title, the bibliography, `\end{document}`. Change an included file only when the outline moves
@@ -110,8 +118,10 @@ to R6 there, and R8 for the new propositions) on the staged ledger and the stage
 
 - In its retire step, the replacements of a proposition that is not found again are the new
   propositions of the paragraph whose record names, in `from`, the passage the proposition stood
-  in. A proposition in a passage no record names is retired with no replacement: its text was
-  dropped. Say which propositions are retired and with what.
+  in, other than its topic sentence and its linking sentences (`commentary` with the move
+  `transition`): these make no claim, so no citation may be moved to one. When only those are new, it has no
+  replacement. A proposition in a passage no record names is retired with no replacement: its text
+  was dropped. Say which propositions are retired and with what.
 - Run its commands on the staged paths (`--jsonl <staged ledger> --tex <staged main file>`), never
   on the ledger.
 - When the passage moved to another document (the second of the two runs), its replacements are
@@ -162,6 +172,8 @@ that paragraph in two files of the staging directory; dispatch them together. Th
   ledger, the two sidecars);
 - how many propositions were found again, retired (and with which replacements), and added;
 - the placeholders and their lines;
+- each topic sentence and linking sentence written because its record allows it, and each paragraph
+  whose points stand in another order than its record's;
 - each example, definition or result whose question nothing before it raises (G3), or that there
   is none;
 - the readers' findings, record by record.
