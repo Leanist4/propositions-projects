@@ -13,9 +13,9 @@ the names used before version 0.23.0.
 
 A flow, the plan of an article written as the steps a reader takes, is judged here, by
 `propositions:prop-proofread`, and so is whether a manuscript written from it still says what it
-says; it is laid out, revised, approved, reported on and brought into line with its manuscript by
+says; it is laid out, revised, approved, reported on, turned into sentences and brought into line with its manuscript by
 the skills of the `flow` plugin, `flow:flow-draft`, `flow:flow-revise`, `flow:flow-approve`,
-`flow:flow-status` and `flow:flow-sync`, which its own skill table lists.
+`flow:flow-status`, `flow:flow-write` and `flow:flow-sync`, which its own skill table lists.
 
 | Works on | What you ask | Skill |
 |---|---|---|

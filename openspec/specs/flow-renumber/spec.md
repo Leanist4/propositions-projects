@@ -542,8 +542,8 @@ The requirements of the capability `flow-file` on identifiers (an id is not give
 | Where | What a test of this repository finds there |
 | ----- | ------------------------------------------ |
 | `openspec/specs/flow-file/spec.md` | the sentence `The prefix of a position id SHALL NOT change afterwards` and the sentence `An id that has left the flow SHALL NOT be given to another position.` |
-| `openspec/specs/flow-skills/spec.md` | the words `SHALL ship exactly these five skills, each in` |
-| `plugins/flow/skills/` | the five directories `flow-approve`, `flow-draft`, `flow-revise`, `flow-status` and `flow-sync`, none of which calls the commands, and no other |
+| `openspec/specs/flow-skills/spec.md` | the words `SHALL ship exactly these six skills, each in` |
+| `plugins/flow/skills/` | the six directories `flow-approve`, `flow-draft`, `flow-revise`, `flow-status`, `flow-sync` and `flow-write`, none of which calls the commands, and no other |
 | every file under `plugins/` | none of `flow renumber`, `renumber-check`, `propositions flow id` and `RENUMBER_v` |
 
 ---

@@ -11,6 +11,12 @@ history and the issues they name.
 
 ### Added
 
+- `flow:flow-write` writes the sentences of an article from its flow, and rewrites a manuscript that exists to follow its flow
+  by the same procedure (#189). It asks once for a closed list of style rules, makes the table of environments once, writes
+  one section as a trial, shows each section before it is written, and leaves the check of its text to the agreement check of
+  `propositions:prop-proofread`. `WRITING.md` beside the flow keeps the record. `docs/FLOW.md` says what follows the flow and
+  what follows the manuscript, how a paragraph with its topic sentence and a destination are recorded, and that a statement
+  stands once.
 - `flow`: the order of a flow has six properties, written in `docs/FLOW.md` and reported by the sequential reading with the
   kinds it has: cases are framed, a topic is treated once, the reader is not left with a question, the general case comes
   first, and a complete example that comes later can be announced. Three operations change the order without changing the

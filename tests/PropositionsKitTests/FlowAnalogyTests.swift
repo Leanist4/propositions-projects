@@ -165,6 +165,9 @@ struct FlowAnalogyDocsTests {
             "take a mark out of a position the change no longer leaves resting only on analogy",
             "each step this run marked as supported only by analogy with the direct evidence that is missing",
         ],
+        "flow-write": [
+            "the support as the position gives it, said as an analogy and no more",
+        ],
         "flow-status": [
             "the steps marked as supported only by analogy whose mark is still open",
             "Supported only by analogy, still open: <each id with the direct evidence that is missing, or none>",

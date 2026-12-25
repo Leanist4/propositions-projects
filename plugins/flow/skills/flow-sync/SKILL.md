@@ -201,4 +201,4 @@ The report gives no verdict on the flow as a whole: it says which checks were ma
 | lay out a new flow | `flow:flow-draft` |
 | record that the author approves the flow | `flow:flow-approve` |
 | say which version a flow is at and what is missing | `flow:flow-status` |
-| change the manuscript to follow the flow | not this plugin |
+| change the manuscript to follow the flow | `flow:flow-write` |
