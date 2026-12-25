@@ -451,7 +451,8 @@ takes it back into the article, `dropped` and `moved_to` are removed together.
 
 **Which part.** A section record can carry `part`: `main`, `appendix` or
 `supplement`. It says which part of this article the section is in; it does
-not change the order of the sections or what the premise check does. `role`
+not change the order of the sections or what the premise check does, except
+that its eighth kind does not compare across parts. `role`
 says what a section does in the argument and `part` where it is printed: an
 appendix of proofs has the `role` `proofs` and the `part` `appendix`.
 

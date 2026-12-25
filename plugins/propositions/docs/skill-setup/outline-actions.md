@@ -1009,7 +1009,9 @@ while a command runs.
      answers as `opens` and `discharges`, as revise says ("Planned commitments"); when the author
      names none, no record carries either key. A promise the author gives no answering place for
      is named to the author again when the outline is shown. The main claim the author wants to
-     argue is a point of the paragraph that states it. Never make up a promise or a claim.
+     argue is a point of the paragraph that states it. Never make up a promise or a claim. Leave
+     this question out while the outline has no paragraph record, since only those carry the two
+     keys, and say when showing the outline that the promises are asked for with the paragraphs.
    - Whether the paragraphs are to say what they are for (`docs/OUTLINE.md`, "What a paragraph is
      for"). When the author wants it, propose `enters_with` and `hands_on` for each paragraph
      record from its points and its neighbours, `order` only where the points can stand in any

@@ -95,7 +95,8 @@ history and the issues they name.
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 - A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
   has when it begins, and `hands_on`, what it leaves the reader with (#140). Both are optional, and an
-  outline without them is read and written as before. A paragraph written from a record that carries one
+  outline without them is read and written as before, except that `outline-point-reader` now also reports
+  a paragraph whose points stand in another order than its record gives them, which the writing rule never allowed. A paragraph written from a record that carries one
   may open with a topic sentence, hold linking sentences and, with `"order": "free"`, make its points in
   another order; neither sentence may make a claim that no point states, and `outline-point-reader` reports
   one that does, and an order the record does not leave free. The vocabulary of moves has `transition` for
