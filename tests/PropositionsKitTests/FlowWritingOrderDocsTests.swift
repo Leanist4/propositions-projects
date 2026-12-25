@@ -19,6 +19,10 @@ struct FlowWritingOrderDocsTests {
         text.components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
     }
 
+    /// The text with each run of white space, a line break included, as one space: rewrapping a paragraph neither
+    /// hides a phrase nor makes one.
+    static func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+
     /// The lines after `heading` up to the next heading of the same or a higher level.
     static func section(_ text: String, heading: String) -> String? {
         let lines = lines(of: text)
@@ -38,13 +42,15 @@ struct FlowWritingOrderDocsTests {
         if lines.first == "---", let close = lines.dropFirst().firstIndex(of: "---") { from = close + 1 }
         guard let title = lines[from...].firstIndex(where: { $0.hasPrefix("# ") }) else { return nil }
         var index = title + 1
-        while index < lines.count, lines[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { index += 1 }
+        // A heading that follows the title at once is not the opening.
+        while index < lines.count,
+              lines[index].hasPrefix("#") || lines[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { index += 1 }
         var paragraph: [String] = []
         while index < lines.count, !lines[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             paragraph.append(lines[index])
             index += 1
         }
-        return paragraph.isEmpty ? nil : paragraph.joined(separator: " ")
+        return paragraph.isEmpty ? nil : flat(paragraph.joined(separator: " "))
     }
 
     /// The text of a description before its first colon.
@@ -57,7 +63,8 @@ struct FlowWritingOrderDocsTests {
 
     /// What keeps a README from describing both orders of writing; empty when it does.
     static func readmeProblems(_ readme: String) -> [String] {
-        guard let body = section(readme, heading: heading) else { return ["no section headed \(heading)"] }
+        guard let text = section(readme, heading: heading) else { return ["no section headed \(heading)"] }
+        let body = flat(text)
         var problems = draftFirstSkills.filter { !body.contains("`\($0)`") }.map { "the section does not name `\($0)`" }
         if !body.contains("not yet tested") { problems.append("the section lacks the words `not yet tested`") }
         return problems
@@ -65,6 +72,7 @@ struct FlowWritingOrderDocsTests {
 
     /// What keeps two descriptions of the plugin from agreeing and giving no single order; empty when they do.
     static func descriptionProblems(own: String, listed: String) -> [String] {
+        let own = flat(own), listed = flat(listed)
         var problems: [String] = []
         if !own.contains(":") || !listed.contains(":") { problems.append("a description has no colon") }
         if beforeFirstColon(own) != beforeFirstColon(listed) { problems.append("the descriptions differ before the first colon") }
@@ -88,7 +96,8 @@ struct FlowWritingOrderDocsTests {
     /// the flow is read; empty when it says so. `flow:flow-revise` starts a new version only after the whole
     /// flow has been read, so content put off to the next version is settled after the reading.
     static func settleProblems(_ readme: String) -> [String] {
-        guard let body = section(readme, heading: heading) else { return ["no section headed \(heading)"] }
+        guard let text = section(readme, heading: heading) else { return ["no section headed \(heading)"] }
+        let body = flat(text)
         var problems = settleWords.filter { !body.contains($0) }.map { "the section lacks the words `\($0)`" }
         if body.contains(laterVersion) { problems.append("the section says `\(laterVersion)`") }
         return problems
@@ -248,6 +257,15 @@ struct FlowWritingOrderDocsTests {
                 "a section without the words at once was accepted")
         #expect(!Self.settleProblems(readme("Settle it as a change the author says to apply at once, before the flow is read.")).isEmpty,
                 "a section without the words within version 1 was accepted")
+    }
+
+    // spec-example: flow-skills / wrapped phrases and a heading after the title
+    @Test func `A phrase is found over a line break, and a heading is not the opening`() {
+        func readme(_ text: String) -> String { "# flow\n\n\(Self.heading)\n\n\(text)\n\n## Files\n" }
+        #expect(Self.settleProblems(readme("Settle it before the flow\nis read, as a change within  version 1 that the author says to apply at\nonce.")).isEmpty)
+        #expect(!Self.settleProblems(readme("Settle it before the flow is read, within version 1, at once, or else in the next\nversion.")).isEmpty)
+        #expect(!Self.readmeOpeningProblems("# flow\n\nA flow is approved before its\nsentences are written.\n").isEmpty)
+        #expect(!Self.readmeOpeningProblems("# flow\n## Skills\n\nA flow is approved before its sentences are written.\n").isEmpty)
     }
 
     enum Opening { case readme, flowApprove }

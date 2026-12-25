@@ -9,34 +9,86 @@ public enum OutlineStatus {
         public let description: String
     }
 
-    public static func lines(_ outline: Outline) throws -> [String] {
-        func records(_ lines: [OutlineLine], _ name: String) throws -> [JSONValue] {
-            try lines.map { line in
-                guard let value = line.value, value.isObject else {
-                    throw Failure(description: "\(name) line \(line.number) is not a JSON object")
-                }
-                return value
-            }
-        }
-        let sections = try records(outline.sections, Outline.sectionFile)
-        let paragraphs = try records(outline.paragraphs, Outline.paragraphFile)
-        let approvals = try records(outline.approvals ?? [], Outline.approvalFile)
-
+    /// The three files read as records: what both `outline status` and `outline show` go by.
+    struct Reading {
         struct Entry { let section: JSONValue; let paragraphs: [JSONValue] }
-        var entries: [[Entry]] = []
-        for approval in approvals {
-            guard let list = approval["sections"]?.array else {
-                throw Failure(description: "a record of the approvals file does not hold a list of sections, each with its section and its paragraphs")
+        let sections: [JSONValue]
+        let paragraphs: [JSONValue]
+        let approvals: [JSONValue]
+        /// The entries of each approval record, in the order of the file.
+        let entries: [[Entry]]
+
+        init(_ outline: Outline) throws {
+            func records(_ lines: [OutlineLine], _ name: String) throws -> [JSONValue] {
+                try lines.map { line in
+                    guard let value = line.value, value.isObject else {
+                        throw Failure(description: "\(name) line \(line.number) is not a JSON object")
+                    }
+                    return value
+                }
             }
-            entries.append(try list.map { item in
-                guard let section = item["section"], section.isObject, let copies = item["paragraphs"]?.array,
-                      copies.allSatisfy(\.isObject) else {
+            sections = try records(outline.sections, Outline.sectionFile)
+            paragraphs = try records(outline.paragraphs, Outline.paragraphFile)
+            approvals = try records(outline.approvals ?? [], Outline.approvalFile)
+
+            var entries: [[Entry]] = []
+            for approval in approvals {
+                guard let list = approval["sections"]?.array else {
                     throw Failure(description: "a record of the approvals file does not hold a list of sections, each with its section and its paragraphs")
                 }
-                return Entry(section: section, paragraphs: copies)
-            })
+                entries.append(try list.map { item in
+                    guard let section = item["section"], section.isObject, let copies = item["paragraphs"]?.array,
+                          copies.allSatisfy(\.isObject) else {
+                        throw Failure(description: "a record of the approvals file does not hold a list of sections, each with its section and its paragraphs")
+                    }
+                    return Entry(section: section, paragraphs: copies)
+                })
+            }
+            self.entries = entries
         }
-        func id(_ record: JSONValue) -> JSONValue { record["id"] ?? .null }
+
+        static func id(_ record: JSONValue) -> JSONValue { record["id"] ?? .null }
+
+        func records(of section: JSONValue) -> [JSONValue] { paragraphs.filter { ($0["section"] ?? .null) == Self.id(section) } }
+
+        /// The latest approved copy of a section.
+        func latest(_ id: JSONValue) -> Entry? { entries.joined().last { Self.id($0.section) == id } }
+
+        /// The last approval of the whole outline.
+        var whole: Int? { approvals.indices.last { approvals[$0]["whole"] == .bool(true) } }
+
+        var order: [JSONValue] { sections.map(Self.id) }
+
+        /// The paragraph records that name no section.
+        var orphans: [JSONValue] { paragraphs.filter { record in !sections.contains { Self.id($0) == (record["section"] ?? .null) } } }
+
+        /// The ids of the sections removed since their approval.
+        var removed: [JSONValue] {
+            let whole = whole, currentOrder = order
+            func id(_ record: JSONValue) -> JSONValue { Self.id(record) }
+            // A section removed since its approval: its latest approved copy is in the last approval
+            // of the whole outline or in a record after it, and it is no longer in the section file.
+            var latestIndex: [(id: JSONValue, index: Int)] = []
+            for (index, list) in entries.enumerated() {
+                for entry in list {
+                    if let at = latestIndex.firstIndex(where: { $0.id == id(entry.section) }) {
+                        latestIndex[at].index = index
+                    } else {
+                        latestIndex.append((id(entry.section), index))
+                    }
+                }
+            }
+            var removed = latestIndex.filter { $0.index >= (whole ?? -1) && !currentOrder.contains($0.id) }.map(\.id)
+            if let whole, entries[whole].map({ id($0.section) }) == currentOrder { removed = [] }
+            removed.sort { ($0.string ?? "").unicodeScalars.lexicographicallyPrecedes(($1.string ?? "").unicodeScalars) }
+            return removed
+        }
+    }
+
+    public static func lines(_ outline: Outline) throws -> [String] {
+        let reading = try Reading(outline)
+        let sections = reading.sections, paragraphs = reading.paragraphs
+        let id = Reading.id
         func shown(_ value: JSONValue) -> String {
             if let text = value.string { return JSONValue.quoted(text) }
             return "null"
@@ -44,9 +96,8 @@ public enum OutlineStatus {
 
         var out: [String] = []
         for section in sections {
-            let current = paragraphs.filter { ($0["section"] ?? .null) == id(section) }
-            let latest = entries.joined().last { id($0.section) == id(section) }
-            if let latest {
+            let current = reading.records(of: section)
+            if let latest = reading.latest(id(section)) {
                 let stands = latest.section == section && latest.paragraphs == current
                 out.append("\(shown(id(section)))\t\(stands ? "stands as approved" : "differs from its latest approved copy")")
             } else {
@@ -54,33 +105,17 @@ public enum OutlineStatus {
             }
         }
 
-        let currentOrder = sections.map(id)
-        let whole = approvals.indices.last { approvals[$0]["whole"] == .bool(true) }
-        if let whole {
-            let same = entries[whole].map { id($0.section) } == currentOrder
+        if let whole = reading.whole {
+            let same = reading.entries[whole].map { id($0.section) } == reading.order
             out.append("order of sections\t\(same ? "stands as approved" : "differs from the last approval of the whole outline")")
         } else {
             out.append("order of sections\tno approval of the whole outline is on record")
         }
 
-        // A section removed since its approval: its latest approved copy is in the last approval
-        // of the whole outline or in a record after it, and it is no longer in the section file.
-        var latestIndex: [(id: JSONValue, index: Int)] = []
-        for (index, list) in entries.enumerated() {
-            for entry in list {
-                if let at = latestIndex.firstIndex(where: { $0.id == id(entry.section) }) {
-                    latestIndex[at].index = index
-                } else {
-                    latestIndex.append((id(entry.section), index))
-                }
-            }
-        }
-        var removed = latestIndex.filter { $0.index >= (whole ?? -1) && !currentOrder.contains($0.id) }.map(\.id)
-        if let whole, entries[whole].map({ id($0.section) }) == currentOrder { removed = [] }
-        removed.sort { ($0.string ?? "").unicodeScalars.lexicographicallyPrecedes(($1.string ?? "").unicodeScalars) }
+        let removed = reading.removed
         out.append("sections removed since their approval\t\(removed.count)" + (removed.isEmpty ? "" : "\t[" + removed.map(shown).joined(separator: ",") + "]"))
 
-        let orphans = paragraphs.filter { record in !sections.contains { id($0) == (record["section"] ?? .null) } }.map(id)
+        let orphans = reading.orphans.map(id)
         out.append("paragraph records that name no section\t\(orphans.count)" + (orphans.isEmpty ? "" : "\t[" + orphans.map(shown).joined(separator: ",") + "]"))
 
         let pending = paragraphs.reduce(0) { count, record in

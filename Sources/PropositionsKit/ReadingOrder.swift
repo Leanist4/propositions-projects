@@ -24,6 +24,25 @@ public enum InputTreeError: Error, Equatable, CustomStringConvertible {
     }
 }
 
+/// Where the files of an input tree come from. A check of files that were read before gives what
+/// it read (issue 131); for every other file, and by default, that is the disk.
+struct TreeSource {
+    /// One name for a file however it is spelled, which the tree is keyed by.
+    var place: (URL) -> URL = { $0.resolvingSymlinksInPath().standardizedFileURL }
+    /// Whether a place holds a file.
+    var exists: (URL) -> Bool = { url in
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && !isDirectory.boolValue
+    }
+    var read: (URL) -> String? = { try? String(contentsOf: $0, encoding: .utf8) }
+    /// The path a file is named by: links followed, letters as they are written (issue 154).
+    var named: (String) -> String = { ReadingOrder.following($0) }
+    /// Whether two paths, which differ in letter case at most, lead to one file.
+    var oneFile: @Sendable (URL, URL) -> Bool = { a, b in ReadingOrder.identity(a).map { $0 == ReadingOrder.identity(b) } ?? false }
+
+    static var disk: TreeSource { TreeSource() }
+}
+
 /// Where each file of a manuscript sits in reading order.
 ///
 /// A position is a list of numbers. Line L of the main file is `[L]`. Line c of the file that
@@ -37,7 +56,8 @@ public enum InputTreeError: Error, Equatable, CustomStringConvertible {
 /// number that tool counted, and a file name is the name it wrote. So lines end where that tool
 /// ends them (line feed, carriage return, or the two together), and the prefix `main.tex`
 /// always means the main file. The tree itself is read by this type's own rules, not by the
-/// Python `resolve_input_tree` (issue 94 lists where the two differ); for a manuscript on
+/// Python `resolve_input_tree` (the specification `multifile-manuscript-support` lists where the two
+/// differ, and both are tested on `tests/fixtures/input-tree-cases.json`); for a manuscript on
 /// which they differ, the order here is the order of this tree.
 public struct ReadingOrder: Sendable {
     public static let maxDepth = 3
@@ -45,6 +65,9 @@ public struct ReadingOrder: Sendable {
     /// The prefix of every position in an included file, keyed by its path relative to the
     /// directory of the main file (`../shared/defs.tex` for a file outside it).
     private let prefixes: [String: [Int]]
+    /// The directory of the main file.
+    private let root: URL
+    private let oneFile: @Sendable (URL, URL) -> Bool
     /// The name of the main file, without its directory.
     public let mainName: String
     /// Files in the order they are first included, the main file first.
@@ -53,15 +76,14 @@ public struct ReadingOrder: Sendable {
     public let skippedImports: [String]
 
     public init(mainFile: URL) throws {
-        try self.init(mainFile: mainFile, read: { try? String(contentsOf: $0, encoding: .utf8) })
+        try self.init(mainFile: mainFile, source: .disk)
     }
 
-    /// The tree read through `read`, which gives the text of a file of the tree (issue 131: a
-    /// check reads the bytes it was handed, not the file again). A file is still looked up on disk
-    /// to find out whether it exists.
-    public init(mainFile: URL, read: (URL) -> String?) throws {
-        let main = mainFile.resolvingSymlinksInPath().standardizedFileURL
+    init(mainFile: URL, source: TreeSource) throws {
+        let main = source.place(mainFile)
         let root = main.deletingLastPathComponent()
+        // The same directory in the letters it was given in: the names of the files are taken from here.
+        let written = URL(fileURLWithPath: source.named(mainFile.path)).deletingLastPathComponent()
         // Paths are compared as `String`s, and `String` equality is canonical equivalence, so
         // `é.tex` written as one code point or as `e` plus a combining accent is one key. That is
         // deliberate (issue 105): APFS, in both its variants, and HFS+ treat the two names as one
@@ -76,7 +98,7 @@ public struct ReadingOrder: Sendable {
             if stack.count > ReadingOrder.maxDepth {
                 throw InputTreeError.tooDeep(file: name, limit: ReadingOrder.maxDepth)
             }
-            guard let text = read(url) else {
+            guard let text = source.read(url) else {
                 throw InputTreeError.unreadable(file: name)
             }
             var environment: String?  // the verbatim-like environment the scan is inside, if any
@@ -89,11 +111,8 @@ public struct ReadingOrder: Sendable {
                         throw InputTreeError.absolute(target: target, in: name, line: lineNumber)
                     }
                     let relative = target.hasSuffix(".tex") ? target : target + ".tex"
-                    let child = root.appendingPathComponent(relative).resolvingSymlinksInPath().standardizedFileURL
-                    var isDirectory: ObjCBool = false
-                    guard FileManager.default.fileExists(atPath: child.path, isDirectory: &isDirectory),
-                          !isDirectory.boolValue
-                    else {
+                    let child = source.place(root.appendingPathComponent(relative))
+                    guard source.exists(child) else {
                         throw InputTreeError.missing(target: relative, in: name, line: lineNumber)
                     }
                     let chain = stack + [url]
@@ -102,7 +121,7 @@ public struct ReadingOrder: Sendable {
                     }
                     if seen.contains(child.path) { continue }  // counted where it is first included
                     seen.insert(child.path)
-                    let key = ReadingOrder.relativePath(of: child, from: root)
+                    let key = ReadingOrder.relativePath(of: URL(fileURLWithPath: source.named(written.path + "/" + relative)), from: written)
                     let childPrefix = prefix + [lineNumber, offset + 1]
                     prefixes[key] = childPrefix
                     files.append(key)
@@ -113,6 +132,8 @@ public struct ReadingOrder: Sendable {
 
         try visit(main, name: main.lastPathComponent, prefix: [], stack: [])
         self.prefixes = prefixes
+        self.root = root
+        self.oneFile = source.oneFile
         self.mainName = main.lastPathComponent
         self.files = files
         self.skippedImports = skipped
@@ -126,18 +147,68 @@ public struct ReadingOrder: Sendable {
     /// itself called `main.tex`, beside a main file of another name, can therefore not be named
     /// by a location. A file written from the root of the file system is in no tree.
     public func position(file: String?, line: Int) -> [Int]? {
-        guard let file else { return [line] }
+        guard let name = name(of: file) else { return nil }
+        return name == "main.tex" ? [line] : prefixes[name].map { $0 + [line] }
+    }
+
+    /// The position of a line of the file at `index` in `files`. Unlike a location, an index names every
+    /// file, an included one that is itself called `main.tex` too.
+    func position(ofFileAt index: Int, line: Int) -> [Int] {
+        index == 0 ? [line] : (prefixes[files[index]] ?? []) + [line]
+    }
+
+    /// The tree's name for the file a location names, `main.tex` for the main file, or `nil` when no file
+    /// of the tree is meant. A name that differs from the tree's in letter case only names the same file
+    /// where the disk says so (issue 154): on a volume that ignores letter case, and on no other.
+    func name(of file: String?) -> String? {
+        guard let file, file != "main.tex" else { return "main.tex" }
         if file.hasPrefix("/") { return nil }
         let key = ReadingOrder.normalise(file)
-        if key == "main.tex" { return [line] }
-        if let prefix = prefixes[key] { return prefix + [line] }
-        return nil
+        if key == "main.tex" || prefixes[key] != nil { return key }
+        // An included file of the name `main.tex`, in whatever letter case the `\input` writes it, is never matched
+        // by letter case (issue 246).
+        return files.dropFirst().first { $0.compare("main.tex", options: .caseInsensitive) != .orderedSame && isOneFile($0, key) }
+    }
+
+    /// Whether two names, relative to the directory of the main file, differ in letter case at most and
+    /// lead to one file.
+    func isOneFile(_ a: String, _ b: String) -> Bool {
+        guard a.compare(b, options: .caseInsensitive) == .orderedSame else { return false }
+        return a == b || oneFile(root.appendingPathComponent(a), root.appendingPathComponent(b))
+    }
+
+    /// The device and the number of a file, links followed.
+    fileprivate static func identity(_ url: URL) -> [UInt64]? {
+        var info = stat()
+        guard stat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        return [UInt64(bitPattern: Int64(info.st_dev)), UInt64(info.st_ino)]
     }
 
     /// Whether position `a` comes strictly before position `b`.
     public static func precedes(_ a: [Int], _ b: [Int]) -> Bool {
         for (x, y) in zip(a, b) where x != y { return x < y }
         return a.count < b.count
+    }
+
+    /// The path with every symbolic link on it followed and every other part as it is written, which is
+    /// what `Path.resolve` of the Python tools gives. `resolvingSymlinksInPath` also writes each part in
+    /// the letter case it has on disk, so its name for a file is not theirs (issue 154).
+    static func following(_ path: String) -> String {
+        func parts(_ path: String) -> [String] { path.unicodeScalars.split(separator: "/").map { String($0) } }
+        var rest = Array(parts(path).reversed())
+        var out: [String] = []
+        var links = 0
+        while let part = rest.popLast() {
+            if part == "." { continue }
+            if part == ".." { _ = out.popLast(); continue }
+            let here = "/" + (out + [part]).joined(separator: "/")
+            // A path with more links than this is a loop, which the check that the file exists has refused.
+            guard links < 100, let target = try? FileManager.default.destinationOfSymbolicLink(atPath: here) else { out.append(part); continue }
+            links += 1
+            if target.unicodeScalars.first == "/" { out = [] }
+            rest += parts(target).reversed()
+        }
+        return "/" + out.joined(separator: "/")
     }
 
     /// The path of `url` relative to the directory `root`, with `..` where it leaves it.
@@ -188,8 +259,9 @@ enum LatexLine {
         return lines
     }
 
-    /// The line with each `\verb|…|` and `\lstinline|…|` on it, delimiters included, and the braced
-    /// argument of `\url`, `\path`, `\nolinkurl` and `\href`, replaced by spaces: a command written
+    /// The line with each `\verb|…|`, `\Verb|…|`, `\lstinline|…|` and `\mintinline{…}|…|` on it,
+    /// delimiters included, the braced argument of `\url`, `\path`, `\nolinkurl` and `\href`, and the
+    /// command or character after `\string`, replaced by spaces: a command written
     /// there as an example (`\verb|\input{x}|`) is not read, nor is a `%` there a comment. A span
     /// that does not close on the line is left as it is.
     static func maskingLiteralText(_ line: String) -> String {
@@ -204,13 +276,27 @@ enum LatexLine {
             let name = String(chars[(index + 1)..<end])
             var at = end
             switch name {
-            case "verb", "lstinline":
-                if name == "verb", at < chars.count, chars[at] == "*" { at += 1 }
-                if name == "lstinline", at < chars.count, chars[at] == "[", let options = LatexText.group(chars, at: at) {
+            case "string":
+                while at < chars.count, chars[at] == " " || chars[at] == "\t" { at += 1 }
+                index = end
+                guard at < chars.count, chars[at] != "%" else { continue }
+                var stop = at + 1
+                if chars[at] == "\\" {
+                    guard stop < chars.count else { continue }
+                    if chars[stop].isLetter { while stop < chars.count, chars[stop].isLetter { stop += 1 } } else { stop += 1 }
+                }
+                blank(end..<stop)
+                index = stop
+            case "verb", "Verb", "lstinline", "mintinline":
+                if name == "verb" || name == "Verb", at < chars.count, chars[at] == "*" { at += 1 }
+                if name != "verb", at < chars.count, chars[at] == "[", let options = LatexText.group(chars, at: at) {
                     at = options.end
                 }
+                if name == "mintinline", at < chars.count, chars[at] == "{", let language = LatexText.group(chars, at: at) {
+                    at = language.end
+                }
                 guard at < chars.count, !chars[at].isLetter, !chars[at].isWhitespace else { index = end; continue }
-                if name == "lstinline", chars[at] == "{", let group = LatexText.group(chars, at: at) {
+                if name != "verb", chars[at] == "{", let group = LatexText.group(chars, at: at) {
                     blank(end..<group.end)
                     index = group.end
                     continue

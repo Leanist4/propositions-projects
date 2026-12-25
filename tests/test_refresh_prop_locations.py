@@ -12,7 +12,9 @@ tool (issue #123):
 """
 from __future__ import annotations
 
+import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +23,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "refresh-prop-locations.py"
+
+sys.path.insert(0, str(REPO_ROOT / "plugins" / "propositions" / "scripts"))
+from _lib import normalize  # noqa: E402
 
 
 def _write_pair(tmp_path: Path, props: list[dict], tex: str) -> tuple[Path, Path]:
@@ -608,7 +613,7 @@ def test_delimiter_inside_a_comment_is_not_taken(tmp_path: Path):
     jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
     result = _run(jsonl, tex_path)
     assert result.returncode == 0, result.stderr
-    assert _read_props(jsonl)[0]["location"] == "main.tex:L3", result.stderr
+    assert _read_props(jsonl)[0]["location"] == "main.tex:L1-L4", result.stderr
 
 
 def test_delimiter_that_closes_other_text_is_not_taken(tmp_path: Path):
@@ -792,3 +797,434 @@ def test_braced_verb_argument_ends_at_its_brace(tmp_path: Path):
     # spec-example: location-refresh / a braced \verb argument ends at its brace
     lines = ["Use \\verb{x} \\[", "x=1.", "\\]"]
     _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
+
+
+def _location_of(tmp_path: Path, lines: list[str], own: list[str], stored: str) -> str:
+    prop = _prop("51", "\n".join(own), stored)
+    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 0, result.stderr
+    return _read_props(jsonl)[0]["location"]
+
+
+SAME_BUT_FOR_WHAT_IS_NOT_PRINTED = [
+    # a comment, or a label, that the text leaves out
+    (["\\[", "x=1,", "% note", "y=2.", "\\]"], ["\\[", "x=1,", "y=2.", "\\]"]),
+    (["\\begin{equation}", "\\label{eq}", "x=1.", "\\end{equation}"], ["\\begin{equation}", "x=1.", "\\end{equation}"]),
+    (["\\begin{equation}\\label{eq}", "x=1.", "\\end{equation}"], ["\\begin{equation}", "x=1.", "\\end{equation}"]),
+    (["\\begin{align*} \\label{a}\\label{b} % two", "x=1.", "\\label{c}\\end{align*}"], ["\\begin{align*}", "x=1.", "\\end{align*}"]),
+    # other runs of white space
+    (["Let", "\\[", " x =  1,", " y=2.", "\\]"], ["Let", "\\[", " x = 1,", " y=2.", "\\]"]),
+    (["\\begin{theorem}", "", "x =  1.", "", "\\end{theorem}"], ["\\begin{theorem}", "", "x = 1.", "", "\\end{theorem}"]),
+    # the text on one line, or wrapped in another way
+    (["Let", "\\[", " x=1,", " \\qquad y=2.", "\\]"], ["Let \\[ x=1, \\qquad y=2. \\]"]),
+    (["Let", "\\[", "x=1,", "y=2.", "\\]"], ["Let \\[ x=1, y=2.", "\\]"]),
+    (["\\[", "x=1,", "y=2.", "\\] % end"], ["\\[ x=1, y=2. \\]"]),
+    (["$$", "x=1,", "% note", "y=2.", "$$"], ["$$", "x=1,", "y=2.", "$$"]),
+    # other text on the line of a delimiter
+    (["So \\[", "x=1.", "\\] and then"], ["\\[ x=1. \\]"]),
+]
+
+
+@pytest.mark.parametrize("stored", ["", "short", "long", "drifted"])
+@pytest.mark.parametrize("lines, own", SAME_BUT_FOR_WHAT_IS_NOT_PRINTED)
+def test_the_location_covers_a_text_that_differs_in_what_is_not_printed(tmp_path: Path, lines, own, stored):
+    # spec-example: location-refresh / the text differs from the manuscript only in what is not printed
+    last = 2 + len(lines)
+    location = {"": f"L3-L{last}", "short": "L4", "long": f"L2-L{last + 1}", "drifted": f"L1-L{last - 2}"}[stored]
+    got = _location_of(tmp_path, ["Before.", "% start"] + lines + ["% end", "After."], own, "main.tex:" + location)
+    assert got == f"main.tex:L3-L{last}"
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored, expected",
+    [
+        # past the text's own closing line
+        (["\\[", "x=1,", "% note", "y=2.", "\\]", "\\["], ["\\[", "x=1,", "y=2.", "\\]"], "L1-L6", "L1-L5"),
+        (["\\[", "x =  1.", "\\]", "\\[", "\\]"], ["\\[", "x = 1.", "\\]"], "L1-L5", "L1-L3"),
+        # the closing line of the list around it
+        (["\\begin{itemize}", "\\item a", "\\begin{itemize}", "\\item b", "\\end{itemize}", "\\end{itemize}"],
+         ["\\begin{itemize}", "\\item b", "\\end{itemize}"], "L3-L6", "L3-L5"),
+        (["\\begin{itemize}", "\\item a", "\\begin{itemize}", "\\item b =  1", "\\end{itemize}", "\\end{itemize}"],
+         ["\\item b = 1", "\\end{itemize}"], "L4-L6", "L4-L5"),
+        (["\\begin{center}", "\\begin{center}", "a =  1", "\\end{center}", "\\end{center}"],
+         ["\\begin{center}", "a = 1", "\\end{center}"], "L1-L5", "L2-L4"),
+        # the text has no closing line of its own
+        (["Let", "\\[", " x =  1.", "\\]"], ["Let", "\\[", " x = 1."], "L1-L4", "L1-L3"),
+        # a delimiter that belongs to the text before
+        (["$$", "a", "$$", "b =  1", "After."], ["$$", "b = 1", "$$"], "L3-L4", "L4"),
+        # a blank line the text does not have, or other text, in between
+        (["x =  1.", "", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
+        (["x =  1.", "Other.", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
+        # a delimiter that is only in a comment or in literal text
+        (["\\[ x =  1.", "% \\]"], ["\\[ x = 1.", "\\]"], "L1-L2", "L1"),
+        (["$$", "a", "$$", "b =  1", "$$"], ["$$", "b = 1", "$$"], "L3-L5", "L4"),
+        # past the end of the file
+        (["\\[", "x =  1.", "\\]"], ["\\[", "x = 1.", "\\]"], "L1-L9", "L1-L3"),
+    ],
+)
+def test_a_line_that_is_not_of_the_text_is_not_covered(tmp_path: Path, lines, own, stored, expected):
+    # spec-example: location-refresh / a line that is not of the text is not covered
+    assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{expected}"
+
+
+@pytest.mark.parametrize(
+    "literal",
+    [
+        ["\\string\\["],
+        ["\\string \\["],
+        ["\\string%", "\\["],
+        ["\\string\\\\\\string\\["],
+        ["\\string", "\\["],  # the token may stand on the next line
+        ["\\string% one", "  % two", "%", "\\["],  # after any number of comments
+    ],
+)
+def test_a_delimiter_after_string_is_not_one(tmp_path: Path, literal):
+    # spec-example: location-refresh / a delimiter after \string is not one
+    lines = ["\\["] + literal + ["x=1.", "\\]"]
+    prop = _prop("50", "\\[\nx=1.\n\\]", f"main.tex:L{len(lines) - 1}")
+    jsonl, tex_path = _write_pair(tmp_path, [prop], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 0, result.stderr
+    assert _read_props(jsonl)[0]["location"] == f"main.tex:L{len(lines) - 1}", result.stderr
+
+
+def test_a_dollar_after_string_does_not_change_the_count(tmp_path: Path):
+    # spec-example: location-refresh / a dollar after \string does not change the count
+    lines = ["Type \\string$ here."] + DISPLAY
+    _unchanged_case(tmp_path, lines, DISPLAY, "main.tex:L2-L5")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [["Print \\char`$ and \\string\\"], ["Text $p \\string % c", "\\"], ["Text $p \\string\\"]],
+)
+def test_a_line_end_after_string_still_counts_toward_a_blank_line(tmp_path: Path, before):
+    # spec-example: location-refresh / a line end after \string still counts toward a blank line
+    lines = before + [""] + DISPLAY
+    first = len(before) + 2
+    _unchanged_case(tmp_path, lines, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        ["Where $\\text{a % {", "b}$ holds."],
+        ["$$ \\text{a % }", "$b$$c$} $$"],
+        ["$$ \\text{a \\% } $$"],
+        ["$$ \\hbox{\\url{http://x/a%20b}} $$"],
+        ["$$ \\hbox{\\verb|%}|} $$"],
+        ["$$ \\parbox{2cm % }", "}{$a$$b$} $$"],
+        ["$$ \\makebox[2cm % ]", "]{$a$$b$} $$"],
+    ],
+)
+def test_a_comment_in_a_text_box_is_a_comment(tmp_path: Path, before):
+    # spec-example: location-refresh / a comment in a text box is a comment
+    first = len(before) + 1
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        ["\\begin%", "{verbatim} $$ \\end{verbatim}"],
+        ["See \\href% note", "  {http://x/$$}{x}."],
+        ["$$ \\parbox% a", "[t]% b", "{2cm}% c", "{$a$$b$} $$"],
+        ["$$ \\text%", "{$a$$b$} $$"],
+        ["\\begin% one", "% two", "{verbatim} $$ \\end{verbatim}"],
+        ["See \\lstinline% c", "!$$! here."],
+    ],
+)
+def test_a_comment_between_a_control_word_and_its_argument_is_skipped(tmp_path: Path, before):
+    # spec-example: location-refresh / a comment between a control word and its argument is skipped
+    first = len(before) + 1
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize("command", ["\\verb", "\\url", "\\path"])
+def test_a_percent_sign_after_a_literal_command_is_a_character(tmp_path: Path, command):
+    # spec-example: location-refresh / a percent sign after a literal command is a character
+    lines = [f"See {command}%x% \\[", "x=1.", "\\]"]
+    _unchanged_case(tmp_path, lines, ["\\[", "x=1.", "\\]"], "main.tex:L1-L3")
+
+
+def test_a_comment_before_a_blank_line_is_not_skipped(tmp_path: Path):
+    # spec-example: location-refresh / a comment before a blank line is not skipped
+    lines = ["\\begin% c", "", "{verbatim}", "", "Let", "\\[", "x=1.", "\\]"]
+    _unchanged_case(tmp_path, lines, ["Let", "\\[", "x=1.", "\\]"], "main.tex:L5-L8")
+
+
+@pytest.mark.parametrize(
+    "open_, inner, close, own",
+    [
+        ("\\[ \\parbox{9cm}{", ["We have", "\\begin{align*}", "x &= 1", "\\end{align*}"], "} \\]", slice(0, 4)),
+        ("$$ \\fbox{\\parbox{9cm}{", ["We have", "\\[", "x=1.", "\\]"], "}} $$", slice(0, 4)),
+        ("$$ \\parbox{9cm}{", ["We have", "$$", "x=1.", "$$"], "} $$", slice(0, 4)),
+        ("$ \\text{", ["\\begin{tabular}{c}", "a", "\\end{tabular}"], "} $", slice(0, 3)),
+    ],
+)
+def test_a_delimiter_inside_a_text_box_is_live(tmp_path: Path, open_, inner, close, own):
+    # spec-example: location-refresh / a delimiter inside a text box is live
+    lines = [open_] + inner + [close] + DISPLAY
+    _unchanged_case(tmp_path, lines, inner[own], f"main.tex:L2-L{1 + len(inner)}")
+    _unchanged_case(tmp_path, lines, DISPLAY, f"main.tex:L{len(inner) + 3}-L{len(inner) + 6}")
+
+
+@pytest.mark.parametrize(
+    "box",
+    ["\\fbox{%s}", "\\makebox{%s}", "\\makebox[2cm][l]{%s}", "\\framebox[2cm]{%s}", "\\parbox{2cm}{%s}",
+     "\\parbox[t][3cm][c]{2cm}{%s}", "\\parbox\\linewidth{%s}", "\\parbox[t]\\linewidth {%s}",
+     "\\fbox{\\parbox{2cm}{a {b} %s}}", "\\textup{%s}", "\\textsc{%s}", "\\textsl{%s}", "\\textmd{%s}",
+     "\\shortintertext{%s}"],
+)
+def test_formulas_in_any_text_box_do_not_close_a_display(tmp_path: Path, box):
+    # spec-example: location-refresh / formulas in any text box do not close a display
+    lines = ["$$ " + box % "$a$$b$" + " $$"] + DISPLAY
+    _unchanged_case(tmp_path, lines, DISPLAY, "main.tex:L2-L5")
+
+
+# ---- what TeX does after \string and \let (issue 250) ----
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        ["Text $p \\string", "", "$ and"],
+        ["Text $p \\string% c", "  ", "$ and"],
+        ["Text $p \\string", "", "", "and"],
+    ],
+)
+def test_string_takes_the_end_of_a_paragraph(tmp_path: Path, before):
+    # spec-example: location-refresh / an empty line after \string is its token
+    first = len(before) + 1
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+@pytest.mark.parametrize("before", [["Type \\string\\begin{verbatim} here."], ["Type \\string$$a$ here."]])
+def test_string_takes_one_token(tmp_path: Path, before):
+    # spec-example: location-refresh / \string takes one token
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, "main.tex:L2-L5")
+
+
+@pytest.mark.parametrize(
+    "definition",
+    ["\\let\\quotecs=\\string", "\\let\\quotecs\\string", "\\global\\let \\quotecs = \\string", "\\let\\open=\\[",
+     "\\let\\dollar=$", "\\let\\dollar$", "\\let\\commands=\\verb"],
+)
+def test_the_tokens_of_let_are_not_carried_out(tmp_path: Path, definition):
+    # spec-example: location-refresh / the tokens of \let are not carried out
+    _unchanged_case(tmp_path, [definition, "\\[", "x=1.", "\\]"], ["\\[", "x=1.", "\\]"], "main.tex:L2-L4")
+    _unchanged_case(tmp_path, [definition] + DISPLAY, DISPLAY, "main.tex:L2-L5")
+
+
+# ---- literal text and text boxes (issue 252) ----
+
+@pytest.mark.parametrize("argument", ["{a%b}", "{x$$y}", "|a%b|"])
+def test_nolinkurl_is_read_as_url_is(tmp_path: Path, argument):
+    # spec-example: location-refresh / \nolinkurl is read as \url is
+    _unchanged_case(tmp_path, ["$$", f"\\hbox{{\\nolinkurl{argument}}}", "$$"] + DISPLAY, DISPLAY, "main.tex:L4-L7")
+    _unchanged_case(tmp_path, [f"See \\nolinkurl{argument}."] + DISPLAY, DISPLAY, "main.tex:L2-L5")
+
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        # an empty line in a box ends the math mode of the box only
+        ["A $\\parbox{9cm}{a", "", "b}$ B."],
+        ["$$ \\parbox{9cm}{a $p", "", "b $q$} $$"],
+        # the mode around a box returns also when math is open inside
+        ["$$ \\hbox{a $p} $$"],
+        ["A $\\hbox{a \\(p}$ B."],
+        # the braces of a box around another
+        ["$$ \\fbox{{a $\\hbox{b}$} $e$$f$} $$"],
+        # a comment after a width without braces
+        ["$$ \\parbox\\linewidth% c", "{$a$$b$} $$"],
+    ],
+)
+def test_the_mode_in_a_text_box_and_around_it(tmp_path: Path, before):
+    # spec-example: location-refresh / the mode in a text box and the mode around it
+    first = len(before) + 1
+    _unchanged_case(tmp_path, before + DISPLAY, DISPLAY, f"main.tex:L{first}-L{first + 3}")
+
+
+def test_boxes_that_never_close_do_not_slow_the_scan(tmp_path: Path):
+    lines = ["$$ \\parbox{ a $$", ""] * 3000 + DISPLAY
+    jsonl, tex_path = _write_pair(tmp_path, [_prop("60", "\n".join(DISPLAY), "main.tex:L6001-L6004")], "\n".join(lines) + "\n")
+    command = [sys.executable, str(SCRIPT), "--jsonl", str(jsonl), "--tex", str(tex_path)]
+    assert subprocess.run(command, capture_output=True, timeout=8).returncode == 0
+
+
+# ---- which place, and which differences count (issue 248) ----
+
+EQUATION = ["\\begin{equation}", "x=1.", "\\end{equation}"]
+LABELLED = ["\\begin{equation}", "\\label{b}", "x=1.", "\\end{equation}"]
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored, expected",
+    [
+        (["We take x=1."] + EQUATION, EQUATION, "L2-L4", "L2-L4"),
+        (["We take x=1."] + EQUATION, EQUATION, "L1", "L2-L4"),
+        (EQUATION + ["So x=1."], EQUATION, "L4", "L1-L3"),
+        (EQUATION + LABELLED, EQUATION, "L4-L7", "L4-L7"),
+        (EQUATION + LABELLED, EQUATION, "L1-L3", "L1-L3"),
+        (LABELLED + EQUATION, EQUATION, "L5-L7", "L5-L7"),
+        # the second place begins within the first
+        (["x=1."] + EQUATION + ["y"] + EQUATION, ["x=1."] + EQUATION, "L1-L4", "L1-L4"),
+        (["\\[", "x=1.", "\\]", "x=1."] + EQUATION, ["x=1."] + EQUATION, "L4-L7", "L4-L7"),
+        (["\\begin{itemize}", "\\item We have", "\\item We have", "\\end{itemize}", "We have", "x"],
+         ["\\begin{itemize}", "\\item We have", "\\item We have", "\\end{itemize}"], "L1-L4", "L1-L4"),
+        # its delimiters bring a place nearer
+        (["\\begin{theorem} \\[ x=1. \\] \\end{theorem}", "a", "b", "\\begin{theorem}", "\\[", "x=1.", "\\]", "\\end{theorem}"],
+         ["\\begin{theorem}", "\\[", "x=1.", "\\]", "\\end{theorem}"], "L3", "L4-L8"),
+        # an environment is no display
+        (["\\begin{theorem}", "x=1.", "\\end{theorem}"] + EQUATION, EQUATION, "L1-L3", "L4-L6"),
+        # no place holds the delimiters: the nearest text
+        (["We take x=1.", "Then", "x=1."], EQUATION, "L3", "L3"),
+        # a text with no delimiter of its own: the nearest text, as before
+        (["We take x=1."] + EQUATION, ["x=1."], "L1", "L1"),
+        (["We take x=1."] + EQUATION, ["x=1."], "L3", "L3"),
+        (["x=1 \\, y.", "x=1 y."], ["x=1 y."], "L1", "L1"),
+        (["x=1 y.", "x=1 \\, y."], ["x=1 y."], "L2", "L2"),
+    ],
+)
+def test_of_several_places_the_nearest_whole_one_is_taken(tmp_path: Path, lines, own, stored, expected):
+    # spec-example: location-refresh / of several places the nearest that holds the whole text is taken
+    assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{expected}"
+
+
+THEOREM = ["\\begin{theorem}", "x=1.", "\\end{theorem}"]
+SAME_TO_THE_NORMALIZATION = [
+    (["\\begin{equation*}", "x=1.", "\\end{equation*}"], EQUATION),
+    (["$$", "x=1.", "$$"], ["\\[", "x=1.", "\\]"]),
+    (["\\[", "x=1.", "\\]"], ["$$", "x=1.", "$$"]),
+    (["\\begin{align*}", "x &= 1 \\\\", "y &= 2", "\\end{align*}"], ["\\[", "x = 1", "y = 2", "\\]"]),
+    (["\\begin{theorem}[Of Foo]", "x=1.", "\\end{theorem}"], THEOREM),
+    (["\\begin{lemma}", "x=1.", "\\end{lemma}"], THEOREM),
+    (["\\begin{theorem}", "", "x=1.", "", "\\end{theorem}"], THEOREM),
+    (["\\begin{theorem}", "\\[", "x=1.", "\\]", "\\end{theorem}"], THEOREM),
+    (THEOREM, ["\\begin{theorem}", "\\[", "x=1.", "\\]", "\\end{theorem}"]),
+    (["\\[", "x=1, \\qquad y=2.", "\\]"], ["\\[", "x=1, y=2.", "\\]"]),
+    (["\\[", "x=1 \\, y.", "\\]"], ["\\[", "x=1 y.", "\\]"]),
+    (["\\[", "\\alpha =1.", "\\]"], ["\\[", "α =1.", "\\]"]),
+    (["\\begin{itemize}", "\\item a", "", "\\item b", "\\end{itemize}"], ["\\begin{itemize}", "\\item a", "\\item b", "\\end{itemize}"]),
+    (["\\begin{itemize}", "\\item a b", "\\end{itemize}"], ["\\begin{itemize}", "a b", "\\end{itemize}"]),
+    (["\\begin{center}", "\\noindent", "\\textbf{a b}", "\\end{center}"], ["\\begin{center}", "a b", "\\end{center}"]),
+    (["\\item", "a  b"], ["\\item a b"]),
+    # the same words before the delimiter, on its line
+    (["So x=1. \\[ x=1.", "\\]"], ["\\[", "x=1.", "\\]"]),
+    # the text of a box
+    (["$$", "\\text{w} y", "$$"], ["\\begin{equation}", "\\text{w} y", "\\end{equation}"]),
+    # an empty line that both have
+    (["x =  1.", "", "\\["], ["x = 1.", "", "\\["]),
+    # labels in rare forms
+    (["\\begin{equation}\\label{e{a}}", "x=1.", "\\end{equation}"], EQUATION),
+    (["\\begin{equation}\\label {eq}", "x=1.", "\\label", "{e2}\\end{equation}"], EQUATION),
+]
+
+
+@pytest.mark.parametrize("stored", ["whole", "short"])
+@pytest.mark.parametrize("lines, own", SAME_TO_THE_NORMALIZATION)
+def test_the_location_covers_a_text_that_is_the_same_to_the_normalization(tmp_path: Path, lines, own, stored):
+    # spec-example: location-refresh / a difference that the normalization ignores
+    last = 1 + len(lines)
+    location = {"whole": f"L2-L{last}", "short": "L3"}[stored]
+    assert _location_of(tmp_path, ["Before."] + lines + ["After."], own, location) == f"main.tex:L2-L{last}"
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored, expected",
+    [
+        # the display became an inline formula, or lies in another kind of environment
+        (["Let $x=1.$ be"], ["\\[", "x=1.", "\\]"], "L1", "L1"),
+        (THEOREM, EQUATION, "L1-L3", "L2"),
+        (EQUATION, THEOREM, "L1-L3", "L2"),
+        # one side only
+        (["\\[", "x=1.", "Then"], ["\\[", "x=1.", "\\]"], "L1-L3", "L2"),
+        # printed text in between
+        (["\\begin{theorem}", "Now", "x=1.", "\\end{theorem}"], THEOREM, "L1-L4", "L3"),
+        # an empty line, which no display holds
+        (["x =  1.", "", "\\]"], ["x = 1.", "\\]"], "L1-L3", "L1"),
+        # a delimiter that opens another display, or closes the one before
+        (["x =  1.", "$$", "y", "$$"], ["x = 1.", "$$"], "L1", "L1"),
+        (["$$", "a", "$$", "b =  1", "$$", "c", "$$"], ["$$", "b = 1"], "L4", "L4"),
+        (["x =  1.", "\\[", "y", "\\]"], ["x = 1.", "\\]"], "L1", "L1"),
+    ],
+)
+def test_a_text_whose_delimiters_are_not_there_keeps_the_lines_of_the_printed_text(tmp_path: Path, lines, own, stored, expected):
+    # spec-example: location-refresh / a delimiter that is not there is not looked for elsewhere
+    assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{expected}"
+
+
+@pytest.mark.parametrize(
+    "lines, own",
+    [
+        (["Let", "\\begin{equation}\\label{e}", "x=1.", "\\end{equation}"], ["Let"] + EQUATION),
+        (["\\[", "x = 1.", "\\]"], ["\\[", "x=1.", "\\]"]),
+    ],
+)
+def test_a_difference_in_the_printed_text_is_refused(tmp_path: Path, lines, own):
+    # spec-example: location-refresh / a difference within the printed text is refused
+    location = f"main.tex:L1-L{len(lines)}"
+    jsonl, tex_path = _write_pair(tmp_path, [_prop("61", "\n".join(own), location)], "\n".join(lines) + "\n")
+    result = _run(jsonl, tex_path)
+    assert result.returncode == 1
+    assert "NOT in main.tex — leaving location unchanged" in result.stderr
+    assert _read_props(jsonl)[0]["location"] == location
+
+
+def test_the_environments_are_those_the_normalization_drops():
+    """A name added to `_lib/normalize.py` has to be added to the location refresh too."""
+    path = REPO_ROOT / "plugins" / "propositions" / "scripts" / "refresh-prop-locations.py"
+    spec = importlib.util.spec_from_file_location("refresh_prop_locations", path)
+    refresh = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(refresh)
+    patterns = [step.pattern.pattern for step in normalize.STEPS if isinstance(step, normalize.RegexStep)]
+    names = [re.match(r"\\\\(?:begin|end)\\\{\(?([a-z|]+)", pattern) for pattern in patterns]
+    assert set(refresh._DISPLAY_ENVS + refresh._TEXT_ENVS) == {n for m in names if m for n in m[1].split("|")}
+
+
+FAR = [f"Line {n} of other text." for n in range(60)]
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored, expected",
+    [
+        (["We take x=1. here"], EQUATION, "L1", "L1"),
+        (["\\begin{equation}\\tag{A}", "x=1.", "\\end{equation}"], EQUATION, "L1-L3", "L2"),
+        (["\\begin{remark}", "x=1.", "\\end{remark}"], THEOREM, "L1-L3", "L2"),
+        (["\\begin {equation}", "x=1.", "\\end {equation}"], EQUATION, "L1-L3", "L1-L3"),
+    ],
+)
+def test_a_place_whose_delimiters_changed_is_not_left_for_a_far_copy(tmp_path: Path, lines, own, stored, expected):
+    # spec-example: location-refresh / of several places the nearest that holds the whole text is taken
+    assert _location_of(tmp_path, lines + FAR + [""] + own, own, stored) == f"main.tex:{expected}"
+
+
+@pytest.mark.parametrize("between", range(34, 44))
+@pytest.mark.parametrize("own", [["Alpha beta gamma."], ["Alpha beta", "gamma."], ["\\[", "x=1", "\\]"]])
+def test_equal_texts_at_any_distance_are_told_apart(tmp_path: Path, own, between):
+    lines = own + FAR[:between] + own
+    first, second = f"L1-L{len(own)}", f"L{len(lines) - len(own) + 1}-L{len(lines)}"
+    if len(own) == 1:
+        first, second = "L1", f"L{len(lines)}"
+    assert _location_of(tmp_path, lines, own, first) == f"main.tex:{first}"
+    assert _location_of(tmp_path, lines, own, second) == f"main.tex:{second}"
+
+
+@pytest.mark.parametrize(
+    "lines, own, stored",
+    [
+        # an empty line in a box ends the math mode of the box, not that around it
+        (["$$ \\parbox{9cm}{a $p", "", "Let", "$$", "x=1.", "$$", "} $$"], ["Let", "$$", "x=1.", "$$"], "L3-L6"),
+        # the braces of a box are counted apart from those of the box around it
+        (["$$ \\fbox{{a $\\hbox{b}$} e} $$", "Let", "$$", "x=1.", "$$"], ["Let", "$$", "x=1.", "$$"], "L2-L5"),
+        # a label with braces inside ends at its own brace
+        (["\\begin{equation}\\label{e{a}b}", "x=1.", "\\end{equation}"], EQUATION, "L1-L3"),
+    ],
+)
+def test_nested_boxes_and_braces(tmp_path: Path, lines, own, stored):
+    assert _location_of(tmp_path, lines, own, stored) == f"main.tex:{stored}"
+
+
+def test_the_first_of_two_equally_near_places_is_taken(tmp_path: Path):
+    assert _location_of(tmp_path, ["a b.", "c", "a b."], ["a b."], "L2") == "main.tex:L1"

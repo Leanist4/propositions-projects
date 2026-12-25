@@ -120,15 +120,15 @@ tests:
 ---
 ### Requirement: A skill that judges does not fix
 
-`propositions:prop-proofread` SHALL examine and record judgments, and SHALL NOT change the manuscript, the ledger, the structure sidecars or the outline files, nor `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` or `APPROVALS.md` of a flow. It SHALL host these five procedures and no other: the walk over the propositions of a ledger (its derivation and empirical modes); the premise check of an outline, whose first five kinds of finding the agent `propositions:outline-checker` judges; the readability sweep of a section against the nine stumble categories; the sequential reading of a flow, done by the agent `propositions:flow-reader`; the sentence check of a flow, done by the agent `propositions:flow-sentence-checker`. Each of the first three procedures SHALL keep the output it had before the division into eighteen skills. The two procedures for a flow SHALL save their reports under `readers/` of the flow, as the specification `flow-skills` states, and SHALL write no other file of the flow.
+`propositions:prop-proofread` SHALL examine and record judgments, and SHALL NOT change the manuscript, the ledger, the structure sidecars or the outline files, nor `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` or `APPROVALS.md` of a flow. It SHALL host these six procedures and no other: the walk over the propositions of a ledger (its derivation and empirical modes); the premise check of an outline, whose first five kinds of finding the agent `propositions:outline-checker` judges; the readability sweep of a section against the nine stumble categories; the sequential reading of a flow, done by the agent `propositions:flow-reader`; the sentence check of a flow, done by the agent `propositions:flow-sentence-checker`; the agreement check of a manuscript with its flow, done by the agent `propositions:flow-agreement-checker`. Each of the first three procedures SHALL keep the output it had before the division into eighteen skills. The two procedures for a flow and the agreement check SHALL save their reports under `readers/` of the flow, as the specification `flow-skills` states, and SHALL write no other file of the flow.
 
-`propositions:prop-fix` SHALL change files only for findings that the author names from an examination by `propositions:prop-proofread` or from a report of `propositions:prop-audit`. For each finding it SHALL choose the edit (the ledger, the manuscript, or the manuscript's sibling files) by the routes that Step 5 of the proofread walk used, show the change, and write it only after the author confirms. A finding whose repair changes what the article claims SHALL be put to the author with the evidence and the options, and SHALL NOT be decided by the skill. It SHALL NOT produce findings of its own.
+`propositions:prop-fix` SHALL change files only for findings that the author names from an examination by `propositions:prop-proofread`, from a report of `propositions:prop-audit`, or from a list of the body paragraphs that hold one sentence (the capability `single-sentence-paragraphs`, or the author's own list). For each finding it SHALL choose the edit (the ledger, the manuscript, or the manuscript's sibling files) by the routes that Step 5 of the proofread walk used, show the change, and write it only after the author confirms. A finding whose repair changes what the article claims SHALL be put to the author with the evidence and the options, and SHALL NOT be decided by the skill. It SHALL NOT produce findings of its own.
 
 `propositions:prop-clarify` SHALL, for a passage the author points at, diagnose what stalls a reader and rewrite the passage in one request. It SHALL run without a ledger.
 
 #### Scenario: An examination leaves the files as they were
 
-- **WHEN** `propositions:prop-proofread` finishes any of its five procedures
+- **WHEN** `propositions:prop-proofread` finishes any of its six procedures
 - **THEN** the manuscript, the ledger, the structure sidecars, the outline files and the five files of a flow named above are byte-identical to what they were, and the findings are in the output of that procedure
 
 #### Scenario: Fixing starts from findings the author names
@@ -149,11 +149,11 @@ tests:
 | fix the stalls you found in section 3 | `propositions:prop-fix` | the manuscript, after confirmation |
 | this paragraph is hard to read | `propositions:prop-clarify` | the passage in the manuscript, rewritten as the rewriting method says (explained first, then edited and compiled) |
 
-
 <!-- @trace
-source: idd-142-flow-plugin
-updated: 2026-12-02
+source: idd-190-flow-sync
+updated: 2026-12-08
 code:
+  - plugins/propositions/agents/flow-agreement-checker.md
   - plugins/propositions/agents/flow-reader.md
   - plugins/propositions/agents/flow-sentence-checker.md
   - plugins/propositions/agents/outline-checker.md
@@ -163,6 +163,7 @@ code:
 tests:
   - tests/PropositionsKitTests/CheckingSkillsTests.swift
   - tests/PropositionsKitTests/OutlineSkillsTests.swift
+  - tests/PropositionsKitTests/FlowSyncTests.swift
 -->
 
 ---
@@ -230,10 +231,50 @@ tests:
 
 The description of each skill SHALL state the request of its row in the table of the requirement "The plugin ships one skill for each request" and SHALL list the words a user says for that request, among them the mode or operation word the skill had under its retired name where there was one (for example "explain", "next sentence", "reorganize", "onboard", "revision"). A description SHALL NOT contain a retired skill name.
 
+Planning the paper and putting the lines of its ledger in reading order are two requests with similar words. The descriptions of these five skills and no others SHALL send a request to plan or reorder the paper, each in its words of the table below, to `/propositions:prop-outline-draft`: `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize`. The descriptions of `prop-outline-draft` and `prop-outline-revise` SHALL send the order of the ledger's lines to `/propositions:prop-annotate`. These sentences SHALL stand within the first 1,536 characters of the description, the part that the skill listing of Claude Code shows.
+
 #### Scenario: A mode word reaches its skill
 
 - **WHEN** the description of `propositions:prop-structure` is read
 - **THEN** it contains the word "explain" and does not contain `prop-construct`
+
+#### Scenario: Reordering the paper is not reordering its ledger
+
+- **WHEN** a user asks to reorder the paper, or says that the lines of the ledger are not in reading order
+- **THEN** the description of the skill that does not answer the request names the one that does
+
+##### Example: which description names which skill
+
+- **GIVEN** the part of each description that the skill listing shows
+- **WHEN** it is read
+- **THEN** it holds:
+
+| Skill | Request it sends away | Named skill |
+|---|---|---|
+| `prop-annotate` | outlining the paper or reordering its sections and paragraphs | `/propositions:prop-outline-draft` |
+| `prop-next` | planning the sections and paragraphs of the paper | `/propositions:prop-outline-draft` |
+| `prop-status` | outlining the paper or reordering it | `/propositions:prop-outline-draft` |
+| `prop-all` | outlining the paper or reordering it | `/propositions:prop-outline-draft` |
+| `prop-reorganize` | reordering a paper that has no approved outline yet | `/propositions:prop-outline-draft` |
+| `prop-outline-draft` | putting the lines of its ledger in reading order | `/propositions:prop-annotate` |
+| `prop-outline-revise` | putting the lines of the ledger in reading order | `/propositions:prop-annotate` |
+
+<!-- @trace
+source: idd-82-fix1
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+  - plugins/propositions/skills/prop-next/SKILL.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+  - tests/PropositionsKitTests/OutlineSkillsTests.swift
+-->
+
+---
 
 <!-- @trace
 source: idd-165-prop-skills-by-action
@@ -261,4 +302,80 @@ tests:
   - tests/PropositionsKitTests/ConstructionSkillsTests.swift
   - tests/PropositionsKitTests/SkillDivisionCase.swift
   - tests/PropositionsKitTests/SkillDivisionTests.swift
+-->
+
+---
+### Requirement: A command block of a skill runs in a new shell
+
+Each Bash call of Claude Code is a new shell, so a variable that one call sets is gone in the next. A command block in a SKILL.md of the plugin `propositions`, or in the shared file `docs/skill-setup/article-state.md`, SHALL take each shell variable it uses, apart from those that Claude Code or the system sets, from one of these sources, and the skill SHALL say which lines begin every call:
+
+- the block itself, at a place before the use, where a value that the author, the request or an earlier step gives is written out in the place of a placeholder in single quotes (`ID='<paragraph id>'`);
+- the lines that begin every call of the skill, in this order: `LEDGER` and `MAIN`, written out; the skill's own block that sets the plugin root and the script paths; the values that earlier calls printed; and the placeholders of earlier blocks. Each value is written between single quotes;
+- a line `NAME=<value>` that an earlier block printed. A block that makes a directory with `mktemp` SHALL print its path in this form. A skill that runs steps of other skills SHALL NOT print a name that those steps print.
+
+The shared file `docs/skill-setup/outline-actions.md` has its own section on the lines that begin every call and is not covered here.
+
+A skill that checks at its end that files are as they were SHALL keep the earlier fingerprint in a file of a scratch directory outside the repository, and SHALL compare the present fingerprint with that file. When either fingerprint cannot be read, the comparison SHALL report it, and SHALL NOT pass.
+
+#### Scenario: A block uses a value of an earlier call
+
+- **WHEN** a skill makes its stage directory in one Bash call and writes to it in a later one
+- **THEN** the first call prints `STAGE=<path>`, and the later call begins with that line
+
+#### Scenario: A skill runs steps of another skill
+
+- **WHEN** `propositions:prop-write` or `propositions:prop-reorganize` runs steps of `propositions:prop-extract` or `propositions:prop-annotate`
+- **THEN** its own stage directory is printed as `WRITE_STAGE`, a name that neither of them prints
+
+#### Scenario: The opening lines use the paths
+
+- **WHEN** the block of `propositions:prop-sync` or `propositions:prop-validate` that names the files of the ledger runs after `LEDGER` and `MAIN`
+- **THEN** it names the files in those paths
+
+##### Example: what the opening lines set
+
+- **GIVEN** `LEDGER='/a b/it'\''s'` and `MAIN='/a b/main.tex'`
+- **WHEN** the lines run after them
+- **THEN** `JSONL` is `/a b/it's/main.jsonl`, `TEX` is `/a b/main.tex` and `META` is `/a b/it's/_meta.json`
+
+#### Scenario: The comparison is run in a later call
+
+- **WHEN** `propositions:prop-next`, `propositions:prop-structure` or `propositions:prop-annotate` compares the fingerprint of the files with the one taken at its start
+- **THEN** the comparison reads the earlier fingerprint from the file, in a shell that never saw the first call
+
+##### Example: what the comparison prints
+
+- **GIVEN** a manuscript and its ledger with sidecars, a fingerprint taken in one shell, and the comparison run in another
+- **WHEN** the files are as follows
+- **THEN** the comparison prints:
+
+| State before the comparison | Printed |
+|---|---|
+| nothing changed | nothing |
+| a line was added to `main.jsonl` | the message that tells to stop and report |
+| the scratch directory is gone | the message that tells to stop and report |
+| the scratch directory and `main.jsonl` are gone | the message that tells to stop and report |
+
+<!-- @trace
+source: idd-79-fix1
+updated: 2026-12-24
+code:
+  - CHANGELOG.md
+  - plugins/propositions/docs/skill-setup/README.md
+  - plugins/propositions/docs/skill-setup/article-state.md
+  - plugins/propositions/docs/skill-setup/scripts-and-paths.md
+  - plugins/propositions/skills/prop-all/SKILL.md
+  - plugins/propositions/skills/prop-annotate/SKILL.md
+  - plugins/propositions/skills/prop-audit/SKILL.md
+  - plugins/propositions/skills/prop-extract/SKILL.md
+  - plugins/propositions/skills/prop-next/SKILL.md
+  - plugins/propositions/skills/prop-reorganize/SKILL.md
+  - plugins/propositions/skills/prop-status/SKILL.md
+  - plugins/propositions/skills/prop-structure/SKILL.md
+  - plugins/propositions/skills/prop-sync/SKILL.md
+  - plugins/propositions/skills/prop-validate/SKILL.md
+  - plugins/propositions/skills/prop-write/SKILL.md
+  - tests/PropositionsKitTests/CheckingSkillsTests.swift
+  - tests/PropositionsKitTests/ConstructionSkillsTests.swift
+  - tests/PropositionsKitTests/SkillShellTests.swift
 -->

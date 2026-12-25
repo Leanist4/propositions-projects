@@ -29,7 +29,8 @@ skill, `/propositions:prop-extract`. The semantic question "does each cited
 prop actually imply this one" is the sister skill `/propositions:prop-proofread`.
 
 Full schema contract: your ledger's own `SCHEMA.md` — the spec travels with the data, so
-each manuscript carries the copy pinned to its ledger version. This plugin vendors none.
+each manuscript carries the copy pinned to its ledger version. The copy in this plugin is only what `/propositions:prop-onboard`
+copies into a new ledger.
 
 **This skill changes no file.** It reads the ledger directory and the manuscript and reports
 what each validator reports. It does not write the ledger, `_meta.json` (the validator only
@@ -48,7 +49,7 @@ plugin root, then run the lines of "The scripts" in `scripts-and-paths.md` in th
 with this skill's own lines after them:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 VERIFY="$SCRIPTS/validate-verification.py"
 for f in "$VALIDATOR" "$VSTRUCT" "$VERIFY"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
@@ -65,8 +66,8 @@ TEX="$MAIN"
 META="$LEDGER/_meta.json"   # optional, schema v1.2+
 ```
 
-Each Bash call is a new shell: begin every call below with the lines of these two blocks, with
-`LEDGER` and `MAIN` written out.
+Each Bash call is a new shell: begin every call below with `LEDGER` and `MAIN`, written out,
+and then the lines of these two blocks, which use them.
 
 This skill's own text says what it does without a ledger, in place of the stop of
 `scripts-and-paths.md`: a ledger directory without `_meta.json` is still validated (the ledger
@@ -134,8 +135,9 @@ Only exit 0 means that the citation direction was checked.
 
 | Result | Action |
 |--------|--------|
-| exit 0, no warning | report that no proposition cites a later one |
-| exit 0, warnings | list them. A warning does not fail the validation: a roadmap or a promissory note may point forward, and the author judges each one |
+| exit 0, no warning | report that no forward citation is left to judge, with the counts the command printed |
+| exit 0, warnings | list them. A warning does not fail the validation: a roadmap or a promissory note may point forward, and so may the abstract; the author judges each one |
+| exit 0, a `[warn]` line on standard error | show that line too: `structure.json` could not be used to tell the abstract's citations apart |
 | exit 1 | the check is incomplete: show what it could not read, and report the citation direction as **not checked** |
 | exit 3 (`NOT RUN`) | report the citation direction as **not checked**, with the reason printed |
 | exit 2, or any other result (the command could not start, or was stopped) | report the citation direction as **not checked**, and show what was printed |

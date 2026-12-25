@@ -1,6 +1,6 @@
-# propositions-projects
+# manuscript-tools
 
-**Umbrella marketplace for the propositions ecosystem — author-claim infrastructure for academic LaTeX manuscripts.**
+**Plugins for writing and checking academic manuscripts. The core is `propositions`, author-claim infrastructure for LaTeX manuscripts.**
 
 Line-addressable propositions (JSONL) extracted from `main.tex` + R1-R13 mechanical validator + audit tooling + extraction discipline. Originally developed as the "Locke project" for `PsychQuantHsu/psychophysical_representations` and packaged as a reusable Claude Code plugin.
 
@@ -14,41 +14,57 @@ Solves three problems that LaTeX-heavy academic manuscripts run into:
 
 ## Install
 
-This repo is a **self-hosted marketplace** (`propositions-projects`) with a `plugins/` monorepo layout. It publishes three plugins: the core `propositions` plugin (validator + audit chain + manuscript-QA skills), `tschema-check` (source-fidelity review of a document against the external material it was written from — R1 generalized from the manuscript itself to an outside source), and `flow` (the flow of an article, below). Domain packs get their own `plugins/<domain>/` directory only when domain-specific content actually lands — never as an empty placeholder.
+This repo is a **self-hosted marketplace** (`manuscript-tools`) with a `plugins/` monorepo layout. It publishes four plugins: the core `propositions` plugin (validator + audit chain + manuscript-QA skills), `tschema-check` (source-fidelity review of a document against the external material it was written from — R1 generalized from the manuscript itself to an outside source), `flow` (the flow of an article, below), and `cite-check` (the citations of a manuscript against the cited works, below). Domain packs get their own `plugins/<domain>/` directory only when domain-specific content actually lands — never as an empty placeholder.
 
-The `flow` plugin (`plugins/flow/`) works on the flow of an article: its plan written as the sequence of steps a reader takes, the ideas in reading order, each with one point and the positions that carry it. Its four skills lay out a flow (`flow:flow-draft`), make its next version from the author's comments (`flow:flow-revise`), record the author's approval (`flow:flow-approve`) and say which version a flow is at and what it still lacks (`flow:flow-status`). Judging a flow — a reading from the top by a reader who has not seen it, and a check of every sentence — is not one of them: it is done by `propositions:prop-proofread`, which the `flow` plugin depends on. The plugin ships no executable code, so its skills check the files of a flow by reading them, and each says in its output that no command checked it. It is installed from this marketplace like the other two, after `propositions`; the format of a flow is in `plugins/flow/docs/FLOW.md`, and which skill answers which request in `plugins/flow/docs/SKILLS.md`.
+The `flow` plugin (`plugins/flow/`) works on the flow of an article: its plan written as the sequence of steps a reader takes, the ideas in reading order, each with one point and the positions that carry it. Its five skills lay out a flow (`flow:flow-draft`), make its next version from the author's comments (`flow:flow-revise`), record the author's approval (`flow:flow-approve`), say which version a flow is at and what it still lacks (`flow:flow-status`), and bring a flow into line with its manuscript after the text was edited (`flow:flow-sync`). Judging a flow — a reading from the top by a reader who has not seen it, a check of every sentence, and the check of whether a manuscript written from it still says what it says — is not one of them: it is done by `propositions:prop-proofread`, which the `flow` plugin depends on. The plugin ships no executable code, so its skills check the files of a flow by reading them, and each says in its output that no command checked it. It is installed from this marketplace like the others, after `propositions`; the format of a flow is in `plugins/flow/docs/FLOW.md`, and which skill answers which request in `plugins/flow/docs/SKILLS.md`.
+
+The `cite-check` plugin (`plugins/cite-check/`) checks the citations of a LaTeX manuscript before it is submitted or posted as a preprint, and needs no ledger. Its one skill, `cite-check:cite-check`, reads the full text of each cited work and lists the entries that differ from the work, the works that were withdrawn, retracted or corrected, the citations the work does not bear out, the works readers cannot get, and the entries and citations that do not match. `propositions:prop-audit` compares the keys and labels only and reads none of the works. The records of a check are described in `plugins/cite-check/docs/RECORDS.md`. The plugin is not released yet, so its version is 0.0.0, and the command it uses, the executable `cite-check` of the Swift package, is in no release either: `plugins/cite-check/README.md` says how to install it from a checkout, and what the skill does without it.
 
 ```bash
 # Add the marketplace from GitHub
-claude plugin marketplace add Leanist4/propositions-projects
+claude plugin marketplace add ManuscriptTools/manuscript-tools
 
 # Install the core plugin
-claude plugin install propositions@propositions-projects
+claude plugin install propositions@manuscript-tools
 
 # Source-fidelity review (minutes vs transcript, notes vs recording)
-claude plugin install tschema-check@propositions-projects
+claude plugin install tschema-check@manuscript-tools
 
 # The flow of an article (depends on propositions)
-claude plugin install flow@propositions-projects
+claude plugin install flow@manuscript-tools
+
+# The citations of a manuscript against the cited works
+claude plugin install cite-check@manuscript-tools
 ```
 
-## Migration notes (2026-08 rename: propositions → propositions-projects)
+## Migration notes
 
-The repository and marketplace were renamed from `propositions` to `propositions-projects` when the umbrella layout landed. Verified behavior (probed 2026-08-01):
+### 2026-12 rename: propositions-projects → manuscript-tools
 
-- **Already registered under the old name?** No action strictly required — GitHub redirects the old repo slug, and `claude plugin marketplace update` follows it (name shown updates from the manifest). Your registration's recorded Source keeps the old slug until you re-add.
-- **Recommended one-time cleanup** (drops the redirect dependency):
+The repository and the marketplace have been called `manuscript-tools` since December 2026 (#216). The plugins and their skills keep their names. What follows was measured on 2026-12-22 with Claude Code 2.1.354.
+
+- **Already installed from `propositions-projects`?** Nothing has to be done. The install keeps working and keeps updating under its old id, `propositions@propositions-projects`: `claude plugin marketplace update` does not change the name of a marketplace that is already registered. GitHub redirects the old address for as long as no other repository takes that name.
+- **To move to the new name**, remove the old marketplace and install again. The first command uninstalls every plugin that came from it and deletes their data directories; the command-line tool in there is fetched again at the start of the next session.
 
   ```bash
   claude plugin marketplace remove propositions-projects
-  claude plugin marketplace add Leanist4/propositions-projects
+  claude plugin marketplace add ManuscriptTools/manuscript-tools
+  claude plugin install propositions@manuscript-tools
+  # and the others you had installed:
+  claude plugin install flow@manuscript-tools
+  claude plugin install tschema-check@manuscript-tools
   ```
+
+- **A project's `.claude/settings.json` may name the marketplace too.** After the move, look for the old name in its `enabledPlugins` and `extraKnownMarketplaces`.
+- **Registered before the 2026-08 rename, as `propositions`?** The same commands apply, with the name that `claude plugin marketplace list` shows in the first one.
+
+### Coming from math-tools
 
 - **Coming from the deprecated psychquant-claude-plugins `math-tools` plugin?** The four manuscript-QA skills (clarity-audit / proofread / manuscript-audit / propositions) now live in the core `propositions` plugin here, divided among the skills that `plugins/propositions/docs/SKILLS.md` lists. **Remove the old plugin before or right after installing the core plugin** — running both leaves two copies of the same-named skills installed:
 
   ```bash
   claude plugin uninstall math-tools@psychquant-claude-plugins
-  claude plugin install propositions@propositions-projects
+  claude plugin install propositions@manuscript-tools
   ```
 
   After migrating, invoke the skills as `propositions:<skill>` — e.g. `/propositions:prop-proofread`, `/propositions:prop-audit`. `CHANGELOG.md` says which skill replaces each name the plugin used up to version 0.22.2. **This marketplace does not publish a `math-tools` plugin**; the name is reserved for genuinely math-only content (sympy substitution verification, Lean bridging) and will only appear here once such content exists.
@@ -58,7 +74,7 @@ The repository and marketplace were renamed from `propositions` to `propositions
 | Where | What | When |
 |---|---|---|
 | psychquant-claude-plugins | math-tools entry → deprecation pointer to this marketplace | after core-plugin parity is announced (it is, as of this rename) |
-| downstream manuscript-repo CI | workflow `repository:` ref → `Leanist4/propositions-projects` + tag pin bump | after the vNext tag that includes retired-field support (#1) |
+| downstream manuscript-repo CI | workflow `repository:` ref → `ManuscriptTools/manuscript-tools` + tag pin bump | after the vNext tag that includes retired-field support (#1) |
 
 ## Quick start
 
@@ -80,7 +96,8 @@ The repository and marketplace were renamed from `propositions` to `propositions
                                  # ledger up to a revision (each write dry-run gated)
 /propositions:prop-proofread    # per-prop L1-L5 semantic walk (is each claim true & faithful?);
                                  # also the readability sweep, the outline's premise check, and
-                                 # the sequential reading and sentence check of a flow
+                                 # the sequential reading and sentence check of a flow, and
+                                 # whether a manuscript still says what its flow says
 /propositions:prop-fix          # fix the findings you name, after confirmation
 /propositions:prop-audit        # cross-artifact drift across tex / jsonl / code / bib
 /propositions:prop-clarify      # this passage is hard to read: rewrite it
@@ -130,9 +147,9 @@ See `docs/locke-project.md` in `PsychQuantHsu/psychophysical_representations` fo
 ## Layout
 
 ```
-propositions-projects/
+manuscript-tools/
 ├── .claude-plugin/
-│   └── marketplace.json     # marketplace catalog (propositions, tschema-check, flow)
+│   └── marketplace.json     # marketplace catalog (propositions, tschema-check, flow, cite-check)
 ├── plugins/
 │   ├── propositions/        # the published plugin — everything below ships to installers
 │   │   ├── .claude-plugin/plugin.json
@@ -160,7 +177,8 @@ propositions-projects/
 │   │   │   ├── outline-checker.md         # judges five of the six kinds of the outline's premise check; its only tool is Read
 │   │   │   ├── outline-point-reader.md    # reads a paragraph written from an outline record against its points; its only tool is Read
 │   │   │   ├── flow-reader.md             # the sequential reading of a flow, for prop-proofread; its only tool is Read
-│   │   │   └── flow-sentence-checker.md   # the sentence check of a flow, for prop-proofread; its only tool is Read
+│   │   │   ├── flow-sentence-checker.md   # the sentence check of a flow, for prop-proofread; its only tool is Read
+│   │   │   └── flow-agreement-checker.md  # the agreement check of a manuscript with its flow, for prop-proofread; its only tool is Read
 │   │   ├── scripts/         # validator, audit, extraction and structure tooling
 │   │   │   ├── validate-propositions.py
 │   │   │   ├── refresh-prop-locations.py
@@ -193,14 +211,20 @@ propositions-projects/
 │   │   ├── skills/tschema-check/SKILL.md
 │   │   ├── scripts/validate-tschema.py
 │   │   └── docs/SCHEMA.md
-│   └── flow/                # the flow of an article; depends on propositions, holds no executable code
+│   ├── flow/                # the flow of an article; depends on propositions, holds no executable code
+│   │   ├── .claude-plugin/plugin.json
+│   │   ├── README.md
+│   │   ├── skills/          # flow-draft, flow-revise, flow-approve, flow-status, flow-sync
+│   │   ├── docs/
+│   │   │   ├── FLOW.md      # the format of a flow
+│   │   │   └── SKILLS.md    # which skill answers each request about a flow
+│   │   └── templates/flow/  # a small fictional flow in that format
+│   └── cite-check/          # the citations of a manuscript against the cited works (#220); not released, needs no ledger
 │       ├── .claude-plugin/plugin.json
 │       ├── README.md
-│       ├── skills/          # flow-draft, flow-revise, flow-approve, flow-status
-│       ├── docs/
-│       │   ├── FLOW.md      # the format of a flow
-│       │   └── SKILLS.md    # which skill answers each request about a flow
-│       └── templates/flow/  # a small fictional flow in that format
+│       ├── skills/cite-check/SKILL.md
+│       ├── agents/          # source-reader.md, verdict-challenger.md; their only tools are Read and Grep
+│       └── docs/RECORDS.md  # the format of the records, and what the command checks in them
 ├── CHANGELOG.md             # changes by version; the skills that replace the old names
 ├── CLAUDE.md                # repo-level instructions
 ├── README.md                # this file
@@ -215,8 +239,9 @@ propositions-projects/
 ```
 
 Anything a shipped skill links to has to live **inside** the plugin that ships the skill
-(`plugins/propositions/`, `plugins/flow/`, …) — that is what an installer receives. `docs/SCHEMA.md` stays at the repository root deliberately: the
-schema contract travels with each manuscript's ledger, so the plugin vendors no copy.
+(`plugins/propositions/`, `plugins/flow/`, …) — that is what an installer receives. `docs/SCHEMA.md` at the repository root is the
+canonical schema contract, and `plugins/propositions/docs/SCHEMA.md` is a copy with the same bytes, because
+`prop-onboard` copies it into a new ledger; a test compares the two. Change both in one commit.
 
 ## Compatibility
 

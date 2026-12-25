@@ -1,5 +1,7 @@
 # propositions-projects — umbrella/marketplace migration plan (agreed 2026-07-31)
 
+> A record of the 2026-08 rename. The repository and the marketplace have been called `manuscript-tools` since 2026-12 (#216); what an existing install has to do is in the README, "Migration notes".
+
 Decision: this repo becomes the self-hosted home of the propositions ecosystem —
 a Claude Code **marketplace** (`propositions-projects`) with a `plugins/` monorepo
 layout, replacing the current single-plugin root layout and the script mirror in
@@ -40,8 +42,8 @@ verification, Lean bridging); this marketplace does not publish such a plugin to
 - Step 3b (single-entry convergence, 2026-08-05): the scaffold's `plugins/math-tools/` v0.0.1 (manifest + README, zero skills and zero scripts) was removed together with its manifest entry — it failed the deletion test, and an empty entry installs as a plugin that does nothing. `tests/test_marketplace_entries.py` now asserts mechanically that every entry resolves to a directory shipping at least one skill or one script
 - Step 4 (repo rename): done — `gh repo rename` 2026-08-01; local remotes + docs updated
 - **D2 probe result (rename semantics, probed 2026-08-01)**: old-slug `marketplace add` works via GitHub redirect; `claude plugin marketplace update` follows the rename (name refreshes from the manifest); registered Source keeps the old slug until a one-time remove + re-add (recommended, documented in README Migration notes)
-- Step 5 (cross-repo: psychquant-claude-plugins deprecation, downstream pin bump): NOT here — coordinated via Leanist4/propositions-projects#2
+- Step 5 (cross-repo: psychquant-claude-plugins deprecation, downstream pin bump): NOT here — coordinated via ManuscriptTools/manuscript-tools#2
 
-### vNext release-notes draft (per docs/RELEASE-FLOW.md step 5)
+### vNext release-notes draft (per docs/RELEASE-FLOW.md step 3)
 
 > Pinned entry-point contract unchanged — root scripts/ paths, audit report format, and exit codes are identical for pinned consumers (root entries are byte-transparent forwarding shims into plugins/propositions/scripts/, guarded by tests/test_root_shims.py).

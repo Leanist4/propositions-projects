@@ -267,11 +267,10 @@ _LOC_V16_RE = re.compile(
 # ---------------------------------------------------------------------------
 
 _INPUT_MACRO_RE = re.compile(r"\\(?:input|include)\s*\{([^}]+)\}")
-_NONSTD_INPUT_RE = re.compile(r"\\(?:subimport|subfile|import)\s*\{")
+_NONSTD_INPUT_RE = re.compile(r"\\(?:subimport|subfile|import)\*?\s*\{")
 # Verbatim-like environments whose body must not be scanned for input macros.
-_VERBATIM_ENVS = ("verbatim", "Verbatim", "lstlisting", "comment", "filecontents")
-_VERB_BEGIN_RE = re.compile(r"\\begin\{(" + "|".join(_VERBATIM_ENVS) + r")\*?\}")
-_VERB_END_RE = re.compile(r"\\end\{(" + "|".join(_VERBATIM_ENVS) + r")\*?\}")
+_VERBATIM_ENVS = ("verbatim", "Verbatim", "BVerbatim", "lstlisting", "minted", "comment", "filecontents")
+_VERB_BEGIN_RE = re.compile(r"\\begin\{((?:" + "|".join(_VERBATIM_ENVS) + r")\*?)\}")
 
 MAX_INPUT_DEPTH = 3
 
@@ -293,6 +292,107 @@ def _strip_line_comment(line: str) -> str:
             return line[:i]
         run = run + 1 if ch == "\\" else 0
     return line
+
+
+def _commands(pattern: re.Pattern[str], text: str):
+    """The matches of ``pattern``, which begins with a backslash, that are commands:
+    in ``x\\\\input{a}`` the word "input" follows a line break and is none."""
+    for m in pattern.finditer(text):
+        before = text[:m.start()]
+        if (len(before) - len(before.rstrip("\\"))) % 2 == 0:
+            yield m
+
+
+def _group_end(text: str, start: int) -> int | None:
+    """Offset just past the ``{...}`` or ``[...]`` group that opens at ``start``."""
+    opening = text[start:start + 1]
+    if opening not in ("{", "["):
+        return None
+    close, braces, i = {"{": "}", "[": "]"}[opening], 0, start + 1
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == close and braces == 0:
+            return i + 1
+        if text[i] == "{":
+            braces += 1
+        elif text[i] == "}":
+            braces = max(0, braces - 1)
+        i += 1
+    return None
+
+
+_LITERAL_RE = re.compile(r"\\(verb|Verb|lstinline|mintinline|string|url|path|nolinkurl|href)(?![^\W\d_])")
+_TOKEN_RE = re.compile(r"[ \t]*(\\(?:[^\W\d_]+|.)|[^%\\])")
+
+
+def _mask_literal_text(line: str) -> str:
+    """The line with what ``\\verb``, ``\\Verb``, ``\\lstinline``, ``\\mintinline``,
+    ``\\url``, ``\\path``, ``\\nolinkurl`` and ``\\href`` quote on it, and the command
+    or character after ``\\string``, replaced by spaces: a command or a ``%`` written
+    there is text. What does not close on the line is left as it is."""
+    out, pos = line, 0
+    while m := next((m for m in _commands(_LITERAL_RE, out) if m.start() >= pos), None):
+        name, at, pos = m.group(1), m.end(), m.end()
+        if name == "string":
+            token = _TOKEN_RE.match(out, at)
+            if token:
+                out = out[:at] + " " * (token.end() - at) + out[token.end():]
+                pos = token.end()
+            continue
+        if name in ("verb", "Verb") and out[at:at + 1] == "*":
+            at += 1
+        if name in ("Verb", "lstinline", "mintinline", "href") and out[at:at + 1] == "[":
+            at = _group_end(out, at) or at
+        if name == "mintinline":
+            at = _group_end(out, at) or at  # the language
+        if name in ("verb", "Verb", "lstinline", "mintinline"):
+            mark = out[at:at + 1]
+            if not mark or mark.isalpha() or mark.isspace():
+                continue
+            stop = _group_end(out, at) if name != "verb" and mark == "{" else None
+            stop = stop or out.find(mark, at + 1) + 1
+            at = m.end()  # the options and the language go too
+        else:
+            at += len(out[at:]) - len(out[at:].lstrip(" \t"))
+            stop = out.find("}", at + 1) + 1 if out[at:at + 1] == "{" else 0
+        if stop:
+            out = out[:at] + " " * (stop - at) + out[stop:]
+            pos = stop
+    return out
+
+
+def _visible_text(raw: str, env: str | None) -> tuple[str, str | None]:
+    """The text of one line outside comments, quoted text and verbatim-like
+    environments, and the environment the line ends inside (``None`` when it ends
+    in none).
+
+    ``env`` is the environment the line starts inside. An environment ends only at
+    its own ``\\end``, a ``%`` starts a comment only outside one, and the text
+    before and after an environment on the same line is read (issue 94). The Swift
+    reader, ``LatexLine``, has to give the same tree: both are tested on
+    ``tests/fixtures/input-tree-cases.json``.
+    """
+    visible: list[str] = []
+    rest = _mask_literal_text(raw)
+    while True:
+        if env is not None:
+            end = "\\end{" + env + "}"
+            at = rest.find(end)
+            if at < 0:
+                break
+            rest = rest[at + len(end):]
+            env = None
+        line = _strip_line_comment(rest)
+        begin = next(_commands(_VERB_BEGIN_RE, line), None)
+        if begin is None:
+            visible.append(line)
+            break
+        visible.append(line[:begin.start()])
+        env = begin.group(1)
+        rest = rest[begin.end():]
+    return " ".join(piece for piece in visible if piece), env
 
 
 def resolve_input_tree(main_path, max_depth: int = MAX_INPUT_DEPTH) -> list:
@@ -331,24 +431,16 @@ def resolve_input_tree(main_path, max_depth: int = MAX_INPUT_DEPTH) -> list:
         except OSError as exc:
             raise InputTreeError(f"cannot read {path}: {exc}") from exc
 
-        in_verbatim = False
+        env: str | None = None
         for lineno, raw in enumerate(text.splitlines(), start=1):
-            if in_verbatim:
-                if _VERB_END_RE.search(raw):
-                    in_verbatim = False
-                continue
-            if _VERB_BEGIN_RE.search(raw):
-                in_verbatim = True
-                continue
-            line = _strip_line_comment(raw)
-            if _NONSTD_INPUT_RE.search(line):
+            line, env = _visible_text(raw, env)
+            if next(_commands(_NONSTD_INPUT_RE, line), None):
                 print(
                     f"[warn] non-standard import macro skipped at "
                     f"{path.name}:{lineno} (\\subimport/\\subfile unsupported)",
                     file=sys.stderr,
                 )
-                continue
-            for m in _INPUT_MACRO_RE.finditer(line):
+            for m in _commands(_INPUT_MACRO_RE, line):
                 target = m.group(1).strip()
                 if target.startswith("/") or target.startswith("\\\\"):
                     raise InputTreeError(

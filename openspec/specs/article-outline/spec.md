@@ -22,7 +22,7 @@ A ledger names one file at most. `docs/SCHEMA.md` writes a ledger's `source.file
 
 A `_meta.json` that is a symbolic link, that is inside a `.git` directory in any letter case, or whose path holds a line break is not listed, is not read and does not count as a ledger; one whose path holds, below the root, another character that a locator's `file` is not allowed to hold is not listed, is not read and does not count as a ledger either, and the part of the path down to the root is not tested. Whether git ignores a `_meta.json`, or the directory of the outline files, is not asked: only the sources (the manuscript, the files it includes and the files a locator names) are held to what git lists. A listed `_meta.json` is read as one ledger when it holds exactly one JSON value, that value is an object, and the file passes the test of written JSON that the write check applies to an outline file: outside its strings it holds only `true`, `false`, `null` and numbers written as JSON writes them. A file that fails this test SHALL NOT be read as one ledger, even when the tool reading it accepts it; it is such a file when it holds `nan`, `Infinity`, or a number such as `01` or `.5` outside a string, or begins with a byte-order mark. As in the write check, a byte that is not UTF-8 is read as a replacement character and is not reported.
 
-In every other case the skill SHALL NOT choose a directory itself. These are the cases, and the list is closed: no ledger names the manuscript; more than one does; there is no manuscript yet; a listed `_meta.json` could not be read as one ledger, or its comparison with the manuscript did not run to its end, in which case the skill also tells the author which one; or one ledger names the manuscript and the request names another directory. When the request names the directory of the outline files, every listed `_meta.json` was read as one ledger and compared, and no ledger names the manuscript or there is no manuscript yet, the request is the author's answer and the skill uses that directory. Otherwise it SHALL ask the author which directory to use. Outline files elsewhere in the outermost repository are then offered, not taken, because they can belong to another manuscript; when there is nothing to offer, the skill proposes a directory `propositions` beside the manuscript, where a ledger is put by convention. When the command that lists the ledgers fails, the skill stops. Adding, changing or removing the outline files SHALL NOT change the ledger, its metadata, the structure sidecars or the verification records. The ledger's schema version does not cover the outline files, and neither does the rule that keeps the ledger in step with the manuscript (`rules/manuscript-jsonl-sync.md` of this plugin): a change to the manuscript obliges no change to the outline files.
+In every other case the skill SHALL NOT choose a directory itself. These are the cases, and the list is closed: no ledger names the manuscript; more than one does; there is no manuscript yet; a listed `_meta.json` could not be read as one ledger, or its comparison with the manuscript did not run to its end, in which case the skill also tells the author which one; or one ledger names the manuscript and the request names another directory. When the request names the directory of the outline files, every listed `_meta.json` was read as one ledger and compared, and no ledger names the manuscript or there is no manuscript yet, the request is the author's answer and the skill uses that directory. Otherwise it SHALL ask the author which directory to use. Outline files elsewhere in the outermost repository are then offered, not taken, because they can belong to another manuscript; when no ledger names the manuscript and the request names no directory, the skill SHALL also offer the directory that `propositions:prop-onboard` proposes for the ledger, by the rule of the specification `manuscript-onboarding`. When the command that lists the ledgers fails, the skill stops. Adding, changing or removing the outline files SHALL NOT change the ledger, its metadata, the structure sidecars or the verification records. The ledger's schema version does not cover the outline files, and neither does the rule that keeps the ledger in step with the manuscript (`rules/manuscript-jsonl-sync.md` of this plugin): a change to the manuscript obliges no change to the outline files.
 
 A section record, a paragraph record, a point and a locator are allowed to carry keys that this capability does not define. An approval record SHALL carry no key other than the four this capability defines for it.
 
@@ -205,13 +205,19 @@ No string in a section record or a paragraph record, the name of a key included,
 - **WHEN** the format check reads the three files
 - **THEN** it reports nothing
 
----
 
 <!-- @trace
-source: idd-78-outline-checks
-updated: 2026-11-20
+source: idd-83-fix1
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - CHANGELOG.md
+  - Sources/PropositionsKit/Outline.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-onboard/SKILL.md
+  - tests/PropositionsKitTests/LedgerSkillsTests.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -276,9 +282,14 @@ A section record that carries `dropped` is not part of the article. It stays in 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -392,9 +403,14 @@ An outline is one article. When a manuscript is cut into several articles, each 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -488,9 +504,13 @@ The file a locator names is allowed to be outside the manuscript, such as a note
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -522,9 +542,15 @@ An entry of `sections` SHALL be an object with two keys: `section`, a copy of a 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -648,9 +674,13 @@ The status SHALL be decided by the command `propositions outline status`, whose 
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - plugins/propositions/docs/OUTLINE.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -780,9 +810,12 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -849,9 +882,14 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/agents/outline-checker.md
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-approve/SKILL.md
+  - plugins/propositions/skills/prop-proofread/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -984,16 +1022,29 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
 source: idd-117-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
 ---
@@ -1072,9 +1123,12 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+  - plugins/propositions/skills/prop-outline-revise/SKILL.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
@@ -1095,18 +1149,30 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
 source: idd-117-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
+  - tests/PropositionsKitTests/OutlineTests.swift
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
+  - tests/PropositionsKitTests/PhrasingTests.swift
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
+  - tests/PropositionsKitTests/WriteRewriteTests.swift
 -->
 
+---
 ### Requirement: Text from the manuscript and the author never becomes part of a command
 
 The skill SHALL NOT write text taken from the manuscript, from an outline file or from the author into the text of a command. Such text (the opening words of a passage, a sentence, an `id`, the name of a file a locator gives, the author's approving words) SHALL reach a command only from a file that the command reads. A command that hands such a value on to a tool SHALL hand it on so that the shell interprets no character of it. A path the skill does write in a command SHALL be written so that the shell interprets no character of it. The paths the skill writes in its commands are the root, the outline directory, the stage directory, the directory that holds the manuscript, the manuscript's main file, and a file the author points to in draft or revise (a source, or an outline of the author's own), which the skill checks the way it checks the main file before it reads it. Each SHALL begin with `/`: a path among them that is empty or not written out in full stops the skill, and so does a path that holds a single quote; for a file the author points to in draft or revise, such a path stops the skill for that file only: the skill SHALL NOT read the file and asks the author to paste its text instead. The one exception is the manuscript's main file in the command that compares a ledger with it: left empty there, it means that there is no manuscript yet. The command that sets the root takes the directory where the manuscript will be in its place, so its path is never empty there. The paths of the ledgers' `_meta.json` files SHALL reach a command only from a list in the stage directory, not written into the command. The task message the skill gives to the agent of the premise check is held to the same rule: it holds paths the skill made, and none of that text.
@@ -1156,21 +1222,23 @@ No executable check: this requirement is about what the skill does in a conversa
 
 <!-- @trace
 source: idd-78-outline-checks
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - plugins/propositions/docs/skill-setup/outline-actions.md
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 ---
 ### Requirement: Commands check an outline mechanically
 
-The command-line tool SHALL have three subcommands that read the outline files of a directory and write nothing.
+The command-line tool SHALL have subcommands that read the outline files of a directory. The three below write nothing.
 
 `propositions outline check <directory>` SHALL report what can be decided from the three files alone, each finding with its file and line: a line that is not a JSON object; a key written twice in one object; a string with a control character (not in the approvals file, where a statement holds the author's line breaks); a number too large for a double; a missing or mistyped required key; an `id` used twice; a `role` or a `part` the format does not have; a `parent` that names no section record on an earlier line; a record that is not dropped under a dropped parent or section; a `section` that names no section record; paragraph records of one section that are not on consecutive lines, or groups that do not follow the section file; a `uses` entry that names no record or point on an earlier line, or one of a dropped record; a locator or a reference to another outline that is not written as one; and the rules of `carry`, `edits`, `replaces`, `dropped` and `moved_to`. In an approval record it also reports an `approved_at` that is not a real date and time with an offset, a section copy without `heading` and `says`, a paragraph copy without `id`, its section or its points, and two entries for one section; a `role` or a `part` of a section copy that the format does not have, and an `id` used twice within one approval; it does not hold a copy to the present outline. Two locators are the same when they name the same `file` and the same `label`, or with no `label` the same `starts`, each with runs of white space as one space. An approvals file counts as absent only when the system says there is no such file. It exits with 0 and `ok outline check` when it has nothing to report, with 1 when it reports something, and with 2 when the section file or the paragraph file cannot be read.
 
 `propositions outline locators <directory> --root <root>` SHALL resolve every locator of the paragraph file as the requirement on locators says, and report each that does not name exactly one place with the record that names it. It also reports a line of the paragraph file that is not a JSON object, and a `from`, a `replaces` or a `basis` that is not a list of one or more entries. The root SHALL be the top directory of a git work tree; a file SHALL be a regular file. Git is run without the environment variables that make it answer for another repository. It exits with 0 and `ok locators`, with 1 when it reports something, and with 2 when a file cannot be read or the root is not such a directory. The repository is taken to stay as it is while the command runs. It does not confirm a reference to another outline.
 
-The tool reads JSON strictly and keeps what it reads: a key written twice is reported, and two numbers are equal only when they have the same value, however long they are. A line ends at a line feed, so a file with CRLF line ends reads the same; an empty line, with either line end, is passed over; a line that is not valid UTF-8 is not JSON, and neither is one with an escape that names half of a surrogate pair. An exponent is kept exactly up to fifteen digits, and a number with a longer one is refused. Each of the three files SHALL be a regular file: one that is a symbolic link is not read. Names and ids are compared code point by code point: two spellings of one accented letter are two names. The tool only reads: it has no command that writes an outline file, and the skill writes them itself (issue 102).
+The tool reads JSON strictly and keeps what it reads: a key written twice is reported, and two numbers are equal only when they have the same value, however long they are. A line ends at a line feed, so a file with CRLF line ends reads the same; an empty line, with either line end, is passed over; a line that is not valid UTF-8 is not JSON, and neither is one with an escape that names half of a surrogate pair. An exponent is kept exactly up to fifteen digits, and a number with a longer one is refused. Each of the three files SHALL be a regular file: one that is a symbolic link is not read. Names and ids are compared code point by code point: two spellings of one accented letter are two names. One command of the tool writes outline files, `outline reorder`, and it only moves whole lines; the words of a record are written by the skill (issue 102).
 
 The skill does not call these commands yet: the binary the plugin fetches is the one its lock file names, version 0.1.0, which does not have them (issue 102). Until it does, the skill's own commands stay as they are. For an outline that passes `propositions outline check`, `propositions outline status` SHALL print the lines the skill's status command prints, with one difference: in an id it writes the characters U+007F to U+009F, U+2028 to U+202E and U+2066 to U+2069 as escapes, so that a name cannot break or reorder a line of output; other characters that affect the direction of text are not escaped. A second difference concerns numbers alone: the tool compares them by their exact value, and `jq` cannot tell apart two numbers that differ only beyond what it keeps (an exponent of hundreds of digits' worth, such as `1e-999999999999999` and `2e-999999999999999`); for such numbers the tool's answer is the one this capability means. For files that do not pass the check the two can differ: the skill's command reads a record written across lines, and the tool does not.
 
@@ -1186,13 +1254,16 @@ The skill does not call these commands yet: the binary the plugin fetches is the
 - **WHEN** `propositions outline status` is run
 - **THEN** it exits with 2 and says that it cannot read the file; it does not say that the sections were never approved
 
----
-
 <!-- @trace
 source: idd-78-fix3
-updated: 2026-11-20
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Outline.swift
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineLocators.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+tests:
+  - tests/PropositionsKitTests/OutlineTests.swift
 -->
 
 <!-- @trace
@@ -1208,7 +1279,6 @@ code:
   - CLAUDE.md
   - plugins/propositions/hooks/fetch-cli.sh
   - plugins/propositions/hooks/cli.lock
-  - propositions-projects.code-workspace
   - tests/PropositionsKitTests/FetchHookTests.swift
   - plugins/propositions/skills/prop-ledger/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -1243,7 +1313,6 @@ code:
   - Sources/PropositionsKit/WriteFromOutline.swift
   - CLAUDE.md
   - plugins/propositions/docs/OUTLINE.md
-  - propositions-projects.code-workspace
   - Sources/PropositionsKit/CLI.swift
   - Sources/PropositionsKit/Version.swift
   - Sources/PropositionsKit/WriteParagraph.swift
@@ -1252,9 +1321,13 @@ code:
 
 <!-- @trace
 source: idd-120-fix2
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/WriteFromOutline.swift
+  - Sources/PropositionsKit/WriteParagraph.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/WriteFromOutlineTests.swift
 -->
 
 ---
@@ -1287,9 +1360,13 @@ An outline plans commitments when a record that is not dropped carries either ke
 
 <!-- @trace
 source: idd-116-planned-commitments
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineCommitments.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineCommitmentsTests.swift
 -->
 
 ---
@@ -1345,9 +1422,13 @@ With `--jsonl <ledger>` and `--tex <main file>` (which go together), it SHALL al
 
 <!-- @trace
 source: idd-119-section-lengths
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
 -->
 
 ---
@@ -1386,9 +1467,13 @@ A section record MAY carry `unread`, a list of one or more objects, each with a 
 
 <!-- @trace
 source: idd-117-unread-includes
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineCheck.swift
+  - Sources/PropositionsKit/OutlineStatus.swift
+  - plugins/propositions/docs/OUTLINE.md
+tests:
+  - tests/PropositionsKitTests/OutlineUnreadTests.swift
 -->
 
 ---
@@ -1415,9 +1500,12 @@ When the `article.json` of the outline directory has `destinations`, `propositio
 
 <!-- @trace
 source: idd-120-destinations
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/Article.swift
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 ---
@@ -1427,7 +1515,7 @@ In the word count, a command that takes a name is followed by its optional argum
 
 `propositions outline length` SHALL exit with 2, and print no report, when a file of a manuscript it counts from cannot be read as UTF-8: the main file, or the file a counted proposition is located in. Such a file is not counted as a proposition that was not found.
 
-A paragraph SHALL be counted once however many trace records name its proposition, and a trace record that names a dropped paragraph record, or no paragraph record, does not keep a later record of the same proposition from being counted.
+A paragraph SHALL be counted once however many trace records name its proposition, or another proposition that starts in it, also when their locations write its file in different ways that lead to one file (through a symbolic link, or in another letter case on a volume that ignores letter case), and a trace record that names a dropped paragraph record, or no paragraph record, does not keep a later record of the same proposition from being counted.
 
 #### Scenario: A stale trace record does not hide a paragraph
 
@@ -1446,13 +1534,19 @@ A paragraph SHALL be counted once however many trace records name its propositio
 - **WHEN** `propositions outline length <directory> --jsonl <ledger> --tex <main file>` runs; and again after the main file is replaced by bytes that are not UTF-8
 - **THEN** the first prints `"s-a"	main	target -	written 13	1 of 1 record(s)`; the second exits with 2 and prints no report
 
----
+##### Example: one paragraph whose file two locations write in two ways
+
+- **GIVEN** a file `part.tex` of one paragraph of four words, propositions `a` at `part.tex:L1` and `b` at `alias.tex:L1`, a symbolic link to that file, and a trace that names `a` for `p-1` and `b` for `p-2`, both of section `s-a`
+- **WHEN** `propositions outline length <directory> --jsonl <ledger> --tex <main file>` runs; and again on a volume that ignores letter case with `b` at `Part.tex:L1`
+- **THEN** both print `"s-a"	main	target -	written 4	1 of 2 record(s)`
 
 <!-- @trace
 source: idd-119-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/OutlineLengthTests.swift
 -->
 
 ---
@@ -1475,9 +1569,11 @@ code:
 
 <!-- @trace
 source: idd-120-fix1
-updated: 2026-11-22
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - Sources/PropositionsKit/OutlineLength.swift
+tests:
+  - tests/PropositionsKitTests/DestinationsTests.swift
 -->
 
 ---
@@ -1497,7 +1593,6 @@ source: idd-139-motivation-group
 updated: 2026-11-23
 code:
   - CLAUDE.md
-  - propositions-projects.code-workspace
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/catalog/obligations.yaml
@@ -1515,7 +1610,6 @@ code:
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
 tests:
   - tests/test_plugin_payload_tracked.py
 -->
@@ -1527,7 +1621,6 @@ code:
   - plugins/propositions/docs/OBLIGATIONS.md
   - plugins/propositions/catalog/obligations.yaml
   - plugins/propositions/skills/prop-outline/SKILL.md
-  - propositions-projects.code-workspace
   - plugins/propositions/skills/prop-construct/SKILL.md
 tests:
   - tests/test_plugin_payload_tracked.py
@@ -1539,7 +1632,6 @@ updated: 2026-11-23
 code:
   - plugins/propositions/skills/prop-construct/SKILL.md
   - plugins/propositions/docs/OBLIGATIONS.md
-  - propositions-projects.code-workspace
   - plugins/propositions/catalog/obligations.yaml
 tests:
   - tests/test_plugin_payload_tracked.py
@@ -1724,3 +1816,59 @@ code:
   - plugins/propositions/skills/prop-outline-draft/SKILL.md
   - plugins/propositions/skills/prop-outline-revise/SKILL.md
 -->
+
+---
+### Requirement: A command writes the page an author reads before approving
+
+`propositions outline show <directory> [--copies <directory>] [--sections <file>] [--out <file.md>]` SHALL make a Markdown page of the sections named by the JSON list of ids in `--sections`, or of every section. With `--copies` it reads `shown-sections.jsonl` and `shown-paragraphs.jsonl` there, and the approvals of `<directory>`; without it, the three files of `<directory>`. Whether a section stands as approved SHALL be decided as `outline status` decides it.
+
+- A section that was never approved SHALL be shown in full: every key of its record and of each paragraph record that names it.
+- A section that differs from its latest approved copy SHALL be shown by each record that was changed (as approved, and now), added, removed or put in another order, with the sentence that the rest is as approved; when a record was added, also by the ids of all its records in their order now, which show where it stands.
+- A section that stands as approved SHALL be one sentence.
+- When every section is shown, the page SHALL begin with the order of the sections, when it does not stand as approved, beside the approved order when there is one; and with each section removed since its approval, as it was last approved. A section that is not in the last approval of the whole outline is said to be added and shown in full. When fewer are shown and the order does not stand as approved or a section was removed, the page SHALL say that this is not part of the approval.
+- Paragraph records that name no section SHALL be shown first, with the sentence that no approval can be recorded while they are there.
+- `edits`, `replaces` and references to another outline SHALL be labelled wherever a record is shown.
+- A note equal to one already printed SHALL be named by the record that holds it, except in the two copies of a changed record.
+
+Every word taken from a record SHALL stand in a fenced block whose fence is longer than any run of backticks in it, or on one line in a code span with the same property; a control character other than a line break, and U+007F to U+009F, U+2028 to U+202E and U+2066 to U+2069, SHALL be written as `U+` and its code point.
+
+Without `--out` the page is printed. With it, the page is written and the counts are printed, with `ok outline written to <file>` last. `--out` SHALL name a `.md` file outside `<directory>`; a file that is there and was not made by this command is not replaced. The command exits with 0, or with 2 when a file cannot be read or written, a line is not a JSON object, or an argument is wrong.
+
+#### Scenario: The author reads the page and not the reply
+
+- **WHEN** an outline is to be approved
+- **THEN** the page made from the copies holds what the approval covers, and the reply only the counts and the name of the file
+
+##### Example: a page of an outline never approved
+
+- **GIVEN** the copies of an outline with the sections `s-a` and `s-b`, one record each, both with the note `Ask the coauthor.`, and no approvals file
+- **WHEN** `outline show o --copies stage --out stage/outline.md` runs
+- **THEN** it prints `2 of 2 section(s): 2 never approved, 0 changed since the approval, 0 as approved`, and the page holds both sections in full and the note once
+
+##### Example: a page after a change
+
+- **GIVEN** an approved section with the records `p-1`, `p-2`, `p-3`, now holding `p-2`, `p-1` with another point, and a new `p-4`
+- **WHEN** `outline show` runs
+- **THEN** the page shows `p-1` as approved and now, `p-4` added, `p-3` removed and the change of order, and does not show the words of `p-2`
+
+##### Example: the words of a record stay words
+
+- **GIVEN** a section whose `says` holds four backticks, a line that begins with `#` and the character U+202E
+- **WHEN** `outline show` runs
+- **THEN** its block has a fence of five backticks, and the character is written `U+202E`
+
+---
+### Requirement: A command puts the sections in a given order
+
+`propositions outline reorder <directory> --order <file> [--write]` SHALL write the lines of the section file in the order of a JSON list of section ids, and the lines of the paragraph file grouped by section in that order, each group in the order it had. Every line SHALL keep its bytes; a last line without a line feed is given one. It SHALL refuse, with exit 2 and nothing written, a list that does not name every section once and nothing else, a paragraph record that names no section, an empty line, and an order in which the outline does not pass `outline check` (a `parent` or a `uses` on a later line). The outline as it is before the command need not pass. Without `--write` it exits with 1 when something would change; it exits with 0 when it wrote, or had nothing to change. The section file is written first; when the paragraph file then cannot be written, the command says so and can be run again.
+
+#### Scenario: A section is moved under another
+
+- **WHEN** the `parent` of a section was edited and the section stands before its new parent
+- **THEN** the list of ids in the new order moves the section and its records, and no record is typed again
+
+##### Example: a section moved with its records
+
+- **GIVEN** the sections `s-a`, `s-c` (with the `parent` `s-b`) and `s-b`, with one record each
+- **WHEN** `outline reorder o --order order.json --write` runs with the list `["s-b", "s-c", "s-a"]`
+- **THEN** both files hold the same lines in that order, and `outline check` passes

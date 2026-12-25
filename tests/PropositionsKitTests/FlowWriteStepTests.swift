@@ -2,9 +2,11 @@ import Foundation
 import Testing
 @testable import PropositionsKit
 
-/// The steps of `propositions flow renumber --write`: what the directory holds when one of them
-/// cannot be done, and the files a write leaves when it is stopped. A test makes a step fail by
-/// replacing one operation on files and leaving the others as they are.
+/// `write(2)`, under a name that the tests' own functions do not hide.
+private enum SystemCall {
+    static func write(_ descriptor: Int32, _ bytes: UnsafeRawPointer, _ count: Int) -> Int { Darwin.write(descriptor, bytes, count) }
+}
+
 /// Says once that it is the first time it is asked.
 final class Tried: @unchecked Sendable {
     private let lock = NSLock()
@@ -18,7 +20,36 @@ final class Tried: @unchecked Sendable {
     }
 }
 
+/// The steps of `propositions flow renumber --write`: what the directory holds when one of them
+/// cannot be done, and the files a write leaves when it is stopped. A test makes a step fail by
+/// replacing one operation on files and leaving the others as they are.
 struct FlowWriteStepTests {
+    // spec-example: flow-renumber / the bytes of a new file are handed over in parts
+    @Test func `The bytes of a new file are written until all are taken`() throws {
+        let box = try FlowBox()
+        let data = Data("0123456789".utf8)
+        func made(_ name: String, _ put: (Int32, UnsafeRawPointer, Int) -> Int) -> FlowCreated {
+            FlowRenumberWrite.create(box.url.appendingPathComponent(name).path, data, mode: 0o600, put: put)
+        }
+        // Three bytes at a time.
+        #expect(made("parts", { SystemCall.write($0, $1, min(3, $2)) }) == .done)
+        #expect(try box.data("parts") == data)
+        // Interrupted once, then written.
+        let tried = Tried()
+        #expect(made("interrupted", { if tried.first() { errno = EINTR; return -1 }; return SystemCall.write($0, $1, $2) }) == .done)
+        #expect(try box.data("interrupted") == data)
+        // The system takes three bytes and then none, or fails for another reason: the file is not whole.
+        for (name, answer, code) in [("none", 0, EINTR), ("failed", -1, EIO)] {
+            let first = Tried()
+            #expect(made(name, { descriptor, bytes, _ in
+                if first.first() { return SystemCall.write(descriptor, bytes, 3) }
+                errno = code
+                return answer
+            }) == .unfinished)
+            #expect(try box.data(name) == Data("012".utf8))
+        }
+    }
+
     static let newFlow = FlowCase.text(FlowCase.three)
         .replacingOccurrences(of: "- K3.9 |", with: "- K3.2 |")
         .replacingOccurrences(of: "- K3.6 |", with: "- K3.3 |")

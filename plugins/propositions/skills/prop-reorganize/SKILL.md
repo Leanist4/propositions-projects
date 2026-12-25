@@ -8,8 +8,9 @@ description: >-
   paragraph written from a record run before one confirmation, and the whole manuscript is
   written in one commit. Use whenever a user wants to reorganize a finished draft from its revised
   outline ("重組草稿", "照改過的綱要重寫", "reorganize the draft", "rewrite the manuscript from its
-  approved outline") — even if they never name this skill. Not for writing one more paragraph into
-  a draft (/propositions:prop-write), making, revising or approving the outline
+  approved outline") — even if they never name this skill. Not for reordering a paper that has no
+  approved outline yet (/propositions:prop-outline-draft), writing one more paragraph into a draft
+  (/propositions:prop-write), making, revising or approving the outline
   (/propositions:prop-outline-draft, /propositions:prop-outline-revise, /propositions:prop-approve),
   or splitting text into propositions (/propositions:prop-extract).
 allowed-tools:
@@ -35,13 +36,16 @@ same call, with this skill's own lines after them. The last line names the launc
 step below calls as `"${CLI[@]}"`:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 for f in "$VALIDATOR" "$COVERAGE" "$VSTRUCT" "$MIGRATE"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
 CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
 ```
 
 Establish `LEDGER` and `MAIN` as `scripts-and-paths.md` says.
+
+Each Bash call is a new shell: begin every call below with the lines that "The lines that begin
+every call" of `scripts-and-paths.md` names.
 
 If `LEDGER/_meta.json` is missing, the manuscript has no ledger: point to
 `/propositions:prop-onboard`, then `/propositions:prop-extract`.
@@ -59,6 +63,7 @@ outline from the manuscript, revise it as the author says, and record the author
 whole outline. Then establish `OUTDIR` (O1 of `/propositions:prop-write`) and check:
 
 ```bash
+OUTDIR='<outline directory>'
 "${CLI[@]}" outline status "$OUTDIR"
 ```
 
@@ -68,9 +73,9 @@ that the outline has to be approved as a whole first. The preconditions of W1 of
 **G2 — Prepare.**
 
 ```bash
-STAGE=$(mktemp -d)/write
+WRITE_STAGE=$(mktemp -d)/write; echo "WRITE_STAGE=$WRITE_STAGE"
 "${CLI[@]}" write prepare --jsonl "$LEDGER/main.jsonl" --tex "$MAIN" \
-  --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$STAGE" \
+  --structure "$LEDGER/structure.json" --discourse "$LEDGER/discourse.jsonl" --stage "$WRITE_STAGE" \
   --outline "$OUTDIR" --rewrite
 ```
 
@@ -126,7 +131,7 @@ to R6 there, and R8 for the new propositions) on the staged ledger and the stage
 `structure.json` are annotated again for the new text, as `/propositions:prop-annotate` does (A2 to A4), in the
 staged copies.
 
-**G6 — The map.** Write `$STAGE/outline-map.jsonl`: one line `{"outline": <record id>,
+**G6 — The map.** Write `$WRITE_STAGE/outline-map.jsonl`: one line `{"outline": <record id>,
 "first_prop": <id>}` per paragraph record that is not dropped, in the order of the paragraph file,
 naming the proposition that starts the paragraph written from it. With `destinations`, list only
 the records whose sections go to the document being rewritten.
@@ -134,8 +139,8 @@ the records whose sections go to the document being rewritten.
 **G7 — The gates, on the copies.**
 
 ```bash
-"${CLI[@]}" write check --stage "$STAGE"
-python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$STAGE/ledger/_meta.json" --tex "<staged main file>"
+"${CLI[@]}" write check --stage "$WRITE_STAGE"
+python3 "$VALIDATOR" --jsonl "<staged ledger>" --meta "$WRITE_STAGE/ledger/_meta.json" --tex "<staged main file>"
 python3 "$VSTRUCT" --jsonl "<staged ledger>" --structure "<staged structure.json>" --discourse "<staged discourse.jsonl>"
 "${CLI[@]}" revise check --jsonl "<staged ledger>" --ledger-dir "<directory of the original ledger>"
 "${CLI[@]}" cite-order --jsonl "<staged ledger>" --tex "<staged main file>"
@@ -167,13 +172,13 @@ and the readers again, then asks again.
 **G9 — Write on confirmation.**
 
 ```bash
-"${CLI[@]}" write commit --stage "$STAGE"
+"${CLI[@]}" write commit --stage "$WRITE_STAGE"
 ```
 
 It writes the files that changed and writes `outline-trace.jsonl` anew from the map. With
 `destinations`, the records of the other documents are kept as they were, before the records of
 the map, which then carry their `part`: those kept records are not stale. The originals
-are in `$STAGE/backup/`, and `backup/restore.jsonl` says where each came from (the old trace
+are in `$WRITE_STAGE/backup/`, and `backup/restore.jsonl` says where each came from (the old trace
 included). When a write fails part way, report what was written and that list, and stop: putting
 the originals back is the author's decision. Then run `outline trace` and report its count, and
 the lengths as in O5 of `/propositions:prop-write` when the outline or `article.json` has a `length`.
