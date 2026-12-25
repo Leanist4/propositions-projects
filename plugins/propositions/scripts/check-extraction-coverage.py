@@ -58,6 +58,7 @@ _ADDCONTENTSLINE_RE = re.compile(r"\\addcontentsline(?![A-Za-z])")
 _ARGUMENT_RE = re.compile(r"[ \t]*\n?[ \t]*\{")
 _STEP_HEADING_RE = re.compile(r"^[ \t]*\\(?:emph|textit)[ \t]*\{", re.M)
 _PROOF_MARKER_RE = re.compile(r"\\(begin|end)\{proof\}")
+_PROOF_BEGIN_RE = re.compile(r"\\begin\{proof\}(?:\[[^\]]*\])?\s*(?:\\label\{[^{}]*\})?")
 _ENV_MARKER_RE = re.compile(r"\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?")
 _FLOAT_BEGIN_RE = re.compile(r"\\begin\{(table\*?|figure\*?)\}")
 # Commands that carry no text of their own. Closed on purpose: removing every
@@ -142,6 +143,20 @@ def _brace_end(text: str, open_brace: int) -> int:
     return len(text)
 
 
+def _group_end(text: str, open_brace: int) -> int | None:
+    """Offset just past the brace group opening at `open_brace`, None when it never closes."""
+    depth, i = 0, open_brace
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        depth += (text[i] == "{") - (text[i] == "}")
+        i += 1
+        if depth == 0:
+            return i
+    return None
+
+
 def _comment_spans(text: str) -> list[tuple[int, int]]:
     spans = []
     for m in re.finditer("%", text):
@@ -152,6 +167,14 @@ def _comment_spans(text: str) -> list[tuple[int, int]]:
             eol = text.find("\n", i)
             spans.append((i, len(text) if eol == -1 else eol))
     return spans
+
+
+def _without_comments(text: str) -> str:
+    """`text` with each comment written as spaces, so that every offset stays."""
+    chars = list(text)
+    for a, b in _comment_spans(text):
+        chars[a:b] = " " * (b - a)
+    return "".join(chars)
 
 
 def float_spans(text: str) -> list[tuple[str, int, int]]:
@@ -169,16 +192,18 @@ def float_spans(text: str) -> list[tuple[str, int, int]]:
 def _addcontentsline_spans(text: str) -> list[tuple[int, int]]:
     """Each `\\addcontentsline` with its three braced arguments.
 
-    A command with fewer arguments is not excluded; its text stays visible.
+    A command with fewer arguments, or one that never closes, is not excluded;
+    its text stays visible. One inside a comment is none.
     """
-    spans = []
-    for m in _ADDCONTENTSLINE_RE.finditer(text):
+    spans, code = [], _without_comments(text)
+    for m in _ADDCONTENTSLINE_RE.finditer(code):
         end = m.end()
         for _ in range(3):
-            arg = _ARGUMENT_RE.match(text, end)
-            if arg is None:
+            arg = _ARGUMENT_RE.match(code, end)
+            close = None if arg is None else _group_end(code, arg.end() - 1)
+            if close is None:
                 break
-            end = _brace_end(text, arg.end() - 1)
+            end = close
         else:
             spans.append((m.start(), end))
     return spans
@@ -189,25 +214,32 @@ def step_heading_spans(text: str) -> list[tuple[str, int, int]]:
 
     A line that holds only `\\emph{...}` or `\\textit{...}`, inside a `proof`
     environment, whose text ends in a period or a colon, and which begins a
-    paragraph: an emphasized phrase in the middle of a sentence that stands on a
-    line of its own is text and stays reported. Comments are left out first.
+    paragraph, so that an empty line or the `\\begin{proof}` stands before it: an
+    emphasized phrase in the middle of a sentence, also one after a display, is
+    text and stays reported. Comments are left out first; a line that holds only
+    one is not there for TeX and is no empty line.
     """
-    chars = list(text)
-    for a, b in _comment_spans(text):
-        chars[a:b] = " " * (b - a)
-    code, depth, headings, marks = "".join(chars), 0, [], []
+    code, depth, headings, marks = _without_comments(text), 0, [], []
     for m in _PROOF_MARKER_RE.finditer(code):
         depth = depth + 1 if m.group(1) == "begin" else max(depth - 1, 0)
         marks.append((m.end(), depth))
     for m in _STEP_HEADING_RE.finditer(code):
-        end = _brace_end(code, m.end() - 1)
+        end = _group_end(code, m.end() - 1)
+        if end is None:
+            continue
         eol = code.find("\n", end)
         eol = len(code) if eol == -1 else eol
         inner = code[m.end():end - 1]
-        before = code[:m.start()].rstrip(" \t")
-        previous = before[:-1].rpartition("\n")[2].strip()
+        top = m.start()
+        while top > 0:  # the line before, past those that hold only a comment
+            bottom, top = top - 1, code.rfind("\n", 0, top - 1) + 1
+            previous = code[top:bottom].strip()
+            if previous or not text[top:bottom].strip():
+                break
+        else:
+            previous = ""
         inside = next((d for at, d in reversed(marks) if at <= m.start()), 0) > 0
-        begins = not previous or _ENV_MARKER_RE.sub("", previous).strip() == ""
+        begins = not previous or _PROOF_BEGIN_RE.fullmatch(previous) is not None
         if (inside and begins and "\n" not in inner and not code[end:eol].strip()
                 and inner.rstrip()[-1:] in (".", ":")):
             headings.append(("step heading", m.start() + len(m.group()) - len(m.group().lstrip()), end))
@@ -313,6 +345,7 @@ def check(tex: Path, main: Path, spec: str, props: list[dict]) -> dict:
             covered[k] = True
     floats = [
         {"kind": kind, "start_line": src.line_of(a), "end_line": src.line_of(b - 1)}
+        | ({"text": src.text[a:b]} if kind == "step heading" else {})
         for kind, a, b in sorted(float_spans(src.text) + step_heading_spans(src.text), key=lambda s: s[1])
         if src.line_of(a) <= end and src.line_of(b - 1) >= start
     ]
@@ -329,7 +362,8 @@ def render_text(rep: dict) -> str:
     for r in rep["uncovered"]:
         out.append(f"  UNCOVERED L{r['start_line']}-L{r['end_line']}: {r['excerpt']}")
     for f in rep["excluded"]:
-        out.append(f"  excluded {f['kind']} L{f['start_line']}-L{f['end_line']}")
+        out.append(f"  excluded {f['kind']} L{f['start_line']}-L{f['end_line']}"
+                   + (f": {f['text']}" if "text" in f else ""))
     for w in rep["warnings"]:
         out.append(f"  WARNING {w['id']}: {w['message']}")
     n = len(rep["uncovered"])

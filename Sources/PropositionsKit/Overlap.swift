@@ -3,8 +3,8 @@ import Foundation
 /// `propositions overlap`: two live propositions whose text takes the same words of the manuscript
 /// (issue 138). The ledger validator's R1 asks only whether each text is in the manuscript.
 ///
-/// A text is found as `revise relocate` finds it: as written, or else with every run of white space
-/// read as one space, never in a comment. A text that stands in several places is placed by its
+/// A text is found with every run of white space read as one space, so that it is found where its
+/// lines break in another place too, and never in a comment. A text that stands in several places is placed by its
 /// `location`: the one place whose lines lie in it. Where that leaves none or several, the
 /// proposition is named in a warning and compared with nothing.
 enum Overlap {
@@ -28,17 +28,12 @@ enum Overlap {
             let id = CiteOrder.visible(line.id ?? "?")
             let text = Relocate.trimmed(Array((members.last { $0.key == "text" }?.value.string ?? "").unicodeScalars))
             guard !text.isEmpty else { throw Revise.Failure(message: "the proposition \(id) on line \(line.number) has no text") }
-            var found = files.indices.flatMap { file in
-                Relocate.occurrences(of: text, in: files[file]).map { Relocate.Occurrence(file: file, range: $0) }
-            }
-            if found.isEmpty {
-                let short = Relocate.collapsed(text).scalars
-                found = files.indices.flatMap { file -> [Relocate.Occurrence] in
-                    let (scalars, spans) = collapsedFiles[file]
-                    return Relocate.occurrences(of: short, in: files[file],
-                                                map: { spans[$0.lowerBound].lowerBound..<spans[$0.upperBound - 1].upperBound },
-                                                haystack: scalars).map { Relocate.Occurrence(file: file, range: $0) }
-                }
+            let short = Relocate.collapsed(text).scalars
+            let found = files.indices.flatMap { file -> [Relocate.Occurrence] in
+                let (scalars, spans) = collapsedFiles[file]
+                return Relocate.occurrences(of: short, in: files[file],
+                                            map: { spans[$0.lowerBound].lowerBound..<spans[$0.upperBound - 1].upperBound },
+                                            haystack: scalars).map { Relocate.Occurrence(file: file, range: $0) }
             }
             guard !found.isEmpty else { result.absent.append(id); continue }
             var here = found
