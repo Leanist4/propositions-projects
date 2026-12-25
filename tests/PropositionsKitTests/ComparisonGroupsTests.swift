@@ -227,7 +227,8 @@ struct ObligationReadingsTests {
 
     /// Whom the reader did not answer about has no record: `evidence_ref` would name a line that is not there.
     @Test func `What was not compared gets no record, and what asserts nothing is asked`() throws {
-        let text = LedgerSkill.flat(try Self.text("docs/READINGS.md"))
+        // The second sentence is in a task, whose lines begin with "> ".
+        let text = LedgerSkill.flat(try Self.text("docs/READINGS.md").replacingOccurrences(of: "\n> ", with: "\n"))
         #expect(text.contains("A proposition on a line `NOT COMPARED` was not read. It gets no line from the reader and no record, and its entry stays unverified"))
         #expect(text.contains("A proposition on a line `ASSERTS NOTHING` is said to state nothing that another sentence could deny"))
     }
