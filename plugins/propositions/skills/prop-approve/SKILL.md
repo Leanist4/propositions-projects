@@ -12,9 +12,7 @@ description: >-
   (/propositions:prop-write, /propositions:prop-reorganize).
 allowed-tools:
   - Read
-  - Write
   - Bash
-  - Agent
   - AskUserQuestion
 ---
 

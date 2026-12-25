@@ -16,8 +16,6 @@ allowed-tools:
   - Read
   - Glob
   - Grep
-  - Write
-  - Edit
 ---
 
 # Revise — the next version of a flow, one version at a time

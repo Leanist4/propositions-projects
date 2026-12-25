@@ -16,8 +16,6 @@ description: >-
   /propositions:prop-outline-revise, /propositions:prop-approve).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
   - AskUserQuestion
 ---

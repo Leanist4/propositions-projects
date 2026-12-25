@@ -32,11 +32,11 @@ actions write nothing to the repository. Temporary files go to the stage directo
 outside it.
 
 The `allowed-tools` of this skill spare the author a permission prompt for the tools they
-list, in the turn that starts the skill. They do not limit what those tools can do. That the
+list, and limit no tool; `Write`, `Edit` and `Agent` are not on the list ("What runs without a
+question" of `scripts-and-paths.md`, beside this file). That the
 outline actions write only the three files, and start no agent but the checker, are rules this skill follows;
 the guard that begins every Bash call keeps the first for the commands, and nothing but the
-rules keeps it for the Write and Edit tools (issue 85 asks whether the list should be
-narrower).
+rules keeps it for the Write and Edit tools.
 
 When the author asks for manuscript text to be written or rewritten to match the outline, say
 that writing from an outline is not one of the outline actions: `/propositions:prop-write` and

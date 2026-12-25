@@ -271,6 +271,12 @@ history and the issues they name.
 - `docs/OBLIGATIONS.md` says what "sound" does not promise: that the article is interesting, or that its
   argument persuades. It also says why the table does not record how much the argument rests on a
   proposition. No entry of the table changed (#74).
+- No skill of any plugin lists `Write`, `Edit` or `Agent` in its `allowed-tools` any longer (#85). A session
+  whose permission settings ask before a file is written now asks for each file that a skill writes with
+  those tools, on top of the skill's own confirmation. A run with nobody to answer, such as
+  `claude -p`, refuses such a write instead of asking: allow `Write` and `Edit` in the permission
+  settings before the run. The skills still list `Bash`, and a Bash command can write files, so this narrows
+  what runs without a question and blocks no write.
 
 ## [0.24.5] - 2026-12-22
 

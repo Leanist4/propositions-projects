@@ -14,8 +14,6 @@ description: >-
   (/propositions:prop-proofread), or prose clarity (/propositions:prop-clarify).
 allowed-tools:
   - Read
-  - Write
-  - Edit
   - Bash
   - AskUserQuestion
 ---
