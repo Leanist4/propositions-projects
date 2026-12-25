@@ -45,7 +45,9 @@ struct OutlineChoicesTests {
                                  (Self.group(nil, #"[["p-2"]]"#), shape), (Self.group(nil, #"[["p-2"],[]]"#), shape), (Self.group(nil, #"["p-2","p-3"]"#), shape),
                                  (#"{"options":[["p-2"],["p-3"]]}"#, "a group has no id"),
                                  (Self.group(nil, #"[["p-2"],["p-9"]]"#), #"an option names "p-9", which is no paragraph record"#),
-                                 (Self.group(nil, #"[["p-2"],["p-3","p-2"]]"#), #""p-2" is named"#)] as [(String, String?)] {
+                                 (Self.group(nil, #"[["p-2"],["p-3","p-2"]]"#), #""p-2" is named"#),
+                                 (#"{"id":"g-1","options":[["p-2"],["p-3"]],"chosen":1,"chosen":2}"#, "chosen"),
+                                 ] as [(String, String?)] {
             let box = try Box()
             let directory = try Self.write(([line], []), to: box)
             let found = OutlineCheck.findings(try Outline(directory: directory))
@@ -85,6 +87,23 @@ struct OutlineChoicesTests {
         #expect(outline([Self.group(1)]).isEmpty)
         #expect(outline([]).contains { $0.contains("is opened more than once") })
         #expect(outline([Self.group(2)], opens, "").contains { $0.contains("discharges names") })
+        // A discharge in one option does not rest on an opening that only the other option has.
+        let closes = #","discharges":["c-1"]"#
+        #expect(outline([Self.group()], opens, closes).contains { $0.contains("which only a record in another option of the same group opens") })
+        #expect(outline([], opens, closes).isEmpty)
+    }
+
+    // spec-example: article-outline / sections with options are put in another order
+    @Test func `Sections with options are put in another order`() throws {
+        let box = try Box()
+        let opens = #","opens":[{"id":"c-1","kind":"aim"}]"#
+        let directory = try Self.write(([Self.group()], []), to: box)
+        let lines = [Self.paragraph("p-1", "s-a"), Self.paragraph("p-2", "s-a", opens), Self.paragraph("p-3", "s-b", opens), Self.paragraph("p-4", "s-b")]
+        _ = try box.write(lines.map { $0 + "\n" }.joined(), to: "o/outline-paragraphs.jsonl")
+        _ = try box.write(#"["s-b", "s-a"]"#, to: "order.json")
+        let result = PropositionsCLI.run(["outline", "reorder", "o", "--order", "order.json", "--write"], workingDirectory: box.url)
+        #expect(result.exitCode == 0, "\(result)")
+        #expect(OutlineCheck.findings(try Outline(directory: directory)).isEmpty)
     }
 
     // spec-example: article-outline / an approval covers the options
@@ -180,5 +199,9 @@ struct OutlineChoicesTests {
         #expect(!chosen.text.contains("These groups wait for a choice"))
         let changed = try OutlineShow.page(Self.outline([Self.group(2)], approvals: [Self.approval(["s-a", "s-b"], [Self.group(1)], whole: true)]), ids: nil)
         #expect(changed.text.contains("### The groups of paragraphs of which only some will stay were changed"))
+        // The paragraphs a new or changed group names are printed, also when their records did not change.
+        #expect(changed.text.contains("### Not changed, and in a group now: ` p-2 `"))
+        #expect(changed.text.contains("This record is in option 1 of 2 in the group ` g-1 `, which was not chosen: it is not in the article."))
+        #expect(!changed.text.contains("### Not changed, and in a group now: ` p-1 `"))
     }
 }

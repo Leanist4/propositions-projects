@@ -16,6 +16,10 @@ A flow, the plan of an article written as the steps a reader takes, is judged he
 the `flow` plugin, `flow:flow-draft`, `flow:flow-revise`, `flow:flow-approve` and
 `flow:flow-status`, which its own skill table lists.
 
+`propositions:prop-audit` compares the keys of the citations with the bibliography and does not read
+the cited works. Checking the citations against the works themselves is `cite-check:cite-check`, the
+skill of the `cite-check` plugin, which needs no ledger.
+
 | Works on | What you ask | Skill |
 |---|---|---|
 | the manuscript | start using propositions on it (it has no ledger yet) | `propositions:prop-onboard` |

@@ -42,5 +42,11 @@ struct OutlineDecisionsTests {
         #expect(!printed.contains("ok status"))
         // The old pattern needed minutes for four times the text.
         #expect(Date().timeIntervalSince(start) < 20)
+        // The same outline without that line is read to its end, so it is the line that is refused.
+        let sound = try Manuscript([
+            Outline.sectionFile: OutlineCommitmentsTests.sectionA + "\n",
+            Outline.paragraphFile: OutlineCommitmentsTests.paragraph("p-1") + "\n",
+        ])
+        #expect(try OutlineActionCommands.status(in: sound.root).contains("ok status"))
     }
 }

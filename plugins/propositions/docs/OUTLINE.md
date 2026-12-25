@@ -460,7 +460,9 @@ written on a record. While `chosen` is missing the group is *open*, and each of
 its paragraphs may still go. Once it is there, the records of the other options
 are out of the article: they stay on their lines unchanged, and are treated as a
 record that carries `dropped` is, in what follows from them. Taking another
-option later is a change of one number.
+option later is a change of one number in this file. A paragraph of the option
+given up that was already written stays in the manuscript until the author takes
+it out: `propositions outline trace` reports it until then.
 
 - **Relying on such a paragraph.** A record can name in `uses` a paragraph of an
   open group. It cannot name one of another option of its own group, nor, once
@@ -508,7 +510,8 @@ takes it back into the article, `dropped` and `moved_to` are removed together.
 
 **Which part.** A section record can carry `part`: `main`, `appendix` or
 `supplement`. It says which part of this article the section is in; it does
-not change the order of the sections or what the premise check does. `role`
+not change the order of the sections or what the premise check does, except
+that its eighth kind does not compare across parts. `role`
 says what a section does in the argument and `part` where it is printed: an
 appendix of proofs has the `role` `proofs` and the `part` `appendix`.
 
@@ -1008,7 +1011,7 @@ notices it.
 
 The skill's `allowed-tools` name the tools it can use without a permission
 prompt in the turn that starts it. That allowance limits none of them: that
-the skill writes only the three files, and starts no agent other than the
+the skill writes only the outline files, and starts no agent other than the
 checker, is kept by the guard of its commands and by its rules, and for the
 tools that write files directly by its rules alone. Whether the allowance
 should be narrower is open for the whole plugin (issue #85).
@@ -1084,12 +1087,12 @@ its include command stands in, one entry for each include command (issue
 when it is a file the skill reads, and the skill does not look for it
 anywhere else. On a file system that ignores letter case the same file in
 another letter case is the same file. A manuscript can be compiled from the
-root of the repository instead: when not one include names a file the skill
-reads from the directory of the main file, and at least one does from the root,
-the names of all of them are taken from the root, and the skill tells the
-author. `propositions write` takes them from the directory of the main file, so
-text cannot be written from the outline into the included files of such a
-manuscript. Derive reads from `\begin{document}` on, and before it only the title and an abstract
+root of the repository instead: when not one include names a file that is
+there from the directory of the main file, a file the skill does not read included, and at
+least one names a file it reads from the root, the names of all of them are
+taken from the root, and the skill tells the author. `propositions write` takes
+them from the directory of the main file and refuses such a manuscript, so no
+paragraph can be written into it from the outline. Derive reads from `\begin{document}` on, and before it only the title and an abstract
 given as the argument of `\abstract{…}` (the apa7 class). A command inside a LaTeX comment includes nothing. When the files
 derive read hold no paragraph and no block at all (a paragraph counts when
 derive read any of its text; a block, which is a theorem-like statement, a
@@ -1300,7 +1303,10 @@ Three checks are done by the plugin's command-line tool where it is installed
 outline check`), the locators (`outline locators`) and what stands as approved
 (`outline status`). Where it is not, the skill does the same three with the
 commands described below, which look at less of the format; for an outline that
-the tool accepts, both give the same answers (issue #102). The rest of this
+the tool accepts, both give the same answers (issue #102). What the tool
+reports and those commands do not is told to the author and stops neither
+status, nor check, nor an approval; `write prepare` refuses the outline until it
+is corrected. After a write, the skill corrects it. The rest of this
 section describes those commands and the ones the tool does not replace.
 
 The skill's checks are commands that call `jq`, `realpath` and `git`. A check
@@ -1462,10 +1468,12 @@ This file is the only tie between a paragraph record and text. The id of a parag
 the id of a paragraph in `structure.json` have the same shape (`p-1`) and say nothing about each
 other: `p-1` here is not `p-1` there. Neither the ledger nor the structure sidecars change format
 for it. No skill writes the file except through `write commit`; the skills of the outline actions read
-and write only the three files. `propositions outline trace <directory> --jsonl <ledger>` lists the
+and write only the three files and `outline-choices.jsonl`. `propositions outline trace <directory> --jsonl <ledger>` lists the
 records with the location of each proposition and reports a record that names no paragraph
-record, a proposition that is not exactly one live proposition of the ledger, or a proposition
-recorded twice.
+record, a proposition that is not exactly one live proposition of the ledger, a proposition
+recorded twice, or a paragraph that is still in the manuscript although its record is in an option
+that was not chosen. Once such a paragraph is taken out and its proposition is retired, its line is
+no problem any more.
 
 A finished manuscript is reorganised by rewriting it from its revised outline (issue #115):
 derive the outline, revise it and approve it as a whole, then `write prepare --rewrite --outline

@@ -19,7 +19,8 @@ history and the issues they name.
   which is not released, so the skill says until then that it cannot make one.
 - The outline skills use the plugin's command-line tool for three of their checks where it is installed
   and is version 0.9.0 or later: the format after a write, the locators, and what stands as approved
-  (#102). On other machines they use their `jq` commands as before. `propositions outline check` and
+  (#102). On other machines they use their `jq` commands as before. What only the tool
+  reports is told to the author and stops no approval; `write prepare` still refuses such an outline. `propositions outline check` and
   `outline locators` take `--copies` for the copies an approval keeps, and `outline locators --list`
   writes the files the premise check may read. In the source at 0.9.0, which is not released, so
   nothing changes for a user yet.
@@ -32,7 +33,34 @@ history and the issues they name.
   option, so a choice made later needs no new one, and sections that share an open group are approved
   together. `outline status` prints one more line, `groups that wait for a choice`. The old key
   `alternative_to` is in no format; an author converts it once. In the source at 0.9.0, which is not
-  released: until then `prop-write` and `prop-reorganize` look at the file themselves.
+  released: until then `prop-write` and `prop-reorganize` look at the file themselves. When the author takes
+  another option after a paragraph of the first was written, `outline trace` reports that paragraph
+  until it is taken out of the manuscript; no command takes it out.
+- A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
+  the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
+  lists the entries that differ from what the work prints, works that were withdrawn, retracted or
+  corrected, citations the work does not bear out or that name the wrong place, works readers cannot
+  get, and entries and citations that do not match. A second reader tries to overturn each verdict. A
+  work whose full text was not read is `unconfirmed`, never supported. It needs no ledger and changes
+  nothing in the manuscript. The plugin is not released: its version is 0.0.0 until then.
+- The `cite-check` executable of the Swift package makes the mechanical part (#220): `cite-check list`
+  lists every entry and every citation, `cite-check pages` prints a full text with its page numbers for
+  the readers, and `cite-check check` says whether the records of a check cover
+  the manuscript, whether each passage is on the page of the full text that the record names, and what
+  waits for the author. It ends with `cite-check: CLEAR` or `cite-check: STOP`, by which a skill that
+  makes a manuscript public can tell whether to go on. It is never `CLEAR` while something of the
+  manuscript was not read: a file (`\input a` without braces, the packages `import` and `subfiles`, a
+  second bibliography), a citation or an entry whose key it cannot find, or a macro whose uses it does
+  not list. Each is named with its place. The executable is not released; without it the skill checks
+  by reading, and says so.
+- `propositions audit citations` (rule R2) reads the entries a manuscript writes itself with `\bibitem`,
+  in every file of the input tree (#220). Until now each citation of such a manuscript was reported as
+  one without an entry. It also reads the citations of apacite (`\cite<see>[p.~4]{K}`), `\newcite`, the
+  quotations of csquotes that cite (`\textcquote` and its kin) and those in the options of a listing, and
+  no longer takes for a citation the name in a definition, what a style writes into the label of a
+  `\bibitem`, or the hooks of biblatex (`\AtEveryCitekey`). A `comment` environment that ends on the line
+  on which it begins no longer hides the rest of the file. `refs.bib` is no longer read beside such a
+  list when the manuscript declares no bibliography file. In the source at 0.9.0, which is not released.
 - `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
   (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
@@ -92,7 +120,8 @@ history and the issues they name.
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 - A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
   has when it begins, and `hands_on`, what it leaves the reader with (#140). Both are optional, and an
-  outline without them is read and written as before. A paragraph written from a record that carries one
+  outline without them is read and written as before, except that `outline-point-reader` now also reports
+  a paragraph whose points stand in another order than its record gives them, which the writing rule never allowed. A paragraph written from a record that carries one
   may open with a topic sentence, hold linking sentences and, with `"order": "free"`, make its points in
   another order; neither sentence may make a claim that no point states, and `outline-point-reader` reports
   one that does, and an order the record does not leave free. The vocabulary of moves has `transition` for
@@ -192,8 +221,8 @@ history and the issues they name.
 - The outline skills (#89): a line of the approvals file whose string has no end no longer takes seconds to be
   refused; what an append that failed left in that file is not called a change by hand; the abstract of an
   apa7 manuscript, which stands before `\begin{document}`, is read; and the files of a manuscript that is
-  compiled from the root of the repository are found, when none of its includes names a file from the
-  directory of the main file.
+  compiled from the root of the repository are found, when none of its includes names a file that
+  is there from the directory of the main file; `propositions write` still refuses such a manuscript.
 - `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
   a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
   `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
