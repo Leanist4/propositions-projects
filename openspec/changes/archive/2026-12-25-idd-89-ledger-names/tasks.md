@@ -1,0 +1,3 @@
+- [x] The block shows the name with codes
+- [x] `OUTLINE.md` and the specification say so
+- [x] The block and the tool give the same line for such a name
