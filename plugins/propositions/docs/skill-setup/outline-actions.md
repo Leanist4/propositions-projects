@@ -134,9 +134,9 @@ The commands need `jq`, `realpath` and `git`, beside the tools every system has 
 two long numbers apart, which one before 1.7 does not, and that this `git` is 2.38 or later,
 the first version with a setting the commands rely on ("Resolve paths" says which). On a
 system whose packaged `jq` or `git` is older, the skill stops there. The commands of this file are allowed by an exception of the
-repository's Swift rule. The exception ends when a command-line tool does the work of every one of
-them; issue 78 replaces three (the write check, the locators and status), and the others stay
-until they have a replacement too.
+repository's Swift rule. Three of them (the write check, the locators and the first command of status) are
+done by the plugin's tool where it is installed and new enough ("The plugin's tool, for three of the
+checks"); the `jq` stays for the machines without it. The others have no command of the tool yet.
 
 ### Writing a record
 
@@ -536,6 +536,27 @@ outermost one, the lines that begin every call stop for the new stage directory 
 command has run. Whatever was shown
 from the old one no longer counts as shown: an approval needs the sections shown again.
 
+### The plugin's tool, for three of the checks
+
+The write check, the locators and the first command of status can be done by the plugin's
+`propositions` tool, whose answers are the same and which looks at more of the format (issue 102).
+It is a macOS program, and an older one does not know every key of the format. So ask once in a
+session, after the paths are known; the skill's own text sets `CLI`, the call of the launcher:
+
+```bash
+V=$("${CLI[@]}" --version 2>/dev/null) && printf '%s\n' "$V" | jq -R -s -e 'test("^[0-9]+[.][0-9]+[.][0-9]+\n$") and ([scan("[0-9]+") | tonumber] | .[0:2] >= [0, 9])' >/dev/null 2>&1 && echo 'ok the tool does the three checks' || echo 'the tool is not used: it is not installed here, or is older than 0.9.0'
+```
+
+- `ok the tool does the three checks`: in each of the three sections below, run the block that begins
+  with `"${CLI[@]}"` in place of the block of `jq` it stands beside. When such a call prints
+  `propositions: NOT RUN`, or ends with a status other than 0, 1 and 2, nothing was checked: run the
+  `jq` block instead.
+- The other line: run the blocks of `jq`, and none that begins with `"${CLI[@]}"`. Nothing is
+  missing for the author, so do not stop, and do not ask for the tool to be installed.
+
+The rest of this file is the same either way: what a finding means, what stops the work, and the
+other commands, which the tool does not do yet.
+
 ## Pick the action
 
 | The author wants | Action | Skill |
@@ -568,6 +589,25 @@ was written. `F` is that file: `"$SEC"`, `"$PAR"`, or a staged file such as
 `"$STAGE/outline-sections.jsonl"`, or a copy that approve keeps
 (`"$STAGE/shown-sections.jsonl"`). Whether `F` is a paragraph file is read from its name, which
 ends in `paragraphs.jsonl`.
+
+With the tool, one call checks the files of an outline together, the approvals and the choices
+included. Name the directory that holds them: `"$O"`, or `"$STAGE"` for the staged files of derive
+and draft; for the copies that approve keeps, write `--copies="$STAGE"` before the `--` and leave
+`"$O"` after it:
+
+```bash
+"${CLI[@]}" outline check -- "$O"
+grep -q '[^[:space:]]' "$PAR" || echo 'EMPTY: the paragraph file holds no record'
+```
+
+`ok outline check` is its `ok` line, in place of `ok write check`, `ok choices` and `ok every line is a
+JSON object`. Every other line of the first command names a file and a line, and is a finding on that file; a
+message on standard error says that a file cannot be read. The second line stands for the `EMPTY` of
+the check below: write in it the paragraph file that was checked. The tool looks at more than the
+`jq` check does (among others required keys and their types, a `parent`, a `uses`, the order of the
+paragraph records, a commitment discharged before it is opened), so it can report a file that the
+other passes; `write prepare` refuses such an outline too. Where this file says to run the write check
+on one file and then on another, one call is enough. Without the tool:
 
 ```bash
 F="$SEC"
@@ -736,6 +776,18 @@ the format check of the outline files, `propositions outline check`, is run by
 
 Derive, draft and check all use these commands. `P` is the paragraph file to examine: `"$PAR"`,
 a staged file, or the copy that was shown.
+
+With the tool, one call does it all. For a staged file name `"$STAGE"` in place of `"$O"`; for the
+copies that approve keeps, write `--copies="$STAGE"` before the `--`:
+
+```bash
+"${CLI[@]}" outline locators --root="$R" --list="$STAGE/checker-files.jsonl" -- "$O"
+```
+
+`ok locators` means that every locator resolves. Every other line names a record and what is wrong
+with one of its locators. It fills `checker-files.jsonl` as the commands below do. It takes the name
+of a file as it is on the disk: one written in another letter case is reported, also where the file
+system does not tell the two apart. Without the tool, run the commands that follow.
 
 First list the files that the locators name. The names are written to a file in the stage
 directory and printed with a number each; the second command prints which records name each
@@ -1310,6 +1362,14 @@ report the file and what was printed and report no status:
 jq reads some values that are not written as JSON (`01`, a record spread over several lines)
 as if they were, and status would then compare them as if nothing were wrong. The file is
 corrected through revise.
+
+With the tool, the first of the two commands is this one, which prints the same lines:
+
+```bash
+"${CLI[@]}" outline status -- "$O"
+```
+
+Without it:
 
 ```bash
 jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" --slurpfile cho "$([ -e "$CHO" ] && printf '%s' "$CHO" || printf '%s' /dev/null)" '

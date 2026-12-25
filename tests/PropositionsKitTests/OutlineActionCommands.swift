@@ -30,9 +30,9 @@ enum OutlineActionCommands {
 
     /// The write check of the shared file on `file` of an outline directory.
     static func writeCheck(_ file: String, in directory: URL) throws -> [String] {
-        let block = try blocks(under: "The write check")[0].split(separator: "\n", omittingEmptySubsequences: false)
         // The first line names the file; the text says to change its value.
-        guard block.first == "F=\"$SEC\"" else { return ["the block no longer begins with the line that names the file"] }
+        guard let block = try blocks(under: "The write check").first(where: { $0.hasPrefix("F=\"$SEC\"\n") })?
+            .split(separator: "\n", omittingEmptySubsequences: false) else { return ["no block begins with the line that names the file"] }
         return run("F='\(directory.appendingPathComponent(file).path)'\n" + block.dropFirst().joined(separator: "\n"), in: directory).out
     }
 
@@ -48,14 +48,39 @@ enum OutlineActionCommands {
         return run(names(directory) + block, in: directory).out
     }
 
+    /// The commands of status that are the skill's own, not the tool's.
+    private static func ownStatus() throws -> [String] { try blocks(under: "status").filter { $0.hasPrefix("jq ") } }
+
     /// The first command of status, which says what stands as approved.
     static func status(in directory: URL) throws -> [String] {
-        run(names(directory) + (try blocks(under: "status")[0]), in: directory).out
+        run(names(directory) + (try ownStatus()[0]), in: directory).out
     }
+
+    /// The commands that count the locators: the lines that name a record, and the list of the files
+    /// read, one line each. `root` is the repository.
+    static func locators(in directory: URL, root: URL, stage: URL) throws -> (records: Set<String>, files: Set<String>) {
+        let commands = try blocks(under: "Locators: do they resolve").filter { $0.hasPrefix("P=\"$PAR\"\n") }
+        let begin = names(directory) + "R=\"$(cd '\(root.path)' && pwd -P)\"; STAGE='\(stage.path)'\n"
+        var lines = run(begin + commands[0], in: root).out
+        let names = try String(contentsOf: stage.appendingPathComponent("locator-files.txt"), encoding: .utf8).split(separator: "\n")
+        for number in names.indices {
+            let out = run(begin + commands[1].replacingOccurrences(of: "\nN=1\n", with: "\nN=\(number + 1)\n"), in: root).out
+            // Nothing printed: no locator that names the file resolves; the first command says which records do.
+            lines += out.isEmpty ? lines.filter { $0.hasPrefix("\"\(names[number])\" is named by ") } : out
+        }
+        let records = lines.filter { !$0.hasPrefix("ok ") && $0.first?.isNumber == false && !($0.contains(" is named by ") && !missing($0, lines)) }
+            .flatMap { line in line.matches(of: /"(p-[0-9]+)"/).map { String($0.output.1) } }
+        let list = try String(contentsOf: stage.appendingPathComponent("checker-files.jsonl"), encoding: .utf8)
+        return (Set(records), Set(OutlineCommitments.objects(Data(list.utf8)).map { "\($0["file"]?.string ?? "") \($0["path"]?.string ?? "")" }))
+    }
+
+    /// Whether the line that says which records name a file is there twice: once in the list, once
+    /// because the file was not read.
+    private static func missing(_ line: String, _ lines: [String]) -> Bool { lines.filter { $0 == line }.count > 1 }
 
     /// The second command of status, which says what differs.
     static func differences(in directory: URL) throws -> [String] {
-        run(names(directory) + (try blocks(under: "status")[1]), in: directory).out
+        run(names(directory) + (try ownStatus()[1]), in: directory).out
     }
 
     /// The commands of approve: the copies, the ids of the sections shown, and the record, for the

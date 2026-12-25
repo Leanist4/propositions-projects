@@ -1294,6 +1294,14 @@ line of it.
 
 ## What is checked today
 
+Three checks are done by the plugin's command-line tool where it is installed
+(on macOS, version 0.9.0 or later): the format of the files (`propositions
+outline check`), the locators (`outline locators`) and what stands as approved
+(`outline status`). Where it is not, the skill does the same three with the
+commands described below, which look at less of the format; for an outline that
+the tool accepts, both give the same answers (issue #102). The rest of this
+section describes those commands and the ones the tool does not replace.
+
 The skill's checks are commands that call `jq`, `realpath` and `git`. A check
 counts as passed only when its command says so; a command that prints nothing,
 fails or cannot run is a failed check, and when one of the three tools is not

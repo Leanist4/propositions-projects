@@ -54,6 +54,18 @@ are shown (step 3 of "approve"), every time, without the author asking for it. T
 kinds of finding that are not counted are judged only by the agent `propositions:outline-checker`, never by this skill
 itself or by another agent. When that agent cannot be started, stop and say so.
 
+## The plugin's tool
+
+The shared file runs three of its checks with the plugin's command-line tool where that is
+installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+data directory, which only this text receives. Put these two lines before the shared file's lines in
+every Bash call that uses `CLI`:
+
+```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
+CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
+```
+
 ## The sections to follow
 
 Follow these sections of the shared file, without restating their steps here:

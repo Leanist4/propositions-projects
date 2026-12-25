@@ -11,6 +11,12 @@ history and the issues they name.
 
 ### Added
 
+- The outline skills use the plugin's command-line tool for three of their checks where it is installed
+  and is version 0.9.0 or later: the format after a write, the locators, and what stands as approved
+  (#102). On other machines they use their `jq` commands as before. `propositions outline check` and
+  `outline locators` take `--copies` for the copies an approval keeps, and `outline locators --list`
+  writes the files the premise check may read. In the source at 0.9.0, which is not released, so
+  nothing changes for a user yet.
 - An outline can hold paragraphs of which only some will stay: one that could stand in either of two
   places, or two versions of one (#99). A fourth file, `outline-choices.jsonl`, has one line for each
   group, with its options and, once the author chose, the option taken; the paragraph records say

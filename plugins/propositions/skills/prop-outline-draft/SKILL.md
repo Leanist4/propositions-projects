@@ -47,6 +47,18 @@ outline exists and the request is a revision: say so, write nothing, and name
 `propositions:prop-outline-revise`. When only the approvals file is there, say what "Pick the
 action" says for that case, and write nothing.
 
+## The plugin's tool
+
+The shared file runs three of its checks with the plugin's command-line tool where that is
+installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+data directory, which only this text receives. Put these two lines before the shared file's lines in
+every Bash call that uses `CLI`:
+
+```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
+CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
+```
+
 ## The sections to follow
 
 Follow these sections of the shared file, in the order it gives them, without restating their
