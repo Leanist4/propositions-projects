@@ -1,7 +1,7 @@
 ---
 name: prop-proofread
 description: >-
-  Examine a ledger, a section, an outline or a flow item by item and record a judgment for each; fixes nothing. Six procedures. For a flow, the sequential reading by a new reader ("read this flow from the top", "找沒看過的人讀這份 flow"), the sentence check ("check every sentence of the flow", "逐句檢查這份 flow"), and the agreement check of its manuscript ("does the manuscript still say what the flow says"). The per-proposition semantic walk, JSONL-driven, in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for studies whose claims rest on data. And the readability sweep of a section or derivation, which lists where a reader stalls, by the nine stumble categories with the place of each, and rewrites nothing ("proofread this derivation", "read §3 and check it's coherent", "where does a reader stall"). And the premise check of an outline before the author reads it, which reports findings of eight kinds ("check this outline", "examine the outline before I read it", "審綱要"). Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-validate (mechanical R1-R13 gate) and /propositions:prop-audit (cross-artifact drift). Fixing the findings is /propositions:prop-fix; rewriting one passage the author points at is /propositions:prop-clarify; laying out, revising, approving or reporting on a flow is /flow:flow-draft, /flow:flow-revise, /flow:flow-approve or /flow:flow-status, and bringing a flow into line with its edited manuscript is /flow:flow-sync. Not for daily micro-edits (use the sync rule with /propositions:prop-validate and /propositions:prop-sync).
+  Examine a ledger, a section, an outline or a flow item by item and record a judgment for each; fixes nothing. Seven procedures. For a flow, the sequential reading by a new reader ("read this flow from the top", "找沒看過的人讀這份 flow"), the sentence check ("check every sentence of the flow", "逐句檢查這份 flow"), and the agreement check of its manuscript ("does the manuscript still say what the flow says"). The per-proposition semantic walk, JSONL-driven, in two modes. Mode A (derivation, L1-L5 + location): faithful decomposition, claim_type fit, cite completeness, cite validity, evidence_class consistency — for mathematics and formal proofs. Mode B (empirical, E1-E10 + location): value fidelity against analysis artifacts, computability from the dataset, figure-text agreement, figure provenance, whether the claimed contrast was actually estimated, claim strength vs test outcome, analytic vs stated sample, variable-role consistency, whether a composite claim holds for each component it names, and whether two exposures treated as separable are actually nested — for studies whose claims rest on data. And the readability sweep of a section or derivation, which lists where a reader stalls, by the nine stumble categories with the place of each, and rewrites nothing ("proofread this derivation", "read §3 and check it's coherent", "where does a reader stall"). And the premise check of an outline before the author reads it, which reports findings of eight kinds ("check this outline", "examine the outline before I read it", "審綱要"). And four readings for the obligations table ("does the article contradict itself"). Use for pre-submission polish, after a large rewrite, or to validate prop-extraction quality. The semantic-correctness axis — distinct from /propositions:prop-validate (mechanical R1-R13 gate) and /propositions:prop-audit (cross-artifact drift). Fixing the findings is /propositions:prop-fix; rewriting one passage the author points at is /propositions:prop-clarify; laying out, revising, approving or reporting on a flow is /flow:flow-draft, /flow:flow-revise, /flow:flow-approve or /flow:flow-status, and bringing a flow into line with its edited manuscript is /flow:flow-sync. Not for daily micro-edits (use the sync rule with /propositions:prop-validate and /propositions:prop-sync).
 allowed-tools:
   - Read
   - Grep
@@ -12,7 +12,7 @@ allowed-tools:
 
 # Proofread — examine item by item and record a judgment
 
-This skill examines and records judgments; it fixes nothing. It hosts these six procedures:
+This skill examines and records judgments; it fixes nothing. It hosts these seven procedures:
 
 1. **The per-proposition semantic walk** over a ledger, in Mode A (derivation) or Mode B
    (empirical): § Pick the mode first through § Procedure, Steps 0 to 4. Output: the
@@ -34,8 +34,11 @@ This skill examines and records judgments; it fixes nothing. It hosts these six 
    Output: one line for every position of a range of ideas, saying whether the text of the
    manuscript still says what the position says, saved under `readers/` of the flow; done by the
    agent `propositions:flow-agreement-checker`.
+7. **The readings for the obligations table**, each asking one thing of every proposition that the
+   walk does not: § Readings for the obligations table. Output: the reader's reply under
+   `.proofread/readings/` and a verification record for each proposition.
 
-None of the six procedures changes the manuscript, the ledger, the structure sidecars or the
+None of the seven procedures changes the manuscript, the ledger, the structure sidecars or the
 outline files, nor `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` or `APPROVALS.md` of a
 flow. Fixing the findings the author names is `propositions:prop-fix`; a flow is changed by
 `flow:flow-revise` instead, and brought into line with its manuscript by `flow:flow-sync`.
@@ -432,6 +435,27 @@ agent `propositions:outline-checker` alone, never by this skill itself or by ano
 that agent cannot be started, stop and say so. The premise check writes nothing to the
 repository, and the outline is not changed because of a finding: a change the author asks for is
 made with `propositions:prop-outline-revise`, not here.
+
+## Readings for the obligations table
+
+Use this part when the author asks whether the article contradicts itself, whether the structure
+sidecars say what the text does, whether the ledger's profile and evidence classes fit an article that
+reports data, whether a method section interprets results in a ledger with the default profile, or for
+the readings that `docs/OBLIGATIONS.md` names.
+
+First read `${CLAUDE_PLUGIN_ROOT}/docs/READINGS.md`. When it cannot be read, stop and name the file
+that is missing; do not rebuild its text. It holds, for each reading, what the reader is given and what
+it is not told, the task message, which status each answer gives, and how a second model repeats it.
+Follow "How every reading runs" and the section of the reading; `docs/VERIFICATION.md` beside it has
+the format of a record. Steps 0 to 4 above are the walk's.
+
+The reading of contradictions waits for the next release of the `propositions` command-line tool, which
+lists what is to be compared. Until this plugin pins it, say that this reading was not made, and make no
+groups by hand. The other three run now.
+
+The judgment is the reader's, a fresh agent for each reading; this skill does not answer in its place,
+and does not tell a second reader what the first one found. A reading that no second model has
+repeated is reported as such.
 
 ## Judging a flow
 

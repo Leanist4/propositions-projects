@@ -33,7 +33,8 @@ The findings come from these five sources and no other:
 1. Findings of the per-proposition walk of `propositions:prop-proofread` (Mode A: L1-L5 and
    location; Mode B: E1-E10 and location), as the § Findings table of its
    `.proofread/<file>.md` checklist records each one, or the `audit-finding` issue the walk
-   escalated it to (its Step 4).
+   escalated it to (its Step 4). Or the findings of one of its readings for the obligations table, in
+   the reader's reply under `.proofread/readings/`.
 2. Findings of the premise check of an outline.
 3. Stumbles from the readability sweep of `propositions:prop-proofread`, each with its category
    and its place.
@@ -95,6 +96,19 @@ this skill.
 Produce the evidence and the options; do not decide.
 
 Commit with a cross-link to the `.proofread` ledger entry.
+
+### Findings of the readings for the obligations table
+
+- Two propositions contradict each other → which one gives way is the author's decision. Show both with
+  the words that conflict, then edit main.tex and sync `prop.text`.
+- A structure sidecar does not say what the text does → `/propositions:prop-annotate`; this skill does
+  not edit the sidecars.
+- The profile does not fit → the author's decision: `"profile": "empirical"` in `_meta.json`, with a
+  `schema_version` of 1.7 or later. The propositions that report the manuscript's own data then need an
+  evidence class of that profile.
+- A result of the manuscript's own data has another evidence class → fix `evidence_class`, then
+  re-validate.
+- A sentence of a method section interprets a result → move or reword it in main.tex, then sync the ledger.
 
 ### Findings of the premise check of an outline
 

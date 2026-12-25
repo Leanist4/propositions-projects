@@ -99,17 +99,8 @@ struct ObligationReports {
         }
         let judged = Set(report.inputs.map(\.sha256))
         for need in command.needs {
-            let needed: [ObligationArticle.File], what: String
-            switch need {
-            case .ledger: (needed, what) = ([article.ledger], "the ledger")
+            let (needed, what) = article.files(need)
             // Without the metadata the rules that go by the schema version and the profile do not run as they should.
-            case .meta: (needed, what) = (article.meta.map { [$0] } ?? [], "the ledger's metadata")
-            case .structure: (needed, what) = (article.structure.map { [$0] } ?? [], "the structure file")
-            case .discourse: (needed, what) = (article.discourse.map { [$0] } ?? [], "the discourse file")
-            case .records: (needed, what) = (article.records.map { [$0] } ?? [], "the verification records")
-            case .main: (needed, what) = ([article.tree[0].file], "the main file")
-            case .tree: (needed, what) = (article.tree.map(\.file), "a file of the manuscript")
-            }
             if needed.isEmpty, need != .meta { return "the article has no such file now: \(what)" }
             if let file = needed.first(where: { !judged.contains($0.sha256) }) { return "it did not judge \(CiteOrder.visible(file.shown)), \(what)" }
         }

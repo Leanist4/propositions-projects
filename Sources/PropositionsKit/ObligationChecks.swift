@@ -2,8 +2,8 @@ import Foundation
 
 /// Which command and which rule of its report stand behind each check id of the obligations table, and which
 /// entry and which weight a finding has there (issue 71). Everything the outcome rules know about a single
-/// check is in this file; a new check is one line in `all`, and a new layer of the proofread walk is one in
-/// `Reading`.
+/// check is in this file; a new check is one line in `all`, and a new layer of the proofread walk or a new
+/// reading is one in `Reading`, with a line in `ToName` when its record has to name more than the proposition.
 enum ObligationChecks {
     // MARK: - The commands
 
@@ -68,6 +68,36 @@ enum ObligationChecks {
     ].flatMap { $0 }
 
     static func check(_ id: String) -> Check? { all.first { $0.id == id } }
+
+    // MARK: - What a reading has to have read
+
+    /// What a favourable record has to name among its inputs besides the proposition itself. What the check
+    /// compares the proposition with has to be there: else a change of it is not seen.
+    struct ToName {
+        /// Each proposition in `cites`, as `cited_proposition`.
+        var cited = false
+        /// An artifact, at least one.
+        var artifact = false
+        /// Each proposition of a comparison group that the proposition belongs to.
+        var compared = false
+        /// These files of the article, those of them that it has.
+        var files: [Need] = []
+    }
+
+    /// The layers of the walk that are not here need the proposition alone. The readings are those of
+    /// `docs/READINGS.md`, with the inputs that it lists.
+    private static let toName: [String: ToName] = [
+        "proofread:L4": ToName(cited: true),
+        "proofread:contradiction": ToName(compared: true, files: [.tree]),
+        "proofread:structure": ToName(files: [.structure, .discourse, .tree]),
+        "proofread:profile": ToName(files: [.meta, .tree]),
+        "proofread:data-class": ToName(files: [.tree]),
+        "proofread:interpretation": ToName(files: [.structure, .tree]),
+    ]
+
+    static func toName(_ check: String) -> ToName {
+        toName[check] ?? ToName(artifact: Reading.empirical.checks.contains(check))
+    }
 
     // MARK: - What a finding weighs
 

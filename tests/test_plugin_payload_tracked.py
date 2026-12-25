@@ -529,6 +529,7 @@ OBL_INVENTORY = (
     *(f"audit:R{n}" for n in range(1, 4)),
     *(f"proofread:L{n}" for n in range(1, 6)),
     *(f"proofread:E{n}" for n in range(1, 8)),
+    *(f"proofread:{name}" for name in ("contradiction", "structure", "profile", "data-class", "interpretation")),
 )
 OBL_EMPIRICAL_LAYERS = tuple(f"proofread:E{n}" for n in range(1, 8))
 OBL_UNWALKED_LAYERS_OWNER = 57
@@ -548,12 +549,10 @@ OBL_EMPIRICAL_APPLIES = {
 }
 # Gaps the spec pins by entry: (class, owner).
 OBL_PINNED_GAPS = {
-    "index.structure-faithful": ("precondition", 66),
-    "index.profile-fits-manuscript": ("precondition", 70),
     "truth.cited-work-agrees": ("obligation", 50),
     "motivation.called-for-by-prefix": ("obligation", 141),
 }
-OBL_REQUIRED_OWNERS = (50, 55, 66, 70, 141)
+OBL_REQUIRED_OWNERS = (50, 55, 141)
 # The entries whose check has to consult a source outside the manuscript's
 # repository. The mark is a key of its own, not a value of verified_by: two of
 # the four are decided by a reading, and the mark has to outlive the gap.
@@ -570,7 +569,7 @@ OBL_EVERY_PROPOSITION_ENTRIES = ("truth.cited-work-agrees",)
 # stays "every entry passes" with no condition outside the table.
 OBL_UNLISTED_VERDICT_ENTRY = "truth.not-refuted"
 OBL_OUTCOMES = ("`not_applicable`", "`unverified`", "`failed`", "`passed`")
-OBL_DOC_ISSUES = ("#21", "#50", "#62", "#63", "#66", "#68", "#70", "#71")
+OBL_DOC_ISSUES = ("#21", "#50", "#62", "#63", "#68", "#71")
 # The key the document has to explain besides the ones its own table lists.
 OBL_DOC_WORDS = ("`external_source`",)
 # Four statements the document has to make, each by the phrases that carry it.
@@ -1433,7 +1432,7 @@ def test_obligations_forward_citation_entry(obligations):
     ("placement.method-does-not-interpret", {"profile": ["empirical"], "section_role": ["method"]},
      {"check": "placement:interpretation", "verified_by": ["mechanical"], "on_warning": "judge"}),
     ("placement.method-does-not-interpret-default", {"profile": ["default"], "section_role": ["method"]},
-     {"check": "gap", "owner": 222, "verified_by": ["proofread", "cross_model"]}),
+     {"check": "proofread:interpretation", "verified_by": ["proofread", "cross_model"]}),
 ])
 def test_obligations_placement_entries(obligations, entry_id, applies, verified):
     entry = {key: value for key, value in _obl_entry(obligations, entry_id).items() if key != "criterion"}
@@ -1458,6 +1457,64 @@ def test_obligations_verdict_entry(obligations):
         "id": "truth.not-refuted", "class": "obligation", "group": "truth", "unit": "proposition",
         "check": "records:not-refuted", "verified_by": ["mechanical"], "on_warning": "judge",
     }
+
+
+OBL_READINGS_DOC = PROPOSITIONS_PLUGIN / "docs" / "READINGS.md"
+# The entries that a reading of docs/READINGS.md decides, each for one proposition, because its record names one.
+OBL_READINGS = {
+    "consistency.no-contradiction": {"class": "obligation", "group": "consistency", "check": "proofread:contradiction"},
+    "index.structure-faithful": {"class": "precondition", "check": "proofread:structure"},
+    "index.profile-fits-manuscript": {
+        "class": "precondition", "applies": {"profile": ["default"]}, "check": "proofread:profile"},
+    "index.data-claims-carry-data-class": {
+        "class": "precondition", "applies": {"profile": ["empirical"]}, "check": "proofread:data-class"},
+    "placement.method-does-not-interpret-default": {
+        "class": "obligation", "group": "placement", "applies": {"profile": ["default"], "section_role": ["method"]},
+        "check": "proofread:interpretation"},
+}
+
+
+# spec-example: article-obligations / the entries that a reading decides
+@pytest.mark.parametrize("entry_id", OBL_READINGS)
+def test_obligations_entry_decided_by_a_reading(obligations, entry_id):
+    entry = {key: value for key, value in _obl_entry(obligations, entry_id).items() if key != "criterion"}
+    assert entry == {
+        "id": entry_id, "unit": "proposition", "verified_by": ["proofread", "cross_model"], **OBL_READINGS[entry_id],
+    }
+
+
+def test_obligations_readings_document_has_every_reading():
+    text = OBL_READINGS_DOC.read_text(encoding="utf-8")
+    sections = re.split(r"(?m)^## ", text)[1:]
+    for check in (entry["check"] for entry in OBL_READINGS.values()):
+        assert f"| `{check}` |" in text, check
+    readings = [section for section in sections if "\n**Task**" in section]
+    assert len(readings) == 4, [section.splitlines()[0] for section in readings]
+    for section in readings:
+        name = section.splitlines()[0]
+        for part in ("**The reader is given**", "**The reader is not told**", "\n> ", "**`inputs`**"):
+            assert part in section, (name, part)
+        for status in ("`supported`", "`partial`", "`refuted`", "`unresolved`"):
+            assert status in section, (name, status)
+
+
+# spec-example: verification-records / the records of a reading, written by hand
+def test_obligations_records_of_a_reading_pass_the_validator_that_the_skills_run(tmp_path):
+    """The released tools do not know the fields; a record that has them is valid all the same."""
+    import json
+    block = re.search(r"```json\n(.*?)```", OBL_READINGS_DOC.read_text(encoding="utf-8"), re.S)[1]
+    records = [json.loads(line) for line in block.splitlines()]
+    assert {record["method"] for record in records} == {"proofread", "cross_model"}
+    ids = {record["prop_id"] for record in records} | {ref for record in records for ref in record.get("concerns", ())}
+    (tmp_path / "main.jsonl").write_text("".join(json.dumps({"id": i}) + "\n" for i in sorted(ids)), encoding="utf-8")
+    (tmp_path / "verification.jsonl").write_text(block, encoding="utf-8")
+    run = subprocess.run(
+        [sys.executable, str(PROPOSITIONS_PLUGIN / "scripts" / "validate-verification.py"),
+         "--records", str(tmp_path / "verification.jsonl"), "--ledger", str(tmp_path / "main.jsonl")],
+        capture_output=True, text=True,
+    )
+    assert run.returncode == 0 and not run.stderr, run.stdout + run.stderr
+    assert not re.search(r"\bV[1-6]\b", run.stdout), run.stdout
 
 
 OBL_REVIEWED_ROWS = [

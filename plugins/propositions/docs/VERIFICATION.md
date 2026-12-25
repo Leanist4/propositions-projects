@@ -62,7 +62,9 @@ A record names one proposition. A verdict on the whole article or on a section
 has no record yet: `prop_id` is required and has to be an id of the ledger, and
 a tool that reads only the earlier fields would take such a record as a verdict
 on whichever proposition it named. A verdict on several propositions is one
-record for each, and each names the others in `concerns`.
+record for each, and each names the others in `concerns`. A `supported` that says a
+proposition agrees with others names them there too, and lists them in `inputs`, so
+that the record goes out of date when one of them changes.
 
 ### Inputs
 
@@ -105,7 +107,7 @@ about an earlier version. A file that cannot be read shows neither.
 
 | Value | Meaning |
 |---|---|
-| `proofread` | The proofread skill's per-proposition reading (see below) |
+| `proofread` | The proofread skill's per-proposition walk, or one of its readings for the obligations table (see below) |
 | `lean` | A Lean 4 formal proof checked by the kernel |
 | `exact_certificate` | An exact-arithmetic certificate (rational / interval computation) |
 | `cas` | A computer-algebra recomputation |
@@ -125,8 +127,8 @@ about an earlier version. A file that cannot be read shows neither.
 
 ### What proofread's `supported` means
 
-The proofread skill has two modes, and `supported` means another thing in each.
-`covers` tells which.
+The walk of the proofread skill has two modes, and `supported` means another thing
+in each. `covers` tells which.
 
 **The derivation walk** (Mode A, `proofread:L1` to `L5`). The proposition passed
 all six reading checks: the asserts faithfully decompose the text, the claim type fits, nothing cited
@@ -146,6 +148,14 @@ right as well. The per-proposition walk does not list the layers E8, E9 and E10
 (see `docs/OBLIGATIONS.md`), so no record covers them. It does not say that the
 ledger states the sentence rightly: that is asked by a second walk of the same
 section, whose records cover L1, L2, L3 and L5.
+
+**The readings for the obligations table** (`proofread:contradiction`,
+`proofread:structure`, `proofread:profile`, `proofread:data-class` and
+`proofread:interpretation`, one to a record). Each asks one thing that the walk does
+not, and its status is about that thing and not about the truth of the proposition:
+a `refuted` of `proofread:structure` says that a sidecar is wrong.
+[`READINGS.md`](READINGS.md) says what each asks, what each status stands for, and
+how the record is written by hand until a tool writes it.
 
 A `supported` counts only for the checks in `covers`. A record without `covers`
 does not say which walk produced it. How a record counts toward an article being

@@ -256,6 +256,23 @@ history and the issues they name.
   about the propositions of a ledger, and a record cannot say yet which obligation it covers (#62).
 - When it drafts an outline, `prop-outline-draft` asks once what the article promises its reader and where each
   promise is kept, and writes the answers as `opens` and `discharges` (#52, #140).
+- `propositions:prop-proofread` has a seventh procedure, the readings for the obligations table, described in
+  `docs/READINGS.md`: whether a proposition contradicts another one (`proofread:contradiction`, #61), whether the
+  structure sidecars say what it does in the text (`proofread:structure`, #66), whether it reports a result of the
+  manuscript's own data in a ledger that does not say so (`proofread:profile` and `proofread:data-class`, #70), and
+  whether a method section interprets results in a ledger with the default profile (`proofread:interpretation`,
+  #222). A fresh reader answers, a second model repeats the reading without seeing the first, and each leaves a
+  verification record for each proposition. The five entries of the obligations table were gaps and now name these
+  checks. `consistency.no-contradiction` and `index.profile-fits-manuscript` are decided for each proposition
+  instead of the article, because a record is about one proposition. `propositions obligations` counts a favourable
+  record only when it names everything it read: the files of the manuscript, the sidecars, and for contradictions
+  every proposition that shares something with it. The reading of contradictions waits for the release of the next
+  command; the others run now.
+- `propositions comparison-groups` lists the propositions worth comparing for a contradiction, in groups with the
+  reason of each: those that list the same mathematical object, a proposition with those that cite it, and those
+  whose artifacts name the same file (#61). The number of groups does not follow the number of pairs. A group of
+  more than 20 propositions (`--largest`) is left out and named, and so is every proposition that is in no listed
+  group. It judges nothing. In the source at 0.9.0, which is not released, so no skill calls it.
 
 ### Fixed
 
