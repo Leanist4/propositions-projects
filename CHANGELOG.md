@@ -79,6 +79,8 @@ history and the issues they name.
   such text no longer lose their closing line.
 - `validate-tschema.py` no longer stops with a traceback when a source path holds a NUL character. It
   reports the source as one that cannot be read (T4) (#96).
+- `validate-tschema.py` reports a source path that is a loop of symbolic links as a source that cannot
+  be read (T4). Before Python 3.13 it stopped with a traceback (#240).
 - A replacement in another ledger that cannot be used is reported with its cause: the ledger is not
   there or cannot be opened, or a line of it cannot be parsed, with the line number (#135). In the
   source at 0.9.0, which is not released.
