@@ -50,8 +50,6 @@ The step SHALL say that in Mode B the clean mark `[x]` stands for E1 to E10 and 
 - **WHEN** its line is marked
 - **THEN** the line ends with `[E6: not restated]`
 
----
-
 ##### Example: claims that are made once
 
 - **GIVEN** three Results propositions whose claims appear nowhere else in the manuscript, in a paper that sets the level at .05
