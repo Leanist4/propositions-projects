@@ -37,7 +37,7 @@ struct FlowWriteSteps: Sendable {
 }
 
 /// Writing a renumbering: the id fields and the digits of the version line are replaced, and
-/// every other byte of the two files stays.
+/// every other byte of the two files stays. `flow cite-apply` puts its two files in place by the same steps.
 enum FlowRenumberWrite {
     /// One id field to replace: the position line, its source line, the id that stands there and
     /// the id to put.
@@ -79,7 +79,7 @@ enum FlowRenumberWrite {
     }
 
     enum Outcome: Equatable {
-        /// All three files are in place and nothing else is left.
+        /// All files are in place and nothing else is left.
         case written
         /// `FLOW.md` and `SOURCES.md` are as they were and nothing of the write is left. The text
         /// says why, ready to print after `not written: `.
@@ -133,9 +133,9 @@ enum FlowRenumberWrite {
         return FlowDirectory.FileIdentity(inode: UInt64(info.st_ino), device: Int32(info.st_dev))
     }
 
-    /// Puts the three files in place. `read` is the bytes of `FLOW.md` and `SOURCES.md` the
-    /// command read, `modes` the permission bits they had then and `identities` which files they
-    /// were; `new` is the bytes to put under those names.
+    /// Puts the three files in place, or the two files of the flow when there is no mapping file.
+    /// `read` is the bytes of `FLOW.md` and `SOURCES.md` the command read, `modes` the permission bits
+    /// they had then and `identities` which files they were; `new` is the bytes to put under those names.
     ///
     /// The command takes it that no other program changes the directory while it runs. It looks
     /// for one in two ways only: a name it is about to create and that is taken (first, second and
@@ -150,9 +150,10 @@ enum FlowRenumberWrite {
     /// its second name its name back.
     static func write(directory: URL, read: (flow: Data, sources: Data), modes: (flow: mode_t, sources: mode_t),
                       identities: (flow: FlowDirectory.FileIdentity, sources: FlowDirectory.FileIdentity),
-                      new: (flow: Data, sources: Data), mappingName: String, mapping: Data, steps: FlowWriteSteps) -> Outcome {
+                      new: (flow: Data, sources: Data), mapping: (name: String, data: Data)?, steps: FlowWriteSteps) -> Outcome {
         func path(_ name: String) -> String { directory.appendingPathComponent(name).path }
         let flowFile = FlowDirectory.flowFile, sourcesFile = FlowDirectory.sourcesFile
+        let mappingName = mapping?.name ?? ""
         let flowPath = path(flowFile), sourcesPath = path(sourcesFile), mappingPath = path(mappingName)
 
         let tag = UUID().uuidString
@@ -165,7 +166,7 @@ enum FlowRenumberWrite {
         var made: [String] = []
         var mappingPlaced = false
 
-        /// Ends a write that did not put all three files in place: removes the names it made, the
+        /// Ends a write that did not put all files in place: removes the names it made, the
         /// ones in `keep` apart, and the mapping file when `removeMapping` says so. `replaced`
         /// says that `SOURCES.md` is the new file and could not be given its name back: the write
         /// is then unfinished whatever is left.
@@ -187,7 +188,9 @@ enum FlowRenumberWrite {
 
         // 1. The three new files, each under a name of its own. The mapping file takes the
         //    permission bits of SOURCES.md.
-        for (name, data, mode) in [(newMapping, mapping, modes.sources), (newSources, new.sources, modes.sources), (newFlow, new.flow, modes.flow)] as [(String, Data, mode_t?)] {
+        var files: [(String, Data, mode_t?)] = [(newSources, new.sources, modes.sources), (newFlow, new.flow, modes.flow)]
+        if let mapping { files.insert((newMapping, mapping.data, modes.sources), at: 0) }
+        for (name, data, mode) in files {
             switch steps.create(name, data, mode) {
             case .done: made.append(name)
             case .unfinished:
@@ -217,11 +220,13 @@ enum FlowRenumberWrite {
         }
         // 4. The mapping file, never in the place of a file that is there. The step is done when
         //    the name the file was created under is gone.
-        let placed = steps.link(newMapping, mappingPath)
-        guard placed == 0 else { return end(placed == EEXIST ? "\(mappingName) is already there" : "\(mappingName) cannot be written") }
-        mappingPlaced = true
-        guard steps.remove(newMapping) else { return end("\(mappingName) cannot be written") }
-        made.removeAll { $0 == newMapping }
+        if mapping != nil {
+            let placed = steps.link(newMapping, mappingPath)
+            guard placed == 0 else { return end(placed == EEXIST ? "\(mappingName) is already there" : "\(mappingName) cannot be written") }
+            mappingPlaced = true
+            guard steps.remove(newMapping) else { return end("\(mappingName) cannot be written") }
+            made.removeAll { $0 == newMapping }
+        }
         // 5. SOURCES.md.
         guard steps.rename(newSources, sourcesPath) else { return end("\(sourcesFile) cannot be written") }
         made.removeAll { $0 == newSources }
@@ -243,6 +248,6 @@ enum FlowRenumberWrite {
             _ = fsync(descriptor)
             close(descriptor)
         }
-        return left.isEmpty ? .written : .unfinished("the three files are written; left in the directory: " + left.joined(separator: ", "))
+        return left.isEmpty ? .written : .unfinished("the \(mapping == nil ? "two" : "three") files are written; left in the directory: " + left.joined(separator: ", "))
     }
 }

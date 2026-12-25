@@ -192,5 +192,6 @@ When step 8 waits for the date, it has not stopped: nothing is written yet, and 
 | record that the author approves the flow | `flow:flow-approve` |
 | say which version a flow is at and what is missing | `flow:flow-status` |
 | bring the flow into line with its manuscript after the text was edited | `flow:flow-sync` |
+| write the sentences of the article from the flow | `flow:flow-write` |
 | make a ledger for a manuscript that has none | `propositions:prop-onboard`, then `propositions:prop-extract` |
 | check a ledger | `propositions:prop-validate` |

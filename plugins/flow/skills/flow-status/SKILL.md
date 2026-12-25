@@ -117,7 +117,7 @@ Name the one skill that does the next thing, and do not run it. When more than o
 | a reading of the corrections still missing | `propositions:prop-proofread`, each reading named by a line `Read again in:` that no line `Releases:` of a later entry names and whose report is not in `readers/` |
 | a format problem in the files | `flow:flow-revise`, which corrects it when the author asks |
 | the version is complete and does not stand as approved | `flow:flow-approve` |
-| the version is complete and stands as approved | nothing in this plugin |
+| the version is complete and stands as approved | `flow:flow-write`, when the author wants the sentences written or brought up to this version |
 
 When the next skill is `flow:flow-approve`, say also that it shows the author the findings of severity `HIGH` that are not answered, as the last section of the format document defines it.
 
@@ -167,3 +167,4 @@ Next: no skill: the author decides what to do with the directory; this skill sta
 | lay out a new flow | `flow:flow-draft` |
 | record that the author approves the flow | `flow:flow-approve` |
 | bring the flow into line with its manuscript after the text was edited | `flow:flow-sync` |
+| write the sentences of the article from the flow | `flow:flow-write` |

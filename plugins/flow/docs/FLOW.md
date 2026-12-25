@@ -10,7 +10,8 @@ A flow lives in a directory of its own. The directory holds:
 - `DECISIONS.md`, the author's decisions and what was done with them;
 - `readers/`, one report per reading;
 - `APPROVALS.md`, the author's approvals, one entry per approval;
-- `CONTRIBUTIONS.md` and `DISPLAYS.md`, when the author wants them: two tables the flow is checked against, which are no part of it.
+- `CONTRIBUTIONS.md` and `DISPLAYS.md`, when the author wants them: two tables the flow is checked against, which are no part of it;
+- `WRITING.md`, once text has been written from the flow: what it was written from, and what was done with each environment.
 
 A manuscript written from the flow is not in the directory of the flow; the section on the manuscript says how its text is linked to the positions.
 
@@ -128,7 +129,7 @@ The line after an idea line:
 A flow is judged by its order as well as by its sentences. These six properties hold of the order, and each can be decided for a flow. A seventh rule, one version at a time, is the last section of this document.
 
 1. **Cases are framed.** When the argument proceeds by cases, the reader is told first which cases there are and in which order they come; the cases then follow in that order, each one named is discussed, and together they cover every case the claim is about.
-2. **A topic is treated once.** What is said about a case or a topic stands in one idea or in ideas next to each other. A later idea does not take it up again, unless it does something else with it. A discussion section that recalls a result to interpret it, to compare it or to limit it does something else with it, and is not a return.
+2. **A topic is treated once.** What is said about a case or a topic stands in one idea or in ideas next to each other. A later idea does not take it up again, unless it does something else with it. The same holds of a statement: a fact, what a source says, or a definition stands at one position, where the reader first needs it, and a later position that depends on it refers back and does not state it again. An abstract is not covered by this, nor is a sentence that recalls a result in order to use it. A discussion section that recalls a result to interpret it, to compare it or to limit it does something else with it, and is not a return.
 3. **The reader is not left with a question.** At every position, a question the reader would ask there is answered before the flow goes on to a step that depends on the answer. When three quantities are introduced and the next theorem compares two of them, what became of the third is said before the theorem.
 4. **An order can be changed in named ways.** The three operations below leave the argument as it is.
 5. **The general case comes first.** The general case is stated, then a claim that a simpler case stands for it, and then only the simpler case is discussed. The simpler case comes first only when the two differ in kind and not in size, and the flow says in what they differ.
@@ -189,6 +190,19 @@ What the appendices take over from the main sections is recorded in one place, a
 # Appendix B. Proofs
 > note: takes over: K3: the proof that two crossings a day are the most one ferry can run
 > note: takes over: K7: the table of all winter crossings
+```
+
+Two more things about the text are recorded in section notes, once they are decided:
+
+- the paragraphs of an idea, one note for each paragraph in the order of the text: `> note: paragraph: <position ids>: <topic sentence>`. The topic sentence is understood by a reader who has read only the paragraphs before it. The positions of a paragraph stand next to each other in `FLOW.md`, and each position of an idea with such notes is in exactly one of them. A topic sentence states nothing its positions lack. A skill that adds, moves or drops a position of such an idea, `flow:flow-revise` or `flow:flow-sync`, brings the notes into line in the same change, and lists a topic sentence that no longer fits for the author.
+- the destination of a section or an appendix: `> note: destination: <main text, appendix or supplement>`. Without the note a section is main text and an appendix is an appendix. A reader is expected to read an appendix through; a supplement is only looked up, such as instructions for a program or a table of every value.
+
+Both are decided before the flow is approved when they can be, since a note changes `SOURCES.md` and an approval stands only while that file is unchanged.
+
+```
+# Section 2. Setting
+> note: paragraph: K3.1, K3.2: Until March two ferries ran the crossings.
+> note: paragraph: K3.3, K3.4: The withdrawal of one of them cost the island its midday crossing.
 ```
 
 A reader of the flow is given `FLOW.md` and is never given `SOURCES.md`. No command is needed to prepare what the reader is given: the reader gets `FLOW.md` itself.
@@ -512,10 +526,15 @@ This document defines only the LaTeX form. A manuscript in another format needs 
 
 The text of a position differs from its content only in wording and in two deliberate ways, and these are the only deliberate differences:
 
-1. A locator kept for checking: a page, section, equation or line of a cited work that the flow gives for the position and the text does not print. It is recorded in the flow itself, in the content or the source line of its position.
+1. A locator kept for checking: a page, section, equation or line of a cited work that the flow gives for the position and the text does not print. It is recorded in the flow itself, in the content or the source line of its position. A command that adds a checked citation adds only what it can look up, a page or a numbered thing such as a table; a section or a chapter is added by the author's decision with `flow:flow-revise`. The text cites a work as a whole, and prints a locator in three cases only: a direct quotation, a numbered result, equation, table or figure of the work that the sentence uses, and a book or report in which the reader could not otherwise find the passage.
 2. A typesetting choice: positions set as a list, a table, a display or a footnote instead of as running sentences, with only the words that setting needs. It is recorded in a section note of `SOURCES.md` of the form `> note: typeset: <position ids>: <how they are set>`.
 
 A check of agreement does not report a deliberate difference as a difference. Any other difference between the text and the content is one.
+
+Two things that `flow:flow-write` puts into the text are no differences either:
+
+- a placeholder, `{PENDING: <what is to be supplied>}`, which stands for something the author has still to give. It says nothing, so a check cannot tell yet whether the text of its position agrees: the result is `cannot-tell`, with the placeholder named in the note, unless the rest of the text differs, and no change of the flow is proposed because of it;
+- the topic sentence of a paragraph. It stands in the text of the first position of its paragraph, after the marker, and adds nothing when it only says together what positions or the point of its idea say.
 
 Differences and whether they are deliberate:
 
@@ -529,6 +548,51 @@ Differences and whether they are deliberate:
 Whether a manuscript says what its flow says is judged by `propositions:prop-proofread`, in its agreement check. Its report is saved under `readers/` as `v<version>-agreement-<first idea>-<last idea>-<integer>.md`, its integer one more than the largest integer of the agreement reports with that range and that version already in `readers/`, and 1 when there is none. An agreement report is not a reading: it counts for none of the four conditions of the last section.
 
 A change that `flow:flow-sync` makes to bring the flow into line with its manuscript belongs to the current version: the version line does not change. It is recorded as a comment the author says to apply at once. `Author's words:` quotes the author's agreement to the changes shown and, for each position changed, the text of its marker as the author left it, each quotation after its file and line, so that a sentence check can judge the changed sentence against the author's words. `Read as:` names the agreement report. A change made after the version's sequential reading gives the entry its lines `Read again in:` like any other change.
+
+### What follows the flow, and what follows the manuscript
+
+Once there is text, a change begins on the side that decides it:
+
+| What is to change | Changed first | Then |
+| ----------------- | ------------- | ---- |
+| a claim, a condition, a number, a source, an example, or the order | the flow, by `flow:flow-revise` | the text of the changed positions, by `flow:flow-write` |
+| the wording of a sentence, and nothing it says | the manuscript | nothing: the flow does not change |
+| a sentence the author has already rewritten in the manuscript, whatever it changes | the manuscript, as it stands | the flow, by `flow:flow-sync` |
+
+The author can comment on either side and need not say which one is to be changed: whoever takes the comment sorts it by this table. When it is not plain whether a change of wording changes what is said, it is taken as a change of what is said.
+
+## The record of the writing, WRITING.md
+
+`flow:flow-write` keeps `WRITING.md` beside the flow. It is no part of the flow, a reader is not given it, and an approval does not cover it. It has these six sections, in this order, and a section with nothing in it says `none`:
+
+- `## Written from`: the revision or the copy of the manuscript the writing began from, and one line for each section written so far, as below: the version, the SHA-256 of `FLOW.md` and of `SOURCES.md`, the heading of the last entry of `DECISIONS.md`, or `none`, all as they were when the text of the section was prepared, and whether the flow stood as approved then or the text is a working draft. The line is written anew when the section is brought into line with a later state of the flow, whether or not a sentence of it changed. What the flow changed since is read from the entries after that heading, and not from the version, since a correction, a comment applied at once and every change of `flow:flow-sync` stay within a version;
+- `## Style rules`: the closed list the author gave, each rule with its id, in three parts, `used as it stands`, `set aside, with the reason`, and `the author's own`; or `none given`;
+- `## Environments`: the table below, made once, before the first sentence was written;
+- `## Changes of environments`: one line for each environment moved, reworded, taken apart, taken out or added since that table was made, with what decided it. `flow:flow-revise` adds the line when it makes such a change, and `flow:flow-write` when the author decides one while text is written. The table itself is not made again;
+- `## Placeholders and open places`: each `{PENDING: …}` in the text, with its position, and each change of the flow that the author declined for the text when its section was brought into line, with its position, the heading of its entry and the date. Such a row stays until the text has the change or the flow is changed back, and is taken up at the next update: the new line of the section under `## Written from` does not show it;
+- `## Read by the author`: the ranges of positions whose text the author says they have read, with the date, only from the author's words. A later change of their text is shown to the author as old and new before it is written, also when only the wording changes.
+
+```
+## Written from
+
+- began from: commit 4f1c2aa
+- Section 2: version 3; FLOW.md <SHA-256>; SOURCES.md <SHA-256>; last entry 2026-12-02 16:20 +08:00, version 3; approved
+
+## Environments
+
+| Environment | In the manuscript | In the flow | What is done |
+| ----------- | ----------------- | ----------- | ------------ |
+| lemma `lem:fare` | main.tex | K5.2 | kept |
+| theorem `thm:two` | main.tex | B1.4 | moved to Appendix B |
+| table `tab:winter` | results.tex | none | not printed (the author, 2026-12-04: "leave the winter table out") |
+| proposition, no label yet | none | K6.3 | new |
+
+## Changes of environments
+
+- lemma `lem:fare`: reworded, "at least 3 euros" is now "at least 4 euros" (2026-12-05 09:30 +08:00, version 4)
+```
+
+What is done is one of these six: `kept`, the body byte for byte; `moved to <place>`, the body byte for byte in another place; `reworded`; `taken apart`, its content now in positions of its own; `not printed`; and `new`. Each of the last five gives what decided it, unless the flow itself shows it by the place or the content of the position: the heading of the entry of `DECISIONS.md`, or, when the author decided it while the text was written and nothing the flow says changed, the author's words with the date, since `flow:flow-write` writes no entry. For an article without earlier text every row is `new`.
 
 ## A flow in an earlier format
 
