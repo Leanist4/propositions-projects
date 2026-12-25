@@ -93,13 +93,14 @@ When `WRITING.md` is there and the author asks for the text to follow a flow tha
 - take from its line under `## Written from` the version, the two values and the heading of the last entry of `DECISIONS.md` then; when both values are those of now, its positions have not changed;
 - otherwise read every entry of `DECISIONS.md` that stands after that heading, all of them when the line says `none`, and take each position, point and note it names under `Applied:`, those moved into or out of the section, the new ones and the ones moved to `REMOVED.md` included;
 - take also every row under `## Placeholders and open places` whose source line no longer says `author to decide`, or whose source has been read since, because settling such a place gives no tag and no item under `Applied:`;
+- take also every position listed there as a change the author declined at an earlier update, since its section has a new line under `## Written from` and no entry after that line names the position;
 - when a value differs and neither gives a position, the flow was changed without an entry, or only its notes were: say so, and compare each position of the section with its text by the agreement check of `propositions:prop-proofread` before anything is rewritten.
 
 A section `WRITING.md` does not list has not been written. Go through the steps below for the positions found and no others, and list them for the author with the entry each comes from. A position that `flow:flow-sync` changed was changed to say what the text says already: read its text, and when it says so, change nothing. The text and the marker of a position that left the flow are shown and taken out like any other change.
 
 ### 3. Settle the style rules
 
-Ask which style the article follows and for the list of its rules, once, together with what step 2 still needs. The list is closed and has three parts: rules used as they stand, rules this article sets aside, each with its reason, and rules of the author's own. Write it into `WRITING.md` with the id of each rule, so that whoever writes and whoever reads use the same list. This skill does not take a list from another plugin by itself. When the author gives none, write `none given`, say in the report that the style of the sentences was not checked against any list, and go on.
+Ask which style the article follows and for the list of its rules, once, together with what step 2 still needs. The list is closed and has three parts: rules used as they stand, rules this article sets aside, each with its reason, and rules of the author's own. Write it into `WRITING.md` with the id of each rule, so that whoever writes and whoever reads use the same list. When `WRITING.md` holds a list from an earlier run, use it and do not ask again, unless the author wants it changed. This skill does not take a list from another plugin by itself. When the author gives none, write `none given`, say in the report that the style of the sentences was not checked against any list, and go on.
 
 ### 4. Make the table of environments, once
 
@@ -115,7 +116,7 @@ This table is made once. When `WRITING.md` already holds it, do not make it agai
 - **Citations.** List each work the source lines cite, and its entry in the bibliography file. Compare works by their DOI, or by author, year and title, and never by the key alone, since one key can stand for another work. A work without an entry is listed for the author; do not write an entry.
 - **Notation.** Where the flow writes a symbol in plain text and the manuscript has a macro for it, list the pair.
 
-Show the plan with what is still open and ask once. A paragraph, a destination or a move the author accepts is a line for `flow:flow-revise`; name it, and go on with the section when the flow holds it or when the author says to go on without.
+Show the plan with what is still open and ask once. A paragraph, a destination or a move the author accepts is a line for `flow:flow-revise`; name it, and go on with the section when the flow holds it or when the author says to go on without. Say, when a flow that stands as approved gets such a line, that it no longer stands as approved afterwards, a note included, since `SOURCES.md` changes, and that it needs `flow:flow-approve` again.
 
 ### 6. Write a section (most important step)
 
@@ -155,7 +156,7 @@ Correct what is found, and read again.
 
 ### 8. Show, wait and write
 
-Show the text of the section with its markers, the placeholders, the places left for the author, and, for a manuscript that exists, what of the old text is not in the new and why. For each position that a marker of the manuscript already names, and for each one listed in `WRITING.md` as read by the author, show the old text and the new one side by side; that also holds when only the wording changes. Ask once whether to write the section. Write only after the author agrees in the current message, and only what was shown: an answer that asks for a change is shown again. An earlier yes, a yes given for all sections before they were shown, and a reply that does not name the text, write nothing.
+Show the text of the section with its markers, the placeholders, the places left for the author, and, for a manuscript that exists, what of the old text is not in the new and why. For an article without text, show with the first section also everything the main file needs around it: the document class and the packages, the title, `\begin{document}`, the commands for the bibliography and `\end{document}`. Take each of them from the author's words or template, and ask for what they do not give; no line of the main file is written that was not shown. For each position that a marker of the manuscript already names, and for each one listed in `WRITING.md` as read by the author, show the old text and the new one side by side; that also holds when only the wording changes. Ask once whether to write the section. Write only after the author agrees in the current message, and only what was shown: an answer that asks for a change is shown again. An earlier yes, a yes given for all sections before they were shown, and a reply that does not name the text, write nothing.
 
 Directly before writing, read each file again that the section changes, and compare it with the text the section was prepared from. When the place of the section reads otherwise, write nothing: say what was edited meanwhile, prepare the section again from the text as it is now, and show it. A main file to make is looked for once more, and is not written when it is there by now. In a file that exists, write with the Edit tool, and change the place of the section and nothing else; the Write tool makes new files only, and `WRITING.md`.
 
@@ -165,7 +166,7 @@ Go on with the next section when the author says so. The author can say once tha
 
 ### 9. Complete the record, and report
 
-Bring `WRITING.md` up to date, after each section and not only at the end: the line of each section written or brought into line, with the version, the two values and the heading of the last entry of `DECISIONS.md`, all as they were when its text was prepared, the changes of environments, the placeholders and open places, and, only from the author's words, the positions the author has read. Then report in this form:
+Bring `WRITING.md` up to date, after each section and not only at the end. Read it again directly before writing it, and keep every line in it that this step does not change, since `flow:flow-revise` can have added one meanwhile. It gets: the line of each section written or brought into line, with the version, the two values and the heading of the last entry of `DECISIONS.md`, all as they were when its text was prepared, the changes of environments, the placeholders and open places, with each change of the flow the author declined for the text, by its position, the heading of its entry and the date, and, only from the author's words, the positions the author has read. Then report in this form:
 
 ```
 <directory>: text written from version <n, or the version of each section when they differ>; <the flow stands as approved | working draft: the flow does not stand as approved>.
@@ -173,7 +174,7 @@ Written: <section, file and number of positions of each>
 Not written yet: <sections, or none>
 Environments: <number> kept, <number> moved, <number> reworded, <number> taken apart, <number> not printed, <number> new
 Placeholders: <each with its position, or none>
-Left for the author: <list, or none>
+Left for the author: <list, with each change declined for the text, or none>
 Ledger: <none found | its locations and texts were not changed: propositions:prop-sync brings it up to the new text>
 Style rules: <the list used | none given: the style was not checked against a list>
 Checked by reading; no command checked any of these:

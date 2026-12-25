@@ -569,7 +569,7 @@ The author can comment on either side and need not say which one is to be change
 - `## Style rules`: the closed list the author gave, each rule with its id, in three parts, `used as it stands`, `set aside, with the reason`, and `the author's own`; or `none given`;
 - `## Environments`: the table below, made once, before the first sentence was written;
 - `## Changes of environments`: one line for each environment moved, reworded, taken apart, taken out or added since that table was made, with what decided it. `flow:flow-revise` adds the line when it makes such a change, and `flow:flow-write` when the author decides one while text is written. The table itself is not made again;
-- `## Placeholders and open places`: each `{PENDING: …}` in the text, with its position;
+- `## Placeholders and open places`: each `{PENDING: …}` in the text, with its position, and each change of the flow that the author declined for the text when its section was brought into line, with its position, the heading of its entry and the date. Such a row stays until the text has the change or the flow is changed back, and is taken up at the next update: the new line of the section under `## Written from` does not show it;
 - `## Read by the author`: the ranges of positions whose text the author says they have read, with the date, only from the author's words. A later change of their text is shown to the author as old and new before it is written, also when only the wording changes.
 
 ```

@@ -55,6 +55,14 @@ struct FlowWriteSkillTests {
             // It writes no entry of the decisions, and no ledger.
             "since this skill writes no entry of DECISIONS.md", "This skill does not change a ledger",
             "propositions:prop-sync brings it up to the new text",
+            // A declined change is not lost, and nothing is written that was not shown.
+            "every position listed there as a change the author declined at an earlier update",
+            "with each change of the flow the author declined for the text, by its position",
+            "no line of the main file is written that was not shown",
+            // What is there already is used and kept, and a note ends an approval too.
+            "When WRITING.md holds a list from an earlier run, use it and do not ask again",
+            "Read it again directly before writing it, and keep every line in it that this step does not change",
+            "it no longer stands as approved afterwards, a note included",
         ], in: text)
         #expect(absent.isEmpty, "flow-write does not say \(absent)")
         let update = try SecondReading.specExample("flow-skills", "what an update takes")
@@ -62,6 +70,7 @@ struct FlowWriteSkillTests {
         let record = try LedgerSkill.section(try SecondReading.formatText(), from: "## The record of the writing, WRITING.md", to: "\n## A flow in an earlier format")
         #expect(FlowPlugin.missing(["one line for each section written so far", "the heading of the last entry of DECISIONS.md",
                                     "read from the entries after that heading, and not from the version",
+                                    "each change of the flow that the author declined for the text",
                                     "the author's words with the date, since flow:flow-write writes no entry"], in: record).isEmpty)
     }
 
