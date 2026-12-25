@@ -11,6 +11,11 @@ history and the issues they name.
 
 ### Added
 
+- `propositions flow cite-split`, `cite-works`, `cite-quotes`, `cite-apply` and `cite-report` make the mechanical steps of a
+  check of the citations of a flow (#145): one file for each section for the readers, the table of the full texts, the
+  library and the bibliography, each quotation looked for on its page with `pdftotext`, citations added inside parentheses
+  only and with their tag, and a report. What a work says is judged by the readers. The commands are in the source at 0.9.0,
+  which is not released, so no skill runs them.
 - `flow:flow-write` writes the sentences of an article from its flow, and rewrites a manuscript that exists to follow its flow
   by the same procedure (#189). It asks once for a closed list of style rules, makes the table of environments once, writes
   one section as a trial, shows each section before it is written, and leaves the check of its text to the agreement check of
