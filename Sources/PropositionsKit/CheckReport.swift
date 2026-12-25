@@ -15,6 +15,11 @@ public struct CheckReport: Equatable, Sendable {
             self.path = path
             sha256 = CheckReport.digest(bytes)
         }
+
+        init(path: String, sha256: String) {
+            self.path = path
+            self.sha256 = sha256
+        }
     }
 
     /// What a rule judges one of.

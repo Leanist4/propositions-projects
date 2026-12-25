@@ -5,13 +5,14 @@ ledger and sidecars have to get right and what the article owes its reader. For
 each entry it names the check that verifies it. This document explains how to
 read the table and what it means for an article to be **sound**.
 
-No tool computes anything from the table yet; the only program that reads it
-is the guard described under [Changing the table](#changing-the-table). The
-rules that compute an entry's outcome from the output of the checks are not in
-this document: they are written with the
-tool that applies them, where tests can hold them (issue #71). This document
-holds the definitions those rules have to keep, so that "sound" means the same
-thing wherever it is used.
+`propositions obligations`, a command of the Swift package at the root of the
+repository, computes the outcomes: which entries an article keeps, and whether
+it is sound. It is in the source of the binary 0.9.0, which is not released, so
+no skill calls it yet. [Computing the outcomes](#computing-the-outcomes) says
+how to run it and what its rules are. The rules in full are in the
+specification `obligation-outcomes`, where tests hold them (issue #71). This
+document holds the definitions those rules have to keep, so that "sound" means
+the same thing wherever it is used.
 
 The table is the only list of entries. This document does not repeat it: it
 quotes two entries as examples and no more.
@@ -163,9 +164,9 @@ check is a gap owned by #141, which is also where default-profile results are to
 What exists today looks at the plan and not at the text: the seventh kind of the premise check of
 an outline ("Not called for", `docs/OUTLINE.md`) reports a point that gives an example, a
 definition or a result which nothing before it asks for. It is not a check of this entry. The
-entry is about propositions of a written ledger, and a verdict on one would have to be recorded in
-`verification.jsonl`, where a record cannot say yet which obligation it covers (#62). So the entry
-stays a gap until the format of the records is settled; the layer of the walk that judges it then
+entry is about propositions of a written ledger, and a verdict on one is a record in
+`verification.jsonl` that covers a check of this entry (`covers`, #62). No reading of the text makes
+such records yet, so the entry stays a gap; the layer of the walk that judges it then
 tells a stated result of a default-profile ledger from a step of a derivation by the theorem-like
 environment it stands in (`containing_block`). The premise check gives its reasons for leaving out
 notation, quotations, figures and tables, and the axiom's second half.
@@ -433,7 +434,7 @@ findings, or leaves records, about units under an id of its own.
   records are about an earlier version, which propositions have a verdict against
   them that no longer counts for that reason and that nothing replaced, and which
   second reading is by the model of the first. They settle no entry by
-  themselves: the outcome rules (issue #71) use them to say which records count.
+  themselves: the outcome rules use them to say which records count.
 - The proofread layers E8, E9 and E10. The layer table of the proofread skill
   defines them, but its per-proposition walk does not list them, so a verdict
   does not show that they were read. Each has an entry that is a gap.
@@ -521,15 +522,13 @@ table so that the finding has a place there.
 
 `info` covers that one warning and nothing else that the check reports. Three
 of the four checks are also named by entries that say `judge`, so the rule
-that says which entry a line of output counts for has to keep the four
-warnings on the four entries reviewed for them. That rule is not in this
-document.
+that says which entry a finding counts for keeps the four warnings on the four
+entries reviewed for them.
 
-This document does not say which lines of a check's output are errors and
-which are warnings, which entry a finding counts for when several entries name
-its check, which unit it counts for, or what a judgment does to the outcome.
-Those rules compute an outcome from what the checks print, and belong to
-issue #71.
+Which findings are errors and which are warnings, which entry a finding counts
+for when several entries name its check, which unit it counts for, and what a
+judgment does to the outcome are said under
+[Computing the outcomes](#computing-the-outcomes).
 
 ### Entries verified by methods
 
@@ -552,12 +551,12 @@ An entry has exactly one of four outcomes for a unit.
 | `unverified` | None of the other three is established |
 
 What settles an entry in a unit's favour or against it, that is, what the
-entry's check has to print or its verification records have to hold, is not
-defined in this document. Those are the outcome rules (issue #71).
+entry's check has to report or its verification records have to hold, is said
+under [Computing the outcomes](#computing-the-outcomes).
 
 ### What the outcome rules have to keep
 
-Seven points are fixed here, whatever the rules turn out to be.
+Seven points are fixed here. A change of the rules has to keep them.
 
 1. `unverified` is what remains. Whenever none of the other three outcomes is
    established, the outcome is `unverified`.
@@ -574,7 +573,7 @@ Seven points are fixed here, whatever the rules turn out to be.
    from `passed`.
 6. A `supported` record counts only for the checks that its reading
    performed.
-7. Today no outcome is `passed`.
+7. With the released tools no outcome is `passed`.
    [Why nothing passes yet](#why-nothing-passes-yet) gives the reason.
 
 ### What the table decides by itself
@@ -595,17 +594,148 @@ is a string as an id that does not resolve; the entry on resolving ids is
 still `unverified` for that proposition.
 
 For every other entry and unit, the outcome is `passed`, `failed` or
-`unverified`, and the outcome rules (issue #71) decide which: which outputs
-are errors and which are warnings, which entry and which unit a finding counts
-for, when a run still counts, what a judgment does, and when an entry is
-`passed`. By points 3 and 7, the outcome is today `unverified` wherever no
-finding and no record stands against the unit. Elsewhere it is `failed` or
-`unverified`.
+`unverified`, and the rules of the next section decide which.
+
+## Computing the outcomes
+
+`propositions obligations` runs no check. It reads the table, the reports that
+the checks wrote, the verification records, and the ledger with its sidecars,
+and gives each entry one outcome for each of its units. It writes nothing.
+
+### The runs that are needed
+
+Run each check with `--report`, then the command, all from one directory: a
+report names its files by the paths that the check was given. Until the binary
+is released, `propositions` is the one that `swift run` builds from the source.
+
+```bash
+D=manuscript/propositions; T=manuscript/main.tex; R=reports; mkdir -p "$R"
+propositions validate ledger --jsonl $D/main.jsonl --meta $D/_meta.json --tex $T --report $R/ledger.json
+propositions validate structure --jsonl $D/main.jsonl --vocabulary "$PLUGIN/catalog/vocabulary.yaml" --report $R/structure.json
+propositions validate verification --records $D/verification.jsonl --ledger $D/main.jsonl --report $R/records.json
+propositions validate coverage --tex $T --lines <first>-<last> --jsonl $D/main.jsonl --report $R/coverage.json
+propositions ledger-order --jsonl $D/main.jsonl --tex $T --report $R/order.json
+propositions cite-order --jsonl $D/main.jsonl --tex $T --discourse $D/discourse.jsonl --report $R/cites.json
+propositions placement --jsonl $D/main.jsonl --report $R/placement.json
+propositions placeholders --tex $T --report $R/placeholders.json
+propositions audit symbols --manuscript-root manuscript --report $R/symbols.json
+propositions audit citations --manuscript-root manuscript --report $R/citations.json
+propositions audit code --manuscript-root manuscript --code-root code --report $R/code.json
+propositions revise check --jsonl $D/main.jsonl --report $R/replaced.json
+
+propositions obligations --jsonl $D/main.jsonl --tex $T --code-root code \
+  --table "$PLUGIN/catalog/obligations.yaml" --report $R/*.json
+```
+
+`$PLUGIN` is the directory of this plugin. The coverage check reads one file at
+a time: a manuscript with several files needs one run for each. The lines
+between `\begin{document}` and `\end{document}`, and every line of an included
+file, have to be in a run.
+
+It prints the reports that do not count, each entry that is failed or
+unverified with its units and the reasons, how many outcomes there are of each
+kind, and whether the article is sound. `--json` prints every outcome of every
+unit. The exit code is 0 when the article is sound, 1 when it is not, and 2 when
+the outcomes cannot be computed, because a file cannot be read or the table or a
+report is not in its form.
+
+### When a report counts
+
+A report counts when all of these hold. One that does not is listed with the
+reason, and its rules decide nothing.
+
+- Every file that it judged is as it was: the digest in the report is that of
+  the file now. The date of a file does not matter.
+- It judged the files of this article: the ledger, and what else the command
+  needs of the manuscript, the sidecars, the records and `_meta.json`. A run of
+  the ledger validator without `--meta` skips the rules on the vocabularies, so
+  it does not count when the ledger has that file.
+- Its `mode` asks for no less than the rules do. A run of the structure
+  validator with `--partial` does not count.
+- For the code pass, the scripts and the documents are those that are there now.
+  `--code-root` says where the scripts are.
+
+A unit is checked when a report that counts has it under `examined` or
+`nothing_to_compare`; under the second only when the rule's `scope` names nothing
+that was not read. One under `skipped`, one that no list has, and every unit
+of a rule that did not run are not.
+
+### What a finding does
+
+- An **error** fails the entry for the unit.
+- A **warning** under `judge` leaves the unit `unverified` until someone has
+  judged it. A judgment that the check is right fails the entry, and one that
+  the criterion holds all the same sets the warning aside. This is so for the
+  checks that only warn, too: what they warn of can be that the criterion does
+  not hold, but no one has said so yet.
+- The warning that an `info` entry was reviewed for is listed under that entry
+  and changes nothing.
+- What a check lists because the criterion allows it is no warning: a forward
+  citation that the sentence announces or that the abstract makes, the text of a
+  retired proposition that is gone, and a claim type that need not be cited.
+
+The severity in the report decides which of these it is, with two exceptions.
+The coverage check calls each uncovered run an error, and a finished ledger has
+some, such as the bibliography: a run has to be judged. A verdict that stands
+against a proposition is a warning of `records:not-refuted`, and fails the entry:
+it is a judgment already. A later record that names it in `supersedes` replaces
+it.
+
+A judgment is a record with `judges` (`docs/VERIFICATION.md`). One against the
+unit counts as other unfavourable records do. One in its favour counts when its
+`inputs` name the proposition and what else was read, when none of them has
+changed, and when it is by a person, or by a `proofread` and a `cross_model`
+record of two different models. For a finding on anything but a proposition, at
+least one of the inputs is a file.
+
+A judgment against the unit that is about an earlier version fails nothing, and
+the warning is not set aside until it is answered: by a judgment of the same
+method that lists everything the earlier one lists, or that names it in
+`supersedes`.
+
+### Which entry and which unit
+
+A finding counts for the entries that name its check. Where several do, the kind
+of the finding tells them apart: a cycle from an uncited proposition, a `setup`
+from the other commitments, the thesis from the plans and from what the abstract
+opens, a label in a citation from a key without an entry, a name that the code
+lacks from one that the documents do not mention. A text that is missing under a
+malformed `retired` block counts for both entries of `ledger:R1`. A finding of a
+kind that no entry is written for counts for all entries of the check, and never
+as information.
+
+Under an entry for the article, every finding counts for the article. Under one
+for propositions, a finding counts for the proposition it is on. One on something
+else, such as a retired proposition or a record that belongs to none, counts for
+the article, which is then one unit more of that entry. Where it cannot be read
+whether the entry applies to a proposition, a finding on it is listed there and
+the outcome stays `unverified`.
+
+### What a reading does
+
+Under an entry that lists methods, the verdicts count by the rule in
+`docs/VERIFICATION.md`, "Which verdict counts", and only those of a reading whose
+`covers` holds the entry's check.
+
+- `failed`: a verdict of one of the methods is `refuted` or `partial`. A verdict
+  is one on all that its reading covers, so it fails each of those entries.
+- `passed`: each of the methods has a `supported` record that shows the version it
+  read and that this is the present one, and the `cross_model` record is by
+  another model than the `proofread` record; both name their model. For
+  `proofread:L4` the record also names each cited proposition among its `inputs`,
+  and for the empirical layers at least one artifact.
+- `unverified`: everything else. A verdict against the proposition that is about an
+  earlier version is part of it. It fails nothing, and the entry does not pass
+  until a later record of the same method and the same `covers` lists everything it
+  lists, each as it is now, or names it in `supersedes`. The validator prints such a
+  verdict as `set-aside`, and the entry on verdicts is `unverified` for the
+  proposition too.
 
 ### Why nothing passes yet
 
 An entry is settled in a unit's favour only by a check that examined the unit
-(point 2), and no released check shows that it examined a unit.
+(point 2), or by readings that say what they covered and read (point 6). No
+released tool shows either.
 
 - **Mechanical checks.** What a check prints names a unit that has a finding or
   that it sets aside, and not the units it examined. A line that says a
@@ -618,12 +748,10 @@ An entry is settled in a unit's favour only by a check that examined the unit
   `--report` a check says it (issue #68, which takes in issue #63 on R9): for
   each rule, the units it examined, those that gave it nothing to compare and
   those it skipped, the mode it ran in, and the digest of each file it judged.
-  [`CHECK-REPORT.md`](CHECK-REPORT.md) has the format and lists the commands.
-  They make every mechanical check of [the inventory](#the-inventory) except
-  `ledger:replaced-by`, whose command has no such option. So a mechanical entry
-  has units that it can pass for, as soon as a session runs these commands. It
-  does not yet: they are in the source of the binary after 0.8.1, which is not
-  released, and the Python scripts that the skills run have no report.
+  [`CHECK-REPORT.md`](CHECK-REPORT.md) has the format and lists the commands,
+  which make every mechanical check of [the inventory](#the-inventory). They are
+  in the source of the binary after 0.8.1, which is not released, and the Python
+  scripts that the skills run have no report.
 - **Verification records.** A record can say which checks its reading did, which
   version of each input it read, who read and when, and which warning it judges
   (issue #62; the fields are in `docs/VERIFICATION.md`). The tools that write and
@@ -632,10 +760,8 @@ An entry is settled in a unit's favour only by a check that examined the unit
   skill, its `checked_at` is by default the day it was converted and not the day
   of the reading, and it holds no version of what was read.
 
-The condition under which an entry passes is therefore not written yet. It is
-part of the outcome rules (issue #71). They read the report of a check and
-records that carry the fields of issue #62, and have to keep the seven points
-above.
+A session that builds the package from its source can run the checks with
+`--report`, and `propositions obligations` then gives `passed` where they show it.
 
 ## When an article is sound
 
@@ -680,8 +806,8 @@ A report on soundness names, for every outcome that is `failed` or
 `unverified`, the entry and the unit, and for a gap the issue in its `owner`.
 It names a proposition by its id, and by its line in the ledger when the
 proposition has no id that is a non-empty string or shares its id with another
-proposition that is not retired. What else a report lists, and its format, are
-part of the outcome rules (issue #71).
+proposition that is not retired. `propositions obligations` prints that, with
+the reason of each, and the reports that did not count.
 
 ### No article is sound yet
 
@@ -695,13 +821,19 @@ Four things keep every article from being sound today, and each has an owner.
 3. **Records that do not say what they cover.** No entry that lists methods
    can pass until they do. The format has the fields, and a field for the
    judgment of a warning under `judge` (issue #62), but the tools that write and
-   check them are not released, and the outcome rules that read them are not
-   written.
+   check them are not released.
 4. **No second reading.** No tool writes `cross_model` records, so every entry
    that needs one is unverified. Issue #21.
 
-The rules that turn what the checks report into outcomes, the pass condition
-among them, are not written either. Issue #71.
+The command that turns what the checks report into outcomes (issue #71) is not
+released either.
+
+Three checks cannot settle their entry for some articles, whatever the article
+is like, and the entry then stays unverified. The rule R9 does not run on a
+manuscript without a labelled theorem-like environment. The check on the profile
+does not run when the ledger has no `_meta.json`; `propositions:prop-onboard`
+writes one. The rules R7, R11 and R12 do not run under a schema version below
+1.2.
 
 On a manuscript that has no analysis code the audit's code pass runs on an
 empty directory, so that it has a result there too. The pass knows a code

@@ -149,8 +149,7 @@ section, whose records cover L1, L2, L3 and L5.
 
 A `supported` counts only for the checks in `covers`. A record without `covers`
 does not say which walk produced it. How a record counts toward an article being
-sound is not settled yet: `docs/OBLIGATIONS.md` says why no record can make an
-entry pass today and which issues own what is missing.
+sound is in `docs/OBLIGATIONS.md`, "Computing the outcomes".
 
 ### Records from a source-fidelity review
 
@@ -178,8 +177,8 @@ you name by its full id.
 
 ## Which verdict counts
 
-This rule is applied by `propositions validate verification`, and the outcome
-rules of the obligations table (issue #71) are to use the same one. Verdicts are
+This rule is applied by `propositions validate verification` and by
+`propositions obligations`, which computes the outcomes of the obligations table. Verdicts are
 kept apart by proposition, by method and by reading, that is, by the set of
 checks in `covers`: a derivation walk that supports a proposition does not hide
 what an empirical walk found. A record with `judges` is kept apart by the warning
@@ -238,7 +237,11 @@ run says so.
 Some checks report a warning that a person or a second reader has to judge. The
 judgement is a record with `judges`: `check` is the id of the check, as
 `docs/OBLIGATIONS.md` lists them, and `finding` is the message of the finding.
-`method` is who judged, `human` or `proofread`. `supported` says that the
+`method` is who judged: `human`, or `proofread` with a second judgement of the
+method `cross_model` by another model. `prop_id` is the proposition the finding is
+on. When it is on something else, such as the article or a paragraph of the text,
+`prop_id` is any proposition that the finding concerns, because a record has to
+name one, and `inputs` name a file that was read. `supported` says that the
 criterion holds although the check warned, `refuted` that the warning is right.
 Such a record is no verdict on the proposition's truth, so it has no `covers`
 and does not count under `records:not-refuted`.

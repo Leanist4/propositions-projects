@@ -222,6 +222,19 @@ history and the issues they name.
   options or from a note in the checklist. The obligations table names the check `records:not-refuted` for
   `truth.not-refuted`, which was a gap. Both commands are in the source at 0.9.0, which is not released, so no
   skill runs them and the Python versions stay.
+- `propositions obligations` says for each entry of the obligations table whether an article keeps it, and
+  whether the article is sound (#71). It reads the table, the reports that the checks write with `--report`, and
+  the verification records, and gives each entry one of `passed`, `failed`, `unverified` and `not_applicable`
+  for each proposition or for the article; what is failed or unverified is printed with the reason. A report
+  counts only when every file it judged is as it was, when it judged the files of this article, and when the run
+  asked for no less than the rules do, so not after `--partial`. A warning has to be judged by a record; a
+  favourable reading counts for the checks it covers, on the version it read, with a second one by another
+  model. A verdict against a proposition that is about an earlier version fails nothing and keeps the entry
+  `unverified` until a record answers it. It runs no check itself. The rules are in the specification `obligation-outcomes`, and
+  `docs/OBLIGATIONS.md` says which runs are needed. In the source at 0.9.0, which is not released; no skill calls
+  it yet.
+- `propositions revise check` takes `--report <file>` like the other checks (#71): the obligation on replacements
+  could not be shown to hold without it.
 - `docs/VERIFICATION.md` and the format document of `tschema-check` say which status a `source_support` has as a
   verification record: `attested` and `doc` are `supported`, `inferred` is `partial`, and `unsupported` is
   `unresolved`, because a silent source shows nothing false (#22). There is no exporter: a claim does not say
