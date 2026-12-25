@@ -84,6 +84,8 @@ history and the issues they name.
   such text no longer lose their closing line.
 - `validate-tschema.py` no longer stops with a traceback when a source path holds a NUL character. It
   reports the source as one that cannot be read (T4) (#96).
+- `validate-tschema.py` reports a source path that is a loop of symbolic links as a source that cannot
+  be read (T4). Before Python 3.13 it stopped with a traceback (#240).
 - A replacement in another ledger that cannot be used is reported with its cause: the ledger is not
   there or cannot be opened, or a line of it cannot be parsed, with the line number (#135). In the
   source at 0.9.0, which is not released.
@@ -95,6 +97,14 @@ history and the issues they name.
   commands took `chapter.tex`, so no location suited both. The commands now take either on a volume
   that ignores letter case, and `revise relocate` writes the one the validator takes. In the source
   at 0.9.0, which is not released.
+- Two more checks of a rewrite no longer ask the disk about a staged file after it was read (#242). A
+  staged file that the text includes in another letter case is found when the file is gone since, and
+  a staged ledger replaced by a symbolic link does not make the ledger it leads to count as this one.
+  In the source at 0.9.0, which is not released.
+- `propositions outline length` counts a paragraph once when two traced propositions of it write its
+  file in two ways, as `Part.tex` and `part.tex` or through a symbolic link (#246). A location in
+  `MAIN.tex` is no longer placed in an included `main.tex` that the `\input` writes as `Main`. In the
+  source at 0.9.0, which is not released.
 - `validate-verification.py` and `proofread-to-verification.py` take only a calendar date (#182): an ISO
   week date such as `2026-W01-1` passed, and could then count as the newest record. A ledger line that
   is JSON but no object is an input error (exit 2) in every script that reads the ledger with the
@@ -119,6 +129,26 @@ history and the issues they name.
 - `check-extraction-coverage.py` no longer reports `\addcontentsline` with its three arguments as
   uncovered text, and lists a step heading of a proof as excluded instead: a line that begins a
   paragraph inside `proof` and holds only `\emph{…}` or `\textit{…}` ending in a period or a colon (#214).
+- `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
+  a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
+  `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
+  encoding is read in it; one that declares an encoding Python does not know, or that the system does not
+  let the pass read, gave a warning or was read as UTF-8, and now stops it.
+- The same pass takes the keys of every type of bibliography entry for keys, as `propositions audit
+  citations` does (#226). The key of a `@software`, `@dataset`, `@thesis` or `@report` that a document names was
+  reported as a name missing from the code. A key in the body of a `@comment`, or of an entry that is never
+  closed, no longer counts, so a document that names it can now give a definite finding.
+- `refresh-prop-locations.py` no longer moves or shortens a right location when the same text stands nearby,
+  or when the text differs from the manuscript in anything else that the comparison with the ledger
+  ignores (#248): `equation*` or `$$` for `equation`, `lemma` for `theorem`, an optional argument, `\qquad`,
+  `\,`, `&`, `\\`, `\item`, `\noindent`, `α` for `\alpha`, an empty line between items, or a label written
+  `\label {eq}` or with braces inside. Of several places it takes the nearest that holds the delimiters of the
+  proposition too, unless that one starts 40 lines or more from the nearest place that holds the words. Two
+  equal texts exactly 40 lines apart are told apart. A label between two printed parts of the text is still refused, with a message.
+- The same script does not carry out the two tokens of `\let`, so that `\let\quotecs=\string` before a display
+  does not hide its first line, and it gives an empty line after `\string` to `\string`, as TeX does (#250).
+- The same script reads the argument of `\nolinkurl` as that of `\url` (#252). A width or an optional argument
+  that never closes is looked for up to the next empty line, not to the end of the file.
 
 ### Changed
 
