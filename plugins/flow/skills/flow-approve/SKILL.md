@@ -122,7 +122,7 @@ Decide each from the records, as the last section of the format document says. W
 
 Read the reports in `readers/`, and judge each against the `DECISIONS.md` read with them. List every finding of severity `HIGH` that is not answered, as the last section of the format document says, with its report and its position. When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge. These findings are shown to the author; they do not prevent the approval.
 
-Collect also the open marks of support by analogy: every position whose source line holds a part `analogy:`, with the direct evidence the part names, except one for which an entry of `DECISIONS.md` records the author's words that the step stays as it is. They are shown to the author with the findings and do not prevent the approval either.
+Collect also the open marks of support by analogy: every position whose source line holds a part `analogy:`, with the direct evidence the part names, except one for which an entry of `DECISIONS.md` records the author's words that the step stays as it is and after which no entry records a change of that position. They are shown to the author with the findings and do not prevent the approval either.
 
 ### 5. Compute the two values
 
