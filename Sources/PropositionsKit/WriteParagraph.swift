@@ -613,8 +613,8 @@ public enum WriteParagraph {
 
     /// The staged tree as `load` read it: a staged file is the file at the path the manifest gives it,
     /// whatever stands at that path now, and its text is the bytes `commit` writes. On a volume that ignores
-    /// letter case that path in another letter case names it too (issue 242). Any other file is looked up on
-    /// disk, only to name it.
+    /// letter case that path in another letter case names it too (issue 242), and nothing wider: `ß` is
+    /// not `ss`. Any other file is looked up on disk, only to name it.
     static func stagedSource(_ manifest: Manifest, _ payload: Payload) -> TreeSource {
         /// The path as it is written, without asking the disk.
         @Sendable func written(_ url: URL) -> String { "/" + ReadingOrder.normalise(url.path) }
@@ -628,7 +628,7 @@ public enum WriteParagraph {
         @Sendable func staged(_ url: URL) -> String? {
             let path = written(url)
             return paths.first { $0 == path }
-                ?? (ignoresCase ? paths.first { $0.compare(path, options: .caseInsensitive) == .orderedSame } : nil)
+                ?? (ignoresCase ? paths.first { $0.lowercased() == path.lowercased() } : nil)
         }
         let root = written(main.deletingLastPathComponent())
         let disk = TreeSource.disk
