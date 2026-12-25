@@ -271,7 +271,7 @@ public enum LedgerOrder {
             && lstat(url.path, &named) == 0 && named.st_mode & S_IFMT == S_IFREG
             && named.st_dev == read.device && named.st_ino == read.inode && same(after, named)
         guard now == read, steady else {
-            throw Failure(message: "the ledger changed while it was being ordered; nothing was written. Run the command again")
+            throw Failure(message: "the ledger changed while the command ran; nothing was written. Run the command again")
         }
         guard rename(temporary, url.path) == 0 else { throw Failure(message: "cannot put the new ledger in place; nothing was changed") }
         done = true

@@ -165,3 +165,22 @@ def test_a_bad_sidecars_argument_is_an_input_error(tmp_path: Path, source: str) 
 def test_a_missing_directory_is_an_input_error(tmp_path: Path) -> None:
     result, _ = build(tmp_path, ("empirical", tmp_path / "absent"))
     assert result.returncode == 2
+
+
+def test_the_shipped_vocabulary_takes_objections_and_illustrations(tmp_path: Path) -> None:
+    """Issue 126: the values of an article that answers objections reach the catalog."""
+    directory = tmp_path / "philosophy"
+    directory.mkdir()
+    write_case(
+        directory, 4,
+        [{"pos": 1, "move": "raise-objection"}, {"pos": 2, "head": 1, "relation": "contrast", "move": "rule-out"},
+         {"pos": 3, "move": "give-example"}, {"pos": 4, "head": 3, "relation": "consequence", "move": "derive"}],
+        paragraphs=[{"id": "p-1", "first": 1, "type": "discussion"},
+                    {"id": "p-2", "first": 3, "type": "illustration", "head": "p-1", "relation": "instance"}],
+    )
+    out = tmp_path / "links.csv"
+    result = subprocess.run([sys.executable, str(SCRIPT), "--sidecars", f"default={directory}", "--out", str(out)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert ("next", "discussion", "raise-objection", "rule-out", "contrast", "paragraph", "default", "1") in rows(out)
+    assert ("paragraph", "", "illustration", "discussion", "instance", "section", "default", "1") in rows(out)

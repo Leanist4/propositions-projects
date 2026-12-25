@@ -135,6 +135,78 @@ struct RelocateTests {
         #expect(Revise.dumps(try JSONValue.parse(#"{"a": 1.00, "b": -0, "c": 1E2}"#)) == #"{"a": 1.00, "b": -0, "c": 1E2}"#)
     }
 
+    // MARK: a comment line inside a sentence (issue 196)
+
+    static func found(_ manuscript: String, _ rows: [String], write: Bool = false) throws -> (lines: [String], ledger: [String]) {
+        let box = try Box()
+        _ = try box.write(manuscript, to: "main.tex")
+        let ledger = try box.write(rows.map { $0 + "\n" }.joined(), to: "main.jsonl")
+        let result = PropositionsCLI.run(["revise", "relocate", "--jsonl", "main.jsonl", "--tex", "main.tex"] + (write ? ["--write"] : []),
+                                         workingDirectory: box.url)
+        #expect(result.stderr.isEmpty, "\(result.stderr)")
+        return (result.stdout, String(decoding: try Data(contentsOf: ledger), as: UTF8.self).components(separatedBy: "\n").dropLast())
+    }
+
+    static let commented = "Before it.\nThe sample was large,\n% check the number\nand the effect was small.\nAfter it.\n"
+
+    // spec-example: revise / a comment line between two lines of a sentence
+    @Test(arguments: [
+        (commented, "main.tex:L2-L4"),
+        ("The sample was large,\n% one\n  %% two\n\t%\nand the effect was small.\n", "main.tex:L1-L5"),
+        (commented.replacingOccurrences(of: "\n", with: "\r\n"), "main.tex:L2-L4"),
+        ("The sample was large,\n% \\% it ends with a backslash \\\nand the effect was small.", "main.tex:L1-L3"),
+    ])
+    func `A sentence is found across lines that are all comment`(manuscript: String, place: String) throws {
+        let here = Self.line("a", place, "The sample was large,\nand the effect was small.")
+        #expect(try Self.found(manuscript, [here]).lines == ["1 in place, 0 moved, 0 rewrapped, 0 ambiguous, 0 missing"])
+        let rows = [Self.line("a", "main.tex:L9", "The sample was large,\nand the effect was small."),
+                    Self.line("b", "main.tex:L9", "The sample was large, and the effect was small.")]
+        let (lines, ledger) = try Self.found(manuscript, rows, write: true)
+        #expect(lines.prefix(2) == ["moved a: main.tex:L9 -> \(place)", "rewrapped b: main.tex:L9 -> \(place)"])
+        #expect(ledger == [here, Self.line("b", place, "The sample was large,\nand the effect was small.")])
+    }
+
+    // spec-example: revise / a row that holds the comment line
+    @Test func `A text that holds the comment line is found, and kept where the same line stands`() throws {
+        let old = "The sample was large,\n% check the number\nand the effect was small."
+        for (manuscript, place) in [(Self.commented, "main.tex:L2-L4"), (Self.commented.replacingOccurrences(of: "\n", with: "\r\n"), "main.tex:L2-L4")] {
+            #expect(try Self.found(manuscript, [Self.line("a", place, old)]).lines == ["1 in place, 0 moved, 0 rewrapped, 0 ambiguous, 0 missing"])
+            #expect(try Self.found(manuscript, [Self.line("a", "L1", old)], write: true).ledger == [Self.line("a", place, old)])
+        }
+        // The comment was changed or taken out, or the text holds other line ends: the new text has no comment line.
+        let plain = "The sample was large,\nand the effect was small."
+        for (manuscript, text, place) in [
+            (Self.commented.replacingOccurrences(of: "check the", with: "checked the"), old, "main.tex:L2-L4"),
+            (Self.commented.replacingOccurrences(of: "% check the number\n", with: ""), old, "main.tex:L2-L3"),
+            (Self.commented, old.replacingOccurrences(of: "\n", with: "\r\n"), "main.tex:L2-L4"),
+        ] {
+            let (lines, ledger) = try Self.found(manuscript, [Self.line("a", "main.tex:L2-L4", text)], write: true)
+            #expect(lines.first == "rewrapped a: main.tex:L2-L4 -> \(place)")
+            #expect(ledger == [Self.line("a", place, plain)])
+        }
+    }
+
+    // spec-example: revise / a sentence that stands twice, once with a comment line
+    @Test func `Of two places the nearest counts, with a comment line or without`() throws {
+        let manuscript = "Now it\nholds.\nx\nx\nNow it\n% why\nholds.\n"
+        let text = "Now it\nholds."
+        let rows = [Self.line("a", "main.tex:L1-L2", text), Self.line("b", "main.tex:L5-L7", text), Self.line("c", "main.tex:L6", text),
+                    Self.line("d", "main.tex:L3", text), Self.line("e", "main.tex:L1", "Now it\n% why\nholds.")]
+        #expect(try Self.found(manuscript, rows).lines == [
+            "moved c: main.tex:L6 -> main.tex:L5-L7", "ambiguous d: main.tex:L3; its text stands at main.tex:L1-L2, main.tex:L5-L7",
+            "moved e: main.tex:L1 -> main.tex:L5-L7", "2 in place, 2 moved, 0 rewrapped, 1 ambiguous, 0 missing"])
+    }
+
+    // spec-example: revise / comments the rule does not cover
+    @Test func `A comment at the end of a line, a percent sign and a text in a comment are read as before`() throws {
+        let manuscript = "It is 5\\% % note\nof all.\n\\% of them\nstay.\n% It is gone.\n% It is\n% gone too.\n"
+        let rows = [Self.line("a", "main.tex:L1-L2", "It is 5\\%\nof all."), Self.line("b", "main.tex:L1-L2", "It is 5\\% % note\nof all."),
+                    Self.line("c", "main.tex:L3-L4", "\\% of them\nstay."), Self.line("d", "main.tex:L5", "It is gone."),
+                    Self.line("e", "main.tex:L6-L7", "It is\n% gone too."), Self.line("f", "main.tex:L5", "% It is gone."),
+                    Self.line("g", "main.tex:L4-L5", "stay.\n% It is gone.")]
+        #expect(try Self.found(manuscript, rows).lines.last == "1 in place, 0 moved, 0 rewrapped, 0 ambiguous, 6 missing")
+    }
+
     @Test func `The command states its interface`() throws {
         let help = PropositionsCLI.run(["revise", "relocate", "--help"], workingDirectory: repositoryRoot)
         #expect(help.exitCode == 0)

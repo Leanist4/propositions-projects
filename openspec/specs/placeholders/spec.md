@@ -14,7 +14,7 @@ Only what is surely a comment does not count: the text from a `%` to the end of 
 
 For each placeholder the command SHALL print one line, `<file>:L<line>: to be supplied: <what>`, with the text as it is written, without its comments, each run of white space as one space, and the line on which the placeholder begins. When no closing brace comes before the next empty line, or when nothing is said after the colon, the line says so instead; neither is passed over. A file is named from the directory of the main file, symbolic links resolved.
 
-A command that names a file which the input tree does not hold SHALL be printed as `not read: <file>:L<line>: <command>`, one line for each command: `\input` or `\include` without a brace or with its brace on a later line, `\InputIfFileExists`, and the commands of the packages `import` and `subfiles`. The input tree is the one of the specification `citation-order`, which does not follow these forms.
+A command that names a file which the input tree does not hold SHALL be printed as `not read: <file>:L<line>: <command>`, one line for each command: `\input` or `\include` without a brace or with its brace on a later line, `\InputIfFileExists`, and the commands of the packages `import` and `subfiles`. The input tree is the one of the specification `citation-order`, which does not follow these forms. An `\input` or `\include` that is a token of `\let` names no file. A use of the name that `\let` gives it (`\let\read=\input`, then `\read{part}`), in any file of the tree, counts as an `\input` that the tree does not follow.
 
 The last line is `<n> placeholder(s) in <m> file(s)`, followed by `, <k> in a comment` and `, <u> file(s) not read` when there are any.
 
@@ -79,6 +79,8 @@ Exit codes: 0, no placeholder and no file that is not read; 1, a placeholder, or
 | `\InputIfFileExists{part}{}{}` or `\subfile{part}` | one |
 | the commands in a comment or in `\verb` | none |
 | `\input{part}`, and `\input part` later | none: the file is read |
+| `\let\read=\input{part}`, or `\let\oldinput\input` with `\section{A}` on the next line | none: no file is named |
+| `\let\read=\input`, with `\read{part}\read part` on the next line | two, `\read{part}` each |
 
 #### Scenario: The input tree cannot be read
 

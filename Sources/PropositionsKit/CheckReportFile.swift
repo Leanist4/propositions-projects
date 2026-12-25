@@ -41,8 +41,8 @@ extension CheckReport {
     }
 
     /// The report of a run that stopped before its rules judged anything.
-    static func stopped(_ command: String, rules: [(id: String, unit: Unit)], reason: String) -> CheckReport {
-        CheckReport(command: command, rules: rules.map { item in
+    static func stopped(_ command: String, mode: [String: String] = [:], rules: [(id: String, unit: Unit)], reason: String) -> CheckReport {
+        CheckReport(command: command, mode: mode, rules: rules.map { item in
             var rule = Rule(item.id, unit: item.unit)
             rule.notRun = reason
             return rule
@@ -59,22 +59,24 @@ extension CheckReport {
     /// has none that is a non-empty string, when another one that is not retired has the same id
     /// (docs/OBLIGATIONS.md, "Units"), or when the id itself reads like a line. A retired proposition
     /// gives way to one that is not. `retired` is whether its block is well formed (`Ledger.isRetired`).
-    static func names(of propositions: [(line: Int, id: String?, retired: Bool)]) -> [String] {
+    /// `word` is what stands before the number when it is not that of a line.
+    static func names(of propositions: [(line: Int, id: String?, retired: Bool)], word: String = "line") -> [String] {
         var live: [JSONKey: Int] = [:], retired: [JSONKey: Int] = [:]
         for item in propositions {
             guard let id = item.id else { continue }
             if item.retired { retired[JSONKey(id), default: 0] += 1 } else { live[JSONKey(id), default: 0] += 1 }
         }
         return propositions.map { item in
-            let byLine = "line \(item.line)"
-            guard let id = item.id, !id.isEmpty, !readsAsLine(id) else { return byLine }
+            let byLine = "\(word) \(item.line)"
+            guard let id = item.id, !id.isEmpty, !readsAsPlace(id, word) else { return byLine }
             let sharers = item.retired ? (live[JSONKey(id)] ?? 0) + (retired[JSONKey(id)] ?? 0) : live[JSONKey(id)] ?? 0
             return sharers == 1 ? id : byLine
         }
     }
 
-    private static func readsAsLine(_ id: String) -> Bool {
-        let scalars = Array(id.unicodeScalars), prefix = Array("line ".unicodeScalars)
+    /// Whether an id reads like the place of a unit in its list: the word, a space and digits.
+    static func readsAsPlace(_ id: String, _ word: String) -> Bool {
+        let scalars = Array(id.unicodeScalars), prefix = Array("\(word) ".unicodeScalars)
         return scalars.count > prefix.count && scalars.starts(with: prefix)
             && scalars[prefix.count...].allSatisfy { ("0"..."9").contains($0) }
     }
@@ -84,7 +86,7 @@ extension CommandResult {
     /// Why a run stopped: the last line on standard error, without what introduces it.
     var reason: String {
         let line = stderr.last ?? ""
-        return line.hasPrefix("error: ") ? String(line.dropFirst(7)) : line
+        return ["error: ", "✗ "].first { line.hasPrefix($0) }.map { String(line.dropFirst($0.count)) } ?? line
     }
 
     /// The result with the report written beside it when `path` is given. When it cannot be written the

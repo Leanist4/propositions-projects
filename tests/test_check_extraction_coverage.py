@@ -88,6 +88,18 @@ def test_proposition_spanning_a_line_break(tmp_path):
     assert report(result)["uncovered"] == []
 
 
+@pytest.mark.parametrize("text", [
+    "The sample was large and\nthe effect was small.",
+    "The sample was large and\n% check\nthe effect was small.",
+], ids=["left out", "held"])
+def test_a_comment_line_inside_a_sentence_may_be_held_or_left_out(tmp_path, text):
+    # The rule leaves it out (#196); a ledger from before the rule may hold it.
+    tex = tex_with({20: "The sample was large and", 21: "% check", 22: "the effect was small."})
+    tex_path, jsonl = write_case(tmp_path, tex, [prop(1, text, "main.tex:L20-L22")])
+    result = run(tex_path, "20-22", jsonl)
+    assert result.returncode == 0, result.stdout
+
+
 def test_paraphrased_proposition_is_a_warning_and_text_stays_uncovered(tmp_path):
     # Spec "Example: paraphrased proposition".
     tex = tex_with({8: "Most participants preferred the second option."})
