@@ -84,11 +84,7 @@ import Testing
         let named = Set(table.entries.compactMap(\.check))
         #expect(named == Set(ObligationChecks.all.map(\.id)).union(Reading.everyLayer))
         #expect(Set(ObligationChecks.all.map(\.id)).count == ObligationChecks.all.count)
-        let document = try String(contentsOf: repositoryRoot.appendingPathComponent("tests/test_plugin_payload_tracked.py"), encoding: .utf8)
-        let inventory = try #require(document.components(separatedBy: "OBL_INVENTORY = (").dropFirst().first?.components(separatedBy: "\n)\n").first)
-        for check in ObligationChecks.all where !check.id.contains(":R") && !check.id.contains(":S") && !check.id.contains(":V") {
-            #expect(inventory.contains("\"\(check.id)\""), "\(check.id)")
-        }
+        #expect(named == Set(ObligationGuard.inventory) && Set(ObligationGuard.inventory).count == ObligationGuard.inventory.count)
         #expect(Set(ObligationChecks.commands.map(\.name)) == Set(ObligationChecks.all.map(\.command)))
         for route in ObligationChecks.routes { #expect(table.entries.contains { $0.id == route.entry && $0.check == route.check }, "\(route.entry)") }
     }

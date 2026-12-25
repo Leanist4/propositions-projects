@@ -425,6 +425,11 @@ history and the issues they name.
 
 ### Changed
 
+- The guard of the obligations table is Swift, `ObligationGuard.swift` and its tests, and the pytest cases
+  `test_obligations_…` are gone (#95). It reads the vocabularies from the lists of the Swift validators and
+  the table with the reader of `propositions obligations`, so it no longer needs PyYAML. Every refusal has a
+  case that fails when the guard no longer reports it; eleven had none when #47 counted them. The Swift rule
+  loses its third exception.
 - `flow`: open rule questions are decided and written (#179). Words of the author that settle a conflict and also ask
   for a change follow one rule; one of two items for a position can be kept; a finding of severity `HIGH` is answered
   at a point as at a position. "The tree is in place" now has a test in `prop-annotate`, by two scripts it already
