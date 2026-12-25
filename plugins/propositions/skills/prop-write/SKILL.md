@@ -92,8 +92,8 @@ definition or a result raises its question, write the sentence that raises it fi
 author that nothing does (W8). The sentence may only restate what the paragraph agreed in this
 step already argues; a sentence that would state a choice, a gap or a claim the author has not
 made is a placeholder, as above. Unlike an outline point, which is written into the plan without
-showing the text, this sentence is shown at W8 before anything is written. No command checks this
-yet (issue 141).
+showing the text, this sentence is shown at W8 before anything is written. No command checks this:
+in an outline the premise check looks for it, and in written text it is this skill's judgment.
 
 When what was agreed comes to one sentence, do not write it as a paragraph of its own by default.
 Read § Where an added sentence goes of
@@ -198,6 +198,8 @@ Show the author:
 - each example, definition or result of the paragraph whose question nothing before it raises
   (W2), or that there is none, and each sentence written to raise such a question;
 - when the paragraph is one sentence, the reason why it is a paragraph of its own (W2);
+- from an outline, each topic sentence and linking sentence that O2 allowed, and, when the points
+  stand in another order than the record's, both orders;
 - the placeholders and their lines;
 - `diff -u` of each of the four files against its copy.
 
@@ -248,7 +250,25 @@ written in the order of the paragraph file; a record further down is written onl
 asks for it by its id.
 
 **O2 — Instead of W2.** The paragraph says the record's points, in their order, and nothing that
-the points do not say. A point with `pending` gets a placeholder `{PENDING: <the pending text>}`
+the points do not say.
+
+A record that says what its paragraph is for, that is, one that carries `enters_with` or
+`hands_on` and not `carry`, allows three things more. The list is closed: nothing is added because
+it is like one of them.
+
+1. A topic sentence: one sentence, the first of the paragraph, that says what the paragraph is
+   for. Take it from `enters_with` and the points.
+2. Linking sentences, each leading the reader from one point to the next, or from the text before
+   the paragraph into it or on to the text after it (`hands_on`).
+3. When the record carries `"order": "free"`, the points in the order that reads best.
+
+Neither sentence makes a claim that no point states: no result, number, citation, reason,
+comparison, limit or definition. When the paragraph cannot be linked without one, that claim is a new
+point: say so at W8, and point to `/propositions:prop-outline-revise`. Write such a sentence only where a reader needs it; the keys
+allow it and do not ask for it. In W5 each is a `commentary`, and in W6 its `move` is
+`transition`. A record with neither key gets none of the three.
+
+A point with `pending` gets a placeholder `{PENDING: <the pending text>}`
 for what it names. A record that carries `carry` is the block its `from` names, copied character
 for character, with only the changes its `edits` lists. The rule of W2 on what comes first holds
 here too: when a point gives an example, a definition or a result whose question nothing earlier
@@ -300,7 +320,9 @@ plan may leave out what they say. Go on when the author says to, and repeat the 
 `$WRITE_STAGE/outline-record.json`, and the new paragraph, exactly as it stands in the staged
 manuscript file, to `$WRITE_STAGE/paragraph.tex`. Then dispatch the agent `propositions:outline-point-reader`
 with a task message that holds those two paths and nothing else. It reports points the paragraph
-does not say and results, numbers or citations the points do not state. Show its findings in W8
+does not say, results, numbers or citations the points do not state (for a record that says what
+its paragraph is for, any claim they do not state), and points in another order when the record
+does not leave it free. Show its findings in W8
 with the rest; they are a reader's judgment, not a check, and the author decides what to change.
 After a change to the copies, run W7 and the reader again.
 

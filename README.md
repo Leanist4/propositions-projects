@@ -174,7 +174,7 @@ manuscript-tools/
 │   │   │   ├── prop-status/SKILL.md         # how far the manuscript has got
 │   │   │   └── prop-all/SKILL.md            # run the next steps
 │   │   ├── agents/          # subagents that skills start
-│   │   │   ├── outline-checker.md         # judges five of the six kinds of the outline's premise check; its only tool is Read
+│   │   │   ├── outline-checker.md         # judges seven of the eight kinds of the outline's premise check; its only tool is Read
 │   │   │   ├── outline-point-reader.md    # reads a paragraph written from an outline record against its points; its only tool is Read
 │   │   │   ├── flow-reader.md             # the sequential reading of a flow, for prop-proofread; its only tool is Read
 │   │   │   ├── flow-sentence-checker.md   # the sentence check of a flow, for prop-proofread; its only tool is Read
