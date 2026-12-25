@@ -109,10 +109,10 @@ struct FlowAnalogyDocsTests {
         #expect(parts == [0, 1, 1])
     }
 
-    @Test func `The judging skill and both agents hold the one sentence, and the rule for it is that of the format document`() throws {
+    @Test func `The judging skill and the two agents that read for it hold the one sentence, and the rule for it is that of the format document`() throws {
         let judging = try FlowPluginDocumentsText.judging()
         #expect(FlowPlugin.lines(judging).contains(Self.sentence), "the sentence is not a line of its own in prop-proofread")
-        for name in FlowPlugin.agents {
+        for name in ["flow-reader", "flow-sentence-checker"] {
             let agent = try FlowPluginDocumentsText.agent(name)
             #expect(agent.contains("`\(Self.sentence)`"), "\(name) lacks the sentence")
             #expect(FlowPlugin.missing(Self.kinds, in: agent).isEmpty, "\(name) lacks \(FlowPlugin.missing(Self.kinds, in: agent))")
@@ -158,6 +158,11 @@ struct FlowAnalogyDocsTests {
             "does not remove, move or reword a step because of its mark without the author's word",
             "when it does not, or was taken out, take every mark out",
             "the mark stays in the source line and is no longer open",
+            "each step this run marked as supported only by analogy with the direct evidence that is missing",
+        ],
+        "flow-sync": [
+            "when the field line says that analogy is not accepted, mark each position this run writes or rewords that is supported only by analogy",
+            "take a mark out of a position the change no longer leaves resting only on analogy",
             "each step this run marked as supported only by analogy with the direct evidence that is missing",
         ],
         "flow-status": [

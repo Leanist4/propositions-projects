@@ -67,13 +67,13 @@ struct Round5ReaderTests {
         }
     }
 
-    /// Step 3 of the release procedure asks for exactly one contract statement in the section;
-    /// step 5 said "one statement for every plugin", which reads as one for each. Step 5 now says
+    /// Step 4 of the release procedure asks for exactly one contract statement in the section;
+    /// step 3 said "one statement for every plugin", which reads as one for each. Step 3 now says
     /// that the one statement covers them all.
-    @Test func `step 5 asks for one contract statement that covers every plugin`() throws {
-        let notes = try Round5PropositionsTests.step(5, in: try Self.text("docs/RELEASE-FLOW.md"))
+    @Test func `step 3 asks for one contract statement that covers every plugin`() throws {
+        let notes = try Round5PropositionsTests.step(3, in: try Self.text("docs/RELEASE-FLOW.md"))
         #expect(notes.contains("Each release has one section, which carries one statement that covers every plugin the release changes, and its heading is `## [<release>] - <YYYY-MM-DD>`, ending in the date of the release."),
-                "step 5 can still be read as one statement for each plugin")
+                "step 3 can still be read as one statement for each plugin")
         #expect(!notes.contains("one statement for every plugin"), "the older wording is still there")
     }
 }

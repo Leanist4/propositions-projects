@@ -4,7 +4,7 @@ All notable changes to this repository are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Versions are those of the
 `propositions` plugin (`plugins/propositions/.claude-plugin/plugin.json`), except that a release
 that does not change `propositions` is headed by the name and version of each plugin it changes,
-as `[flow <X.Y.Z>]` (`docs/RELEASE-FLOW.md`, step 5); earlier versions are recorded in the git
+as `[flow <X.Y.Z>]` (`docs/RELEASE-FLOW.md`, step 3); earlier versions are recorded in the git
 history and the issues they name.
 
 ## [Unreleased]
@@ -49,6 +49,15 @@ history and the issues they name.
   released: until then `prop-write` and `prop-reorganize` look at the file themselves. When the author takes
   another option after a paragraph of the first was written, `outline trace` reports that paragraph
   until it is taken out of the manuscript; no command takes it out.
+- `flow`: the order of a flow has six properties, written in `docs/FLOW.md` and reported by the sequential reading with the
+  kinds it has: cases are framed, a topic is treated once, the reader is not left with a question, the general case comes
+  first, and a complete example that comes later can be announced. Three operations change the order without changing the
+  argument; another move needs the author's word (#149).
+- `flow`: two tables can stand beside a flow, `CONTRIBUTIONS.md` and `DISPLAYS.md`, and an appendix records at its beginning
+  what it takes over from the main sections. `flow:flow-status` lists what does not agree with the flow, and
+  `flow:flow-draft` and `flow:flow-revise` write the tables when the author asks (#148).
+- The README of the `flow` plugin explains by an analogy with Schenker's analysis why the flow comes before the sentences.
+  The format is unchanged by it (#144).
 - A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
   the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
   lists the entries that differ from what the work prints, works that were withdrawn, retracted or
@@ -129,6 +138,25 @@ history and the issues they name.
   `propositions:prop-proofread` has its two flow agents report such steps: the reader as a `GAP`, the sentence
   checker by a sixth item. No step is removed or reworded for it. A flow without the line is treated as before.
   The flow commands in the source at 0.9.0, which is not released, accept the line.
+- `flow:flow-sync`, the fifth skill of the `flow` plugin, brings a flow into line with its manuscript after the
+  text was edited (#190). From an agreement report it sorts each difference into a closed list of kinds, shows
+  the change of the flow for each, numbered, and writes only the changes the author agrees to, recorded in
+  `DECISIONS.md` as a change of the current version. The author can give a difference another kind. It refuses a
+  manuscript without markers, lists the parts of the manuscript the flow does not cover, says after any change
+  that the flow does not stand as approved, and does not write the manuscript.
+- `propositions:prop-proofread` has a sixth procedure, the agreement check of a manuscript with its flow, judged by
+  the new agent `propositions:flow-agreement-checker`, whose only tool is Read (#190). Its report under `readers/`
+  gives every position one of seven results, and lists markers out of order, marker problems and text outside the
+  flow.
+- `plugins/flow/docs/FLOW.md` defines how the text of a LaTeX manuscript is linked to the positions of its flow: the
+  marker `% flow: <position id>`, alone on its line before the text, and `% flow: end` (#190). It also names the two
+  deliberate differences between text and flow, a locator kept for checking and a typesetting choice.
+- `propositions flow markers <directory> --tex <main file>` checks the markers that link a LaTeX manuscript to the
+  positions of its flow (#191): markers of neither form, ids that `FLOW.md` lacks or that two markers name, the
+  fewest positions whose markers stand out of order, with `--ideas` the positions that no marker names, and the
+  text that lies in no marker's text. A file that a command names and that is not read is reported too. It does not
+  judge what the text says. It is in the source at 0.9.0, which is
+  not released, so the agreement check still has its agent read the markers.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 - A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
@@ -259,6 +287,15 @@ history and the issues they name.
 
 ### Changed
 
+- `flow`: open rule questions are decided and written (#179). Words of the author that settle a conflict and also ask
+  for a change follow one rule; one of two items for a position can be kept; a finding of severity `HIGH` is answered
+  at a point as at a position. "The tree is in place" now has a test in `prop-annotate`, by two scripts it already
+  runs. In `docs/RELEASE-FLOW.md` the rules for the changelog section come before the tag, as step 3.
+- `flow`: while version 1 holds content that is not yet settled and has had no reading, `flow:flow-draft` and
+  `flow:flow-status` name `flow:flow-revise` as the next step, and `flow:flow-revise` records the author's word on it
+  also when no position changes (#202).
+- `flow`: a flow written in an earlier format is not converted. `flow:flow-draft` takes it as a base text for a new flow
+  at version 1, and `docs/FLOW.md` says what is carried over (#178).
 - The descriptions of `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize` send a
   request to outline or reorder the paper to `prop-outline-draft`, and those of `prop-outline-draft` and
   `prop-outline-revise` send the order of the ledger's lines to `prop-annotate` (#82).
