@@ -107,7 +107,8 @@ history and the issues they name.
 - `propositions flow markers <directory> --tex <main file>` checks the markers that link a LaTeX manuscript to the
   positions of its flow (#191): markers of neither form, ids that `FLOW.md` lacks or that two markers name, the
   fewest positions whose markers stand out of order, with `--ideas` the positions that no marker names, and the
-  text that lies in no marker's text. It does not judge what the text says. It is in the source at 0.9.0, which is
+  text that lies in no marker's text. A file that a command names and that is not read is reported too. It does not
+  judge what the text says. It is in the source at 0.9.0, which is
   not released, so the agreement check still has its agent read the markers.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).

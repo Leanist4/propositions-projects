@@ -391,11 +391,11 @@ A LaTeX manuscript is one whose files have names that end in `.tex`. In it a mar
 - `% flow: <position id>`, or `% flow: <position id>, <position id>` with as many ids as needed, for positions set together in one sentence or one list. The text that follows carries the positions the marker names.
 - `% flow: end`, which carries no position and ends the text of the marker before it.
 
-A line that begins `% flow:` and is of neither form is a marker problem.
+A comment line that is of neither form is a marker problem when, after its `%` signs and any white space, it begins with the word `flow`, in any letter case, and then has a colon, the full-width `：` included, with or without white space before it, or, after white space, a position id: `%flow:K3.4`, `% Flow: K3.4`, `% flow：K3.4` and `% flow K3.4` are such lines, and `% the flow: a plan` is a plain comment. A marker problem names no position, and it ends the text of the marker before it. A marker stands on a line that TeX reads as source: a line of an environment that prints its lines as they are, such as `verbatim`, or of a `comment` environment holds no marker. Nor does a line that TeX passes over hold a marker or text: a line between `\iffalse` and its `\fi`, or after `\endinput` or `\end{document}`. The text of a marker holds no other marker: a footnote or an added sentence that carries a position of its own inside the text of another position shares one marker with it.
 
-The text of a marker is the lines after it up to the line before the first of these: the next marker line of either form, the next line that begins, after spaces, with one of the sectioning commands `\part`, `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph` or `\appendix`, or the end of its file. Blank lines and comment lines are not text. A heading therefore always ends the text of a marker.
+The text of a marker is the lines after it up to the line before the first of these: the next marker line of either form, the next marker problem, the next line that begins, after spaces, with one of the sectioning commands `\part`, `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph` or `\appendix`, the whole name of the command, so that `\partial` is not one, or the end of its file. Blank lines and comment lines are not text. A heading therefore always ends the text of a marker.
 
-Each position of `FLOW.md` whose text has been written is named by exactly one marker, and the markers stand in the order of the positions of `FLOW.md`, across the files of the manuscript in the order they are read. A marker names only positions that `FLOW.md` holds. A line of the manuscript that is text and lies in the text of no marker is outside the flow, as an abstract, a heading or a caption written for no position is. A skill that compares a manuscript with its flow lists every such run of lines, by file and lines, and does not pass over it.
+Each position of `FLOW.md` whose text has been written is named by exactly one marker, and the markers stand in the order of the positions of `FLOW.md`, across the files of the manuscript in the order they are read: the markers of a file that another includes with `\input` or `\include` stand at the line of that command. A marker names only positions that `FLOW.md` holds. A line of the manuscript that is text and lies in the text of no marker is outside the flow, as an abstract, a heading or a caption written for no position is. A skill that compares a manuscript with its flow lists every such run of lines, by file and lines, and does not pass over it.
 
 ```tex
 \section{Setting}
@@ -414,6 +414,7 @@ Lines of a manuscript and what they are:
 | `% flow: K4.1, K4.2` | a marker of `K4.1` and `K4.2`, set together |
 | `% flow: end` | the end of the text of the marker before it |
 | `%flow:K3.4` | a marker problem: neither form |
+| `% flow：K3.4`, with a full-width colon | a marker problem: neither form |
 | `\section{Results}` | ends the text of the marker before it; outside the flow |
 | `\begin{abstract}` before any marker | outside the flow |
 | `The second ferry was withdrawn in April.` after `% flow: K3.4` | text of `K3.4` |

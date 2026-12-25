@@ -631,14 +631,15 @@ been examined.
 
 Use it when the author asks whether a manuscript written from the flow still says what the flow
 says, usually after editing the manuscript and before `flow:flow-sync` brings the flow into line.
-The manuscript carries a marker before the text of each position, a comment line that begins
-`% flow:`, as the format document of the `flow` plugin defines it.
+The manuscript carries a marker before the text of each position, a comment line of the form
+`% flow: <position id>`, as the format document of the `flow` plugin defines it.
 
 1. Read the first line of `SOURCES.md` for the version. When `SOURCES.md` is missing or its first
    line is not a version line, stop and say so.
 2. When a file of the manuscript is not a LaTeX file, one whose name ends in `.tex`, stop this
-   procedure: say that only the LaTeX form of a marker is defined. Search the files with the Grep tool for a line that begins, after
-   spaces, with `% flow:`; when none holds one, stop this procedure, dispatch nothing and save
+   procedure: say that only the LaTeX form of a marker is defined. Search the files with the Grep
+   tool for comment lines whose first word is `flow`, in any letter case; when none of them is a
+   marker or a marker problem of neither form, as that document defines them, stop this procedure, dispatch nothing and save
    nothing: say that the manuscript holds no marker linking its text to the positions of the flow,
    and that the check does not guess which text carries which position.
 3. Dispatch the agent `propositions:flow-agreement-checker`, a fresh agent for every check. The
@@ -725,8 +726,8 @@ Two practical consequences:
 - Empirical manuscript with no re-runnable analysis artifacts → Mode B cannot do E1/E4/E7;
   say so explicitly rather than reporting a clean walk
 - Laying out, revising, approving or reporting on a flow → `flow:flow-draft`, `flow:flow-revise`,
-  `flow:flow-approve` or `flow:flow-status`, in the `flow` plugin; this skill only judges a flow,
-  and its two procedures for a flow need no ledger
+  `flow:flow-approve`, `flow:flow-status` or `flow:flow-sync`, in the `flow` plugin; this skill
+  only judges a flow, and its three procedures for a flow need no ledger
 
 ## Provenance
 
@@ -786,6 +787,6 @@ the ROI numbers above.
 - `/propositions:prop-validate` — the mechanical R1-R13 gate this walk assumes has passed
 - `/propositions:prop-audit` — cross-doc R1-R4 drift
 - `/propositions:prop-fix` — fixes the findings of the walk and the stumbles of the sweep that the author names
-- `/flow:flow-draft`, `/flow:flow-revise`, `/flow:flow-approve`, `/flow:flow-status` — the skills of the `flow` plugin that lay out, revise, approve and report on a flow; a flow is judged here
+- `/flow:flow-draft`, `/flow:flow-revise`, `/flow:flow-approve`, `/flow:flow-status`, `/flow:flow-sync` — the skills of the `flow` plugin that lay out, revise, approve, report on and sync a flow; a flow is judged here
 - Rule [`../../rules/manuscript-jsonl-sync.md`](../../rules/manuscript-jsonl-sync.md) — sync discipline for L1/L3/L4 fixes
 - [`../../docs/VERIFICATION.md`](../../docs/VERIFICATION.md) — record walk results as `method=proofread` verdicts via `scripts/proofread-to-verification.py`

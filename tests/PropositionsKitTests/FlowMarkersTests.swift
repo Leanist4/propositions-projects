@@ -83,7 +83,20 @@ struct FlowMarkersTests {
         ("% flow: K3b.4", .malformed),
         ("% flow:", .malformed),
         ("% flow: end of the section", .malformed),
+        ("% flow：K3.4", .malformed),
+        ("% flow ： K3.4", .malformed),
+        ("% Flow: K3.4", .malformed),
+        ("% FLOW: end", .malformed),
+        ("% flow : K3.4", .malformed),
+        ("% flow K3.4", .malformed),
+        ("% flow K3.4, K3.5", .malformed),
+        ("%% flow: K3.4", .malformed),
+        ("%\u{00A0}flow: K3.4", .malformed),
         ("% the flow: a plan", .nothing),
+        ("% flow of the argument", .nothing),
+        ("% flow", .nothing),
+        ("% flowchart: a figure", .nothing),
+        ("% flowK3.4", .nothing),
         ("% text", .nothing),
         ("", .nothing),
         ("  \\section*{Results}", .section),
@@ -118,9 +131,10 @@ struct FlowMarkersTests {
             "marker | main.tex:12 | names K3.4, which the marker at main.tex:4 names already",
             "no marker | K3.5",
             "outside | main.tex:1-3 | An abstract about ferries, which goes",
+            "outside | main.tex:7-7 | The harbour record gives the date.",
             "outside | main.tex:10-11 | \\section{Winter}",
             "flow markers: version 3, 3 marker(s) for 2 of 6 positions; 3 marker problem(s), 0 position(s) out of order, "
-                + "1 without a marker in K3, 2 run(s) of text outside the flow",
+                + "1 without a marker in K3, 3 run(s) of text outside the flow",
         ], exitCode: 1))
     }
 
@@ -147,7 +161,7 @@ struct FlowMarkersTests {
             "% flow: end",
             "\\begin{comment}", "% flow: K4.2", "\\end{comment}",
         ]])
-        #expect(result.stdout.dropLast() == ["outside | main.tex:9-9 | \\begin{comment}"])
+        #expect(result.stdout.count == 1)
         #expect(result.stdout.last?.hasPrefix("flow markers: version 3, 1 marker(s) for 1 of 6 positions; ") == true)
         #expect(result.exitCode == 0)
     }
@@ -214,7 +228,75 @@ struct FlowMarkersTests {
         #expect(try Self.run(["main.tex": ["Text."]]) == CommandResult(stdout: ["flow markers: the manuscript holds no marker"], exitCode: 1))
         let result = try Self.run(["main.tex": ["% flow: K3.4", "Text.", "\\subfile{two}"]])
         #expect(result.exitCode == 1)
-        #expect(result.stdout.first == "not read | main.tex:3 | a file named by a command this command does not follow")
+        #expect(result.stdout.first == "not read | main.tex:3 | \\subfile{two} names a file that this command does not read")
+    }
+
+    // spec-example: flow-markers / a file and lines that are not read
+    @Test func `A file named without braces is reported, and lines TeX passes over hold no marker and no text`() throws {
+        let result = try Self.run([
+            "main.tex": [
+                "% flow: K3.4", "Text.", "\\input parts/two",
+                "\\iffalse", "% flow: K4.2", "\\fi",
+                "\\end{document}", "% flow: K5.1",
+            ],
+            "parts/two.tex": ["% flow: K3.5", "Text."],
+        ])
+        #expect(result == CommandResult(stdout: [
+            "not read | main.tex:3 | \\input{parts/two} names a file that this command does not read",
+            "flow markers: version 3, 1 marker(s) for 1 of 6 positions; 0 marker problem(s), 0 position(s) out of order, "
+                + "0 run(s) of text outside the flow, 1 place(s) not read",
+        ], exitCode: 1))
+    }
+
+    @Test(arguments: [
+        "\\InputIfFileExists{parts/two}{}{}", "\\subfileinclude{parts/two}", "\\inputfrom{parts}{two}", "\\subincludefrom{parts}{two}",
+    ])
+    func `Every command that names a file the tree lacks is reported`(command: String) throws {
+        let result = try Self.run(["main.tex": ["% flow: K3.4", "Text.", command], "parts/two.tex": ["% flow: K3.5", "Text."]])
+        #expect(result.exitCode == 1)
+        #expect(result.stdout.first?.hasPrefix("not read | main.tex:3 | ") == true, "\(result.stdout)")
+    }
+
+    @Test func `A conditional is passed over up to its else, a file named inside one whole, and one without an end not at all`() throws {
+        let result = try Self.run([
+            "main.tex": [
+                "% flow: K3.4", "Text.",
+                "\\iffalse", "\\input{two}", "\\else", "% flow: K3.5", "Text.", "\\fi",
+                "\\newcommand{\\hide}{\\iffalse}", "% flow: K4.2", "Text.",
+                "\\iffalse", "% flow: K4.1", "Text.",
+            ],
+            "two.tex": ["% flow: K5.1", "Text."],
+        ])
+        #expect(result == CommandResult(stdout: [
+            "flow markers: version 3, 4 marker(s) for 4 of 6 positions; 0 marker problem(s), 0 position(s) out of order, "
+                + "0 run(s) of text outside the flow",
+        ], exitCode: 0))
+    }
+
+    @Test func `A file ends at endinput, and one that is named twice is read once`() throws {
+        let result = try Self.run([
+            "main.tex": ["\\input{two}", "\\input{two}"],
+            "two.tex": ["% flow: K3.4", "Text.", "\\endinput", "% flow: K3.5", "Text."],
+        ])
+        #expect(result == CommandResult(stdout: [
+            "outside | main.tex:1-2 | \\input{two}",
+            "flow markers: version 3, 1 marker(s) for 1 of 6 positions; 0 marker problem(s), 0 position(s) out of order, "
+                + "1 run(s) of text outside the flow",
+        ], exitCode: 0))
+    }
+
+    @Test func `A marker after a byte-order mark is a marker`() throws {
+        let result = try Self.run(["main.tex": ["\u{FEFF}% flow: K3.4", "Text."]])
+        #expect(result.stdout.last?.hasPrefix("flow markers: version 3, 1 marker(s) for 1 of 6 positions; ") == true)
+        #expect(result.exitCode == 0)
+    }
+
+    @Test func `An environment that has no end is said, and an id named twice by one marker`() throws {
+        let unclosed = try Self.run(["main.tex": ["% flow: K3.4", "Text.", "\\begin{verbatim}", "% flow: K3.5", "Text."]])
+        #expect(unclosed.stdout.first == "not read | main.tex:3 | verbatim begins here and has no end, so no marker is looked for after it")
+        #expect(unclosed.exitCode == 1)
+        let twice = try Self.run(["main.tex": ["% flow: K3.4, K3.4", "Text."]])
+        #expect(twice.stdout.first == "marker | main.tex:1 | names K3.4 twice")
     }
 
     // spec-example: flow-markers / arguments the command refuses
