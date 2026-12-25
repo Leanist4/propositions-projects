@@ -160,6 +160,38 @@ cannot tell them apart, so the entry does not cover those results either: listin
 make every derived sentence answer to it, including the ones the axiom says are not elements. Its
 check is a gap owned by #141, which is also where default-profile results are to be covered.
 
+What exists today looks at the plan and not at the text: the seventh kind of the premise check of
+an outline ("Not called for", `docs/OUTLINE.md`) reports a point that gives an example, a
+definition or a result which nothing before it asks for. It is not a check of this entry. The
+entry is about propositions of a written ledger, and a verdict on one would have to be recorded in
+`verification.jsonl`, where a record cannot say yet which obligation it covers (#62). So the entry
+stays a gap until the format of the records is settled; the layer of the walk that judges it then
+tells a stated result of a default-profile ledger from a step of a derivation by the theorem-like
+environment it stands in (`containing_block`). The premise check gives its reasons for leaving out
+notation, quotations, figures and tables, and the axiom's second half.
+
+**The kinds a flow's reader reports.** `propositions:flow-reader` reads a flow, not a ledger, and
+its findings fill no entry of this table either. Its eight kinds were compared with the groups here
+(#142), so that a finding there and an obligation here mean the same thing where they use the same
+words.
+
+| Kind of `flow-reader` | Group | How they stand to each other |
+|---|---|---|
+| `FORWARD` | `dependence` | The same principle, on positions instead of propositions |
+| `ORDER` | `motivation` | The same principle for an example, a definition or a result; `ORDER` also covers any other steps in the wrong order |
+| `GAP` | `support` | A missing step is a claim whose grounds are not given; `support` also judges whether given grounds are enough |
+| `OVERCLAIM` | `support` | The claim is stronger than its grounds |
+| `CONTRA` | `consistency` | The same principle |
+| `RETURN` | none | `placement` is about the section a piece of content belongs in, not about taking a closed topic up again |
+| `REPEAT` | none | No group forbids saying a thing twice |
+| `WORDING` | none | Readability is no obligation of this table |
+
+A question that no earlier position raises is not a kind of its own there: the reader notes the
+questions still open at the end, and reports an element that arrives too early as `ORDER`. An
+element that no question ever asks for is therefore not reported from a flow, while the seventh
+kind reports it from an outline. The groups `commitment`, `truth` and `completeness` have no kind:
+the reader sees no commitments, sources or placeholders.
+
 The table is checked whether or not `che-axiom-systems` is installed: the
 criteria a check can act on live here, the principles live there.
 
@@ -332,7 +364,8 @@ one assigned to a theorem-like block, one with a `basis` edge, one that cites a
 figure, one whose text cites a work. Such an entry is not narrowed to those
 propositions. It applies to every proposition that its `applies` admits, and
 to every proposition when it has none. How a check reports a unit of which the
-criterion asks nothing is part of issue #68.
+criterion asks nothing is in [`CHECK-REPORT.md`](CHECK-REPORT.md): it is listed as
+examined with nothing to compare, apart from the units that the check skipped.
 
 `unconstrained` at the end of the table lists every value of `claim_type`,
 `evidence_class`, the commitment kinds and the section roles that no entry's
@@ -562,7 +595,7 @@ finding and no record stands against the unit. Elsewhere it is `failed` or
 ### Why nothing passes yet
 
 An entry is settled in a unit's favour only by a check that examined the unit
-(point 2), and nothing shows today that a check examined a unit.
+(point 2), and no released check shows today that it examined a unit.
 
 - **Mechanical checks.** A check names a unit when it has a finding for it or
   sets it aside. It does not say which units it examined. A line that says a
@@ -573,7 +606,12 @@ An entry is settled in a unit's favour only by a check that examined the unit
   run with `--partial`. Reading the scripts turned up several hundred paths on
   which a check leaves a unit unexamined without saying so. Issue #68 asks
   every check to report what it examined, and takes in issue #63, which asks
-  the same of R9.
+  the same of R9. What a mechanical check has to show is in
+  [`CHECK-REPORT.md`](CHECK-REPORT.md): for each rule, the units it examined,
+  those that gave it nothing to compare and those it skipped, the mode it ran
+  in, and the digest of each file it judged. The checks that give this report
+  are listed there. They come with the binary after 0.8.1, which is not
+  released, and the Python scripts do not give one.
 - **Verification records.** A record of today's format names no walk and no
   layer of the proofread skill, its `checked_at` is by default the day it was
   converted and not the day of the reading, and it holds no version of what
@@ -588,6 +626,18 @@ supply, and it has to keep the seven points above.
 An article is sound when every entry has the outcome `passed` or
 `not_applicable` for every unit. Nothing outside the table is part of the
 definition.
+
+The word says that the article passes what the table asks, and no more. It does
+not say that the article is interesting, or that its argument persuades: an
+article of which neither is true can pass every entry. This explains the
+definition and is no condition outside the table.
+
+The table does not record how much the argument rests on a proposition, and no
+entry asks more of a proposition because of it: if one did, passing every entry
+would mean something else in every article. An order of work, such as which
+propositions to verify first, needs no key either. It can be computed from data
+that exists: how many propositions depend on one in the dependency tree, how
+many cite it, and whether it is the thesis or a hypothesis.
 
 `unverified` counts against soundness exactly as `failed` does. An article
 that nothing has checked is not sound.
@@ -625,7 +675,8 @@ Four things keep every article from being sound today, and each has an owner.
 1. **Gaps.** Each entry whose `check` is `gap` is unverified for every unit it
    applies to. Its `owner` is the issue that will supply the check.
 2. **Checks that do not say what they examined.** No mechanical entry can
-   pass until they do. Issue #68.
+   pass until the released checks give the report of
+   [`CHECK-REPORT.md`](CHECK-REPORT.md). Issue #68.
 3. **Records that cannot say what they cover.** No entry that lists methods
    can pass until they do, and a warning under `judge` has no place where the
    judgment is recorded. Issue #62.

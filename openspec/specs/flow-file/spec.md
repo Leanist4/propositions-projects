@@ -202,6 +202,109 @@ tests:
 -->
 
 ---
+### Requirement: The order of a flow has six properties
+
+The section "The order of a flow" of `plugins/flow/docs/FLOW.md` SHALL give six properties of the order, each of which can be decided for a flow: cases are named, with their order, before the first is treated, are treated in that order, and cover what the claim is about; a topic is treated in one idea or in ideas next to each other, a discussion section that recalls a result to do something else with it being no return; a question the reader would ask at a position is answered before a step that depends on the answer; an order is changed only by named operations; the general case comes before the simple case that stands for it, unless the two differ in kind and the flow says in what; and a complete example or analysis that comes later can be announced, as a kind of road map, with its section and what it will do. It SHALL give three operations that leave the argument as it is: the exchange of two neighbouring ideas of which neither uses anything the other gives, the merging of an idea into the neighbouring idea of the same topic, and the moving of an idea to an earlier place before which everything it uses has been given. An operation SHALL move positions with their ids and sources and SHALL change no claim. Any other move of an idea SHALL be made only on the author's word for that move, and a request of the author to correct a finding that asks for the move is such a word; a single position is moved as any other change of it is made.
+
+#### Scenario: The cases of an argument are framed
+
+- **WHEN** an idea names calm days, windy days and storms, and the ideas after it treat windy days and then calm days
+- **THEN** the order does not have the first property: the cases come in another order than the one named, and storms are not treated
+
+##### Example: whether an order has a property
+
+| In the flow | Property | Holds |
+| ----------- | -------- | ----- |
+| `K2` names calm days, windy days and storms; `K3` treats calm days, `K4` windy days and `K5` storms | 1 | yes |
+| `K2` names calm days, windy days and storms; `K3` treats windy days and `K4` calm days | 1 | no: another order, and no idea treats storms |
+| `K3` treats the fare, `K4` the timetable, and `K5` gives a further reason for the fare | 2 | no: the fare is taken up again |
+| `K3` gives the change of the fare in the Results, and `K9` compares it in the Discussion with an earlier study | 2 | yes |
+| `K2` introduces the fare, the time and the distance; `K3` compares the fare and the time, and no position before it says that the distance is the time | 3 | no |
+| `K3` treats an island with one ferry, and `K4` extends it to any number of ferries, with nothing that differs in kind | 5 | no: the general case comes second |
+| `K1` says that Section 5 works through one winter timetable from the data to the decision | 6 | yes |
+| `K1` uses the fare that only Section 5 derives | 6 | no: a step uses what comes later |
+
+#### Scenario: An idea is moved earlier
+
+- **WHEN** a comment asks to bring together two ideas about the fare, and the second uses only terms given before the first
+- **THEN** the second is moved next to the first or merged into it, its positions keep their ids and sources, and no claim is changed
+
+##### Example: the operations that leave the argument as it is
+
+| Operation | Allowed when |
+| --------- | ------------ |
+| exchange two ideas that stand next to each other | neither uses anything the other gives |
+| merge an idea into the idea next to it | both are about the same topic, and one point covers the positions of both |
+| move an idea earlier | everything it uses has been given before its new place |
+
+<!-- @trace
+source: idd-149-148-144-order-and-tables
+updated: 2026-12-25
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowOrderTests.swift
+-->
+
+---
+### Requirement: Two tables can stand beside the flow
+
+The directory of a flow MAY hold `CONTRIBUTIONS.md`, one row for each thing the article claims to have done with the place where it holds, its status and the ideas that carry it, and `DISPLAYS.md`, one row for each figure and table with what it shows, the idea it serves and its state. Neither is above the flow or made from it: they are for checking it, and where a table and the flow differ, the author SHALL say which is changed. A flow without them is in the format, a reader of the flow SHALL be given neither, an approval does not cover them, and a directory that holds only these two holds no flow. `flow:flow-draft` SHALL write them for a new flow and `flow:flow-revise` for a flow that exists, each only when the author asks for it. The status SHALL be one of `proved here`, `computed here`, `shown by the data here`, `published elsewhere` and `from another manuscript`; the state one of `exists`, `to be made` and `to be redrawn`. The rules for when an idea needs a display SHALL be written as the format's own and SHALL name the *Publication Manual of the American Psychological Association* as their source without quoting it.
+
+#### Scenario: A contribution that no idea carries
+
+- **WHEN** `CONTRIBUTIONS.md` holds a row `C2` with no idea of `FLOW.md`
+- **THEN** the check of the table lists `C2`, and neither the table nor the flow is changed without the author's word
+
+##### Example: what the check of the contributions lists
+
+| `CONTRIBUTIONS.md` and the flow | Listed |
+| ------------------------------- | ------ |
+| `C2` names no idea | `C2`: no idea carries it |
+| `C1` names `B9`, and `FLOW.md` has no `B9` | `C1`: `B9` is not in the flow |
+| the discussion states a contribution that no row holds | the position that states it |
+| `B1b` is in no row and not in the list below the table | `B1b`: serves no contribution, and no reason is given |
+| `C3` has the status `published elsewhere`, and `B4.2` states it as a result of this article | `C3` and `B4.2` |
+| each contribution has an idea, and each idea a contribution or a reason | nothing |
+
+<!-- @trace
+source: idd-149-148-144-order-and-tables
+updated: 2026-12-25
+code:
+  - plugins/flow/docs/FLOW.md
+  - plugins/flow/skills/flow-status/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowOrderTests.swift
+-->
+
+---
+### Requirement: An appendix records what it takes over from the main sections
+
+Directly after the line of an appendix, `SOURCES.md` SHALL hold one note `> note: takes over: <idea id>: <what the appendix gives for it>` for each idea of the main sections that the appendix serves, or `> note: takes over: nothing: <why it is there>`. The main sections SHALL hold no such note, so that the list is kept in one place. The note is a section note of the kind `note` and needs no new kind of line. Two things SHALL be checked: every idea such a note names is an idea of the main sections, and every appendix has at least one such note; an appendix without one, as in a flow laid out before this rule, SHALL be listed for the author and SHALL NOT be a format problem. A note `> displays:` names figures and tables; one written before this rule that names an appendix stays as it is.
+
+#### Scenario: The mapping stands at the appendix only
+
+- **WHEN** Appendix B gives the proof of a claim of idea `K3`
+- **THEN** `SOURCES.md` holds `> note: takes over: K3: …` under the line of Appendix B, and no note about it under the section of `K3`
+
+##### Example: notes of an appendix
+
+| Line of `SOURCES.md` | Under | In place |
+| -------------------- | ----- | -------- |
+| `> note: takes over: K3: the proof that two crossings a day are the most one ferry can run` | `# Appendix B. Proofs` | yes |
+| `> note: takes over: nothing: the glossary` | `# Appendix C. Terms` | yes |
+| `> note: the proof is in Appendix B` | `# Section 2. Setting` | no: the main sections do not repeat the list |
+
+<!-- @trace
+source: idd-149-148-144-order-and-tables
+updated: 2026-12-25
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowOrderTests.swift
+-->
+
+---
 ### Requirement: The flow file holds only what a reader is given
 
 `FLOW.md` SHALL hold nothing that a reader of the flow is not to see: no source of a position, no note about a section, no version, no field, no record of a decision. Those SHALL be kept in the file `SOURCES.md` beside it, which SHALL consist only of lines of these five kinds:
@@ -282,7 +385,7 @@ tests:
 ---
 ### Requirement: Decisions, reader reports and approvals are kept beside the flow
 
-The directory of a flow SHALL hold, beside `FLOW.md`, `SOURCES.md` and `REMOVED.md`: `DECISIONS.md`, with one dated entry per decision that gives the author's words verbatim, how they were read, what was applied, what was not applied and why, and what is left for the author; a directory `readers/` with one report per reading, named `v<version>-<read or sentences>-<scope>-<integer>.md`, where the integer of a new name SHALL be one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` of the entries for that version already give, and 1 when there is neither, so that a missing number is not filled, a new name is never the name of a report that was already there, a name that a line `Read again in:` already gives is taken whether or not its report is in `readers/`, and no two lines `Read again in:` give the same name; a reading that answers a line `Read again in:` SHALL be saved under the name that line gives, and that is not a new name: the rule for a new name does not apply to it; and `APPROVALS.md`, to which one entry per approval is appended and in which no earlier entry is changed. An approval entry SHALL hold the time with its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as they were shown, and the author's statement verbatim. Every heading of `DECISIONS.md` SHALL name one entry: when an entry with the same date, the same time of day when there is one, and the same version is already there, the heading of the new entry SHALL end with its count among them in brackets after the version, ` (2)` for the second and ` (3)` for the third, and a tag or a line that names an entry SHALL give its heading as written, the count included. An item of an entry SHALL be found by the heading of the entry and the position id, or the idea id and the word `point`, that it names, and the item of a position SHALL include the clause of `Read as:` that names that position, and the item of a point the clause of `Read as:` that names that point. An entry can hold more than one item for one position or point: a tag SHALL tell them apart by the description of each change before its heading, a changed point is shown by each of its items, and a finding of severity `HIGH` is answered by a change when any item found so names the report and quotes the question of that finding in its clause of `Read as:`; a finding whose question no such clause quotes is not answered by that change. In a tag, `and` SHALL join two changes only directly after the closing parenthesis of the heading of a change, and the description of a change SHALL hold no parenthesised heading. A reading SHALL be owed when a line `Read again in:` of an entry for the version gives its name, no line `Releases:` of a later entry names it, and its report is not in `readers/`. When a change ends the range of a reading that is owed, because an idea at an end of the range leaves the flow, the last end of the range now stands before the first, or the two ends of the range now stand in different parts of the flow, the main sections being one part and each appendix another, the entry that makes the change SHALL carry a line `Releases:` that names that report; the reading it names is no longer owed, the ideas of that range still in the flow count among the changed ideas of that entry, and the released name stays taken.
+The directory of a flow SHALL hold, beside `FLOW.md`, `SOURCES.md` and `REMOVED.md`: `DECISIONS.md`, with one dated entry per decision that gives the author's words verbatim, how they were read, what was applied, what was not applied and why, and what is left for the author; a directory `readers/` with one report per reading, named `v<version>-<read or sentences>-<scope>-<integer>.md`, where the integer of a new name SHALL be one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` of the entries for that version already give, and 1 when there is neither, so that a missing number is not filled, a new name is never the name of a report that was already there, a name that a line `Read again in:` already gives is taken whether or not its report is in `readers/`, and no two lines `Read again in:` give the same name; a reading that answers a line `Read again in:` SHALL be saved under the name that line gives, and that is not a new name: the rule for a new name does not apply to it; and `APPROVALS.md`, to which one entry per approval is appended and in which no earlier entry is changed. An approval entry SHALL hold the time with its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as they were shown, and the author's statement verbatim. Every heading of `DECISIONS.md` SHALL name one entry: when an entry with the same date, the same time of day when there is one, and the same version is already there, the heading of the new entry SHALL end with its count among them in brackets after the version, ` (2)` for the second and ` (3)` for the third, and a tag or a line that names an entry SHALL give its heading as written, the count included. An item of an entry SHALL be found by the heading of the entry and the position id, or the idea id and the word `point`, that it names, and the item of a position SHALL include the clause of `Read as:` that names that position, and the item of a point the clause of `Read as:` that names that point. An entry can hold more than one item for one position or point: a tag SHALL tell them apart by the description of each change before its heading, a changed point is shown by each of its items, and a finding of severity `HIGH` is answered by a change when any item found so names the report and quotes the question of that finding in its clause of `Read as:`; a finding whose question no such clause quotes is not answered by that change. In a tag, `and` SHALL join two changes only directly after the closing parenthesis of the heading of a change, and the description of a change SHALL hold no parenthesised heading. A reading SHALL be owed when a line `Read again in:` of an entry for the version gives its name, no line `Releases:` of a later entry names it, and its report is not in `readers/`. When a change ends the range of a reading that is owed, because an idea at an end of the range leaves the flow, the last end of the range now stands before the first, or the two ends of the range now stand in different parts of the flow, the main sections being one part and each appendix another, the entry that makes the change SHALL carry a line `Releases:` that names that report; the reading it names is no longer owed, the ideas of that range still in the flow count among the changed ideas of that entry, and the released name stays taken. Words of the author that settle a conflict or withdraw a request and also ask for a change SHALL be recorded as the section "Words that both settle and ask" of `plugins/flow/docs/FLOW.md` says: the settlement or the withdrawal always in an entry of the current version, the request only as an item of its own kind.
 
 #### Scenario: An approval entry holds its five things
 
@@ -382,22 +485,23 @@ The directory of a flow SHALL hold, beside `FLOW.md`, `SOURCES.md` and `REMOVED.
 
 
 <!-- @trace
-source: idd-170-round5-flow
-updated: 2026-12-03
+source: idd-178-179-202-flow-rules
+updated: 2026-12-25
 code:
   - plugins/flow/docs/FLOW.md
 tests:
+
   - tests/PropositionsKitTests/FlowMainFindingsTests.swift
   - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
   - tests/PropositionsKitTests/FlowRound5Tests.swift
+  - tests/PropositionsKitTests/FlowRuleQuestionsTests.swift
   - tests/PropositionsKitTests/FlowSecondReadingFix1Tests.swift
   - tests/PropositionsKitTests/FlowSecondReadingTests.swift
 -->
-
 ---
 ### Requirement: The format is written in one document
 
-The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the identifier rules, the nine roles, the two point exceptions, the five kinds of line of the sources file, support by analogy and when it is marked, the removed file, the decisions file, the report names, the approval entry, what the records show about each condition of a complete version, version 1 as `flow:flow-draft` writes it included, where the words of each condition end (the text of its numbered item up to the first colon), and when a finding of severity `HIGH` counts as answered. The skills of the `flow` plugin SHALL name that document for the format and SHALL NOT restate its tables. The skill and the agents of the `propositions` plugin that judge a flow cannot read a file of another plugin; they SHALL state only what they need (which file a reader is given, which is never given, and the five kinds of line), in the words of that document.
+The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the identifier rules, the nine roles, the two point exceptions, the properties of the order and the operations that change it, the five kinds of line of the sources file, the notes of an appendix, the two tables beside the flow, support by analogy and when it is marked, the removed file, the decisions file, the report names, the approval entry, what the records show about each condition of a complete version, version 1 as `flow:flow-draft` writes it and the content of it that is not yet settled included, a flow in an earlier format, where the words of each condition end (the text of its numbered item up to the first colon), and when a finding of severity `HIGH` counts as answered. The skills of the `flow` plugin SHALL name that document for the format and SHALL NOT restate its tables. The skill and the agents of the `propositions` plugin that judge a flow cannot read a file of another plugin; they SHALL state only what they need (which file a reader is given, which is never given, and the five kinds of line), in the words of that document.
 
 #### Scenario: A skill of the flow plugin names the format document
 
@@ -449,8 +553,8 @@ The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the ide
 | nothing about `K3.4` after the reading | no |
 
 <!-- @trace
-source: idd-170-round4-fix-flow
-updated: 2026-12-03
+source: idd-178-179-202-flow-rules
+updated: 2026-12-25
 code:
   - plugins/flow/docs/FLOW.md
   - plugins/flow/skills/flow-approve/SKILL.md
@@ -461,11 +565,41 @@ code:
   - plugins/propositions/agents/flow-sentence-checker.md
   - plugins/propositions/skills/prop-proofread/SKILL.md
 tests:
+
   - tests/PropositionsKitTests/FlowMainFindingsTests.swift
   - tests/PropositionsKitTests/FlowPluginCase.swift
   - tests/PropositionsKitTests/FlowPluginTests.swift
   - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
+  - tests/PropositionsKitTests/FlowRuleQuestionsTests.swift
   - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
+---
+### Requirement: A flow in an earlier format is a base text
+
+No skill SHALL convert a flow written before this format, one whose `FLOW.md` holds the version, notes about sections or sources and which has no `SOURCES.md`. Such a flow SHALL be a base text for `flow:flow-draft`: the new flow has a directory of its own, begins at version 1, and has an empty `REMOVED.md`, no report and no approval; the earlier files are not changed. The four conditions SHALL be asked of the versions of the new flow and not of those of the earlier one, and no id of the earlier flow has to stand in the new files. A note SHALL go under the section it speaks of, judged by what it says; comment lines, separating rules, version tags and the marks `new` and `author to decide` SHALL NOT be carried over, and the new flow SHALL mark its own positions; a mention of an earlier id SHALL be changed to the id its content has in the new flow; and text that belongs to no section SHALL stay in the earlier file. The first entry of the new `DECISIONS.md` SHALL list the notes that were moved, the mentions that were changed or whose content is in no position, and the earlier file that holds the text not carried over.
+
+#### Scenario: An earlier flow of seven versions is taken up
+
+- **WHEN** `flow:flow-draft` lays out a flow from an earlier `FLOW.md` that holds `> version: 7` and no `SOURCES.md` stands beside it
+- **THEN** the new flow, in another directory, is at version 1, no condition is asked about versions 2 to 7, and the earlier file is byte for byte what it was
+
+##### Example: what is carried over from an earlier flow
+
+| In the earlier flow | In the new flow |
+| ------------------- | --------------- |
+| `> version: 7` in `FLOW.md` | `> version: 1` in the new `SOURCES.md` |
+| `> enters with: the two timetables.`, before the line `# Section 3. Results` and speaking of Section 3 | the same note under `# Section 3. Results`, listed in the first entry |
+| `<!-- end of part 1 -->`, or a line `---` | nothing |
+| a list of the changes made in versions 2 to 7 | nothing; the first entry names the earlier file that holds it |
+
+<!-- @trace
+source: idd-178-179-202-flow-rules
+updated: 2026-12-25
+code:
+  - plugins/flow/docs/FLOW.md
+  - plugins/flow/skills/flow-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowRuleQuestionsTests.swift
 -->
 
 ---
@@ -517,3 +651,72 @@ The field line is `> field: psychology`.
 
 - **WHEN** the source line of `P3.2` holds a mark and the author says that the step stays as it is
 - **THEN** an entry of `DECISIONS.md` records those words and names `P3.2` under `Read as:`, the mark stays in the source line, and the mark is no longer listed as open
+
+---
+### Requirement: A manuscript written from a flow marks the text of each position
+
+The format document SHALL state how the text of a manuscript written from a flow is linked to the positions of the flow, and these rules SHALL hold:
+
+- A LaTeX manuscript is one whose files have names that end in `.tex`. In it a marker is a comment line of one of two forms, alone on its line, with spaces allowed before the `%`: `% flow: <position id>`, or `% flow: <position id>, <position id>` with as many ids as needed, for positions set together; and `% flow: end`, which carries no position. A comment line that is of neither form is a marker problem when, after its `%` signs and any white space, it begins with the word `flow`, in any letter case, and then has a colon, the full-width `：` included, with or without white space before it, or, after white space, a position id: `%flow:K3.4`, `% Flow: K3.4`, `% flow：K3.4` and `% flow K3.4` are such lines, and `% the flow: a plan` is a plain comment. A marker problem names no position, and it ends the text of the marker before it. A marker stands on a line that TeX reads as source: a line of an environment that prints its lines as they are, such as `verbatim`, or of a `comment` environment holds no marker. Nor does a line that TeX passes over hold a marker or text: a line between `\iffalse` and its `\fi`, or after `\endinput` or `\end{document}`. The text of a marker holds no other marker: a footnote or an added sentence that carries a position of its own inside the text of another position shares one marker with it.
+- The text of a marker is the lines after it up to the line before the first of these: the next marker line of either form, the next marker problem, the next line that begins, after spaces, with one of the sectioning commands `\part`, `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph` or `\appendix`, the whole name of the command, or the end of its file. Blank lines and comment lines are not text.
+- Each position of `FLOW.md` whose text has been written is named by exactly one marker, and the markers stand in the order of the positions of `FLOW.md` across the files of the manuscript in the order they are read, those of a file that another includes with `\input` or `\include` at the line of that command. A marker names only positions that `FLOW.md` holds.
+- A line of the manuscript that is text and lies in the text of no marker is outside the flow. A skill that compares a manuscript with its flow SHALL list every such run of lines, by file and lines, and SHALL NOT pass over it.
+- A manuscript in a format other than LaTeX needs a comment form of its own, which the typesetting does not print and which stands alone on a line, and a rule for where the text of a marker ends. The format document defines only the LaTeX form; until another form is defined, a skill SHALL refuse a manuscript in another format and say why.
+- The text of a position SHALL differ from its content only in wording and in two deliberate ways, and these are the only deliberate differences: a locator kept for checking, that is a page, section, equation or line of a cited work that the flow gives for the position and the text does not print; and a typesetting choice, that is positions set as a list, a table, a display or a footnote instead of as running sentences, with only the words that setting needs. A locator is recorded in the flow itself, in the content or the source line of its position; a typesetting choice is recorded in a section note of `SOURCES.md` of the form `> note: typeset: <position ids>: <how they are set>`. A check of agreement SHALL NOT report a deliberate difference as a difference.
+- The agreement of a manuscript with its flow is judged by `propositions:prop-proofread`, whose report is saved under `readers/` as `v<version>-agreement-<first idea>-<last idea>-<integer>.md`, its integer one more than the largest integer of the agreement reports with that range and that version already in `readers/`, and 1 when there is none.
+- A change that `flow:flow-sync` makes to bring the flow into line with its manuscript belongs to the current version and is recorded as a comment the author says to apply at once: `Author's words:` quotes the author's agreement and, for each position changed, the text of its marker as the author left it, after its file and line; a change made after the version's sequential reading gives the entry its lines `Read again in:` like any other change.
+
+#### Scenario: The text of a marker ends at a heading
+
+- **WHEN** a marker `% flow: K3.4` is followed by two lines of text, a blank line and the line `\section{Results}`
+- **THEN** the text of `K3.4` is the two lines, and the line `\section{Results}` is outside the flow
+
+##### Example: lines of a manuscript and what they are
+
+| Line | What it is |
+| ---- | ---------- |
+| `% flow: K3.4` | a marker of `K3.4` |
+| `% flow: K4.1, K4.2` | a marker of `K4.1` and `K4.2`, set together |
+| `% flow: end` | the end of the text of the marker before it |
+| `%flow:K3.4` | a marker problem: neither form |
+| `% flow：K3.4`, with a full-width colon | a marker problem: neither form |
+| `\section{Results}` | ends the text of the marker before it; outside the flow |
+| `\begin{abstract}` before any marker | outside the flow |
+| `The second ferry was withdrawn in April.` after `% flow: K3.4` | text of `K3.4` |
+
+#### Scenario: A deliberate difference is not a difference
+
+- **WHEN** the content of `K3.4` gives `Harbour Office (2025), p. 4`, its text cites `Harbour Office (2025)` without the page, and the text otherwise says what `K3.4` says
+- **THEN** the agreement check gives `K3.4` the result `deliberate`, not `content`
+
+##### Example: differences and whether they are deliberate
+
+| Difference between the text and the position | Deliberate |
+| -------------------------------------------- | ---------- |
+| the page of a cited work is not printed | yes, a locator |
+| `K4.1`, `K4.2` and `K4.3` are set as a list after `Three crossings ran:` | yes, a typesetting choice |
+| the text says `April` where the position says `March` | no |
+| the text adds `because the harbour was closed` | no |
+
+#### Scenario: A manuscript in another format is refused
+
+- **WHEN** the manuscript named for a comparison is a Markdown file
+- **THEN** the skill compares nothing and says that only the LaTeX form of a marker is defined
+
+##### Example: files of a manuscript and whether they are compared
+
+| File named for the comparison | Compared |
+| ----------------------------- | -------- |
+| `main.tex` | yes |
+| `sections/setting.tex` | yes |
+| `paper.md` | no: only the LaTeX form of a marker is defined |
+| `paper.docx` | no: only the LaTeX form of a marker is defined |
+
+<!-- @trace
+source: idd-190-flow-sync
+updated: 2026-12-08
+code:
+  - plugins/flow/docs/FLOW.md
+tests:
+  - tests/PropositionsKitTests/FlowSyncTests.swift
+-->

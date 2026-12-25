@@ -6,7 +6,7 @@ is read unless a skill names it.
 
 | File | What it holds |
 |---|---|
-| `scripts-and-paths.md` | the plugin's scripts, the ledger and the manuscript, and what to do when there is no ledger |
+| `scripts-and-paths.md` | the plugin's scripts, the ledger and the manuscript, what to do when there is no ledger, and what `allowed-tools` does for every skill |
 | `command-line-tool.md` | the plugin's `propositions` tool and its launcher: how a command runs, and what its exit status says |
 | `reader-stumbles.md` | the nine reader stumbles and the fix of each: read by the readability sweep of `prop-proofread`, by `prop-clarify` and by `prop-fix` |
 | `rewriting-method.md` | how a stumble is rewritten (procedure, where an added sentence goes, voice and honesty, examples): read by `prop-clarify` and `prop-fix`, and by `prop-write` for where an added sentence goes |

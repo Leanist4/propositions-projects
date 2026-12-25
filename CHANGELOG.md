@@ -4,13 +4,61 @@ All notable changes to this repository are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Versions are those of the
 `propositions` plugin (`plugins/propositions/.claude-plugin/plugin.json`), except that a release
 that does not change `propositions` is headed by the name and version of each plugin it changes,
-as `[flow <X.Y.Z>]` (`docs/RELEASE-FLOW.md`, step 5); earlier versions are recorded in the git
+as `[flow <X.Y.Z>]` (`docs/RELEASE-FLOW.md`, step 3); earlier versions are recorded in the git
 history and the issues they name.
 
 ## [Unreleased]
 
 ### Added
 
+- Where the plugin's tool is installed and is version 0.9.0 or later, the outline skills no longer run
+  shell and `jq` commands of their own (#282). `propositions outline` has a command for each: `begin`,
+  `manuscript`, `ledgers`, `root` and `confirm` for the paths, `sources`, `references`, `ids`, `place`,
+  `status --differences`, `keep` and `approve`. The shared file has a table of which call stands for
+  which block. On other machines the blocks are used as before. In the source at 0.9.0, which is not
+  released.
+- The outline skills write the records of an outline with the plugin's tool where it is installed and is
+  version 0.9.0 or later (#281). `propositions outline edit` takes a file of plain text that says which
+  sections, paragraphs, points and groups of choices to add, change, move or remove, with the text as it
+  is: the tool writes the escapes of JSON, so a `\"` or a `\\` can no longer lose its backslash without
+  a word. It refuses a sentence broken over two lines, a key the format does not have and a key set twice.
+  It checks the outline with the changes before it writes, keeps copies of the files as they were,
+  and leaves every other line as it is; `--new` makes the files of derive and draft. In the source at
+  0.9.0, which is not released; elsewhere the skills write the lines as before.
+- The reorganized manuscript can be read before its outline is approved (#134). `propositions write
+  prepare --rewrite --preview` makes the copies from an outline that passes `outline check`; `write
+  check` lists the live propositions whose text is not in them, and `write commit` refuses them.
+  `prop-reorganize` has a part for it ("Preview"): what the author changes is brought back to the
+  outline one change at a time, and accepting a preview is not an approval. In the source at 0.9.0,
+  which is not released, so the skill says until then that it cannot make one.
+- The outline skills use the plugin's command-line tool for three of their checks where it is installed
+  and is version 0.9.0 or later: the format after a write, the locators, and what stands as approved
+  (#102). On other machines they use their `jq` commands as before. What only the tool
+  reports is told to the author and stops no approval; `write prepare` still refuses such an outline. `propositions outline check` and
+  `outline locators` take `--copies` for the copies an approval keeps, and `outline locators --list`
+  writes the files the premise check may read. In the source at 0.9.0, which is not released, so
+  nothing changes for a user yet.
+- An outline can hold paragraphs of which only some will stay: one that could stand in either of two
+  places, or two versions of one (#99). A fourth file, `outline-choices.jsonl`, has one line for each
+  group, with its options and, once the author chose, the option taken; the paragraph records say
+  nothing about it. Which records are in the article is worked out from it by `outline check`,
+  `status`, `show` and `length` (`3 to 4 record(s)` while a choice is open) and by `write prepare`,
+  which writes no paragraph that waits for a choice or was not chosen. An approval covers every
+  option, so a choice made later needs no new one, and sections that share an open group are approved
+  together. `outline status` prints one more line, `groups that wait for a choice`. The old key
+  `alternative_to` is in no format; an author converts it once. In the source at 0.9.0, which is not
+  released: until then `prop-write` and `prop-reorganize` look at the file themselves. When the author takes
+  another option after a paragraph of the first was written, `outline trace` reports that paragraph
+  until it is taken out of the manuscript; no command takes it out.
+- `flow`: the order of a flow has six properties, written in `docs/FLOW.md` and reported by the sequential reading with the
+  kinds it has: cases are framed, a topic is treated once, the reader is not left with a question, the general case comes
+  first, and a complete example that comes later can be announced. Three operations change the order without changing the
+  argument; another move needs the author's word (#149).
+- `flow`: two tables can stand beside a flow, `CONTRIBUTIONS.md` and `DISPLAYS.md`, and an appendix records at its beginning
+  what it takes over from the main sections. `flow:flow-status` lists what does not agree with the flow, and
+  `flow:flow-draft` and `flow:flow-revise` write the tables when the author asks (#148).
+- The README of the `flow` plugin explains by an analogy with Schenker's analysis why the flow comes before the sentences.
+  The format is unchanged by it (#144).
 - A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
   the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
   lists the entries that differ from what the work prints, works that were withdrawn, retracted or
@@ -81,6 +129,14 @@ history and the issues they name.
   obligations table names it, `placeholder:left`, for `completeness.no-placeholder`, which was a gap. The
   command is in the source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so
   no skill runs it.
+- Seven checks take `--report <file>` and then also write, as JSON, which units each rule examined, which
+  gave it nothing to compare and which it skipped, with the reason, the mode it ran in, and the SHA-256 of
+  every file it judged (#68): `cite-order`, `ledger-order` (its dry run), `overlap`, `placement`,
+  `placeholders`, `audit symbols` and `audit citations`. A part that was not judged, such as a file that is
+  not followed or a citation of an unknown id, is named in the report also where the command prints nothing
+  about it. What the commands print and their exit codes are as before; a report that cannot be written
+  gives 2 after the result. The format is in `docs/CHECK-REPORT.md`, to which `docs/OBLIGATIONS.md` points.
+  In the source at 0.9.0, which is not released, so no skill passes the option.
 - `propositions outline show` makes the page an author reads before approving an outline, from the copies the
   approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
   their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
@@ -91,11 +147,52 @@ history and the issues they name.
   `propositions:prop-proofread` has its two flow agents report such steps: the reader as a `GAP`, the sentence
   checker by a sixth item. No step is removed or reworded for it. A flow without the line is treated as before.
   The flow commands in the source at 0.9.0, which is not released, accept the line.
+- `flow:flow-sync`, the fifth skill of the `flow` plugin, brings a flow into line with its manuscript after the
+  text was edited (#190). From an agreement report it sorts each difference into a closed list of kinds, shows
+  the change of the flow for each, numbered, and writes only the changes the author agrees to, recorded in
+  `DECISIONS.md` as a change of the current version. The author can give a difference another kind. It refuses a
+  manuscript without markers, lists the parts of the manuscript the flow does not cover, says after any change
+  that the flow does not stand as approved, and does not write the manuscript.
+- `propositions:prop-proofread` has a sixth procedure, the agreement check of a manuscript with its flow, judged by
+  the new agent `propositions:flow-agreement-checker`, whose only tool is Read (#190). Its report under `readers/`
+  gives every position one of seven results, and lists markers out of order, marker problems and text outside the
+  flow.
+- `plugins/flow/docs/FLOW.md` defines how the text of a LaTeX manuscript is linked to the positions of its flow: the
+  marker `% flow: <position id>`, alone on its line before the text, and `% flow: end` (#190). It also names the two
+  deliberate differences between text and flow, a locator kept for checking and a typesetting choice.
+- `propositions flow markers <directory> --tex <main file>` checks the markers that link a LaTeX manuscript to the
+  positions of its flow (#191): markers of neither form, ids that `FLOW.md` lacks or that two markers name, the
+  fewest positions whose markers stand out of order, with `--ideas` the positions that no marker names, and the
+  text that lies in no marker's text. A file that a command names and that is not read is reported too. It does not
+  judge what the text says. It is in the source at 0.9.0, which is
+  not released, so the agreement check still has its agent read the markers.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
+- A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
+  has when it begins, and `hands_on`, what it leaves the reader with (#140). Both are optional, and an
+  outline without them is read and written as before, except that `outline-point-reader` now also reports
+  a paragraph whose points stand in another order than its record gives them, which the writing rule never allowed. A paragraph written from a record that carries one
+  may open with a topic sentence, hold linking sentences and, with `"order": "free"`, make its points in
+  another order; neither sentence may make a claim that no point states, and `outline-point-reader` reports
+  one that does, and an order the record does not leave free. The vocabulary of moves has `transition` for
+  such sentences. `propositions outline check` checks the three keys, in the source at 0.9.0, which is
+  not released; the write check of the skills checks them now.
+- The premise check of an outline reports two more kinds of finding: a point that gives an example, a
+  definition or a result which nothing before it asks for (#141), and two neighbouring paragraphs of which
+  the first does not lead to the second (#140). The obligation of the group `motivation` stays a gap: it is
+  about the propositions of a ledger, and a record cannot say yet which obligation it covers (#62).
+- When it drafts an outline, `prop-outline-draft` asks once what the article promises its reader and where each
+  promise is kept, and writes the answers as `opens` and `discharges` (#52, #140).
 
 ### Fixed
 
+- An outline derived from a manuscript (`prop-outline-draft`) no longer holds a made-up sentence where the
+  manuscript gives nothing to state one from (#89). For a section that is a heading with nothing under it, and for a figure, a table or another block
+  whose content was not read and that has no caption, it asks the author, together with what it asks for a
+  section that was not read, and stops when the author gives none. A caption that was read is enough.
+- The list of ledgers that an outline skill shows writes a character that turns the direction of text or
+  breaks a line, in the file name a ledger gives, as its code (#89). With the shell and `jq` commands it was
+  printed as it stood, so one name could read as another. The plugin's tool did this already.
 - `propositions phrasing --help` and `propositions outline length --help` print the help of those two
   commands; they printed that of the whole tool and of `outline` (#230). The help is now looked up in the
   list of commands the parser reads, and a test asks every command of that list for its help. In the
@@ -184,6 +281,11 @@ history and the issues they name.
 - `check-extraction-coverage.py` no longer reports `\addcontentsline` with its three arguments as
   uncovered text, and lists a step heading of a proof as excluded instead: a line that begins a
   paragraph inside `proof` and holds only `\emph{…}` or `\textit{…}` ending in a period or a colon (#214).
+- The outline skills (#89): a line of the approvals file whose string has no end no longer takes seconds to be
+  refused; what an append that failed left in that file is not called a change by hand; the abstract of an
+  apa7 manuscript, which stands before `\begin{document}`, is read; and the files of a manuscript that is
+  compiled from the root of the repository are found, when none of its includes names a file that
+  is there from the directory of the main file; `propositions write` still refuses such a manuscript.
 - `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
   a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
   `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
@@ -207,6 +309,15 @@ history and the issues they name.
 
 ### Changed
 
+- `flow`: open rule questions are decided and written (#179). Words of the author that settle a conflict and also ask
+  for a change follow one rule; one of two items for a position can be kept; a finding of severity `HIGH` is answered
+  at a point as at a position. "The tree is in place" now has a test in `prop-annotate`, by two scripts it already
+  runs. In `docs/RELEASE-FLOW.md` the rules for the changelog section come before the tag, as step 3.
+- `flow`: while version 1 holds content that is not yet settled and has had no reading, `flow:flow-draft` and
+  `flow:flow-status` name `flow:flow-revise` as the next step, and `flow:flow-revise` records the author's word on it
+  also when no position changes (#202).
+- `flow`: a flow written in an earlier format is not converted. `flow:flow-draft` takes it as a base text for a new flow
+  at version 1, and `docs/FLOW.md` says what is carried over (#178).
 - The descriptions of `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize` send a
   request to outline or reorder the paper to `prop-outline-draft`, and those of `prop-outline-draft` and
   `prop-outline-revise` send the order of the ledger's lines to `prop-annotate` (#82).
@@ -244,6 +355,21 @@ history and the issues they name.
   texts find a phrase over a line break and do not take a heading for an opening (#203).
 - The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
   installs `propositions`.
+- `docs/OBLIGATIONS.md` says what "sound" does not promise: that the article is interesting, or that its
+  argument persuades. It also says why the table does not record how much the argument rests on a
+  proposition. No entry of the table changed (#74).
+- No skill of any plugin lists `Write`, `Edit` or `Agent` in its `allowed-tools` any longer (#85). A session
+  whose permission settings ask before a file is written now asks for each file that a skill writes with
+  those tools, on top of the skill's own confirmation. A run with nobody to answer, such as
+  `claude -p`, refuses such a write instead of asking: allow `Write` and `Edit` in the permission
+  settings before the run. Most of the skills still list `Bash`, and a Bash command can write files, so this
+  narrows what runs without a question and blocks no write.
+- `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
+  `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
+- `prop-approve` says beside a section whose paragraphs do not carry it, or that has no paragraph, that an
+  approval approves it like that; finds a section the author names by its heading; and shows and records
+  nothing when the check stops at any step (#89). The heading of an abstract without one stays "Abstract" in
+  every language.
 
 ## [0.24.5] - 2026-12-22
 

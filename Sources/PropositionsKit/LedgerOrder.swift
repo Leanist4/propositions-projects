@@ -23,6 +23,8 @@ public enum LedgerOrder {
         public let moved: Int
         /// The places that hold more than one proposition, in order, as they are printed.
         public let ties: [String]
+        /// What was judged, for the report file (issue 68).
+        let units: CheckReport.Rule
 
         public var content: Data { lines.reduce(into: Data()) { $0.append($1) } }
     }
@@ -62,7 +64,11 @@ public enum LedgerOrder {
             let key: [Int]
             let place: String
             var lines: [Data]
+            let number: Int
         }
+        // The lines that hold an object, and those with a value that is no object.
+        var objects: [(line: Int, members: [JSONMember])] = []
+        var others: [Int] = []
         let raw = rawLines(data)
         var head: [Data] = []
         var blocks: [Block] = []
@@ -81,12 +87,13 @@ public enum LedgerOrder {
                 } catch {
                     throw Failure(message: "invalid JSON on line \(index + 1) of the ledger")
                 }
+                if let members = value.members { objects.append((index + 1, members)) } else { others.append(index + 1) }
                 if let members = value.members, !members.contains(where: { $0.key == "retired" }) {
                     anchor = try key(of: members, order: order)
                 }
             }
             if let anchor {
-                blocks.append(Block(key: anchor.key, place: anchor.place, lines: [line]))
+                blocks.append(Block(key: anchor.key, place: anchor.place, lines: [line], number: index + 1))
             } else if blocks.isEmpty {
                 head.append(line)
             } else {
@@ -105,7 +112,45 @@ public enum LedgerOrder {
             .map(\.value.place)
         let result = head + sorted.flatMap(\.lines)
         let moved = zip(raw, result).filter { $0 != $1 }.count
-        return Plan(lines: result, moved: moved, ties: ties)
+        let anchors = blocks.map { (line: $0.number, place: $0.place, key: $0.key) }
+        return Plan(lines: result, moved: moved, ties: ties, units: units(objects, others: others, anchors: anchors, moved: moved))
+    }
+
+    /// The one unit is the article. The lines that move with another one were not judged themselves.
+    private static func units(_ objects: [(line: Int, members: [JSONMember])], others: [Int],
+                              anchors: [(line: Int, place: String, key: [Int])], moved: Int) -> CheckReport.Rule {
+        func last(_ members: [JSONMember], _ key: String) -> JSONValue? { members.last { $0.key == key }?.value }
+        let names = Dictionary(uniqueKeysWithValues: zip(objects.map(\.line), CheckReport.names(of: objects.map {
+            ($0.line, last($0.members, "id")?.string, Ledger.retires(last($0.members, "retired")))
+        })))
+        var rule = CheckReport.Rule("order:ledger", unit: .article)
+        rule.scope = ["the line on which the location of each of \(anchors.count) proposition(s) starts"]
+        let placed = Set(anchors.map(\.line))
+        let behind = objects.filter { !placed.contains($0.line) }
+        let retired = behind.filter { Ledger.retires(last($0.members, "retired")) }.map { names[$0.line]! }
+        // A malformed block retires nothing, so the place of these is asked too.
+        let malformed = behind.map { names[$0.line]! }.filter { !retired.contains($0) }
+            .map { "not judged: the place of \($0), whose retired block is not well formed" }
+        for (what, passed) in [("retired", retired), ("no JSON object", others.map { "line \($0)" })] where !passed.isEmpty {
+            rule.scope.append("kept behind the proposition before it, or at the head of the file, because it is \(what): \(passed.joined(separator: ", "))")
+        }
+        guard !anchors.isEmpty else {
+            if malformed.isEmpty {
+                rule.nothingToCompare = [CheckReport.article]
+            } else {
+                rule.skipped = [.init(CheckReport.article, malformed.joined(separator: "; "))]
+            }
+            return rule
+        }
+        rule.examined = [CheckReport.article]
+        if moved > 0 { rule.findings.append(.init(CheckReport.article, "error", "\(moved) line(s) of the ledger are not in reading order")) }
+        let tied = Dictionary(grouping: anchors, by: \.key).values.filter { $0.count > 1 }
+        for group in tied.sorted(by: { ReadingOrder.precedes($0[0].key, $1[0].key) }) {
+            rule.findings.append(.init(CheckReport.article, "warning", "not judged: the order of the propositions that start on line \(group[0].place): "
+                + group.map { names[$0.line]! }.joined(separator: ", ")))
+        }
+        rule.findings += malformed.map { .init(CheckReport.article, "warning", $0) }
+        return rule
     }
 
     private static func key(of members: [JSONMember], order: ReadingOrder?) throws -> (key: [Int], place: String) {
@@ -241,18 +286,28 @@ public enum LedgerOrder {
 /// 1 a dry run in which lines would move; 2 the ledger or the main file cannot be read, a line
 /// is not JSON, a location cannot be used, or an argument is wrong.
 public enum LedgerOrderRun {
-    public static func run(jsonl: String, tex: String?, write: Bool, workingDirectory: URL) -> CommandResult {
+    public static func run(jsonl: String, tex: String?, write: Bool, report path: String? = nil, workingDirectory: URL) -> CommandResult {
+        let files = FilesRead()
+        let (result, report) = judge(jsonl: jsonl, tex: tex, write: write, files: files, workingDirectory: workingDirectory)
+        return result.reporting(report ?? .stopped("ledger-order", rules: [("order:ledger", .article)], reason: result.reason),
+                                to: path, workingDirectory: workingDirectory, inputs: files.asked)
+    }
+
+    /// The result, and what was judged; no report when the run stopped before that.
+    private static func judge(jsonl: String, tex: String?, write: Bool, files: FilesRead,
+                              workingDirectory: URL) -> (CommandResult, CheckReport?) {
         func resolve(_ path: String) -> URL {
             path.hasPrefix("/") ? URL(fileURLWithPath: path) : workingDirectory.appendingPathComponent(path)
         }
-        func refuse(_ message: String) -> CommandResult {
-            CommandResult(stderr: ["error: \(message)"], exitCode: 2)
+        func refuse(_ message: String) -> (CommandResult, CheckReport?) {
+            (CommandResult(stderr: ["error: \(message)"], exitCode: 2), nil)
         }
         let ledgerURL = resolve(jsonl)
         guard let snapshot = LedgerOrder.read(ledgerURL) else {
             return refuse("ledger not found, or not a regular file that can be read: \(CiteOrder.visible(jsonl))")
         }
         let data = snapshot.data
+        files.take(data, from: ledgerURL)
         var order: ReadingOrder?
         var notes: [String] = []
         if let tex {
@@ -262,7 +317,7 @@ public enum LedgerOrderRun {
                 return refuse("cannot read the main file \(CiteOrder.visible(tex))")
             }
             do {
-                let tree = try ReadingOrder(mainFile: mainURL)
+                let tree = try ReadingOrder(mainFile: mainURL, source: files.source)
                 notes = tree.skippedImports.map {
                     "[warn] non-standard import macro skipped at \(CiteOrder.visible($0)) (\\subimport/\\subfile/\\import unsupported)"
                 }
@@ -275,10 +330,17 @@ public enum LedgerOrderRun {
         do {
             plan = try LedgerOrder.plan(data, order: order)
         } catch let failure as LedgerOrder.Failure {
-            return CommandResult(stderr: notes + ["error: \(failure.message)"], exitCode: 2)
+            return (CommandResult(stderr: notes + ["error: \(failure.message)"], exitCode: 2), nil)
         } catch {
-            return CommandResult(stderr: notes + ["error: the ledger could not be read"], exitCode: 2)
+            return (CommandResult(stderr: notes + ["error: the ledger could not be read"], exitCode: 2), nil)
         }
+        var units = plan.units
+        units.scope += (order?.skippedImports ?? []).map(CheckReport.unreadImport)
+        let report = CheckReport(
+            command: "ledger-order", mode: tex.map { ["tex": $0] } ?? [:],
+            inputs: files.inputs([(jsonl, ledgerURL)] + (order.flatMap { tree in
+                tex.map { FilesRead.tree(tree, main: resolve($0), given: $0) }
+            } ?? [])), rules: [units])
         var out: [String] = []
         if !plan.ties.isEmpty {
             let shown = plan.ties.prefix(20)
@@ -288,21 +350,21 @@ public enum LedgerOrderRun {
             out.append("\(plan.ties.count) \(what) several propositions on the same line, check their order: \(list)")
         }
         if plan.moved == 0 {
-            return CommandResult(stdout: out + ["already in reading order"], stderr: notes, exitCode: 0)
+            return (CommandResult(stdout: out + ["already in reading order"], stderr: notes, exitCode: 0), report)
         }
         out.append("\(plan.moved) line(s) move")
-        guard write else { return CommandResult(stdout: out, stderr: notes, exitCode: 1) }
+        guard write else { return (CommandResult(stdout: out, stderr: notes, exitCode: 1), report) }
         let synced: Bool
         do {
             synced = try LedgerOrder.write(plan.content, to: ledgerURL, replacing: snapshot)
         } catch let failure as LedgerOrder.Failure {
-            return CommandResult(stdout: out, stderr: notes + ["error: \(failure.message)"], exitCode: 2)
+            return (CommandResult(stdout: out, stderr: notes + ["error: \(failure.message)"], exitCode: 2), nil)
         } catch {
-            return CommandResult(stdout: out, stderr: notes + ["error: the ledger could not be written"], exitCode: 2)
+            return (CommandResult(stdout: out, stderr: notes + ["error: the ledger could not be written"], exitCode: 2), nil)
         }
         if !synced {
             notes.append("[warn] the ledger was replaced, but its directory could not be synced: after a crash the old ledger may be back")
         }
-        return CommandResult(stdout: out + ["written: \(CiteOrder.visible(jsonl))"], stderr: notes, exitCode: 0)
+        return (CommandResult(stdout: out + ["written: \(CiteOrder.visible(jsonl))"], stderr: notes, exitCode: 0), report)
     }
 }

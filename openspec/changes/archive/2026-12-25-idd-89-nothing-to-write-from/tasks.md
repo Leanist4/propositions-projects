@@ -1,0 +1,3 @@
+- [x] Steps 3, 5 and 7 of derive
+- [x] `OUTLINE.md` and the specification, with four scenarios
+- [x] A test that the three texts say it alike

@@ -532,7 +532,7 @@ This capability fixes seven points that those rules have to keep:
 4. Under `on_warning: info`, the warning that the entry was reviewed for is no reason against `passed` and no reason for `failed`.
 5. Under `on_warning: judge`, a warning that nobody has judged keeps the unit from `passed`.
 6. A `supported` record counts only for the checks that its reading performed.
-7. Today no outcome is `passed`, because nothing shows that a check examined a unit: a mechanical check does not report which units it examined (issue 68), and a verification record does not show which reading produced it or which version it read (issue 62).
+7. Today no outcome is `passed`, because nothing shows that a check examined a unit: no released mechanical check reports which units it examined (issue 68; the report is that of the specification `check-report`, and comes with a later binary), and a verification record does not show which reading produced it or which version it read (issue 62).
 
 Three outcomes follow from the data file and from the manuscript's ledger and sidecars alone. The first of these rules that fits decides:
 
@@ -586,8 +586,6 @@ No executable check: these are definitions, and no program computes an outcome i
 - **WHEN** an entry has `check: gap` and a unit satisfies its `applies`
 - **THEN** the outcome is `unverified`
 
----
-
 <!-- @trace
 source: idd-47-fix6
 updated: 2026-12-24
@@ -603,6 +601,8 @@ tests:
 
 `plugins/propositions/docs/OBLIGATIONS.md` SHALL define a sound article as one for which every entry has the outcome `passed` or `not_applicable` for every unit, and SHALL add no condition outside the table. A verdict against a proposition from a method that no entry lists SHALL count through an entry of its own, `truth.not-refuted`, which states that no method's most recent verdict on the proposition is `refuted` or `partial`, where an `unresolved` or `not_attempted` record replaces no earlier verdict; that entry SHALL be a gap owned by issue 62 until a check reports it, and how a method's records are ordered is left to that issue. The document SHALL state that an `unverified` outcome counts against soundness in the same way as `failed`, and that while any precondition entry is `failed` or `unverified` the outcomes of obligation entries are not to be trusted until the ledger, sidecars or records are corrected; those outcomes are left as computed. It SHALL state what a report names: for each outcome that is `failed` or `unverified`, the entry and the unit, and for a gap the issue in its `owner`. A report names a proposition by its id, and by its line in the ledger when the proposition has no id that is a non-empty string or shares its id with another proposition that is not retired. What else a report lists is left to issue 71.
 
+Where it defines the word, the document SHALL state what the word does not promise: that the article is interesting, or that its argument persuades. It SHALL say that this explains the definition and is no condition outside the table. It SHALL state that the table does not record how much the argument rests on a proposition and that no entry changes with it, with the reason: passing every entry would then mean something else in every article, and an order of work can be computed from data that exists.
+
 The document SHALL state that no article is sound yet and SHALL list the four reasons with the issue that owns each: entries whose `check` is `gap`, each owned by the issue in its `owner`; checks that do not report which units they examined (issue 68, which takes in issue 63); verification records that cannot say what they cover (issue 62), which also leaves a warning under `on_warning: judge` with no place where a judgment is recorded; and `cross_model` records, which no tool produces yet (issue 21). It SHALL state that the rules that compute an outcome from what the checks report are not written yet (issue 71).
 
 It SHALL also state how the audit's code pass runs on a manuscript that has no analysis code: on an empty directory, as the capability `manuscript-audit` requires. It SHALL state that the pass reads only `.py` files, so that for a manuscript with analysis code in other files the entries that the pass verifies are unverified. The commands of the `propositions` command-line tool are released for macOS only; where the pinned binary is not there, the checks that need it do not run, and the entries they verify are unverified.
@@ -615,6 +615,16 @@ No executable check: soundness is a definition that the document states for read
 
 - **WHEN** one proposition is `unverified` under `dependence.symbols-introduced`, a gap whose `owner` is 55
 - **THEN** the article is not sound, and a report names that entry, that proposition and issue 55
+
+#### Scenario: A sound article need not be interesting
+
+- **WHEN** every entry is `passed` or `not_applicable` for every unit, and a reader finds the article neither interesting nor persuasive
+- **THEN** the article is sound, and the reader's finding is no failed entry
+
+#### Scenario: A proposition that the argument rests on is asked the same
+
+- **WHEN** an entry applies to two propositions, one that many others depend on and one that none does
+- **THEN** the entry has the same criterion and the same `verified_by` for both
 
 #### Scenario: A verdict from a method that no entry lists counts inside the table
 
@@ -630,8 +640,6 @@ No executable check: soundness is a definition that the document states for read
 
 - **WHEN** two propositions that are not retired share an id and an entry is `unverified` for each of them
 - **THEN** a report names each of the two by its line in the ledger
-
----
 
 <!-- @trace
 source: retire-python-ports
@@ -733,7 +741,7 @@ tests:
 ---
 ### Requirement: The explanatory document describes the table without restating it
 
-`plugins/propositions/docs/OBLIGATIONS.md` SHALL describe the keys of the data file, the two classes and how to tell them apart, the eight groups and their axioms (and why `motivation` is a group of its own rather than part of `placement`), how applicability is stated and the cases in which a value cannot be read, which checks count as implemented and why the excluded ones are excluded, what the fields of a gap mean, which entries need an external source and why that mark is a key of its own, the two values of `on_warning`, that `info` covers only the warning an entry was reviewed for and that a unit can pass one of the four `info` entries while its criterion does not hold, the four outcomes, the seven points that the outcome rules have to keep, the three outcomes that the table decides by itself, as rules of which the first that fits decides, and that the second of them holds also when a check printed something about the unit, which rules it leaves to issue 71, why no entry passes yet, soundness, the reasons no article is sound yet, and how to add or change an entry. It SHALL NOT list the entries: it SHALL mention at most two entry ids, as examples.
+`plugins/propositions/docs/OBLIGATIONS.md` SHALL describe the keys of the data file, the two classes and how to tell them apart, the eight groups and their axioms (and why `motivation` is a group of its own rather than part of `placement`), how applicability is stated and the cases in which a value cannot be read, which checks count as implemented and why the excluded ones are excluded, what the fields of a gap mean, which entries need an external source and why that mark is a key of its own, the two values of `on_warning`, that `info` covers only the warning an entry was reviewed for and that a unit can pass one of the four `info` entries while its criterion does not hold, the four outcomes, the seven points that the outcome rules have to keep, the three outcomes that the table decides by itself, as rules of which the first that fits decides, and that the second of them holds also when a check printed something about the unit, which rules it leaves to issue 71, why no entry passes yet, soundness, the reasons no article is sound yet, how to add or change an entry, why the seventh kind of the premise check of an outline does not fill the entry of the group `motivation` (it reads a plan, and a verdict on a proposition of the ledger needs a record that says which obligation it covers, issue 62), and how the kinds of finding of `propositions:flow-reader` stand to the groups. It SHALL NOT list the entries: it SHALL mention at most two entry ids, as examples.
 
 No executable check for this list beyond what the guard requirement names. A search for a phrase shows that a sentence is present and not that the document explains the thing, and no such search is written for the rest of the list. An independent reader decides cases about outcomes and about the scope of the table from the data file and the document alone; the cases, the reader's answers and the commit they were decided against are recorded on issue 47. What the list asks beyond those cases is checked by review only.
 
