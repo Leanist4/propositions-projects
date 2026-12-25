@@ -20,6 +20,12 @@ history and the issues they name.
   `flow:flow-draft` and `flow:flow-revise` write the tables when the author asks (#148).
 - The README of the `flow` plugin explains by an analogy with Schenker's analysis why the flow comes before the sentences.
   The format is unchanged by it (#144).
+- The vocabulary of moves and paragraph types has the move `raise-objection` and the paragraph type
+  `illustration`, for an article that answers objections or works through a constructed case (#126).
+  `rule-out` now covers an objection as well as a competing explanation, and `discussion` says that it
+  covers a paragraph that raises an objection and answers it; there is no separate move for a reply
+  and no paragraph type for objections. Sidecars that are annotated already stay valid. The Python tools
+  read the file, so they accept the values at once.
 - A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
   the cited works themselves (#220). Its one skill, `cite-check:cite-check`, reads each work in full and
   lists the entries that differ from what the work prints, works that were withdrawn, retracted or

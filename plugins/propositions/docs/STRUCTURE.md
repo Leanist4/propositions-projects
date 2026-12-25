@@ -245,6 +245,16 @@ Both are optional, both take values from a closed list, and
 values and their definitions are in
 `plugins/propositions/catalog/vocabulary.yaml` (below).
 
+**Objections and worked examples.** An article that answers objections, as most
+philosophy papers do, uses three values. A sentence that states an objection to
+the article's own claim, a rhetorical question included, has the move
+`raise-objection`. The sentence that sets the objection aside is `rule-out`, the
+same move as for a competing explanation; there is no separate move for a reply.
+A paragraph that raises an objection and answers it is a `discussion`; there is no
+paragraph type for objections and replies. A paragraph that works through an
+example or a constructed case, to show what an earlier claim or distinction amounts
+to, is an `illustration`.
+
 **Rule S9** checks that every `move` is a move in the vocabulary and every
 `type` is a paragraph type in it. It checks values only: **no order of moves in
 a paragraph is ever reported**, as an error, a warning or information. A
@@ -301,12 +311,12 @@ smallest unit holding both ends. A link whose end has no move is left out, and
 the tool prints how many per label.
 
 **Why a list of typed links and not a DAG.** The paths between moves have
-cycles: in the two reference manuscripts 21 of 24 moves follow themselves, and
-the others form cycles too ("define, give an example, define" is ordinary
-writing). Forcing a DAG would drop real paths. Within one article, `head` alone
-is a tree per paragraph and `cites` alone is acyclic (R3), but mixing kinds
-makes small cycles; that is why each row names its kind and no kind is mixed
-into another.
+cycles: in the two reference manuscripts 21 of the 24 moves that the vocabulary
+then had follow themselves, and the others form cycles too ("define, give an
+example, define" is ordinary writing). Forcing a DAG would drop real paths.
+Within one article, `head` alone is a tree per paragraph and `cites` alone is
+acyclic (R3), but mixing kinds makes small cycles; that is why each row names
+its kind and no kind is mixed into another.
 
 **All possible links.** The catalog records what was seen. What was not seen
 is computed from the vocabulary when asked (`structure-links.py catalog
