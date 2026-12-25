@@ -46,7 +46,7 @@ It writes, in the directory of the flow and only after the author's agreement, f
 - It does not state a result, a number or a citation that neither the base text nor the author supplied.
 - It writes the field line of `SOURCES.md` only from the author's word, and marks a step supported only by analogy only when that line says that analogy is not accepted. It lists each marked step with the direct evidence that is missing, and does not remove or reword a step because its support is an analogy.
 - It writes the files only after showing the author what it will write and receiving the author's agreement.
-- It does not overwrite a flow that exists: a change to an existing flow is a revision. When the directory of the flow already holds `FLOW.md`, it writes nothing, says which files of a flow it found, and names `flow:flow-revise`. When the directory holds another file of a flow but no `FLOW.md`, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory.
+- It does not overwrite a flow that exists: a change to an existing flow is a revision. When the directory of the flow already holds `FLOW.md`, it writes nothing, says which files of a flow it found, and names `flow:flow-revise`; when `SOURCES.md` is missing beside it, it names itself instead, for a new flow in another directory. When the directory holds another file of a flow but no `FLOW.md`, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
 - It checks its draft by reading and says, check by check, that no command checked it. It does not report a flow as valid, verified or passed.
 
@@ -74,7 +74,7 @@ Step 0 above.
 
 The author names what to lay out: an article, a section or one idea, and from which base text. When the author has not named the directory of the flow and the base text is a manuscript, use a directory `flow/` beside the manuscript's main file, and say so in step 7. When there is no manuscript and the author has not named the directory, ask the author for it before going on.
 
-When that directory already holds any file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), stop here: write nothing and say which of them it holds. When `FLOW.md` is among them, say that a flow exists in that directory and name `flow:flow-revise`, the skill that makes its next version. When `FLOW.md` is among them and `SOURCES.md` is not, say also that a flow in an earlier format is a base text for a new flow in a directory of its own. When `FLOW.md` is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory. In both cases report in the form of step 9 for nothing written. A new flow of one idea or one section goes in a directory of its own.
+When that directory already holds any file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), stop here: write nothing and say which of them it holds. When `FLOW.md` and `SOURCES.md` are among them, say that a flow exists in that directory and name `flow:flow-revise`, the skill that makes its next version. When `FLOW.md` is among them and `SOURCES.md` is not, say that a flow in an earlier format is a base text for a new flow in a directory of its own, and name `flow:flow-draft` with another directory, not `flow:flow-revise`, which changes no flow without its `SOURCES.md`. When `FLOW.md` is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory. In both cases report in the form of step 9 for nothing written. A new flow of one idea or one section goes in a directory of its own.
 
 ### 3. Read the base text and the ledger
 
@@ -103,7 +103,7 @@ This is the step the flow is made in. Do not rush it.
 - List each problem found in the base text while laying it out: a term or symbol used before it is given, a claim made twice, a symbol with two meanings, a result never used, a claim with no support given. Name a claim with no support given by the id of its position, so that a later entry can settle it. The flow keeps the claims as they are; the problems go to the author.
 - Find the steps supported only by analogy, as the section "Support by analogy" of the format document says. When the field line, given or proposed, says that analogy is not accepted, write the mark in the source line of each and keep the list, each step with the direct evidence that is missing, for step 7. When the field is still to be asked, keep the list and write no mark yet. When the field line says something else, mark nothing and list nothing. The steps stay as the base text has them in every case.
 - Write `enters with` and `hands on` notes for a section in `SOURCES.md` where the base text makes them clear, and after the line of each appendix the notes `> note: takes over:` that the format document describes.
-- When the directory holds `CONTRIBUTIONS.md` or `DISPLAYS.md`, read them and make the checks that the format document gives for them; list what does not agree. When it holds neither, offer the author, in step 7, the rows the base text gives: each thing the article claims to have done, and each figure and table. Write either file only when the author asks for it in the reply.
+- When the directory holds `CONTRIBUTIONS.md` or `DISPLAYS.md`, read them and make the checks that the format document gives for them; list what does not agree. For each of the two that it does not hold, offer the author, in step 7, the rows the base text gives: each thing the article claims to have done, or each figure and table. Write either file only when the author asks for it in the reply.
 
 ### 6. Check the draft by reading
 
@@ -137,7 +137,7 @@ After the agreement, and only then: when the date for the heading of the entry o
 
 - `FLOW.md` and `SOURCES.md`, as shown, with `> version: 1` as the first line of `SOURCES.md` and the field line, when there is one, as the second;
 - `REMOVED.md`, empty;
-- `DECISIONS.md`, with one entry for version 1 in the form of the format document: its heading with the date, the time of day with its UTC offset when the conversation gives it, and `version 1`; the author's request and the author's agreement verbatim under `Author's words:`; under `Read as:` the base text, the range and the directory; under `Applied:` that version 1 was laid out, with the new positions; under `Left for the author:` the problems of the base text, a claim with no support given by the id of its position, the claims the ledger lacks, the candidate splits, the positions marked `author to decide` and the steps marked as supported only by analogy, each with the direct evidence that is missing. Take the date from the conversation or from the author's reply to step 7, and the time of day, when it is given, from the conversation; do not guess a time and do not run a command for it.
+- `DECISIONS.md`, with one entry for version 1 in the form of the format document: its heading with the date, the time of day with its UTC offset when the conversation gives it, and `version 1`; the author's request and the author's agreement verbatim under `Author's words:`; under `Read as:` the base text, the range, the directory and each table beside the flow that is written; under `Applied:` that version 1 was laid out, with the new positions and the ideas moved, each with its operation; under `Left for the author:` the places where a property of the order needs another move, the problems of the base text, a claim with no support given by the id of its position, the claims the ledger lacks, the candidate splits, the positions marked `author to decide` and the steps marked as supported only by analogy, each with the direct evidence that is missing. Take the date from the conversation or from the author's reply to step 7, and the time of day, when it is given, from the conversation; do not guess a time and do not run a command for it.
 
 - `CONTRIBUTIONS.md` and `DISPLAYS.md`, only when the author's reply to step 7 asked for them, as shown.
 
@@ -165,6 +165,8 @@ Checked by reading; no command checked any of these:
 Next: <flow:flow-revise, to settle within version 1, before the flow is read, what is marked author to decide and each claim with no support given | propositions:prop-proofread, for a sequential reading by a reader who has not seen the flow>
 ```
 
+When `CONTRIBUTIONS.md` or `DISPLAYS.md` was written too, the first line names it after `DECISIONS.md`.
+
 The next step is `flow:flow-revise` when a position is marked `author to decide` or the entry lists a claim with no support given, and `propositions:prop-proofread` otherwise.
 
 The report gives no verdict on the flow as a whole: it says which checks were made by reading and what they found.
@@ -173,7 +175,7 @@ When it stopped in step 2 or step 8, nothing was written, and the report is:
 
 ```
 <directory>: nothing was written. It holds <the files of a flow it holds>.
-Next: <flow:flow-revise | no skill: the author decides what to do with the directory>
+Next: <flow:flow-revise | flow:flow-draft, for a new flow in another directory that takes this one as its base text | no skill: the author decides what to do with the directory>
 ```
 
 When step 8 waits for the date, it has not stopped: nothing is written yet, and the reply is:

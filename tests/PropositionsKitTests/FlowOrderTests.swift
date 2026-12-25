@@ -44,6 +44,9 @@ struct FlowOrderTests {
     @Test func `The notes of an appendix are lines of the sources file as it is`() throws {
         let rows = try SecondReading.specExample("flow-file", "notes of an appendix")
         #expect(rows.map { String($0.last?.prefix(3) ?? "") } == ["yes", "yes", "no:"])
+        let sources = try Self.format("## The sources file, SOURCES.md", to: "\n## ")
+        #expect(FlowPlugin.missing(["every appendix has at least one such note", "An appendix without one is not a format problem",
+                                    "displays which figure or table serves the section"], in: sources).isEmpty)
         let box = try FlowBox()
         try box.write(FlowCase.text(["# Study: the flow", "", "# Section 1. Setting", "## K3 The crossings", "> point: One ferry runs two crossings.",
                                      "- K3.1 | claim | One ferry runs two crossings.", "", "# Appendix B. Proofs", "## B1 The most crossings",
@@ -60,7 +63,8 @@ struct FlowOrderTests {
         #expect(rows.map { $0.last ?? "" } == ["`GAP`", "`ORDER`", "`ORDER`", "`RETURN`", "none", "none", "`FORWARD`"])
         let reader = try FlowPlugin.read(repositoryRoot.appendingPathComponent("plugins/propositions/agents/flow-reader.md"))
         func line(_ kind: String) -> String { FlowPlugin.lines(reader).first { $0.hasPrefix("- `\(kind)`:") } ?? "" }
-        #expect(FlowPlugin.missing(["the cases are not named before the first one is treated", "a case that was named is not treated"], in: line("GAP")).isEmpty)
+        #expect(FlowPlugin.missing(["the cases are not named before the first one is treated", "a case that was named is not treated",
+                                    "a named case that the range does not treat is no finding", "list it among the questions still open at the end"], in: line("GAP")).isEmpty)
         #expect(FlowPlugin.missing(["another order than the one they were named in", "a simple case treated before the general case"], in: line("ORDER")).isEmpty)
         #expect(FlowPlugin.missing(["A discussion section that recalls a result", "is not a return"], in: line("RETURN")).isEmpty)
         #expect(FlowPlugin.missing(["announces a worked example or a full analysis of data that comes later", "is not a finding"], in: line("FORWARD")).isEmpty)
@@ -69,7 +73,9 @@ struct FlowOrderTests {
     @Test func `The skills arrange by the operations and check the tables`() throws {
         #expect(FlowPlugin.missing(["Move an idea of the base text only by one of the three operations", "Write either file only when the author asks for it"],
                                    in: try SecondReading.skill("flow-draft")).isEmpty)
-        #expect(FlowPlugin.missing(["make it only when the author's words name that move"], in: try SecondReading.skill("flow-revise")).isEmpty)
+        #expect(FlowPlugin.missing(["make it only when the author's words name that move", "The author's request to correct a finding that asks for a move names that move",
+                                    "write the table only after the author agrees to what was shown", "a table is no part of the flow"],
+                                   in: try SecondReading.skill("flow-revise")).isEmpty)
         #expect(FlowPlugin.missing(["Tables beside the flow: <what does not agree with the flow, or none, or no table>"], in: try SecondReading.skill("flow-status")).isEmpty)
     }
 

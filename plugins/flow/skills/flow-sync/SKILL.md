@@ -90,7 +90,7 @@ A format problem is listed with its line number and is not corrected by this ski
 
 When the author has not named the files of the manuscript, in the order they are read, and the conversation does not give them, ask for them. A LaTeX file is one whose name ends in `.tex`. When a file is not a LaTeX file, stop: change no file, and say that only the LaTeX form of a marker is defined, so a manuscript in another format cannot be compared with its flow.
 
-Search the files with the Grep tool for lines that begin, after spaces, with `% flow:`. When no file holds one, stop: change no file, and say that the manuscript holds no marker linking its text to the positions of the flow, that it does not guess which text carries which position, and that the markers are written before the text of each position when the article is written from the flow, as the format document says. Ask for no agreement.
+Search the files with the Grep tool for comment lines whose first word is `flow`, in any letter case, and take from them the markers and the marker problems of neither form that the format document defines. When no file holds one of either, stop: change no file, and say that the manuscript holds no marker linking its text to the positions of the flow, that it does not guess which text carries which position, and that the markers are written before the text of each position when the article is written from the flow, as the format document says. Ask for no agreement.
 
 ### 4. Find the agreement report
 
@@ -104,22 +104,24 @@ Sort every line of the report into one of these kinds and no other, and propose 
 
 | Line of the report | Kind | Proposed change of the flow |
 | ------------------ | ---- | --------------------------- |
-| `content` | content changed | reword the position so that it says what the text says, and nothing the text does not say |
+| `content` | content changed | reword the position so that it says what the text says, and nothing the text does not say; a sentence the note names as added is taken as `added` |
 | `same` | wording changed, content the same | none |
 | `deliberate` | a deliberate difference | none; for a typesetting choice that no section note records, a note `> note: typeset: <position ids>: <how they are set>` in its section of `SOURCES.md` |
 | `removed` | sentence removed | move the position to `REMOVED.md`; when no marker names the position, none unless the author says its sentence was removed, since its text may never have been written |
 | `added` | sentence added with no position | a new position after the last position the marker holding the sentence names, saying what the sentence says, with the role that fits it, and the marker line the author is to write before that sentence |
 | `merged` | positions merged | none, and the author writes one marker naming the positions; or, when the author chooses it, move the merged positions to `REMOVED.md` and reword the position that carries them |
-| `order` | position moved | move the position after the position it follows in the manuscript |
+| `order` | position moved | move the position after the position it follows in the manuscript; for `follows none`, before the first position |
 | `cannot-tell` | cannot be told | none unless the author says the content changed; then as `content` |
 | `marker` | a marker problem | none; listed for the author, who corrects the marker |
 | `outside` | text outside the flow | none; listed among the parts of the manuscript the flow does not cover |
+
+One added sentence is one new position, also when the lines of two positions name it, and it is not proposed when a position of the flow already says what it says. Nothing is proposed for a position that a line `marker` concerns, one that the line or the marker it quotes names, or that stands in the marker just before a line of neither form: say that it waits until the author has corrected the marker and the agreement check has been made again.
 
 A line that is none of these, and a line that names a position `FLOW.md` no longer holds, is listed for the author as it stands, and nothing is proposed for it. When a position already says what the text says, nothing is proposed for it. For `merged`, the first choice is the default: the positions stay, since each is a step the reader takes. A position whose content is the body of a theorem-like environment is not reworded unless the author's word names that environment; list it for the author instead. Do not state a result, a number or a citation that neither the text nor the author supplied.
 
 ### 6. Read the text of each position to change
 
-The report describes the manuscript as it was when it was made. Before proposing a change of a position, read the text of its marker in the manuscript, as the format document defines it. When the text is not what the report's note describes, the position was changed after the report: list it as changed after the report, propose nothing for it, and name the agreement check of `propositions:prop-proofread` for it. Positions the report gives `same` or `deliberate` are not read again: an edit made to them after the report shows only in the next agreement report, and the reply says so.
+The report describes the manuscript as it was when it was made. Before proposing a change of a position, read the text of its marker in the manuscript, as the format document defines it. Read also the position as `FLOW.md` has it now: the flow can have been changed within the version since the report was made, by this skill from the same report or by `flow:flow-revise`. When the text is not what the report's note describes, or the position no longer differs from its text as the note says, one of the two was changed after the report: list the position as changed after the report, propose nothing for it, and name the agreement check of `propositions:prop-proofread` for it. Positions the report gives `same` or `deliberate` are not read again: an edit made to them after the report shows only in the next agreement report, and the reply says so.
 
 ### 7. Show the proposal and ask once
 
@@ -160,7 +162,7 @@ Then read `FLOW.md`, `SOURCES.md` and `REMOVED.md` again and compare them with t
 
 Correct what the reading finds that this change introduced, then read again.
 
-Complete the entry: `Applied:` with the positions changed, added, moved and removed, and each change of a point; `Not applied, and why:` with the changes the author did not agree to and the positions changed after the report; `To do in version <next>:` with `none` unless the author asked for something for the next version; `Left for the author:` with the markers the author is to write, each step this run marked as supported only by analogy with the direct evidence that is missing, the lines left for the author and the parts the flow does not cover, or `none`. When `readers/` holds a report of the version's sequential reading, `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, add the lines `Read again in:` and, where a change ends the range of a reading still owed, `Releases:`, exactly as the format document says for any change made after the version's sequential reading.
+Complete the entry: `Applied:` with the positions changed, added, moved and removed, each change of a point, and each typesetting note added; `Not applied, and why:` with the changes the author did not agree to and the positions changed after the report; `To do in version <next>:` with `none` unless the author asked for something for the next version; `Left for the author:` with the markers the author is to write, each idea the changes leave without a position, each step this run marked as supported only by analogy with the direct evidence that is missing, the lines left for the author and the parts the flow does not cover, or `none`. When `readers/` holds a report of the version's sequential reading, `v<version>-read-main-<integer>.md` or `v<version>-read-appendix-<letter>-<integer>.md`, add the lines `Read again in:` and, where a change ends the range of a reading still owed, `Releases:`, exactly as the format document says for any change made after the version's sequential reading.
 
 ### 9. Report
 

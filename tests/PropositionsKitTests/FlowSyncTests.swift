@@ -40,7 +40,8 @@ struct FlowSyncTests {
         let marker = try SecondReadingFix1.specRequirement("flow-file", Self.markerRequirement)
         #expect(FlowPlugin.missing(Self.kinds + ["and no other", "SHALL judge no agreement itself"], in: sync).isEmpty)
         #expect(FlowPlugin.missingWords(Self.results, in: agreement).isEmpty)
-        #expect(FlowPlugin.missing(["these seven results and no other", "these three kinds and no other"], in: agreement).isEmpty)
+        #expect(FlowPlugin.missing(["these seven results and no other", "these four kinds and no other",
+                                    "that no position of the flow says", "stands outside its marker"], in: agreement).isEmpty)
         #expect(FlowPlugin.missing(["these are the only deliberate differences", "% flow: end"], in: marker).isEmpty)
         let skills = try SecondReadingFix1.specRequirement("flow-skills", "The flow plugin ships one skill for each request")
         #expect(skills.contains("SHALL ship exactly these six skills, each in"))
@@ -63,7 +64,7 @@ struct FlowSyncTests {
         let absent = FlowPlugin.missing([
             "% flow: <position id>", "% flow: <position id>, <position id>", "% flow: end",
             "\\part", "\\chapter", "\\section", "\\subsection", "\\subsubsection", "\\paragraph", "\\appendix",
-            "Blank lines and comment lines are not text",
+            "Blank lines and comment lines are not text", "it ends the text of the marker before it",
             "is outside the flow",
             "defines only the LaTeX form",
             "these are the only deliberate differences",
@@ -147,7 +148,8 @@ struct FlowSyncTests {
             "these seven results and no other", "these three kinds and no other",
             "not examined | the manuscript holds no marker", "is not a LaTeX file", "Checked:",
             "a locator kept for checking", "a typesetting choice",
-            "% flow: end", "the fewest positions",
+            "% flow: end", "the fewest positions", "that no position of the flow says", "follows none",
+            "stands outside its marker", "it ends the text of the marker before it",
         ], in: text)
         #expect(absent.isEmpty, "flow-agreement-checker lacks \(absent)")
         let description = SkillDivision.frontmatter(text)["description"] ?? ""
