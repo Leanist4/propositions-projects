@@ -518,6 +518,7 @@ OBL_INVENTORY = (
     "ledger:profile",
     *(f"structure:S{n}" for n in range(1, 10)),
     *(f"records:V{n}" for n in range(1, 7)),
+    "records:not-refuted",
     "coverage:text",
     "order:ledger",
     "order:cites",
@@ -547,13 +548,12 @@ OBL_EMPIRICAL_APPLIES = {
 }
 # Gaps the spec pins by entry: (class, owner).
 OBL_PINNED_GAPS = {
-    "truth.not-refuted": ("obligation", 62),
     "index.structure-faithful": ("precondition", 66),
     "index.profile-fits-manuscript": ("precondition", 70),
     "truth.cited-work-agrees": ("obligation", 50),
     "motivation.called-for-by-prefix": ("obligation", 141),
 }
-OBL_REQUIRED_OWNERS = (50, 55, 62, 66, 70, 141)
+OBL_REQUIRED_OWNERS = (50, 55, 66, 70, 141)
 # The entries whose check has to consult a source outside the manuscript's
 # repository. The mark is a key of its own, not a value of verified_by: two of
 # the four are decided by a reading, and the mark has to outlive the gap.
@@ -1448,6 +1448,15 @@ def test_obligations_placeholder_entry(obligations):
     assert entry == {
         "id": "completeness.no-placeholder", "class": "obligation", "group": "completeness", "unit": "article",
         "check": "placeholder:left", "verified_by": ["mechanical"], "on_warning": "judge",
+    }
+
+
+# spec-example: article-obligations / the obligation on verdicts
+def test_obligations_verdict_entry(obligations):
+    entry = {key: value for key, value in _obl_entry(obligations, OBL_UNLISTED_VERDICT_ENTRY).items() if key != "criterion"}
+    assert entry == {
+        "id": "truth.not-refuted", "class": "obligation", "group": "truth", "unit": "proposition",
+        "check": "records:not-refuted", "verified_by": ["mechanical"], "on_warning": "judge",
     }
 
 
