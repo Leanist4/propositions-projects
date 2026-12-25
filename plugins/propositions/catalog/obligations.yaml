@@ -699,8 +699,7 @@ entries:
     applies:
       section_role: [discussion]
     criterion: "A proposition in a discussion section opens no new hypothesis."
-    check: gap
-    owner: 60
+    check: placement:hypothesis
     verified_by: [mechanical]
     on_warning: judge
 
@@ -709,12 +708,26 @@ entries:
     group: placement
     unit: proposition
     applies:
+      profile: [empirical]
+      section_role: [method]
+    criterion: "A proposition in a method section does not interpret results."
+    check: placement:interpretation
+    verified_by: [mechanical]
+    on_warning: judge
+
+  # The claim type `interpretation` exists only in the empirical profile. In a ledger with the
+  # default profile no field says that a sentence interprets a result, and a reading has to.
+  - id: placement.method-does-not-interpret-default
+    class: obligation
+    group: placement
+    unit: proposition
+    applies:
+      profile: [default]
       section_role: [method]
     criterion: "A proposition in a method section does not interpret results."
     check: gap
-    owner: 60
-    verified_by: [mechanical]
-    on_warning: judge
+    owner: 222
+    verified_by: [proofread, cross_model]
 
   # ---- Completeness ----
 
@@ -732,8 +745,7 @@ entries:
     group: completeness
     unit: article
     criterion: "The manuscript contains no placeholder left to be filled in."
-    check: gap
-    owner: 81
+    check: placeholder:left
     verified_by: [mechanical]
     on_warning: judge
 

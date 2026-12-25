@@ -8,7 +8,7 @@ TBD - created by archiving change 'umbrella-marketplace-migration'. Update Purpo
 
 ### Requirement: Plugins monorepo layout with a single tool implementation
 
-The repository SHALL host all plugin content under `plugins/<name>/` directories, with `plugins/propositions/` as the core plugin (validator scripts, audit chain, and the domain-general manuscript-QA skills). `plugins/flow/` holds the skills, documents and templates for laying out, revising and approving the flow of an article and for reporting its state; it holds no tool script and depends on the core plugin, and judging a flow stays with the core plugin. Each tool script SHALL have exactly one implementation, located under `plugins/propositions/scripts/`. Tools written in Swift are the exception to that location: they live in the one Swift package at the repository root (`Package.swift`, `Sources/`, `tests/PropositionsKitTests/`), outside every plugin directory. While the Python validators are not ported, three things the Swift check needs are written in both languages: deciding whether a `retired` block is well formed, reading a `location`, and counting the lines of a manuscript file. For the first the Swift code follows the ledger validator's `retired_problem`; for the second `parse_location_v16` (one difference is known: a line number too large for a 64-bit integer is refused in Swift); for the third the function `read_tex_lines` of the tool that writes `location`, `refresh-prop-locations.py`. Tests of the Swift package call these three Python functions themselves, put the same inputs to both languages and compare the answers. Which file a name written in a `location` means is stated in the citation-order specification and follows what that tool writes. The `\input` tree is read by the Swift package in its own way, stated in the citation-order specification; it is not a copy of the Python `resolve_input_tree`. A change to how that tool counts lines or names files, to `parse_location_v16`, or to the validator's `retired_problem` SHALL be made in the Swift package in the same change. No other logic is written twice. The repository SHALL NOT ship a plugin directory that contains no skills and no scripts.
+The repository SHALL host all plugin content under `plugins/<name>/` directories, with `plugins/propositions/` as the core plugin (validator scripts, audit chain, and the domain-general manuscript-QA skills). `plugins/flow/` holds the skills, documents and templates for laying out, revising and approving the flow of an article and for reporting its state; it holds no tool script and depends on the core plugin, and judging a flow stays with the core plugin. Each tool script SHALL have exactly one implementation, located under `plugins/propositions/scripts/`. Tools written in Swift are the exception to that location: they live in the one Swift package at the repository root (`Package.swift`, `Sources/`, `tests/PropositionsKitTests/`), outside every plugin directory. While the Python validators are not ported, four things the Swift commands need are written in both languages: deciding whether a `retired` block is well formed, reading a `location`, counting the lines of a manuscript file, and reading the `\input` tree. For the first the Swift code follows the ledger validator's `retired_problem`; for the second `parse_location_v16` (one difference is known: a line number too large for a 64-bit integer is refused in Swift); for the third the function `read_tex_lines` of the tool that writes `location`, `refresh-prop-locations.py`. Tests of the Swift package call the first three Python functions themselves, put the same inputs to both languages and compare the answers. Which file a name written in a `location` means is stated in the citation-order specification and follows what that tool writes. The `\input` tree is read by `resolve_input_tree` in Python and by `ReadingOrder` in Swift, by one set of rules with the differences that `multifile-manuscript-support` lists; the tests of both read the cases of `tests/fixtures/input-tree-cases.json`. A change to how that tool counts lines or names files, to `parse_location_v16`, to the validator's `retired_problem`, or to how either reader reads the tree SHALL be made in the other language in the same change. The checks of `tschema-check` are written twice as well, until its plugin calls the binary (specification `tschema-check`). No other logic is written twice. The repository SHALL NOT ship a plugin directory that contains no skills and no scripts.
 
 
 #### Scenario: Core plugin owns the toolchain
@@ -54,12 +54,17 @@ The repository SHALL host all plugin content under `plugins/<name>/` directories
 - **WHEN** each is given to the validator's `retired_problem` and to the Swift package
 - **THEN** both take the same values for a block that retires its proposition
 
+---
 
 <!-- @trace
 source: idd-46-fix4
-updated: 2026-11-19
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - .claude-plugin/marketplace.json
+  - Package.swift
+tests:
+  - tests/PropositionsKitTests/CiteOrderTests.swift
+  - tests/PropositionsKitTests/ParityTests.swift
 -->
 
 ---
@@ -87,21 +92,37 @@ The repository SHALL keep root-level `scripts/` entries (at minimum `run-audit.s
 
 <!-- @trace
 source: idd-46-fix1-links
-updated: 2026-11-19
+updated: 2026-12-24
 code:
-  - propositions-projects.code-workspace
+  - scripts/audit-citations.py
+  - scripts/audit-code-manuscript.py
+  - scripts/audit-symbols.py
+  - scripts/audit-theorem-boundaries.py
+  - scripts/migrate-json-to-jsonl.py
+  - scripts/migrate-prop-id-to-uuid.py
+  - scripts/refresh-prop-locations.py
+  - scripts/run-audit.sh
+  - scripts/validate-propositions.py
+tests:
+  - tests/test_root_shims.py
 -->
 
 ---
 ### Requirement: Umbrella marketplace manifest
 
-The `.claude-plugin/marketplace.json` SHALL declare the marketplace name `propositions-projects` and SHALL list one entry per plugin directory that exists under `plugins/`, with `source` values pointing at `./plugins/<name>`. The manifest SHALL NOT retain the legacy single `"./"` entry, and SHALL NOT list an entry whose target directory contains no skills and no scripts.
+The `.claude-plugin/marketplace.json` SHALL declare the marketplace name `manuscript-tools` and SHALL list one entry per plugin directory that exists under `plugins/`, with `source` values pointing at `./plugins/<name>`. The manifest SHALL NOT retain the legacy single `"./"` entry, and SHALL NOT list an entry whose target directory contains no skills and no scripts. The install commands of the README and the commands of `docs/RELEASE-FLOW.md` SHALL use the same marketplace name as the manifest.
 
 #### Scenario: Marketplace lists the core plugin
 
 - **WHEN** a user registers the marketplace and lists available plugins
 - **THEN** `propositions` appears and is installable from its `./plugins/propositions` source
 - **AND** no entry resolves to a directory without installable content
+
+#### Scenario: The manifest, the specification and the documents name one marketplace
+
+- **WHEN** the manifest, this requirement, the "Install" section of the README and `docs/RELEASE-FLOW.md` are read
+- **THEN** each names the marketplace `manuscript-tools`
+- **AND** neither the "Install" section nor `docs/RELEASE-FLOW.md` names `propositions-projects`
 
 ---
 ### Requirement: Supported ledger schema range is declared, not vendored
@@ -128,15 +149,60 @@ tests:
 ---
 ### Requirement: Migration notes for installed users
 
-The repository README SHALL contain a "Migration notes" section describing how existing users move from the legacy `propositions` single-plugin marketplace and the deprecated psychquant-claude-plugins math-tools plugin, including the uninstall-before-install guidance that prevents same-name skill collisions during the transition.
+The repository README SHALL contain a "Migration notes" section describing how existing users move from an earlier name of the marketplace (`propositions`, then `propositions-projects`) and from the deprecated psychquant-claude-plugins math-tools plugin, including the uninstall-before-install guidance that prevents same-name skill collisions during the transition.
 
 #### Scenario: Legacy marketplace registrant migrates
 
 - **WHEN** a user who registered the marketplace under its legacy name reads the Migration notes
 - **THEN** the notes state whether `claude plugin marketplace update` follows the rename, and if not, provide the exact remove/re-add command sequence
 
+#### Scenario: An install from propositions-projects moves to the new name
+
+- **WHEN** a user who installed plugins from the marketplace `propositions-projects` reads the Migration notes
+- **THEN** the notes state that the install keeps working and keeps updating under its old id
+- **AND** they give the commands that remove the old marketplace, add `ManuscriptTools/manuscript-tools` and install the plugins again
+- **AND** they state that removing the old marketplace uninstalls its plugins and deletes their data directories
+
 #### Scenario: math-tools user migrates without skill collisions
 
 - **WHEN** a user with the deprecated `math-tools` plugin from the psychquant-claude-plugins marketplace installs the core propositions plugin
 - **THEN** the Migration notes instruct removing the old plugin so that same-name skills do not coexist
 - **AND** the notes state that `math-tools` is not re-published by this marketplace, so the skills are invoked as `propositions:<skill>` after migration
+
+---
+### Requirement: Skills find their plugin without the marketplace name
+
+A skill that needs the root directory of its plugin in a command SHALL take it from the text `${CLAUDE_PLUGIN_ROOT}`, written without a default value, because Claude Code replaces only that exact text when it loads the skill. No SKILL.md SHALL name the plugin cache, whose path holds the name of the marketplace the plugin was installed from.
+
+#### Scenario: An install under another marketplace name runs the skills
+
+- **WHEN** a skill of the `propositions` plugin runs in an install whose marketplace is registered under a name other than the one in the manifest
+- **THEN** its commands use the files of the copy of the plugin that is running
+
+##### Example: lines that set the plugin root
+
+| line in a SKILL.md | accepted |
+| --- | --- |
+| `PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"` | yes |
+| `PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$HOME/plugin}"` | no: Claude Code does not replace the form with a default value |
+| `PLUGIN_ROOT="$(ls -d "$HOME"/.claude/plugins/cache/manuscript-tools/propositions/*/ \| tail -1)"` | no: it names the cache, and the newest copy need not be the one running |
+
+---
+### Requirement: A trace note names files that implement its requirement
+
+A trace note, the comment `<!-- @trace … -->` after a requirement of a main specification, SHALL name at least one file that is in the repository, and SHALL NOT name an editor workspace file (`*.code-workspace`). A requirement may have no trace note.
+
+`spectra archive` fills the note from the files recorded for the tasks of the change; when none are recorded, it takes the files that `git status` lists at that moment, which are not the implementation when that is committed already. `CLAUDE.md` SHALL therefore tell contributors to mark each task done with `spectra task done --change <change> <task> --file <file>`, one `--file` for each file of the task, before the change is archived, and to leave the record of the change under `.spectra/touched/` in place until the archive has run.
+
+#### Scenario: The specifications are checked
+
+- **WHEN** the repository's test suite runs
+- **THEN** it fails for a trace note that names no file of the repository, for one that names an editor workspace file, and when `CLAUDE.md` does not hold the instruction
+
+<!-- @trace
+source: idd-67-fix1
+updated: 2026-12-24
+code:
+  - CLAUDE.md
+  - tests/PropositionsKitTests/TraceNotesTests.swift
+-->

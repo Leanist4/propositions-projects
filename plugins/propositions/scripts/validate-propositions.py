@@ -70,9 +70,8 @@ from _lib.latex_env_parser import (  # noqa: E402  (sys.path setup must precede)
     parse_newtheorem_declarations,
     parse_location_v16,
     resolve_input_tree,
-    _strip_line_comment,
-    _VERB_BEGIN_RE,
-    _VERB_END_RE,
+    _commands,
+    _visible_text,
 )
 
 
@@ -131,9 +130,12 @@ def load_props_jsonl(jsonl_path: Path, meta_path: Path | None = None):
             if not line or line.startswith("//"):
                 continue
             try:
-                props.append(json.loads(line))
+                prop = json.loads(line)
             except json.JSONDecodeError as e:
                 raise ValueError(f"JSONL line {line_no} parse error: {e}") from e
+            if not isinstance(prop, dict):
+                raise ValueError(f"JSONL line {line_no} is not a JSON object")
+            props.append(prop)
 
     data["propositions"] = props
     # Build by_id with last-wins semantics; duplicate detection moved to R8
@@ -165,6 +167,8 @@ def load_props(json_path: Path):
     # instead of bare KeyError → exit 1 with traceback.
     by_id = {}
     for i, p in enumerate(props):
+        if not isinstance(p, dict):
+            raise ValueError(f"prop at index {i} is not a JSON object")
         if "id" not in p:
             raise ValueError(f"prop at index {i} missing required 'id' field")
         by_id[p["id"]] = p
@@ -421,23 +425,13 @@ def check_surjective_coverage(props, corpus, main_name=None):
 
     def walk(key):
         expanded.add(key)
-        in_verbatim = False
+        env = None
         for lineno, raw in enumerate(lines_by_file[key], start=1):
-            line = _strip_line_comment(raw)
-            if in_verbatim:
-                order.append((key, lineno, "line"))
-                if _VERB_END_RE.search(line):
-                    in_verbatim = False
-                continue
-            begin = _VERB_BEGIN_RE.search(line)
-            if begin:
-                order.append((key, lineno, "line"))
-                in_verbatim = not _VERB_END_RE.search(line, begin.end())
-                continue
+            line, env = _visible_text(raw, env)
             order.append((key, lineno,
                           "section" if _R15_SECTION_RE.match(line) else "line"))
-            for target in _R15_INPUT_RE.findall(line):
-                child = _r15_input_key(target)
+            for m in _commands(_R15_INPUT_RE, line):
+                child = _r15_input_key(m.group(1))
                 if child in lines_by_file and child not in expanded:
                     walk(child)
 

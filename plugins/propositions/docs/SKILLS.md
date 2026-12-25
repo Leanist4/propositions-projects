@@ -28,6 +28,7 @@ the `flow` plugin, `flow:flow-draft`, `flow:flow-revise`, `flow:flow-approve` an
 | the manuscript | read this section and list where a reader stalls | `propositions:prop-proofread` |
 | the manuscript | this passage is hard to read; rewrite it | `propositions:prop-clarify` |
 | the manuscript | fix the stalls or findings I name | `propositions:prop-fix` |
+| the manuscript | join the one-sentence paragraphs I list to the paragraphs they belong to | `propositions:prop-fix` |
 | the ledger | check that its files are well formed | `propositions:prop-validate` |
 | the ledger | the manuscript changed; bring the ledger up to it | `propositions:prop-sync` |
 | the ledger | examine each proposition and record a judgment for each | `propositions:prop-proofread` |

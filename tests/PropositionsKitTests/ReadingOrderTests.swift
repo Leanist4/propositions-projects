@@ -210,6 +210,77 @@ struct ReadingOrderTests {
         }
     }
 
+    /// Whether the temporary directory is on a volume where `Chapter.tex` finds `chapter.tex`.
+    static let ignoresCase = (try? FileManager.default.temporaryDirectory
+        .resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]).volumeSupportsCaseSensitiveNames) == false
+
+    // spec-example: citation-order / an included file is known by the name the input macro writes
+    @Test(.enabled(if: ignoresCase)) func `An included file is known by the name the input macro writes`() throws {
+        let text = "\\input{Chapter}\n\\input{chapter}\n\\input{Parts/./X}\n\\input{alias}\n\\input{Link/Y}\n"
+        let manuscript = try Manuscript(["main.tex": text, "chapter.tex": lines(3), "parts/x.tex": lines(2), "real.tex": lines(2), "parts/y.tex": lines(2)])
+        for (link, target) in [("alias.tex", "real.tex"), ("Link", "parts")] {
+            try FileManager.default.createSymbolicLink(atPath: manuscript.root.appendingPathComponent(link).path, withDestinationPath: target)
+        }
+        let order = try manuscript.order()
+        // The second line names the first file again; a link is followed, and what it leads to keeps its own letters.
+        #expect(order.files == ["main.tex", "Chapter.tex", "Parts/X.tex", "real.tex", "parts/Y.tex"])
+        #expect(order.position(file: "Chapter.tex", line: 2) == [1, 1, 2])
+    }
+
+    // spec-example: citation-order / a location in another letter case
+    @Test(.enabled(if: ignoresCase)) func `A location in another letter case names the same file`() throws {
+        let manuscript = try Manuscript(["main.tex": "\\input{Chapter}\n", "chapter.tex": lines(3), "other.tex": lines(3)])
+        try FileManager.default.createSymbolicLink(atPath: manuscript.root.appendingPathComponent("alias.tex").path, withDestinationPath: "chapter.tex")
+        let order = try manuscript.order()
+        #expect(order.position(file: "chapter.tex", line: 2) == [1, 1, 2] && order.position(file: "parts/../CHAPTER.tex", line: 2) == [1, 1, 2])
+        for outside in ["alias.tex", "other.tex", "MAIN.tex"] {
+            #expect(CiteOrder.check(ledger: ledger(prop("A", "\(outside):L2")), order: order).unreadable
+                == ["line 1: the location of A names \(outside), which the input tree does not hold"])
+        }
+    }
+
+    @Test(.enabled(if: ignoresCase)) func `An included main.tex is not named in another letter case either`() throws {
+        let manuscript = try Manuscript(["thesis.tex": "\\input{main}\n", "main.tex": lines(3)])
+        #expect(try ReadingOrder(mainFile: manuscript.root.appendingPathComponent("thesis.tex")).position(file: "Main.tex", line: 2) == nil)
+    }
+
+    /// What `Path.resolve` of Python gives for the same paths, a link that differs from its target in
+    /// letter case included, which a volume that ignores letter case cannot hold beside it.
+    @Test func `Links are followed and the other parts stay as written`() throws {
+        let manuscript = try Manuscript(["parts/x.tex": "", "deep/er/y.tex": ""])
+        let root = ReadingOrder.following(manuscript.root.path)
+        for (link, target) in [("one", "two"), ("two", "parts"), ("abs", manuscript.root.path + "/deep"), ("deep/up", "../parts"), ("loop", "loop")] {
+            try FileManager.default.createSymbolicLink(atPath: root + "/" + link, withDestinationPath: target)
+        }
+        for (path, expected) in [("one/X.tex", "parts/X.tex"), ("abs/er/../up/x.tex", "parts/x.tex"), ("one/../y", "y"), ("./parts//x.tex", "parts/x.tex"),
+                                 ("none/x.tex", "none/x.tex")] {
+            #expect(ReadingOrder.following(root + "/" + path) == root + "/" + expected)
+        }
+        #expect(ReadingOrder.following(root + "/loop").hasSuffix("/loop"))
+    }
+
+    struct TreeCases: Decodable {
+        struct Case: Decodable, CustomTestStringConvertible {
+            let name: String, main: String, tree: [String]
+            var testDescription: String { name }
+        }
+        let cases: [Case]
+        static let all: [Case] = {
+            let url = repositoryRoot.appendingPathComponent("tests/fixtures/input-tree-cases.json")
+            return ((try? JSONDecoder().decode(TreeCases.self, from: Data(contentsOf: url))) ?? TreeCases(cases: [])).cases
+        }()
+    }
+
+    /// `test_multifile_support.py` reads the same file: both readers have to give the same tree (#94).
+    @Test(arguments: TreeCases.all) func `The two readers give the same tree`(example: TreeCases.Case) throws {
+        let manuscript = try Manuscript(["main.tex": example.main, "a.tex": lines(2), "b.tex": lines(2)])
+        #expect(try manuscript.order().files == example.tree)
+    }
+
+    @Test func `The file of the shared cases is read`() {
+        #expect(TreeCases.all.count >= 23)
+    }
+
     // spec-example: citation-order / an environment ends only at its own end
     @Test func `An environment ends only at its own end`() throws {
         let manuscript = try Manuscript([

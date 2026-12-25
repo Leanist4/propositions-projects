@@ -18,7 +18,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 LOCK="$HERE/cli.lock"
 DATA="${CLAUDE_PLUGIN_DATA:-}"
-REPO="Leanist4/propositions-projects"
+REPO="ManuscriptTools/manuscript-tools"
 
 [ -n "$DATA" ] || exit 0                       # not run by Claude Code as a plugin hook
 # The data directory of this plugin is named after it (propositions-<marketplace>). A shell can

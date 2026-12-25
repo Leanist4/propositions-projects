@@ -53,7 +53,7 @@ struct PhrasingTests {
 
     // spec-example: write / article.json changed after prepare, or not in the format
     @Test func `An article file that is not in the format, or changed after prepare, is refused`() throws {
-        for bad in [#"{"banned": [{"phrase": " ", "reason": "x"}]}"#, #"{"banned": {}}"#, "[]", #"{"banned": [{"phrase": "x"}]}"#, "{"] {
+        for bad in [#"{"banned": [{"phrase": " ", "reason": "x"}]}"#, #"{"banned": {}}"#, "[]", #"{"banned": [{"phrase": "x"}]}"#, "{", #"{"banned": [], "single_sentence_paragraphs": "no"}"#] {
             let box = try base.setUp()
             _ = try box.write(bad, to: "paper/propositions/article.json")
             let result = write(WriteParagraphTests.prepare, in: box)

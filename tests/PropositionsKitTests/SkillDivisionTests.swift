@@ -502,8 +502,8 @@ struct SkillSetupTests {
     ///
     /// Claude Code replaces those names only in the text of a SKILL.md when it loads it, and the
     /// Bash tool's environment holds neither. Copied from a file a skill reads later, the plugin
-    /// root falls back to a cached copy of the plugin and the launcher gets no data directory, so
-    /// the skill sets both in its own text and the setup files use what it set.
+    /// root is empty and the launcher gets no data directory, so the skill sets both in its own
+    /// text and the setup files use what it set.
     @Test func `No command in a skill-setup file names a variable only a SKILL.md gets`() throws {
         var offenders: [String] = []
         for rel in Self.setupFiles() where rel.hasSuffix(".md") {

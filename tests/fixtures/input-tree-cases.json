@@ -1,0 +1,252 @@
+{
+ "about": "The input tree of a main file, for the two readers that have to agree on it: resolve_input_tree (Python) and ReadingOrder (Swift). a.tex and b.tex exist beside the main file and hold one sentence each; gone.tex does not exist.",
+ "cases": [
+  {
+   "name": "a commented-out begin",
+   "main": "x\n%\\begin{comment}\n\\input{a}\n%\\end{comment}\ny\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a commented-out begin without an end",
+   "main": "x\n%\\begin{verbatim}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "an environment on one line",
+   "main": "\\begin{verbatim}x\\end{verbatim}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "an include after an environment on the same line",
+   "main": "\\begin{comment}ignored\\end{comment}\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "an include before an environment on the same line",
+   "main": "\\input{a}\\begin{comment}\n\\input{gone}\n\\end{comment}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a percent sign inside an environment",
+   "main": "\\begin{verbatim}\n50% \\end{verbatim}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "the end of another environment",
+   "main": "\\begin{verbatim}\n\\end{comment}\n\\input{gone}\n\\end{verbatim}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a starred environment and an end without the star",
+   "main": "\\begin{verbatim*}\n\\end{verbatim}\n\\input{gone}\n\\end{verbatim*}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "an environment and an end with a star",
+   "main": "\\begin{verbatim}\n\\end{verbatim*}\n\\input{gone}\n\\end{verbatim}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "an include inside an environment",
+   "main": "\\begin{comment}\n\\input{gone}\n\\end{comment}\n",
+   "tree": [
+    "main.tex"
+   ]
+  },
+  {
+   "name": "an include inside an environment and one in a comment on one line",
+   "main": "\\begin{verbatim} \\input{gone} \\end{verbatim} % \\input{gone}\n",
+   "tree": [
+    "main.tex"
+   ]
+  },
+  {
+   "name": "an include inside BVerbatim and minted",
+   "main": "\\begin{BVerbatim}\n\\input{gone}\n\\end{BVerbatim}\n\\begin{minted}{tex}\n\\input{gone}\n\\end{minted}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by verb",
+   "main": "Use \\verb|\\begin{comment}| here.\n\\begin{lstlisting}\nx\n\\end{lstlisting}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by lstinline",
+   "main": "\\lstinline|\\begin{verbatim}| and \\lstinline[style=x]{\\begin{comment}}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "an include quoted by verb",
+   "main": "\\verb*|\\input{gone}| \\verb+\\input{gone}+\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a percent sign quoted by verb",
+   "main": "\\verb|%| \\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a percent sign in a web address",
+   "main": "\\url{http://x/%20} \\input{a}\n\\href{http://x/%20}{text}\\input{b}\n",
+   "tree": [
+    "main.tex",
+    "a.tex",
+    "b.tex"
+   ]
+  },
+  {
+   "name": "a percent sign in a web address before an environment",
+   "main": "\\url{x%y}\\begin{comment}\n\\input{gone}\n\\end{comment}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a verb that does not close on its line",
+   "main": "\\verb|\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a line break before the word input",
+   "main": "text\\\\input{gone}\nmore\\\\\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a line break before the word begin",
+   "main": "\\\\begin{verbatim}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a line break before a comment",
+   "main": "text\\\\% \\input{gone}\n50\\% \\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "an import macro that is not followed",
+   "main": "\\subfile{x}\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by mintinline between bars",
+   "main": "\\mintinline{latex}|\\begin{comment}|\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by mintinline in braces",
+   "main": "\\mintinline[breaklines]{latex}{\\begin{comment}} then\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by Verb",
+   "main": "\\Verb|\\begin{comment}| and \\Verb*!\\begin{comment}!\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a marker quoted by Verb in braces, with options",
+   "main": "\\Verb[fontsize=\\small]{\\begin{comment}}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a command after string",
+   "main": "\\string\\begin{comment} and \\string \\input{gone}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a character after string",
+   "main": "\\string\\\\ \\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a comment after string",
+   "main": "\\string% \\input{gone}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
+   "name": "a Verb that does not close on its line",
+   "main": "\\Verb|x \\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  }
+ ]
+}

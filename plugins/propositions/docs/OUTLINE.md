@@ -190,9 +190,10 @@ When the request names the directory of the outline files, every listed
 manuscript or there is no manuscript yet, the request is the author's answer
 and the skill uses that directory. Otherwise it asks the author which
 directory to use. Outline files elsewhere in the outermost repository are then
-offered, not taken, because they can belong to another manuscript; when there
-is nothing to offer, the skill proposes a directory `propositions` beside the
-manuscript, where a ledger is put by convention. A directory in a repository
+offered, not taken, because they can belong to another manuscript; when no
+ledger names the manuscript and the request names no directory, the skill also
+offers the directory that `/propositions:prop-onboard` proposes for the ledger.
+A directory in a repository
 that does not hold the manuscript, such as a submodule that holds only
 ledgers, cannot hold the outline, and the skill asks for another. When the command that lists
 the ledgers fails, the skill stops. The path of the directory holds, below the
@@ -1322,6 +1323,7 @@ key that is not defined here is left alone.
 | `banned` | A list of phrasings that are not to appear in the article: objects with a `phrase` and a `reason`, both non-empty strings (issue #118) |
 | `destinations` | The document each part is written into: an object whose keys are parts and whose values are `{"tex": <main file>, "jsonl": <ledger>}`, paths from the directory of `article.json` (issue #120) |
 | `length` | The limit on the article's length: an object with `limit`, a whole number of words from 1 to 999999999, and optionally `parts`, the parts the limit counts, a list of one or more of `main`, `appendix`, `supplement`; without `parts` it counts `main` (issue #119) |
+| `single_sentence_paragraphs` | `true` or `false`; without the key it is `true`. `false` says that body paragraphs of one sentence are wanted as they are (issue #219) |
 
 ```json
 {"banned": [{"phrase": "clearly shows", "reason": "say what the data show"}]}
@@ -1337,6 +1339,14 @@ manuscript, for a list that changed after text was written. The comparison is li
 case does not count, a run of white space with its line breaks is one space, a LaTeX comment is
 not compared, and a phrasing does not run across an empty line. It finds the words, not the
 claim: the same thing said in other words is not found.
+
+**Paragraphs of one sentence.** By default a sentence that a skill adds goes into a paragraph that is
+already there, and `propositions single-sentence-paragraphs --tex <main file> [--jsonl <ledger>]
+[--article <file>]` lists the body paragraphs that hold one sentence. It only reports. With
+`--jsonl`, a paragraph whose text the ledger holds is counted from its propositions; every other
+paragraph is counted from the TeX and marked as an estimate. `"single_sentence_paragraphs": false`
+turns both off for this article. The command is in version 0.9.0 of the tool, which is not
+released yet; until the plugin pins that version no skill runs it.
 
 **Destinations.** The parts of an article can be different documents: the main text, an
 appendix, an online supplement, each with its own main file, ledger and structure sidecars.

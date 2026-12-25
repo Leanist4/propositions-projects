@@ -165,6 +165,23 @@ def test_one_line_verbatim_closes_on_the_same_line():
     assert "section:L3" in w
 
 
+def test_percent_inside_verbatim_does_not_hide_its_end():
+    # Inside the environment a `%` is text, so the environment ends on L2 (#94).
+    text = "\\begin{verbatim}\n50% \\end{verbatim}\n\\section{S}\nA sentence.\n"
+    assert warned([], text) == {"section:L3"}
+
+
+def test_an_environment_ends_only_at_its_own_end():
+    # The `\\section` on L3 is still inside the verbatim environment (#94).
+    text = "\\begin{verbatim}\n\\end{comment}\n\\section{X}\n\\end{verbatim}\n\\section{S}\n"
+    assert warned([], text) == {"section:L5"}
+
+
+def test_a_section_beside_an_environment_or_after_a_quoted_marker_is_seen():
+    text = "\\begin{comment}x\\end{comment}\\section{S}\n\\verb|\\begin{comment}|\n\\section{T}\n"
+    assert warned([], text) == {"section:L1", "section:L3"}
+
+
 def test_empty_corpus_has_no_sections():
     assert warned([], {}) == set()
 

@@ -48,7 +48,7 @@ plugin root, then run the lines of "The scripts" in `scripts-and-paths.md` in th
 with this skill's own lines after them:
 
 ```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/propositions-projects/propositions/*/ 2>/dev/null | sort -V | tail -1)}"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
 # here the lines of "The scripts" in scripts-and-paths.md, then:
 VERIFY="$SCRIPTS/validate-verification.py"
 for f in "$VALIDATOR" "$VSTRUCT" "$VERIFY"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
@@ -65,8 +65,8 @@ TEX="$MAIN"
 META="$LEDGER/_meta.json"   # optional, schema v1.2+
 ```
 
-Each Bash call is a new shell: begin every call below with the lines of these two blocks, with
-`LEDGER` and `MAIN` written out.
+Each Bash call is a new shell: begin every call below with `LEDGER` and `MAIN`, written out,
+and then the lines of these two blocks, which use them.
 
 This skill's own text says what it does without a ledger, in place of the stop of
 `scripts-and-paths.md`: a ledger directory without `_meta.json` is still validated (the ledger
