@@ -951,15 +951,20 @@ struct FlowMarkersOptions: ParsableCommand {
             it names by \\input or \\include, in reading order. A marker is a comment line before the \
             text of a position: % flow: <position id>, with several ids separated by a comma and a \
             space, or % flow: end. Prints one line for each of these:
-            marker: a line that begins % flow: and is of neither form, or a marker that names an id \
-            FLOW.md lacks or another marker named before;
+            marker: a comment line that begins with the word flow, in any letter case, and then has a \
+            colon or a position id, and is of neither form, or a marker that names an id FLOW.md lacks \
+            or another marker named before;
             order: a position whose marker stands out of the order of FLOW.md. A marker is taken as a \
             whole, and the positions listed are the fewest that, set aside, leave the others in order; \
             the command says when another choice would be as small;
             no marker: with --ideas, a position of those ideas that no marker names;
             outside: a run of lines of text that lies in the text of no marker, such as an abstract or \
             a heading. These are listed and are no problem;
-            not read: a line with \\import, \\subimport or \\subfile, whose file is not read.
+            not read: a command that names a file this command does not read, such as \\subfile{two} or \
+            \\input without braces, or an environment such as verbatim that has no end in its file.
+            Lines that TeX passes over hold no marker and no text: those of a comment environment, those \
+            between \\iffalse and its \\fi, and those after \\endinput or \\end{document}. A file is read \
+            once, where it is first named.
             It does not judge whether a text says what its position says, and it writes nothing.
             Exit codes: 0 nothing but lines outside; 1 any other line, or the manuscript holds no \
             marker; 2 a file or the directory cannot be read, FLOW.md or SOURCES.md is not in the \

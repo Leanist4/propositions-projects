@@ -101,7 +101,13 @@ struct FlowRuleQuestionsTests {
         #expect(Self.absent([
             "record them at once, in an entry of version 1 that names each position under Read as: and carries Applied: none",
             "When the author's words decide it, take author to decide out of the source line in the same change; taking it out has no tag of its own",
+            // The words are recorded also when a new version was asked for in the same message and is refused.
+            "or that settle content of version 1, with the words author to decide then taken out of the source line",
+            "name that content first, with this skill",
+            "Words that settle content of version 1, recorded at once in step 3, get the same first line, as a settlement",
         ], revise).isEmpty)
+        #expect(Self.absent(["first flow:flow-revise, within version 1, while version 1 has had no reading and holds content that is not yet settled"],
+                            try SecondReading.skill("flow-approve")).isEmpty)
         let head = try LedgerSkill.section(revise, from: "description: >-", to: "allowed-tools:")
         #expect(Self.absent(["a comment the author says to apply at once"], head).isEmpty, "the description does not name a comment applied at once")
     }
@@ -115,7 +121,8 @@ struct FlowRuleQuestionsTests {
         #expect(Self.absent([
             "No skill converts such a flow", "begins at version 1",
             "They are not asked of the versions of the earlier flow", "judged by what it says and not by where it stands",
-            "are not notes and are not carried over", "is changed to the id its content has in the new flow",
+            "are not notes and are not carried over",
+            "The version tags and the marks new and author to decide of the earlier flow are not carried over", "is changed to the id its content has in the new flow",
             "It stays in the earlier file, and the first entry of the new DECISIONS.md names that file",
         ], part).isEmpty)
         let table = FlowPlugin.tables(part).flatMap { $0 }

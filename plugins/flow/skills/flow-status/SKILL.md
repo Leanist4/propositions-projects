@@ -96,7 +96,7 @@ List every position whose source line holds `author to decide`, with its id. For
 
 List also every position whose source line holds a part `analogy:`, with its id and the direct evidence the part names, except one that the author has settled: an entry of `DECISIONS.md` records the author's words that the step stays as it is and names the position under `Read as:`, and no later entry records a change of that position. List the marks that are there, and do not look for steps that should have one: marking is `flow:flow-draft` and `flow:flow-revise`. An open mark is not one of the four conditions and does not change the next skill.
 
-When `CONTRIBUTIONS.md` or `DISPLAYS.md` is there, or an appendix has a note `> note: takes over:`, make the checks that the format document gives for them and list what does not agree. The tables are not one of the four conditions either: a difference is the author's to decide, in the table or in the flow.
+When `CONTRIBUTIONS.md` or `DISPLAYS.md` is there, or `FLOW.md` holds an appendix, make the checks that the format document gives for the tables and for the notes `> note: takes over:` and list what does not agree. The tables are not one of the four conditions either: a difference is the author's to decide, in the table or in the flow.
 
 ### 5. Compare with the last approval
 

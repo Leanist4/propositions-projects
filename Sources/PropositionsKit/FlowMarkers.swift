@@ -13,12 +13,13 @@ enum FlowMarkers {
         case marker([String])
         /// `% flow: end`.
         case end
-        /// A comment that begins `% flow:` and is of neither form.
+        /// A comment that begins with the word `flow` as a marker does and is of neither form.
         case malformed
         /// A line that begins with a sectioning command: it ends the text before it and is itself text.
         case section
         case text
-        /// A blank line, a comment line, or a line of an environment that prints nothing.
+        /// A blank line, a comment line, a line of an environment that prints nothing, or a line that
+        /// TeX passes over.
         case nothing
     }
 
@@ -40,27 +41,113 @@ enum FlowMarkers {
     }
 
     private static func comment(_ content: String) -> Line {
-        let after = content.dropFirst().drop { $0 == " " || $0 == "\t" }
-        guard after.hasPrefix("flow:") else { return .nothing }
         let mark = "% flow: "
-        guard content.hasPrefix(mark) else { return .malformed }
+        guard content.hasPrefix(mark) else { return isMeantAsMarker(content) ? .malformed : .nothing }
         let rest = String(content.dropFirst(mark.count))
         if rest == "end" { return .end }
         let ids = rest.components(separatedBy: ", ")
         return ids.allSatisfy(FlowID.isPosition) ? .marker(ids) : .malformed
     }
 
-    /// The kinds of the lines of one file. A line that stands inside a verbatim-like environment is
-    /// not source: a `%` there is printed, and no marker or heading stands there.
-    static func kinds(_ lines: [String]) -> [Line] {
+    /// Whether a comment that is no marker is a marker problem and not a comment of another kind:
+    /// after its `%` signs and any white space it begins with the word `flow`, in any letter case,
+    /// and then has a colon, the full-width one included, with or without white space before it, or,
+    /// after white space, a position id.
+    private static func isMeantAsMarker(_ content: String) -> Bool {
+        let after = content.drop { $0 == "%" || $0.isWhitespace }
+        guard after.prefix(4).lowercased() == "flow" else { return false }
+        let tail = after.dropFirst(4)
+        let rest = tail.drop(while: \.isWhitespace)
+        if let next = rest.first, next == ":" || next == "：" { return true }
+        guard tail.first?.isWhitespace == true else { return false }
+        var word = rest.prefix { !$0.isWhitespace && $0 != "," }
+        while word.last == "." { word.removeLast() }
+        return FlowID.isPosition(String(word))
+    }
+
+    /// The kinds of the lines of one file, and the verbatim-like environment that has no end in it, with
+    /// the line on which it begins. A line that stands inside such an environment is not source: a `%`
+    /// there is printed, and no marker or heading stands there. The lines whose numbers are in `passed`
+    /// are those that TeX passes over.
+    static func kinds(_ lines: [String], passed: IndexSet = []) -> (kinds: [Line], unclosed: (name: String, line: Int)?) {
         var environment: String?
-        return lines.map { line in
+        var begun = 0
+        let kinds = lines.enumerated().map { index, line -> Line in
             let inside = environment
             _ = LatexLine.scan(LatexLine.maskingLiteralText(line), environment: &environment)
-            guard let inside else { return kind(line) }
+            if environment != inside { begun = index + 1 }
+            if passed.contains(index + 1) { return .nothing }
+            guard let inside else {
+                // The line that opens an environment whose lines are not printed is no text either.
+                if let environment, unprinted.contains(environment),
+                   line.trimmingCharacters(in: .whitespaces).hasPrefix("\\begin{\(environment)}") { return .nothing }
+                return kind(line)
+            }
             if line.allSatisfy(\.isWhitespace) || unprinted.contains(inside) { return .nothing }
             return .text
         }
+        return (kinds, environment.map { (name: $0, line: begun) })
+    }
+
+    /// The numbers of the lines of a file that TeX passes over: those that stand whole between
+    /// `\iffalse` (or `\if0`) and its `\fi` or `\else`, and those after the line of `\endinput` or of
+    /// `\end{document}`. A command inside a definition is not carried out there, and an `\iffalse`
+    /// that nothing closes hides nothing, so that no marker is lost in silence.
+    static func passedOver(_ source: Audit.Source) -> IndexSet {
+        let code = source.code.chars, offsets = source.code.offsets
+        var passed = IndexSet()
+        var from = 0
+        for command in LatexText.commands(code) where command.start >= from {
+            let end = command.end
+            var close = end
+            switch command.name {
+            case "def", "gdef", "edef", "xdef":
+                from = LatexReading.endOfDefinition(code, from: end)
+                continue
+            case "newcommand", "renewcommand", "providecommand", "newenvironment", "renewenvironment", "let":
+                from = LatexReading.endOfArguments(code, from: end, count: CommandTable.withoutText[command.name] ?? 2)
+                continue
+            case "endinput":
+                break
+            case "end":
+                guard let (name, _) = LatexText.environmentName(code, from: end), name == "document" else { continue }
+            case "iffalse":
+                close = LatexReading.endOfConditional(code, from: end)
+            case "if" where LatexReading.isNeverTrue(code, at: end):
+                close = LatexReading.endOfConditional(code, from: end)
+            default:
+                continue
+            }
+            let line = source.line(of: offsets[command.start])
+            if command.name == "endinput" || command.name == "end" {
+                if line < source.lines.count { passed.insert(integersIn: (line + 1)...source.lines.count) }
+                break
+            }
+            guard close > end else { continue }
+            from = close
+            let start = offsets[command.start], stop = offsets[close - 1] + 1
+            for number in line...source.line(of: stop - 1) {
+                let first = source.lineStarts[number - 1]
+                let last = number < source.lineStarts.count ? source.lineStarts[number] - 1 : source.text.count
+                if (first..<last).allSatisfy({ (start..<stop).contains($0) || source.text[$0].isWhitespace }) { passed.insert(number) }
+            }
+        }
+        return passed
+    }
+
+    /// `passedOver` of each file of a manuscript. A file whose `\input` or `\include` stands on a line
+    /// that TeX passes over is passed over whole.
+    static func passedOver(_ manuscript: Audit.Manuscript) -> [IndexSet] {
+        var found: [IndexSet] = []
+        var files: [[Int]: Int] = [:]   // the prefix of the positions in a file, and its index
+        for (index, source) in manuscript.sources.enumerated() {
+            let prefix = Array(manuscript.order.position(ofFileAt: index, line: 1).dropLast())
+            files[prefix] = index
+            // The prefix is that of the including file, then the line and the number of the command there.
+            let isPassed = prefix.count >= 2 && files[Array(prefix.dropLast(2))].map { found[$0].contains(prefix[prefix.count - 2]) } == true
+            found.append(isPassed ? IndexSet(integersIn: 0...source.lines.count) : passedOver(source))
+        }
+        return found
     }
 
     /// A marker that names positions, where it stands.
@@ -83,8 +170,15 @@ enum FlowMarkers {
         var markers: [(ids: [String], line: Int)] = []
         var malformed: [Int] = []
         var outside: [Outside] = []
+        /// The verbatim-like environment that has no end in the file, and the line on which it begins.
+        var unclosed: (name: String, line: Int)?
 
-        init(_ lines: [String]) {
+        init(_ given: [String], passed: IndexSet = []) {
+            var lines = given
+            // A byte-order mark is no part of the first line.
+            if let first = lines.first, first.unicodeScalars.first == "\u{FEFF}" {
+                lines[0] = String(String.UnicodeScalarView(first.unicodeScalars.dropFirst()))
+            }
             // Whether the line lies in the text of a marker that names positions.
             var carried = false
             var run: (first: Int, last: Int)?
@@ -97,7 +191,9 @@ enum FlowMarkers {
                 if let open = run { outside.append(Outside(first: open.first, last: open.last, words: words(open.first))) }
                 run = nil
             }
-            for (index, kind) in FlowMarkers.kinds(lines).enumerated() {
+            let read = FlowMarkers.kinds(lines, passed: passed)
+            if let last = read.unclosed, !passed.contains(last.line) { unclosed = last }
+            for (index, kind) in read.kinds.enumerated() {
                 let number = index + 1
                 switch kind {
                 case let .marker(ids):
@@ -107,7 +203,11 @@ enum FlowMarkers {
                 case .end:
                     close()
                     carried = false
-                case .malformed: malformed.append(number)
+                case .malformed:
+                    // It may have been meant as the next marker, so the text after it belongs to none.
+                    close()
+                    malformed.append(number)
+                    carried = false
                 case .nothing: break
                 case .section, .text:
                     if kind == .section { carried = false }
@@ -182,7 +282,7 @@ enum FlowMarkers {
 
 extension FlowRun {
     /// `propositions flow markers`. Exit codes: 0 no problem; 1 a marker problem, a marker out of
-    /// order, a position of the range without a marker, or a file that is not read; 2 the flow or the
+    /// order, a position of the range without a marker, or a place that is not read; 2 the flow or the
     /// manuscript cannot be read, or an argument is wrong.
     public static func markers(directory: String, tex: String, ideas range: String?, workingDirectory: URL) -> CommandResult {
         let read: FlowDirectory
@@ -218,11 +318,20 @@ extension FlowRun {
         }
 
         let names = manuscript.order.files.map { CiteOrder.visible($0) }
-        let readings = manuscript.sources.map { FlowMarkers.FileReading($0.lines) }
+        let passed = FlowMarkers.passedOver(manuscript)
+        let readings = zip(manuscript.sources, passed).map { FlowMarkers.FileReading($0.lines, passed: $1) }
         func place(_ file: Int, _ line: Int) -> String { "\(names[file]):\(line)" }
         let all = readings.enumerated().flatMap { file, reading in reading.markers.map { FlowMarkers.Marker(ids: $0.ids, file: file, line: $0.line) } }
             .sorted { ReadingOrder.precedes(manuscript.order.position(ofFileAt: $0.file, line: $0.line), manuscript.order.position(ofFileAt: $1.file, line: $1.line)) }
-        let notRead = manuscript.order.skippedImports.map { "not read | \(CiteOrder.visible($0)) | a file named by a command this command does not follow" }
+        // What is not read may hold markers: files that the input tree lacks, and the lines after the
+        // start of an environment without an end.
+        let notRead = manuscript.sources.indices.flatMap { file -> [String] in
+            let unread = Placeholders.unread(in: Placeholders.Reading(manuscript.sources[file].lines), isRead: { Placeholders.isRead($0, in: manuscript) })
+                .filter { !passed[file].contains($0.line) }
+                .map { "not read | \(place(file, $0.line)) | \(CiteOrder.visible($0.command)) names a file that this command does not read" }
+            let unclosed = readings[file].unclosed.map { "not read | \(place(file, $0.line)) | \($0.name) begins here and has no end, so no marker is looked for after it" }
+            return unread + (unclosed.map { [$0] } ?? [])
+        }
         guard !all.isEmpty || readings.contains(where: { !$0.malformed.isEmpty }) else {
             return CommandResult(stdout: notRead + ["flow markers: the manuscript holds no marker"], exitCode: 1)
         }
@@ -240,7 +349,8 @@ extension FlowRun {
                 if rank[id] == nil {
                     problems.append((marker.file, marker.line, "names \(id), which \(FlowDirectory.flowFile) lacks"))
                 } else if let first = named[id] {
-                    problems.append((marker.file, marker.line, "names \(id), which the marker at \(first) names already"))
+                    let own = first == place(marker.file, marker.line)
+                    problems.append((marker.file, marker.line, own ? "names \(id) twice" : "names \(id), which the marker at \(first) names already"))
                 } else {
                     named[id] = place(marker.file, marker.line)
                     ids.append(id)
@@ -289,7 +399,7 @@ extension FlowRun {
         last += "\(problems.count) marker problem(s), \(aside) position(s) out of order, "
         if let asked { last += "\(without) without a marker in \(asked.label), " }
         last += "\(outside) run(s) of text outside the flow"
-        if !notRead.isEmpty { last += ", \(notRead.count) line(s) not followed" }
+        if !notRead.isEmpty { last += ", \(notRead.count) place(s) not read" }
         let clean = problems.isEmpty && aside == 0 && without == 0 && notRead.isEmpty
         return CommandResult(stdout: report + [last], exitCode: clean ? 0 : 1)
     }
