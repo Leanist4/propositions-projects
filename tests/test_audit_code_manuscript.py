@@ -9,6 +9,7 @@ Rule R3: code↔manuscript symbol drift.
 
 Excluded paths: manuscript/docs/rounds/, legacy/, correspondence/, references/
 """
+import importlib.util
 import json
 import os
 import subprocess
@@ -19,6 +20,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "audit-code-manuscript.py"
+PLUGIN_SCRIPT = REPO_ROOT / "plugins" / "propositions" / "scripts" / "audit-code-manuscript.py"
 
 
 def run_audit(
@@ -212,6 +214,8 @@ def test_import_alias_captured(tmp_path):
         ("analysis/latin.py", b"name = '\xff'\n"),
         ("analysis/sub/late.py", b"a = 1\nb = 2\nc = 3\nname = '\xe9'\n"),
         ("analysis/coding.py", b"# -*- coding: no-such-codec -*-\nx = 1\n"),
+        ("analysis/no_text.py", b"# coding: rot13\nx = 1\n"),
+        ("analysis/undefined.py", b"# coding: undefined\nx = 1\n"),
         ("manuscript/docs/latin.md", b"The caf\xe9 is `fit_model`.\n"),
     ],
 )
@@ -252,6 +256,58 @@ def test_a_syntax_error_and_a_link_to_nothing_do_not_stop_the_audit(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "py2.py: syntax error" in result.stderr
     assert "gone.py" in result.stderr
+
+
+def test_text_that_is_no_source_code_does_not_stop_the_audit(tmp_path):
+    """A lone surrogate, which utf-7 can write, is read but cannot be parsed."""
+    (tmp_path / "analysis").mkdir()
+    (tmp_path / "manuscript").mkdir()
+    (tmp_path / "analysis" / "half.py").write_bytes(b"# coding: utf-7\nx = '+2AA-'\n")
+    result = _run_on(tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "half.py: not valid Python" in result.stderr
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may read everything")
+@pytest.mark.parametrize("link", ["analysis/link.py", "manuscript/docs/link.md"])
+@pytest.mark.parametrize("mode", [0o000, 0o600])
+def test_a_link_into_a_closed_directory_stops_the_audit(tmp_path, link, mode):
+    closed = tmp_path / "closed"
+    closed.mkdir()
+    (closed / "target").write_text("x = 1\n")
+    for d in ("analysis", "manuscript/docs"):
+        (tmp_path / d).mkdir(parents=True)
+    (tmp_path / link).symlink_to(closed / "target")
+    closed.chmod(mode)
+    try:
+        result = _run_on(tmp_path)
+    finally:
+        closed.chmod(0o700)
+    assert (result.returncode, result.stdout) == (2, ""), result.stderr
+    assert result.stderr.startswith(f"error: cannot read {tmp_path / link}: ")
+
+
+@pytest.mark.parametrize("name, reader", [("a.py", "extract_code_symbols"), ("a.md", "extract_md_backtick_refs")])
+@pytest.mark.parametrize("call", ["stat", "open"])
+def test_a_file_the_system_refuses_is_named(tmp_path, monkeypatch, name, reader, call):
+    """The same without permissions, which do not bind root: the look at the file or its opening fails."""
+    spec = importlib.util.spec_from_file_location("audit_code", PLUGIN_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "audit_code", module)
+    spec.loader.exec_module(module)
+    path = tmp_path / name
+    path.write_text("x = 1\n")
+
+    def refuse(*args, **kwargs):
+        raise PermissionError(13, "Permission denied")
+
+    if call == "stat":
+        monkeypatch.setattr(Path, "stat", refuse)
+    else:
+        monkeypatch.setattr(module.tokenize, "open", refuse)
+        monkeypatch.setattr(Path, "read_text", refuse)
+    with pytest.raises(module.UnreadableFile, match=f"cannot read .*{name}"):
+        getattr(module, reader)(path)
 
 
 def _cli_that_finds_nothing(tmp_path: Path) -> Path:
@@ -313,3 +369,11 @@ def test_a_record_that_never_closes_does_not_hide_the_ones_after_it(tmp_path):
     bib = "@article{open_one, title={x}\n\n@software{sci_py, title={SciPy}}\n"
     _, stdout, _ = run_audit({}, {"note.md": "`sci_py`"}, tmp_path, bib_files={"refs.bib": bib})
     assert [f["severity"] for f in json.loads(stdout)["findings"]] == ["FYI"]
+
+
+def test_an_entry_that_is_never_closed_and_a_key_without_a_comma_do_not_count(tmp_path):
+    bib = '@misc{no_comma title={x}}\n@book{quo_ted, title = "a ) b"}\n@book(par_en, title = "a ) b", year=1)\n@article{open_one, title={x}\n'
+    note = "`no_comma` `quo_ted` `par_en` `open_one`"
+    _, stdout, _ = run_audit({}, {"note.md": note}, tmp_path, bib_files={"refs.bib": bib})
+    severities = {f["match"]: f["severity"] for f in json.loads(stdout)["findings"]}
+    assert severities == {"no_comma": "definite", "quo_ted": "FYI", "par_en": "FYI", "open_one": "definite"}

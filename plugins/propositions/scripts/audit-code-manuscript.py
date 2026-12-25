@@ -27,8 +27,10 @@ from __future__ import annotations
 
 import argparse
 import ast
+import errno
 import json
 import re
+import stat
 import sys
 import tokenize
 from dataclasses import asdict, dataclass
@@ -59,6 +61,17 @@ class UnreadableFile(Exception):
         super().__init__(f"cannot read {path}: {reason}")
 
 
+def _is_file(path: Path) -> bool:
+    """Whether `path` is a file; False for a directory and a link to nothing. A path the system does
+    not let us look at raises UnreadableFile: `Path.is_file` raises or says False there, by version."""
+    try:
+        return stat.S_ISREG(path.stat().st_mode)
+    except OSError as exc:
+        if exc.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP):
+            return False
+        raise UnreadableFile(path, exc) from exc
+
+
 @dataclass
 class Finding:
     rule: str
@@ -78,19 +91,23 @@ def extract_code_symbols(py_file: Path) -> set[str]:
     stderr and an empty set (fix for #42 F-Codex-F6: silent swallow previously hid
     tool errors as manuscript drift).
     """
-    if not py_file.is_file():
+    if not _is_file(py_file):
         sys.stderr.write(f"warning: {py_file}: not a file\n")
         return set()
     try:
         # As Python reads it: in the encoding the file declares, by default UTF-8.
         with tokenize.open(py_file) as fp:
             source = fp.read()
-    except (OSError, SyntaxError, UnicodeDecodeError) as exc:
+    except (OSError, SyntaxError, LookupError, ValueError) as exc:
+        # LookupError: a codec that is not one of text; ValueError: bytes outside the encoding.
         raise UnreadableFile(py_file, exc) from exc
     try:
         tree = ast.parse(source, filename=str(py_file))
     except SyntaxError as exc:
         sys.stderr.write(f"warning: {py_file}: syntax error at line {exc.lineno}: {exc.msg}\n")
+        return set()
+    except ValueError as exc:  # text that is no source code, such as a lone surrogate
+        sys.stderr.write(f"warning: {py_file}: not valid Python: {exc}\n")
         return set()
     symbols: set[str] = set()
     for node in ast.walk(tree):
@@ -134,7 +151,7 @@ def collect_all_code_symbols(code_root: Path) -> tuple[set[str], dict[str, list[
 def extract_md_backtick_refs(md_file: Path) -> list[tuple[str, int]]:
     """Return list of (identifier, line_no) for backtick code refs in markdown."""
     refs: list[tuple[str, int]] = []
-    if not md_file.is_file():
+    if not _is_file(md_file):
         return refs
     try:
         content = md_file.read_text(encoding="utf-8")
