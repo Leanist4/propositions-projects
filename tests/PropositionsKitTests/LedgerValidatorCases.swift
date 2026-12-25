@@ -74,6 +74,9 @@ extension LedgerValidatorCase {
             \\titleformat{\\section}{x}\\sectionmark
             \\\\section{Nine}
             """, prints: ["[WARN] R1.5 surjective coverage — 4 section(s)", "no prop covers section at L12: \\end{comment}\\section{Five}", "a long title a\n"], exit: 1),
+        Case(name: "R1.5 an environment that ends after a backslash", ledger: [row(1, ["location": #""L2""#])],
+             tex: "\\section{One}\nThe first claim holds.\n\\begin{verbatim}\npath C:\\\\end{verbatim}\n\\section{Two}\nMore.\n",
+             prints: ["1 section(s)", "no prop covers section at L5"], exit: 1),
         Case(name: "R1.5 sections across files", ledger: [row(1, ["location": #""L3""#])], tex: two + "\\section{Three}\n\\input{parts/b}\n", files: ["parts/a.tex": part, "parts/b.tex": "More.\n"],
              prints: ["2 section(s)", "section:L1", "section:L4"], exit: 1),
         Case(name: "R1.5 a location in a part", ledger: [row(2, ["location": #""./parts/a.tex:L1""#]), row(3, ["location": #""parts/x/../a.tex:L3""#])], tex: two, files: ["parts/a.tex": part],
@@ -142,6 +145,10 @@ extension LedgerValidatorCase {
             row(12, ["containing_block": #""""#]), row(13, ["containing_block": #""it's thm:main""#]),
         ], tex: manuscript + "\\begin{theorem}\n\n\n\\label{far}\n\\end{theorem}\n\\begin{theorem}\\label{open}\n",
              prints: ["[summary] R9 — checked=0 skipped_non_main_tex=2 skipped_malformed_loc=1", "[summary] R9 — 11 prop(s) not examined"], exit: 1),
+        Case(name: "R9 labels that do not name their environment", ledger: [
+            row(1, ["containing_block": #""eq:b""#]), row(2, ["containing_block": #""pf:a""#]), row(3, ["containing_block": #""thm:c""#]), row(4),
+        ], tex: manuscript + "\\begin{theorem}\\label{thm:a}\n\\begin{equation}\\label{eq:b}\n\\end{equation}\n\\label{thm:c}\n\\end{theorem}\n\\begin{proof}\n\\label{pf:a}\n\\end{proof}\n",
+             prints: ["[summary] R9 — checked=1", "[summary] R9 — 1 prop(s) not examined"]),
         Case(name: "R9 no environment", ledger: [row(1)], tex: "\\section{One}\nThe first claim holds.\n", prints: ["[SKIP] R9"], exit: 1),
         Case(name: "R9 an empty manuscript", ledger: [row(1)], tex: "", prints: ["[SKIP] R9", "[PASS] R1.5"], exit: 1),
         Case(name: "R9 environments under other names", ledger: [row(1, ["containing_block": #""ass:a""#, "location": #""L6""#]), row(2, ["containing_block": #""ass:b""#]), row(3, ["containing_block": #""cla:b""#])], tex: """
@@ -250,6 +257,10 @@ extension LedgerValidatorCase {
         Case(name: "a line that is no object", ledger: [row(1), "[]"], exit: 2),
         Case(name: "a proposition without an id", ledger: [row(1), row(2, ["id": nil])], exit: 2),
         Case(name: "the older layout with a proposition that is no object", ledger: [], files: ["main.json": #"{"propositions": [3]}"#], arguments: ["--json", "main.json", "--tex", "main.tex"], exit: 2),
+        Case(name: "the older layout with a proposition without an id before one that is no object", ledger: [], files: ["main.json": #"{"propositions": [{"text": "x"}, 3]}"#],
+             arguments: ["--json", "main.json", "--tex", "main.tex"], exit: 2),
+        Case(name: "the older layout with a text of propositions", ledger: [], files: ["main.json": #"{"propositions": "ab"}"#], arguments: ["--json", "main.json", "--tex", "main.tex"], exit: 2),
+        Case(name: "the older layout with an object of propositions", ledger: [], files: ["main.json": #"{"propositions": {"a": 1}}"#], arguments: ["--json", "main.json", "--tex", "main.tex"], exit: 2),
         Case(name: "the ordinals", ledger: [row(3), row(1), "//", row(2), row(4, ["containing_block": nil])], arguments: ["view-ordinal", "main.jsonl"], prints: ["P001 \(id(4))", "P004 \(id(3))"]),
         Case(name: "the ordinal of one id", ledger: four, arguments: ["view-ordinal", "./main.jsonl", "--uuid", id(3)], prints: ["P003"]),
         Case(name: "the ordinal of no id", ledger: four, arguments: ["view-ordinal", "main.jsonl", "--uuid", "x"], exit: 1),

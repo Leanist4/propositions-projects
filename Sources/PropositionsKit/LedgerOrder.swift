@@ -132,7 +132,7 @@ public enum LedgerOrder {
         let malformed = behind.map { names[$0.line]! }.filter { !retired.contains($0) }
             .map { "not judged: the place of \($0), whose retired block is not well formed" }
         for (what, passed) in [("retired", retired), ("no JSON object", others.map { "line \($0)" })] where !passed.isEmpty {
-            rule.scope.append("kept behind the proposition before it, because it is \(what): \(passed.joined(separator: ", "))")
+            rule.scope.append("kept behind the proposition before it, or at the head of the file, because it is \(what): \(passed.joined(separator: ", "))")
         }
         guard !anchors.isEmpty else {
             if malformed.isEmpty {

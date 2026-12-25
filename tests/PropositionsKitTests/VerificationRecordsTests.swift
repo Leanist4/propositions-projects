@@ -68,6 +68,8 @@ struct VerificationRecordsTests {
              records: [("proofread", "refuted", day, "\(L), {old}"), ("proofread", "supported", later, "\(L), {in}")]),
         Rule(name: "a refutation that does not say what it read", records: [("proofread", "refuted", day, L), ("proofread", "supported", later, "\(L), {in}")],
              finding: "\(derivation)=refuted; against it: L1"),
+        Rule(name: "the earlier format: replacing the latest does not bring back an older one",
+             records: [("proofread", "refuted", day, ""), ("proofread", "supported", later, ""), ("proofread", "supported", later, #"\#(L), {in}, "supersedes": ["{2}"]"#)]),
         Rule(name: "a judgement on a warning is no verdict on the proposition", records: [("human", "refuted", day, #""judges": {"check": "ledger:R4", "finding": "x"}"#)]),
     ]
 
@@ -87,6 +89,25 @@ struct VerificationRecordsTests {
         #expect(result.exitCode == 0, "\(result)")
         #expect(box.findings("not-refuted") == (rule.finding.map { ["[not-refuted] \(Case.a): \($0)"] } ?? []))
         #expect(box.findings("V1", "V2", "V4", "V6").isEmpty)
+    }
+
+    // spec-example: verification-records / a current verdict that leaves out what was found wrong
+    @Test func `A verdict that leaves out what was found wrong does not settle it`() throws {
+        func model(_ digest: String) -> String { #", {"kind": "artifact", "ref": "../model.rds", "sha256": "\#(digest)"}"# }
+        let refuted = Case.record("proofread", "refuted", ref: "1", with: "\(Case.empirical), \(try Case.reads(Case.a, Case.ledger, model(String(repeating: "0", count: 64))))")
+        func second(_ files: String, _ more: String = "") throws -> String {
+            Case.record("proofread", "supported", "2026-09-26", ref: "2", with: "\(Case.empirical), \(try Case.reads(Case.a, Case.ledger, files))\(more)")
+        }
+        let present = model(CheckReport.digest(Data("m".utf8)))
+        for (records, isAside) in [([refuted], true), ([refuted, try second("")], true), ([refuted, try second(present)], false),
+                                   ([refuted, try second("", #", "supersedes": ["\#(try Case.digest(refuted))"]"#)], false)] {
+            let box = try Case(records: records, files: ["paper/model.rds": "m"])
+            #expect(box.findings("set-aside").count == (isAside ? 1 : 0) && box.findings("not-refuted").isEmpty && box.validate().exitCode == 0, "\(records)")
+            #expect(box.findings("set-aside").allSatisfy { $0.hasPrefix("[set-aside] \(Case.a): the verdict against it on line(s) 1 is about an earlier version") })
+            let rule = try #require(try box.report()["rules"]?.array?.last)
+            #expect((rule["skipped"]?.array?.contains { $0["unit"]?.string == Case.a } == true) == isAside, "\(records)")
+            #expect((rule["examined"]?.array?.contains(.string(Case.a)) == true) == !isAside, "\(records)")
+        }
     }
 
     /// The function the outcome rules (issue 71) are to use, on its own.
@@ -127,13 +148,14 @@ struct VerificationRecordsTests {
         for change in changes {
             let box = try Case(records: [record], ledger: change.ledger, files: ["paper/main.tex": change.main ?? ""])
             #expect(box.findings("stale") == change.notes.map { "[stale] L1: \($0)" })
+            #expect(box.findings("set-aside").count == 1)
             #expect(box.validate().exitCode == 0 && box.findings("not-refuted").isEmpty)
         }
         // A file that cannot be read shows nothing, so the refutation stands.
         let box = try Case(records: [record])
         try FileManager.default.removeItem(at: box.box.root.appendingPathComponent("paper/main.tex"))
         #expect(box.findings("stale") == ["[stale] L1: manuscript '../main.tex' cannot be read, so whether it changed is not known"])
-        #expect(box.findings("not-refuted").count == 1)
+        #expect(box.findings("not-refuted").count == 1 && box.findings("set-aside").isEmpty)
     }
 
     @Test func `The records of the document are in the format`() throws {
@@ -263,6 +285,9 @@ struct VerificationRecordsTests {
         let twice = Case.record("proofread", "supported", with: Case.derivation)
         #expect(try Case(records: [twice, Case.record("proofread", "supported", with: Case.empirical)]).findings("V6").isEmpty)
         #expect(try Case(records: [twice, twice]).findings("V6").count == 1)
+        // Neither are two that only another reader, or another day of reading, tells apart.
+        let readers = ["m1", "m2"].map { Case.record("proofread", "supported", with: #""reader": {"model": "\#($0)"}"#) }
+        #expect(try Case(records: readers + [Case.record("proofread", "supported", with: #""read_at": "2026-09-24""#)]).findings("V6").isEmpty)
     }
 
     // MARK: - The report

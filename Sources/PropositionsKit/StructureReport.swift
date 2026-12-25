@@ -51,7 +51,7 @@ struct StructureReport {
     // MARK: - Units
 
     /// How the report names a unit: a proposition as every report does, a section and a paragraph by its id when
-    /// that singles it out and by its place in the list otherwise.
+    /// that singles it out and does not read like a place itself, and by its place in the list otherwise.
     private struct Names {
         let rows: [String]
         let sections: [String]
@@ -66,7 +66,7 @@ struct StructureReport {
                 var counts: [JSONKey: Int] = [:]
                 for id in ids { if let id { counts[JSONKey(id), default: 0] += 1 } }
                 return ids.enumerated().map { index, id in
-                    if let id, counts[JSONKey(id)] == 1 { return id }
+                    if let id, counts[JSONKey(id)] == 1, !CheckReport.readsAsPlace(id, word) { return id }
                     return "\(word) \(index + 1)"
                 }
             }
@@ -234,7 +234,7 @@ struct StructureReport {
         if !names.sections.isEmpty {
             sections = block("S5", .section, names.sections.enumerated().map { index, name in
                 (name, findings("S5", .section(index)), {
-                    if !usable { return .skipped("another entry makes the section list unusable, so its parent and its paragraphs were not judged") }
+                    if !usable { return .skipped("the section list is not usable, so its parent and its paragraphs were not judged") }
                     if check.paragraphs.isEmpty { return .skipped("\(Self.noParagraphs), so its boundary and its root paragraph were not judged") }
                     if let bad = check.paragraphs.first(where: { $0.section == index && $0.headIsUnusable }) {
                         return .skipped("its paragraph `\(bad.id)` has a head that is not usable, so its tree was not judged whole")
@@ -246,7 +246,7 @@ struct StructureReport {
         var paragraphs = notRun("S5", .paragraph, "structure.json has no list of paragraphs")
         if !names.paragraphs.isEmpty {
             paragraphs = self.paragraphs("S5") { index in
-                if check.paragraphs.isEmpty { return .skipped("another entry makes the paragraph list unusable, so its head was not judged") }
+                if check.paragraphs.isEmpty { return .skipped("the paragraph list is not usable, so its head was not judged") }
                 if !usable { return .skipped("\(Self.noSections), so neither the section of its head nor its tree was judged") }
                 if let bad = check.paragraphs.first(where: { $0.section == check.paragraphs[index].section && $0.headIsUnusable }) {
                     return .skipped("paragraph `\(bad.id)` of its section has a head that is not usable, so its tree was not judged whole")
@@ -260,7 +260,7 @@ struct StructureReport {
             for record in own {
                 guard let opens = record.data["opens"] else { continue }
                 guard let items = opens.array else { return .skipped("its `opens` is not a list (S3)") }
-                if !items.isEmpty { return .skipped("no item of its `opens` is an object (S3)") }
+                if !items.isEmpty, !items.contains(where: \.isObject) { return .skipped("no item of its `opens` is an object (S3)") }
             }
             return .examined
         }

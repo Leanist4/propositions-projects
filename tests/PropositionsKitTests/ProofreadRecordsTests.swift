@@ -30,7 +30,8 @@ struct ProofreadRecordsTests {
         let result = convert(box, ["--reading", "derivation", "--read-at", "2026-09-25", "--model", "m1", "--run", "r7", "--checker", "che",
                                    "--input", "manuscript=paper/main.tex"])
         #expect(result.exitCode == 0)
-        #expect(result.stderr == ["⚠ nothing shows that paper/ledger/main.jsonl is the ledger that was read; the digests are those of the ledger as it is now"])
+        #expect(result.stderr == ["⚠ nothing shows that paper/ledger/main.jsonl is the ledger that was read; the digests are those of the ledger as it is now",
+                                  "⚠ nothing shows that these files are as they were read; the digests are those of the files as they are now: manuscript ../main.tex"])
         let records = try records(result)
         #expect(records[0].members?.map(\.key) == ["prop_id", "method", "status", "checked_at", "evidence_ref", "checker", "read_at", "reader", "covers", "inputs"])
         #expect(records[0]["checked_at"]?.string == "2026-09-26" && records[0]["read_at"]?.string == "2026-09-25")
@@ -55,7 +56,8 @@ struct ProofreadRecordsTests {
         let row = Case.ledger[0].dropLast() + #", "artifacts": [{"path": "output/model.rds", "kind": "model"}]}"#
         let checklist = VerificationParityTests.line("x", tail: " (asserts: 1) [E6: compared]") + "\n" + VerificationParityTests.line("x", Case.b, "Second")
         let box = try box(checklist, ledger: [String(row), Case.ledger[1]], files: ["output/model.rds": "m"])
-        let records = try records(convert(box, ["--reading", "empirical", "--artifact-root", "."]))
+        let result = convert(box, ["--reading", "empirical", "--artifact-root", "."]), records = try records(result)
+        #expect(result.stderr.last?.hasSuffix("the digests are those of the files as they are now: artifact ../../output/model.rds") == true)
         #expect(inputs(records[0]) == ["proposition \(Case.a)", "artifact ../../output/model.rds"])
         #expect(inputs(records[1]) == ["proposition \(Case.b)"])
         #expect(records[0]["inputs"]?.array?.last?["sha256"]?.string == CheckReport.digest(Data("m".utf8)))
@@ -123,6 +125,9 @@ struct ProofreadRecordsTests {
         let dangling = try self.box(ledger: [Case.ledger[0]] + [Case.ledger[2]])
         let result = convert(dangling, ["--allow-unmatched", "--reading", "derivation"])
         #expect(result.exitCode == 1 && result.stderr.contains { $0.contains("L1: its proposition cites '\(Case.b)', which is not in the ledger") })
+        // A line out of scope was not read, so a dangling citation of its proposition does not matter.
+        let left = convert(try self.box(VerificationParityTests.line("-") + "\n", ledger: [Case.ledger[0]]), ["--reading", "derivation"])
+        #expect(left.exitCode == 0 && left.stdout.count == 1 && left.stdout[0].contains("not_attempted") && !left.stdout[0].contains("\"inputs\""))
     }
 
     @Test func `The day of the conversion is the one in Taipei`() {

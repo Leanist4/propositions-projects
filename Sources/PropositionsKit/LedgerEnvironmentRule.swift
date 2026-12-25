@@ -22,12 +22,18 @@ extension LedgerValidator {
             return
         }
 
-        // The labels inside an environment that is not bound to them: too far from its \begin, or without an \end.
-        var unbound: Set<[UInt8]> = []
+        // The labels that would name an environment and do not: the one of an environment without an \end;
+        // those of an environment whose first three lines have none; and those after the one that names it.
+        // The label of another environment inside, an equation say, is among the last two. A label never
+        // names a proof.
+        var endless: Set<[UInt8]> = [], far: Set<[UInt8]> = [], further: Set<[UInt8]> = []
         for (lines, found) in zip(files, environments) {
-            for environment in found.closed + found.unclosed {
-                let end = environment.end == 0 ? lines.count : environment.end
-                for line in lines[(environment.begin - 1)..<end] { unbound.formUnion(TheoremEnvironments.labels(line)) }
+            for environment in found.unclosed where environment.type != Array("proof".utf8) {
+                if let label = environment.label { endless.insert(label) }
+            }
+            for environment in found.closed where environment.type != Array("proof".utf8) {
+                let inside = lines[(environment.begin - 1)..<environment.end].flatMap(TheoremEnvironments.labels)
+                if environment.label == nil { far.formUnion(inside) } else { further.formUnion(inside) }
             }
         }
 
@@ -98,11 +104,15 @@ extension LedgerValidator {
         func leave(_ row: LedgerRow, block: String, label: [UInt8], isTheorem: Bool) {
             let prefix = Array(label.prefix { $0 != UInt8(ascii: ":") })
             let quoted = PythonText.repr(.string(block))
-            if unbound.contains(label) {
-                rule.skipped.append(.init(row.unit, "the environment around the label of its containing_block \(quoted) has no \\end, or has the label too far from its \\begin"))
+            if endless.contains(label) {
+                rule.skipped.append(.init(row.unit, "the environment with the label of its containing_block \(quoted) has no \\end"))
+            } else if far.contains(label) {
+                rule.skipped.append(.init(row.unit, "the label of its containing_block \(quoted) stands more than two lines after the \\begin of the environment around it"))
             } else if isTheorem || label.count > prefix.count
                         && (LedgerValidator.labelPrefixes.contains { $0.utf8.elementsEqual(prefix) } || types.contains(prefix)) {
-                rule.skipped.append(.init(row.unit, "no environment has the label of its containing_block \(quoted)"))
+                rule.skipped.append(.init(row.unit, further.contains(label)
+                    ? "the environment around the label of its containing_block \(quoted) has another label before it"
+                    : "no environment has the label of its containing_block \(quoted)"))
             } else {
                 rule.nothingToCompare.append(row.unit)
             }

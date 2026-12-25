@@ -10,7 +10,8 @@
 /// 2. `unresolved` and `not_attempted` are no verdicts: they do not count and they replace nothing.
 /// 3. A record with an input that has changed since it was read is out of date and does not count.
 /// 4. Of the records of the earlier format only the latest verdict counts: the greatest `checked_at`, and
-///    on the same day the later line. Nothing else goes by date.
+///    on the same day the later line. It is picked before the replaced records are left out, so that an
+///    earlier one does not come back when the latest is replaced. Nothing else goes by date.
 /// 5. Of the verdicts that are left the unfavourable one stands: `refuted`, then `partial`, then `supported`.
 ///
 /// A record that does not show whether its inputs are the present ones counts when it is unfavourable;
@@ -37,8 +38,9 @@ public enum VerificationVerdicts {
         public let records: [VerificationRecord]
         /// Whether one of them was made on the present inputs.
         public let isCurrent: Bool
-        /// The unfavourable records that no longer count because an input has changed, when no verdict on
-        /// the present inputs stands instead.
+        /// The unfavourable records that no longer count because an input has changed, each when no record
+        /// on the present inputs that carries the verdict lists every input it lists: a reading that leaves
+        /// one out does not show that it read the present version of what was found wrong.
         public let outdated: [VerificationRecord]
 
         public var isAgainst: Bool { status == "refuted" || status == "partial" }
@@ -75,17 +77,19 @@ public enum VerificationVerdicts {
 
     private static func verdict(of group: [VerificationRecord], replaced: Set<String>,
                                 currency: (VerificationRecord) -> Currency) -> Verdict {
-        let standing = group.filter { $0.hasVerdict && !replaced.contains($0.digest) }
+        let withVerdict = group.filter(\.hasVerdict)
         var latest: VerificationRecord?
-        for record in standing where record.isPlain && latest.map({ $0.checkedAt <= record.checkedAt }) ?? true { latest = record }
-        let judged = standing.filter { !$0.isPlain || $0.line == latest?.line }.map { (record: $0, currency: currency($0)) }
+        for record in withVerdict where record.isPlain && latest.map({ $0.checkedAt <= record.checkedAt }) ?? true { latest = record }
+        let judged = withVerdict.filter { !replaced.contains($0.digest) && (!$0.isPlain || $0.line == latest?.line) }
+            .map { (record: $0, currency: currency($0)) }
         let counted = judged.filter { $0.currency != .outdated }
         let status = ["refuted", "partial", "supported"].first { status in counted.contains { $0.record.status == status } }
         let carriers = counted.filter { $0.record.status == status }
-        let isCurrent = carriers.contains { $0.currency == .current }
+        let current = carriers.filter { $0.currency == .current }.map(\.record)
+        let outdated = judged.filter { $0.currency == .outdated && $0.record.isAgainst }.map(\.record)
         return Verdict(propID: group[0].propID, method: group[0].method, covers: group[0].covers, judges: group[0].judges,
-                       status: status, records: carriers.map(\.record), isCurrent: isCurrent,
-                       outdated: isCurrent ? [] : judged.filter { $0.currency == .outdated && $0.record.isAgainst }.map(\.record))
+                       status: status, records: carriers.map(\.record), isCurrent: !current.isEmpty,
+                       outdated: outdated.filter { old in !current.contains { $0.lists(everyInputOf: old) } })
     }
 
     /// Each `cross_model` record that names its model, with the `proofread` records whose reading it
