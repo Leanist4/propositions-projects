@@ -635,7 +635,8 @@ appendix or a range of ideas; for the sentence check and the agreement check a r
 the agreement check also the files of the manuscript, in the order they are read. When the author
 has already said all of these, do not ask. When the directory of the flow holds no `FLOW.md`, stop before any agent is dispatched: say that
 there is no flow file to read.
-A section the author names is the range from its first idea to its last. When the part the
+A section the author names is the range from its first idea to its last. A range runs in the order of
+`FLOW.md`, and not by the numbers of its ideas. When the part the
 author names holds no idea (the main sections of a flow with no idea before its first appendix
 line, or a section or an appendix without ideas), dispatch nothing and save nothing: tell the
 author that the part holds no idea. When the author asks for the whole flow, the same holds for
@@ -723,7 +724,8 @@ question a reader would ask there.
 Every point and every position of the range gets one line with `ok`, `finding` and the number of
 the item, or `cannot-tell`, against these six items and no other:
 
-1. the sentence holds one main proposition;
+1. the sentence holds one main proposition; not asked of the body of an environment, which is kept as
+   the manuscript has it;
 2. what the sentence refers to can be identified from this sentence and the ones before it;
 3. a sentence that states a gap or a criticism says what the problem is and whether the conclusion
    still holds;

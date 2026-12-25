@@ -128,14 +128,14 @@ Run `shasum -a 256 FLOW.md SOURCES.md` with the directory of the flow as the wor
 
 ### 6. Show and ask
 
-Show the author, in the reply: the directory, the version, the paths of the `FLOW.md` and the `SOURCES.md` whose values are shown, the two SHA-256 values, that the four conditions hold, the unanswered `HIGH` findings (or that there are none), the steps whose mark of support by analogy is still open, each with the direct evidence that is missing (or that there are none), any format problem found in step 2, and the checks made by reading, as in step 9. Then ask, in plain words, whether the author approves this flow, version and values as shown, and wait for the author's reply. Do not offer a list of options. When the conversation does not give the time of day, ask in the same question for the time to record, so that the approval and the time come in one reply. When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing. When the message that asked for this skill already states approval, say in the same reply that no entry is written for it: it came before the flow, its version and its two values were shown, and an approval is recorded only from the author's reply to what was shown.
+Show the author, in the reply: the directory, the version, the paths of the `FLOW.md` and the `SOURCES.md` whose values are shown, the two SHA-256 values, that the four conditions hold, the unanswered `HIGH` findings (or that there are none), the steps whose mark of support by analogy is still open, each with the direct evidence that is missing (or that there are none), the ideas that have no paragraph note in `SOURCES.md` (or that every idea has one), any format problem found in step 2, and the checks made by reading, as in step 9. Then ask, in plain words, whether the author approves this flow, version and values as shown, and wait for the author's reply. Say in the question that the reply has to say so itself, as "I approve this flow." does, because a bare "yes" does not name the flow and is not recorded. When an idea has no paragraph note, say also that `flow:flow-write` will propose paragraphs, that a note recorded after the approval ends it, and that `flow:flow-revise` settles the notes first when the author prefers that; it is the author's choice and does not prevent the approval. Do not offer a list of options. When the conversation does not give the time of day, ask in the same question for the time to record, so that the approval and the time come in one reply. When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing. When the message that asked for this skill already states approval, say in the same reply that no entry is written for it: it came before the flow, its version and its two values were shown, and an approval is recorded only from the author's reply to what was shown.
 
 ### 7. Read the author's reply (most important step)
 
 The author's reply is the message being answered. Append an entry only when it states approval of the flow that was shown. Decide by the words of the reply:
 
 - It states approval of this flow, as "I approve this flow." or "Version 4 is approved; go on to the sentences." do: go on to step 8.
-- It is one of the five statements that do not count: write no entry, and say which of the five it is.
+- It is one of the five statements that do not count: write no entry, and say which of the five it is. A bare "yes" is the second of them, since it does not name the flow: ask once more for the approval in the author's own words.
 - It approves some sections or some ideas only: write no entry, and say that an approval is of the whole flow.
 - It asks for changes: write no entry; changes are `flow:flow-revise`.
 
@@ -162,6 +162,7 @@ FLOW.md: <the SHA-256 as shown>
 SOURCES.md: <the SHA-256 as shown>
 Unanswered HIGH findings shown to the author: <list, or none>
 Supported only by analogy, shown to the author: <each id with the direct evidence that is missing, or none>
+Ideas without a paragraph note, shown to the author: <ids, or none>
 Checked by reading; no command checked any of these:
 - both files follow the format: <no problem found, or each problem with its line> (no command checked the format)
 - ids are unique: <no problem found, or the ids> (no command checked the ids)

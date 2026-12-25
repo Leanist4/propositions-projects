@@ -1,0 +1,3 @@
+- [x] 1. The port of split and merge, compared with the Python on generated articles
+- [x] 2. The refusal of the moves alone, with the places that show why
+- [x] 3. The specification, the tests, the change log and the lists of tools

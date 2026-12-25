@@ -11,6 +11,12 @@ history and the issues they name.
 
 ### Added
 
+- `propositions structure split` and `merge` are the port of `structure-batch.py` (#179): the same options and the same files.
+  With `--moves-only` they refuse while the tree is not in place, that is while a head is `pending` or the sidecars have an
+  error of a rule other than S9, and name each such place; the script carries a `pending` head along. A merge also refuses
+  batches that do not cover the ledger once, such as one an earlier split left in the directory, and an answer about the tree
+  that has no `head`, and replaces neither sidecar when one cannot be written. In the source at 0.9.0,
+  which is not released, so `propositions:prop-annotate` still calls the script and runs its two checks before it.
 - `propositions flow cite-split`, `cite-works`, `cite-quotes`, `cite-apply` and `cite-report` make the mechanical steps of a
   check of the citations of a flow (#145): one file for each section for the readers, the table of the full texts, the
   library and the bibliography, each quotation looked for on its page with `pdftotext`, citations added inside parentheses
@@ -294,6 +300,14 @@ history and the issues they name.
 
 ### Fixed
 
+- `flow`: a run of the six skills on a complete made-up article with two appendices found fourteen places without a rule
+  or with two that disagree (#178). An abstract is outside the flow; an assumption, a step of a method, an environment and a
+  statement about a figure have a role; a finding can be answered by a position added for it; a range of ideas follows the
+  order of `FLOW.md`. `flow:flow-revise` proposes the notes for paragraphs, takes the comments of one message one by one,
+  carries the sources of a content that moves, and gives a reason only where the flow holds one. `flow:flow-approve` says
+  that a bare "yes" is not recorded and names the ideas without a paragraph note. `flow:flow-sync` lists what else says what
+  a changed position said, asks about each environment by name and records its change in `WRITING.md`. `flow:flow-write`
+  keeps a locator in text that is kept, and the sentence check does not ask the body of an environment for one proposition.
 - The Swift commands end a `verbatim`, `lstlisting` or `comment` environment at `\\end{verbatim}`, a backslash
   before the command, as LaTeX and the Python tools do (#68). They took it for a line break and passed over
   the rest of the file, its `\input` and `\section` commands included. In the source at 0.9.0, which is

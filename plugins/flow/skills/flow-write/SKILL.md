@@ -137,7 +137,7 @@ Write one section first, and one that holds a citation and, when the article has
 | a page or another locator | kept in the flow; printed only in the cases the format document names |
 
 - Write the marker line before the text of each position, and `% flow: end` before a line that is text and belongs to no position. A topic sentence stands in the text of the first position of its paragraph, after the marker.
-- Where a position has text already and its content did not change, keep that text as it stands, the author's own wording included; where its content changed, change in its text only what the change of the position asks for.
+- Where a position has text already and its content did not change, keep that text as it stands, the author's own wording included; where its content changed, change in its text only what the change of the position asks for. Kept text is kept whole: a page or another locator that it prints stays, also outside the cases the format document names, and the place is listed for the author.
 - State a condition as strongly as the flow does. The differences found most often in a text written from a flow are these: a sentence that something was not done, not shown or not checked is left out; a qualification is dropped; `follows from` becomes `see also`; a claim is made stronger than its position; the model, the estimator or the case a sentence is about is lost when the sentence is shortened. Look for each of them in every paragraph.
 - When a limit of length asks for a shorter text, shorten the wording; when a condition would go, stop and put it to the author.
 - When a sentence cannot be written without a word the flow does not give, write the sentence as the flow has it and list the place for the author.
