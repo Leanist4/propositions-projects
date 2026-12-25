@@ -200,6 +200,7 @@ public enum WriteFromOutline {
         let outline: Outline
         do { outline = try Outline(directory: directory) } catch { throw fail("\(error)") }
         let outlineIDs = outline.paragraphs.compactMap { $0.value?["id"]?.string }
+        let groups = outline.groups
         let lines = try ReviseLedger.lines(ledger)
         var rows: [String] = [], problems: [String] = []
         var seen: [[UInt32]: Int] = [:]
@@ -218,7 +219,13 @@ public enum WriteFromOutline {
             }
             let matches = lines.filter { same($0.id, first) }
             let live = matches.filter { !$0.isRetired }
-            if live.count != 1 {
+            // The author took another option after the paragraph was written. Its text has to go; once
+            // it is gone and its proposition is retired, nothing is left to report.
+            let isOut = groups.isOut(outlineID)
+            if isOut, live.count == 1 {
+                problems.append("\(at): \(CiteOrder.visible(outlineID)) is in an option that was not chosen, and its paragraph is still in the manuscript")
+            }
+            if live.count != 1, !(isOut && live.isEmpty && !matches.isEmpty) {
                 problems.append("\(at): \(CiteOrder.visible(first)) is \(matches.isEmpty ? "no proposition of the ledger" : live.isEmpty ? "retired" : "the id of several lines")")
             }
             let key = ReviseLedger.key(first)

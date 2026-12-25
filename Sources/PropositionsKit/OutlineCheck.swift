@@ -340,6 +340,8 @@ public enum OutlineCheck {
                             report("the commitment \(JSONValue.quoted(commitment)) is discharged twice by one record")
                         } else if !out_, opened[JSONKey(commitment)] == nil {
                             report("discharges names \(JSONValue.quoted(commitment)), which no record that is not dropped opens on this line or an earlier one")
+                        } else if let openers = opened[JSONKey(commitment)], openers.allSatisfy({ groups.excludeEachOther(id, $0) }) {
+                            report("discharges names \(JSONValue.quoted(commitment)), which only a record in another option of the same group opens")
                         }
                     }
                 } else {

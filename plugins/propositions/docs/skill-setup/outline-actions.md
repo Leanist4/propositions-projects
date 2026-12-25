@@ -30,7 +30,8 @@ outline files (where they are, that none is a symbolic link, who writes them) ho
 
 ## What the outline actions write
 
-In the repository that holds the manuscript the outline actions write the three outline files and nothing else (and `outline-choices.jsonl`, which only revise writes).
+In the repository that holds the manuscript the outline actions write the outline files and nothing else: the three, and
+`outline-choices.jsonl`, which only revise writes.
 They do not write the manuscript, the ledger, the structure sidecars or the verification records,
 and they do not change or remove a line of `outline-approvals.jsonl`. The check and status
 actions write nothing to the repository. Temporary files go to the stage directory, which is
@@ -38,7 +39,7 @@ outside it.
 
 The `allowed-tools` of this skill spare the author a permission prompt for the tools they
 list, in the turn that starts the skill. They do not limit what those tools can do. That the
-outline actions write only the three files, and start no agent but the checker, are rules this skill follows;
+outline actions write only these files, and start no agent but the checker, are rules this skill follows;
 the guard that begins every Bash call keeps the first for the commands, and nothing but the
 rules keeps it for the Write and Edit tools (issue 85 asks whether the list should be
 narrower).
@@ -52,8 +53,8 @@ Do not write the text.
 
 This skill keeps three things, and its rules and commands are there for them.
 
-1. In the repository the outline actions together write the three outline files and no other
-   file; each skill's own text says which of them it writes.
+1. In the repository the outline actions together write the outline files (the three, and
+   `outline-choices.jsonl`) and no other file; each skill's own text says which of them it writes.
 2. It reads no file outside the repository, other than its own (the temporary files it made
    in the stage directory, and the files of this plugin), the ledgers' `_meta.json` files of
    the outermost repository the manuscript is checked out in, which it reads to find the
@@ -315,7 +316,7 @@ belongs to, and every file whose name begins with `outline-` and ends in `.jsonl
 ```bash
 ROOT='<the root, as printed>'; STAGE='<the stage directory, as printed>'
 [ "${ROOT#/}" != "$ROOT" ] && [ "${STAGE#/}" != "$STAGE" ] && [ -d "$STAGE" ] && R=$(builtin cd -P -- "$ROOT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$R" -ef "$ROOT" ] && S=$(builtin cd -P -- "$STAGE" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$S" -ef "$STAGE" ] && [ "$S" != "$R" ] && [ "${S#"$R"/}" = "$S" ] && [ -O "$S" ] && [ -n "$(find "$S" -maxdepth 0 -type d -perm 700)" ] && printf '%s\n' "$R" | cmp -s - "$S/root.txt" || { echo 'STOP a path does not begin with /, or the stage directory is not the one the first command made for this repository'; exit 1; }
-find "$R" -type f -name _meta.json -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/meta-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$S/meta-all.txt" > "$S/meta-files.txt" && jq -R -r '"\(input_line_number)\t\(tojson)"' "$S/meta-files.txt" && { while IFS= read -r L; do if jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1; then jq -s -r --arg p "$L" 'if length == 1 and (.[0] | type) == "object" then "ledger\t\($p | tojson)\tfor \(((.[0].source | objects | .file | strings) // "?") | tojson)" else "not one ledger\t\($p | tojson)" end' "$L"; else jq -n -r --arg p "$L" '"not one ledger\t\($p | tojson)"'; fi; done < "$S/meta-files.txt"; true; } && find "$R" -type f -name 'outline-*.jsonl' -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/outline-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean) | "outline file\t\(tojson)"' "$S/outline-all.txt" && echo 'ok listed'
+find "$R" -type f -name _meta.json -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/meta-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$S/meta-all.txt" > "$S/meta-files.txt" && jq -R -r '"\(input_line_number)\t\(tojson)"' "$S/meta-files.txt" && { while IFS= read -r L; do if jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1; then jq -s -r --arg p "$L" 'if length == 1 and (.[0] | type) == "object" then "ledger\t\($p | tojson)\tfor \(((.[0].source | objects | .file | strings) // "?") | tojson)" else "not one ledger\t\($p | tojson)" end' "$L"; else jq -n -r --arg p "$L" '"not one ledger\t\($p | tojson)"'; fi; done < "$S/meta-files.txt"; true; } && find "$R" -type f -name 'outline-*.jsonl' -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/outline-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean) | "outline file\t\(tojson)"' "$S/outline-all.txt" && echo 'ok listed'
 ```
 
 Only regular files are listed: a symbolic link is not followed. A path that is inside a `.git`
@@ -356,7 +357,7 @@ M='<MAIN, as the manuscript check printed it>'
 N=1
 [ "${ROOT#/}" != "$ROOT" ] && [ "${STAGE#/}" != "$STAGE" ] && { [ -z "$M" ] || [ "${M#/}" != "$M" ]; } && [ -d "$STAGE" ] && R=$(builtin cd -P -- "$ROOT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$R" -ef "$ROOT" ] && S=$(builtin cd -P -- "$STAGE" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$S" -ef "$STAGE" ] && [ "$S" != "$R" ] && [ "${S#"$R"/}" = "$S" ] && [ -O "$S" ] && [ -n "$(find "$S" -maxdepth 0 -type d -perm 700)" ] && printf '%s\n' "$R" | cmp -s - "$S/root.txt" || { echo 'STOP a path does not begin with /, or the stage directory is not the one the first command made for this repository'; exit 1; }
 [ -n "$M" ] || echo 'ok there is no manuscript yet, so no ledger names it'
-[ -n "$M" ] && L=$(sed -n "${N}p" "$S/meta-files.txt") && [ -n "$L" ] && [ -f "$M" ] && B0=$(realpath "$M") && B="$(builtin cd -P -- "${B0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${B0##*/}" && [ "$B" -ef "$M" ] && T=$(git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "${L%/*}" rev-parse --show-toplevel) && TR=$(builtin cd -P -- "$T" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$TR" -ef "$T" ] && jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1 && F=$(jq -s -r 'if length == 1 and (.[0] | type) == "object" then (.[0].source | objects | .file | strings | select(explode | all(. >= 32))) else empty end' "$L") && { [ -n "$F" ] && { { A0=$(realpath "$TR/$F" 2>/dev/null) && [ -f "$A0" ] && A="$(builtin cd -P -- "${A0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${A0##*/}" && [ "$A" -ef "$TR/$F" ] && [ "${A#"$TR"/}" != "$A" ]; } || { A0=$(realpath "$R/$F" 2>/dev/null) && [ -f "$A0" ] && A="$(builtin cd -P -- "${A0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${A0##*/}" && [ "$A" -ef "$R/$F" ] && [ "${A#"$TR"/}" != "$A" ]; }; } || A=none; } && { [ "$A" != none ] && [ "$A" -ef "$B" ] && echo 'ok this ledger names MAIN' || echo 'ok this ledger names another manuscript, or none'; }
+[ -n "$M" ] && L=$(sed -n "${N}p" "$S/meta-files.txt") && [ -n "$L" ] && [ -f "$M" ] && B0=$(realpath "$M") && B="$(builtin cd -P -- "${B0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${B0##*/}" && [ "$B" -ef "$M" ] && T=$(git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "${L%/*}" rev-parse --show-toplevel) && TR=$(builtin cd -P -- "$T" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$TR" -ef "$T" ] && jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1 && F=$(jq -s -r 'if length == 1 and (.[0] | type) == "object" then (.[0].source | objects | .file | strings | select(explode | all(. >= 32))) else empty end' "$L") && { [ -n "$F" ] && { { A0=$(realpath "$TR/$F" 2>/dev/null) && [ -f "$A0" ] && A="$(builtin cd -P -- "${A0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${A0##*/}" && [ "$A" -ef "$TR/$F" ] && [ "${A#"$TR"/}" != "$A" ]; } || { A0=$(realpath "$R/$F" 2>/dev/null) && [ -f "$A0" ] && A="$(builtin cd -P -- "${A0%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${A0##*/}" && [ "$A" -ef "$R/$F" ] && [ "${A#"$TR"/}" != "$A" ]; }; } || A=none; } && { [ "$A" != none ] && [ "$A" -ef "$B" ] && echo 'ok this ledger names MAIN' || echo 'ok this ledger names another manuscript, or none'; }
 ```
 
 A ledger names one file at most. `docs/SCHEMA.md` writes a ledger's `source.file` from the
@@ -620,7 +621,7 @@ F="$SEC"
            | select([.r | .. | (strings, (objects | keys_unsorted[])) | select(explode | any(. < 32))] | length > 0)
            | "line \(.l): a string holds a control character"),
       (.[] | select(.r | type == "object")
-           | select(.v | gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
+           | select(.v | gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
            | "line \(.l): a value is not written as JSON"),
       (.[] | select(.r | type == "object")
            | select([.r | .. | numbers | select(isinfinite)] | length > 0)
@@ -719,8 +720,13 @@ if [ ! -e "$C" ]; then echo 'ok no paragraph waits for a choice: the outline has
            | select([.r | .. | (strings, (objects | keys_unsorted[])) | select(explode | any(. < 32))] | length > 0)
            | "line \(.l): a string holds a control character"),
       (.[] | select(.r | type == "object")
-           | select(.v | gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
+           | select(.v | gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
            | "line \(.l): a value is not written as JSON"),
+      (.[] | select(.r | type == "object")
+           | select([.r | .. | numbers | select(isinfinite)] | length > 0)
+           | "line \(.l): a number is too large for jq to keep"),
+      (.[] | . as $g | "id", "options", "chosen" | . as $k | select([$g.v | scan("\"" + $k + "\"\\s*:")] | length > 1)
+           | "line \($g.l): the key \($k) is there more than once"),
       (.[] | select(.r | type == "object") | select(.r.id | type != "string" or length == 0)
            | "line \(.l): a group has no id"),
       (.[] | select(.r | type == "object") | select(.r | good | not)
@@ -738,7 +744,8 @@ if [ ! -e "$C" ]; then echo 'ok no paragraph waits for a choice: the outline has
 ' "$C"; fi
 ```
 
-It confirms that each group has an `id` of its own and two or more options, that every option names
+It confirms that each group has an `id` of its own and two or more options, that no key of a group
+is there twice, that every option names
 paragraph records of the file that do not carry `dropped`, that no paragraph is named twice, and
 that `chosen` is the number of an option. When it prints anything other than an `ok` line, treat it
 as the write check of the paragraph file. A file without a group prints `ok choices: 0 groups`.
@@ -753,7 +760,7 @@ which is never a pass: after an approval was appended it is always a mistake.
   | [ ($rows[] | select(.value | try (fromjson | type) catch "invalid" | . != "object")
                | "line \(.key + 1): not a JSON object"),
       ($rows[] | select(.value | try (fromjson | type) catch "invalid" | . == "object")
-               | select(.value | gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
+               | select(.value | gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
                | "line \(.key + 1): a value is not written as JSON") ] as $bad
   | if ($bad | length) > 0 then $bad[]
     elif ($rows | length) == 0 then "EMPTY: this file holds no record"
@@ -950,7 +957,7 @@ while a command runs.
    only to files of this list:
 
    ```bash
-   find "$R" -type f -iname '*.tex' -not -ipath '*/.git/*' -not -path $'*\n*' > "$STAGE/tex-all.txt" && { while IFS= read -r f; do if { git -c safe.bareRepository=explicit -c core.fsmonitor=false --literal-pathspecs -C "${f%/*}" ls-files --cached --others --exclude-standard --error-unmatch -- "$f" >/dev/null 2>&1 || { U=$(printf '%s' "$f" | LC_ALL=C tr 'a-zA-Z' 'A-Za-z') && [ "$U" -ef "$f" ] && git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "${f%/*}" ls-files --cached --error-unmatch -- ":(literal,icase)$f" >/dev/null 2>&1; }; } && { git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$R" check-ignore -q -- "$f" 2>/dev/null; [ "$?" != 0 ]; }; then printf '%s\n' "$f"; fi; done < "$STAGE/tex-all.txt" > "$STAGE/tex-files.txt"; } && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$STAGE/tex-files.txt" && echo 'ok files listed' || echo 'STOP the .tex files could not be listed'
+   find "$R" '(' -type f -o -type l ')' -iname '*.tex' -not -ipath '*/.git/*' -not -path $'*\n*' > "$STAGE/tex-all.txt" && { while IFS= read -r f; do if [ ! -L "$f" ] && { git -c safe.bareRepository=explicit -c core.fsmonitor=false --literal-pathspecs -C "${f%/*}" ls-files --cached --others --exclude-standard --error-unmatch -- "$f" >/dev/null 2>&1 || { U=$(printf '%s' "$f" | LC_ALL=C tr 'a-zA-Z' 'A-Za-z') && [ "$U" -ef "$f" ] && git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "${f%/*}" ls-files --cached --error-unmatch -- ":(literal,icase)$f" >/dev/null 2>&1; }; } && { git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$R" check-ignore -q -- "$f" 2>/dev/null; [ "$?" != 0 ]; }; then printf '%s\n' "$f"; fi; done < "$STAGE/tex-all.txt" > "$STAGE/tex-files.txt"; } && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$STAGE/tex-files.txt" && echo 'ok files listed' || echo 'STOP the .tex files could not be listed'
    ```
 
    The list holds every regular file inside the repository whose name ends in `.tex`, in any letter case, that git lists (a file it
@@ -989,12 +996,16 @@ while a command runs.
    of `\abstract{…}` (the apa7 class): read it there, and otherwise read nothing before
    `\begin{document}` but the title. And a manuscript can be compiled from the root of the
    repository instead of from the directory of its main file. When not one include of the
-   manuscript names a file of the list from the directory of the main file, and at least one does
-   from `ROOT`, take the names of all of them from `ROOT`, and tell the author so. The names are
+   manuscript names a file that is there from the directory of the main file, and at least one
+   names a file of the list from `ROOT`, take the names of all of them from `ROOT`, and tell the
+   author so. A file is there also when the list leaves it out, because git ignores it or it is a
+   symbolic link: read `tex-all.txt` in the stage directory, which the command above wrote and
+   which holds those too, one path on a line. A manuscript with such a file is compiled from the
+   directory of its main file, and its includes that are not in the list are recorded as not read. The names are
    taken from one of the two directories for the whole manuscript, never from one for some and from
    the other for the rest. `propositions write` takes the names from the directory of the main
-   file, so tell the author too that text cannot be written into the included files of such a
-   manuscript from its outline.
+   file, finds no such file and refuses the manuscript, so tell the author too that no paragraph
+   can be written into it from its outline.
 3. For each section and subsection, and for the abstract, write one section record: an `id`
    (`s-` and a short slug), the `heading` (for an abstract without one, "Abstract", in every language and
    whatever the page prints above it: it names the record and is not printed), and `says`, one complete sentence stating what the
@@ -1124,7 +1135,9 @@ while a command runs.
      answers as `opens` and `discharges`, as revise says ("Planned commitments"); when the author
      names none, no record carries either key. A promise the author gives no answering place for
      is named to the author again when the outline is shown. The main claim the author wants to
-     argue is a point of the paragraph that states it. Never make up a promise or a claim.
+     argue is a point of the paragraph that states it. Never make up a promise or a claim. Leave
+     this question out while the outline has no paragraph record, since only those carry the two
+     keys, and say when showing the outline that the promises are asked for with the paragraphs.
    - Whether the paragraphs are to say what they are for (`docs/OUTLINE.md`, "What a paragraph is
      for"). When the author wants it, propose `enters_with` and `hands_on` for each paragraph
      record from its points and its neighbours, `order` only where the points can stand in any
@@ -1158,14 +1171,15 @@ is the author's decision (case 2 of "Resolve paths").
 ## revise — the author's edits
 
 Change the files only as the author instructs. Start every revise with this call, and read
-and edit the two outline files under the directory it prints, by that path and no other
+and edit the section file, the paragraph file and, when there is one,
+`outline-choices.jsonl` under the directory it prints, by that path and no other
 spelling of it:
 
 ```bash
 printf 'ok outline directory: %s\n' "$O"
 ```
 
-Read both outline files first, and edit the lines concerned with the Edit tool. A file the
+Read those files first, and edit the lines concerned with the Edit tool. A file the
 author points to during a revision (a note a point now rests on) is read under the rule of
 draft, step 2: only after the manuscript check accepts it. Run the call
 again after every reply of the author, before the next edit: the reply arrives in a later
@@ -1187,7 +1201,7 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   does not define included, so it can list more than it needs to; that only rules out more ids:
 
   ```bash
-  [ -f "$SEC" ] && [ -f "$PAR" ] && jq -n -r --slurpfile a "$SEC" --slurpfile b "$PAR" --rawfile c "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" '($c | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end) as $apps | ([$a[], $b[], $apps[] | .. | objects | (.id?, .section?, .parent?, (.uses? | arrays | .[])) | strings] | unique | .[] | tojson), "ok ids listed"'
+  [ -f "$SEC" ] && [ -f "$PAR" ] && jq -n -r --slurpfile a "$SEC" --slurpfile b "$PAR" --rawfile c "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" '($c | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end) as $apps | ([$a[], $b[], $apps[] | .. | objects | (.id?, .section?, .parent?, (.uses? | arrays | .[])) | strings] | unique | .[] | tojson), "ok ids listed"'
   ```
 
   A new `id` is one that is not in that list. No `ok ids listed`: the list is not complete; do
@@ -1239,7 +1253,8 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   <kind>}`, and `discharges`, a list of commitment ids (`docs/OUTLINE.md`, "Planned
   commitments"). An id is lower-case letters, digits and hyphens, as the structure sidecars
   write it (`c-q-spacing`); choose one that no record opens yet. A commitment is opened by one
-  record; a discharge names a commitment that the same record or a record on an earlier line
+  record, except that paragraphs in different options of one group can each open it (command 0.8.1
+  does not know the groups and reports the second); a discharge names a commitment that the same record or a record on an earlier line
   opens; a record of the abstract opens none. Do not plan a commitment the author did not ask
   for: derive writes neither key, and an outline with neither key on any record is not compared
   with the text. A record that is given `dropped` loses both keys: ask the author first which
@@ -1248,8 +1263,8 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   replaces the merged records carries the `opens` and the `discharges` of all of them, each
   commitment once; in a split, ask which of the new records carries each. After any change to
   these keys, read the paragraph file once more for the two rules the write check does not
-  test: no commitment is opened by two records that are not dropped, and every discharge is on
-  the line of its opening or after it. Correct what breaks them before showing the outline.
+  test: no commitment is opened by two records that are not dropped, unless they are in different
+  options of one group, and every discharge is on the line of its opening or after it. Correct what breaks them before showing the outline.
 - **What a paragraph is for.** When the author says what question a reader brings to a paragraph,
   or what the paragraph hands on to the next, write `enters_with` and `hands_on` on its record,
   each one sentence that states no result, number or citation; and `"order": "free"` when the
@@ -1281,7 +1296,11 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   chooses, add `"chosen"`, the number of the option counted from 1, and change nothing else: the
   other paragraphs stay on their lines and are no longer in the article. Never write `chosen` without
   the author's word, and ask when it is not clear which option is meant. When the author changes the
-  choice, change the number. Tell the author about each record that names, in `uses` or `discharges`,
+  choice, change the number. First look at `outline-trace.jsonl` in the outline directory, when it is
+  there: a line of it that names a paragraph of the option given up means that this paragraph was
+  written. Name each such paragraph, and tell the author that its text is taken out of the
+  manuscript first, and its propositions retired with `/propositions:prop-sync`: no command removes
+  it, and until then the article holds both. Tell the author about each record that names, in `uses` or `discharges`,
   something of a paragraph that is now out.
   A paragraph that an option names is not merged, split, left out or moved out of the option, and
   does not lose its last point, while the group is there. Before such a change ask the author to settle
@@ -1375,7 +1394,7 @@ Without it:
 jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" --slurpfile cho "$([ -e "$CHO" ] && printf '%s' "$CHO" || printf '%s' /dev/null)" '
   def naming($ids): [.[] | select(any(.options[]?[]?; . as $p | any($ids[]; . == $p)))] | sort_by(.id);
   def unchanged($old; $new): ($old | map(del(.chosen))) == ($new | map(del(.chosen))) and ([$old, $new] | transpose | all(.[]; (.[0] | has("chosen") | not) or .[0].chosen == .[1].chosen));
-  ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
+  ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
   | ($secs[] | . as $s
       | [$pars[] | select(.section == $s.id)] as $cur
       | ($cho | naming($cur | map(.id))) as $ch
@@ -1470,7 +1489,7 @@ and for the outline as a whole, the order of its sections and the sections that 
 jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" --slurpfile cho "$([ -e "$CHO" ] && printf '%s' "$CHO" || printf '%s' /dev/null)" '
   def naming($ids): [.[] | select(any(.options[]?[]?; . as $p | any($ids[]; . == $p)))] | sort_by(.id);
   def unchanged($old; $new): ($old | map(del(.chosen))) == ($new | map(del(.chosen))) and ([$old, $new] | transpose | all(.[]; (.[0] | has("chosen") | not) or .[0].chosen == .[1].chosen));
-  ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
+  ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
   | ($secs[] | . as $s
       | [$pars[] | select(.section == $s.id)] as $cur
       | ($cho | naming($cur | map(.id))) as $ch
@@ -1621,8 +1640,8 @@ asks, through revise.
    check stops, at whichever of its steps (the write check that begins it, a list without its
    `ok` line, a checker that cannot be started), show nothing for approval and record none. An empty
    paragraph file does not stop it. Steps 5 to 9 do not run it again: the reply arrives in a later
-   call, step 8 appends only when the outline is still what was shown, and the findings shown with it
-   then still hold. After any change to the outline the approval starts again at step 1, and the
+   call, step 8 appends only when the outline is still what was shown, and the findings
+   about the outline shown with it then still hold. After any change to the outline the approval starts again at step 1, and the
    check runs again.
 4. Show the sections in the reply, each with the findings of the check on it. No finding stops an
    approval: the outline is the author's. When a section has a finding of the fifth kind, say in
@@ -1720,7 +1739,7 @@ asks, through revise.
 
    ```bash
    printf '%s\n' "$O" | cmp - "$STAGE/shown-dir.txt" && cmp "$SEC" "$STAGE/shown-sections.jsonl" && cmp "$PAR" "$STAGE/shown-paragraphs.jsonl" && cmp "$([ -e "$CHO" ] && printf '%s' "$CHO" || printf '%s' /dev/null)" "$STAGE/shown-choices.jsonl" && jq -n -c --arg at "$(date +%Y-%m-%dT%H:%M:%S%z | sed -E 's/(..)$/:\1/')" --rawfile in "$STAGE/approval-input.txt" --rawfile cur "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile shown "$STAGE/shown-ids.json" --slurpfile secs "$STAGE/shown-sections.jsonl" --slurpfile pars "$STAGE/shown-paragraphs.jsonl" --slurpfile cho "$STAGE/shown-choices.jsonl" '
-     ($cur | split("\n") | map(select(length > 0)) | all((try (fromjson | (type == "object" and (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object")))) catch false) and (gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))))) as $curok
+     ($cur | split("\n") | map(select(length > 0)) | all((try (fromjson | (type == "object" and (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object")))) catch false) and (gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))))) as $curok
      | ($in | split("\n")) as $l
      | ($shown[0] | unique) as $seen
      | (try ($l[0] | fromjson) catch null) as $first
@@ -1800,7 +1819,7 @@ manuscript).
 
 ## Hard rules
 
-- Write only the three outline files. Never the manuscript, the ledger or the sidecars.
+- Write only the three outline files and `outline-choices.jsonl`, which only revise writes. Never the manuscript, the ledger or the sidecars.
 - Never read or write an outline file outside the repository, or one that is itself a
   symbolic link.
 - Never read a manuscript for which the manuscript check did not print its `ok` line: one
