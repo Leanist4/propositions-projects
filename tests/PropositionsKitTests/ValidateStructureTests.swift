@@ -307,7 +307,7 @@ struct ValidateStructureTests {
             #expect(try MoveVocabulary.parse(text) == JSONValue.parse(written), "\(text.prefix(300))")
         }
         let vocabulary = try MoveVocabulary(shipped, name: "vocabulary.yaml")
-        #expect(vocabulary.moves.count == 25 && vocabulary.paragraphTypes.count == 16)
+        #expect(vocabulary.moves.count == 26 && vocabulary.paragraphTypes.count == 16)
         #expect(vocabulary.moves.contains(JSONKey("raise-objection")) && vocabulary.paragraphTypes.contains(JSONKey("illustration")))
     }
 }
