@@ -14,13 +14,8 @@ public enum SectionPlacement {
         "axiom", "definition", "hypothesis", "claim", "case_split", "display_equation", "restatement", "commentary",
         "example", "connective", "reference", "scope_qualifier", "result", "interpretation",
     ]
-    static let commitmentKinds: Set<String> = [
-        "question", "aim", "hypothesis", "plan", "announcement", "setup", "future_work",
-    ]
-    static let sectionRoles: Set<String> = [
-        "abstract", "introduction", "background", "formal_setup", "method", "results", "proofs", "discussion",
-        "conclusion", "appendix",
-    ]
+    static let commitmentKinds = Set(StructureVocabulary.kinds)
+    static let sectionRoles = Set(StructureVocabulary.roles)
 
     /// One line of the ledger that holds a proposition.
     struct Proposition {

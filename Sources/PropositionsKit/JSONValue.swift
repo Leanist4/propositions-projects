@@ -190,6 +190,17 @@ extension JSONValue {
         guard parser.index == parser.bytes.count else { throw JSONError(description: "text after the value") }
         return value
     }
+
+    /// The line, from 1, on which `parse` stops reading a text that is not JSON; nil for one that is.
+    static func lineOfError(_ text: String) -> Int? {
+        var parser = Parser(bytes: Array(text.utf8))
+        parser.skipSpace()
+        if (try? parser.value(depth: 0)) != nil {
+            parser.skipSpace()
+            if parser.index == parser.bytes.count { return nil }
+        }
+        return parser.bytes[..<min(parser.index, parser.bytes.count)].filter { $0 == 0x0A }.count + 1
+    }
 }
 
 private struct Parser {

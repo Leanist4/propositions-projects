@@ -4,7 +4,7 @@ import Foundation
 /// paragraph record, and the comparison of a written paragraph with them.
 enum OutlineCommitments {
     /// The kinds of the structure sidecars (`docs/STRUCTURE.md`).
-    static let kinds: Set<String> = ["question", "aim", "hypothesis", "plan", "announcement", "setup", "future_work"]
+    static let kinds = Set(StructureVocabulary.kinds)
 
     /// A commitment id as the structure sidecars write it: `[a-z0-9][a-z0-9-]{0,63}`.
     static func isID(_ text: String) -> Bool {

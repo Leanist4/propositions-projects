@@ -1012,5 +1012,6 @@ struct ValidateOptions: ParsableCommand {
         commandName: "validate",
         abstract: "Check the ledger, its sidecars and its records.",
         subcommands: [
+            ValidateStructureOptions.self,
         ])
 }
