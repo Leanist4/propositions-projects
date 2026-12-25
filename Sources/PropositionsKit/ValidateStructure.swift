@@ -169,7 +169,7 @@ struct ValidateStructureOptions: ResultCommand {
         func write(_ lines: [String], to path: String, notOver inputs: [String]) -> String? {
             func identity(_ path: String) -> [UInt64]? {
                 var info = stat()
-                return stat(resolve(path), &info) == 0 ? [UInt64(info.st_dev), UInt64(info.st_ino)] : nil
+                return stat(resolve(path), &info) == 0 ? [UInt64(truncatingIfNeeded: info.st_dev), UInt64(truncatingIfNeeded: info.st_ino)] : nil
             }
             if let target = identity(path), inputs.contains(where: { identity($0) == target }) {
                 return "the report would replace \(path), a file that was read"
