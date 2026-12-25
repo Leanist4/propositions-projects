@@ -6,9 +6,10 @@
 
 The two differ in these points and no other:
 
-- Where the script stops with a Python error and exits with 1, the command prints one line that starts with `error: ` and exits with 2: a line of the ledger that is not JSON (a comment line that starts with `//` included) or not an object, a `text` that is not a string, a `location` that is not a string and does not count as empty in Python, an `id` that is no string where a line has to name it, a ledger that begins with a byte-order mark or is not UTF-8, and a ledger that is a directory. Nothing is written then. The script empties the ledger when a string holds half of a surrogate pair; the command refuses that line.
-- `NaN`, `Infinity` and `-Infinity`, which are not JSON, are refused with exit 2; the script reads them.
-- The new ledger is written beside the old one and put in its place, with the same permission bits. A ledger that is named through a link, or that changes during the run, is not written, and the command exits with 2; the script writes through the link. When the bytes would be the same, nothing is written.
+- Where the script stops with a Python error and exits with 1, the command prints one line that starts with `error: ` and exits with 2: a line of the ledger that is not JSON (a comment line that starts with `//` included) or not an object, a `text` that is not a string, a `location` that is not a string and does not count as empty in Python, an `id` that is no string where a line has to name it, a ledger that begins with a byte-order mark or is not UTF-8, and a ledger that is a directory. For a file of the manuscript that is not UTF-8 the line starts with `✗ input-tree resolution failed: `. Nothing is written then. The script empties the ledger when a string holds half of a surrogate pair; the command refuses that line.
+- `NaN`, `Infinity` and `-Infinity`, which are not JSON, are refused with exit 2; the script reads them. So are, in rows that the script reads, a `text` that is not a string where the `location` names a file outside the input tree, an `id` that is a list, a number whose exponent has more than 15 digits, and values nested 512 deep or more.
+- The new ledger is written beside the old one and put in its place, with the same permission bits. A ledger that is named through a link, or that changes during the run, is not written, and the command exits with 2; the script writes through the link. A ledger in a directory that cannot be written is refused with exit 2, where the script writes it. Of a ledger with several names (hard links), only the name given has the new bytes afterwards, where the script changes the file under each of them. When the bytes would be the same, nothing is written.
+- A write-protected ledger is written by neither: the script stops with a Python error and exits with 1, the command says so and exits with 2, and with 0 or 1 when it has nothing to write.
 - Without `--tex` the main file is `manuscript/main.tex` in the working directory; the script takes that path in the directory of the plugin.
 - The input tree is the one of the Swift commands; the capability `multifile-manuscript-support` lists where the two readers differ. When the tree cannot be read, warnings about import macros that are not followed are not printed before the error, and a file that cannot be read is named without the reason the system gives.
 - A line number in a stored `location` that is too large for a 64-bit integer counts as no location.
@@ -45,9 +46,15 @@ The two differ in these points and no other:
 
 ##### Example: where the script stops with a Python error
 
-- **GIVEN** a ledger whose first line is `// a comment`, `[1]`, a row with `NaN`, with half of a surrogate pair, with the id `1`, with a `text` that is `null` or with the location `5`, or a ledger that begins with a byte-order mark or is not UTF-8
+- **GIVEN** a ledger whose first line is `// a comment`, `[1]`, a row with `NaN`, with half of a surrogate pair, with the id `1`, with a `text` that is `null` (its location naming a file outside the tree or not), with the id `["a"]`, with a number whose exponent has 16 digits or with the location `5`, or a ledger that begins with a byte-order mark or is not UTF-8
 - **WHEN** the command runs on it
 - **THEN** it prints one line that starts with `error: `, exits with 2, and the ledger is as it was
+
+##### Example: a ledger that is write-protected
+
+- **GIVEN** a ledger with a location that has drifted, whose permissions let nobody write it, and a user who is not the superuser
+- **WHEN** the command runs on it
+- **THEN** it says that the ledger is write-protected, exits with 2, and the ledger is as it was; with `--dry-run` it exits with 0
 
 ##### Example: a ledger that is a link
 
@@ -79,7 +86,9 @@ The Swift package SHALL hold one list of the commands and environments whose tex
 
 `refresh-prop-locations.py` knows all of these but `\Verb` and `\mintinline`, and the Python reader of the input tree all but `\let`. The package `fancyvrb` defines `\Verb` and the package `minted` defines `\mintinline`, and both quote their text as `\verb` does; `\let` carries nothing out. So the list holds all of them, and the commands that read a manuscript changed as follows. `propositions locations` takes a delimiter quoted by `\Verb` or `\mintinline` for text. The input tree does not follow an `\input` that `\let` names. The audits, `cite-check`, `single-sentence-paragraphs` and the checks that look for definitions in the source do not read a command quoted by `\Verb` or `\mintinline`, or written after `\string`, and read on after a `%` quoted there.
 
-How the text is found stays with each reader. The reader of the input tree reads one line at a time and takes only what closes on that line. After `\url` and `\path`, only `propositions locations` accepts another delimiter than a brace, as the script does; for the others that would take the coordinates of the `\path` of TikZ for an address, and what follows a `%` after them for text. `propositions placeholders` takes the environments from the list and keeps a reader of its own for the commands, because it leaves out only what is surely a comment, as its capability states. It too takes a command after `\string` for typeset.
+How the text is found stays with each reader. The reader of the input tree reads one line at a time and takes only what closes on that line. After `\url` and `\path`, only `propositions locations` accepts another delimiter than a brace, as the script does; for the others that would take the coordinates of the `\path` of TikZ for an address, and what follows a `%` after them for text. `propositions placeholders` takes the environments from the list and keeps a reader of its own for the commands, because it leaves out only what is surely a comment, as its capability states. It too takes a command after `\string` for typeset, and follows no `\input` that `\let` names.
+
+Two limits are known. A name after `\let` is read as letters only, so that `\let\@old=$` is taken for the name `\@` and the meaning `o`, and the `$` for one that opens math; the script reads it so too. And `\Verb` with the option `commandchars` carries out commands in its text, which the readers take for text all the same.
 
 #### Scenario: A command is in the list
 

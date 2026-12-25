@@ -166,6 +166,10 @@ public enum LocationRefresh {
         }
 
         if !dryRun, Data(written.utf8) != snapshot.data {
+            // The rename below asks for no permission on the ledger itself; the script does.
+            guard access(ledger.path, W_OK) == 0 || errno != EACCES && errno != EROFS else {
+                return stop("the ledger is write-protected; nothing was written")
+            }
             do {
                 if !(try LedgerOrder.write(Data(written.utf8), to: ledger, replacing: snapshot)) {
                     out.append("[warn] the ledger was replaced, but its directory could not be synced")

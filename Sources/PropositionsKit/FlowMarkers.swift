@@ -325,8 +325,9 @@ extension FlowRun {
             .sorted { ReadingOrder.precedes(manuscript.order.position(ofFileAt: $0.file, line: $0.line), manuscript.order.position(ofFileAt: $1.file, line: $1.line)) }
         // What is not read may hold markers: files that the input tree lacks, and the lines after the
         // start of an environment without an end.
+        let filesNotRead = Placeholders.unread(manuscript, manuscript.sources.map { Placeholders.Reading($0.lines) })
         let notRead = manuscript.sources.indices.flatMap { file -> [String] in
-            let unread = Placeholders.unread(in: Placeholders.Reading(manuscript.sources[file].lines), isRead: { Placeholders.isRead($0, in: manuscript) })
+            let unread = filesNotRead[file]
                 .filter { !passed[file].contains($0.line) }
                 .map { "not read | \(place(file, $0.line)) | \(CiteOrder.visible($0.command)) names a file that this command does not read" }
             let unclosed = readings[file].unclosed.map { "not read | \(place(file, $0.line)) | \($0.name) begins here and has no end, so no marker is looked for after it" }

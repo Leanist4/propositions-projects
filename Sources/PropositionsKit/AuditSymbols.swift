@@ -140,7 +140,7 @@ enum AuditSymbols {
         unit.examined = [CheckReport.article]
         unit.scope = [
             "paths that end in \(extensions.map { "." + $0 }.joined(separator: ", "))",
-            "in every file of the input tree: running text, \\texttt, \\url, \\path, \\nolinkurl, \\href, \\verb, \\lstinline and verbatim-like environments",
+            "in every file of the input tree: running text, \\texttt, \\url, \\path, \\nolinkurl, \\href, \\verb, \\Verb, \\lstinline, \\mintinline and verbatim-like environments",
             "not in comments, citation keys, or the arguments by which a command names a file, a package or a label",
         ]
         for source in manuscript.sources {

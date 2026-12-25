@@ -181,6 +181,9 @@ struct LocationsTests {
         ("{\"id\":\"a\",\"text\":\"x=1.\",\"v\":\"\\ud800\"}", "line 1 of the ledger is not JSON"),
         ("{\"id\":1,\"text\":\"x=1.\"}", "the proposition on line 1 of the ledger has no id that is a string"),
         ("{\"id\":\"a\",\"text\":null}", "the text on line 1 of the ledger is not a string"),
+        ("{\"id\":\"a\",\"text\":null,\"location\":\"gone.tex:L1\"}", "the text on line 1 of the ledger is not a string"),
+        ("{\"id\":[\"a\"],\"text\":\"x=1.\"}", "the proposition on line 1 of the ledger has no id that is a string"),
+        ("{\"id\":\"a\",\"text\":\"x=1.\",\"v\":1e-1234567890123456}", "line 1 of the ledger is not JSON"),
         ("{\"id\":\"a\",\"text\":\"x=1.\",\"location\":5}", "the location on line 1 of the ledger is not a string"),
         ("\u{FEFF}{\"id\":\"a\",\"text\":\"x=1.\"}", "the ledger begins with a byte-order mark, or is not UTF-8"),
     ])
@@ -220,6 +223,29 @@ struct LocationsTests {
         #expect(run([]).stderr.last == "error: the ledger is named through a link; nothing was written. Name the file itself")
         #expect(run([]).exitCode == 2)
         #expect(try String(contentsOf: link, encoding: .utf8).contains("\"L1\""))
+    }
+
+    // spec-example: location-refresh / a ledger that is write-protected
+    @Test(.disabled(if: geteuid() == 0, "the superuser writes a file whatever its permissions"))
+    func `A write-protected ledger is not written`() throws {
+        let directory = try Self.directory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Self.write(Case("\nx=1.\n", [Self.row("a", "x=1.", "L1")]), to: directory)
+        let ledger = directory.appendingPathComponent("l.jsonl"), before = try Data(contentsOf: ledger)
+        #expect(chmod(ledger.path, 0o444) == 0)
+        func run(_ more: [String]) -> CommandResult {
+            PropositionsCLI.run(["locations", "--jsonl", "l.jsonl", "--tex", "main.tex"] + more, workingDirectory: directory)
+        }
+        #expect(run(["--dry-run"]).exitCode == 0)
+        let result = run([])
+        #expect(result.stderr.last == "error: the ledger is write-protected; nothing was written" && result.exitCode == 2)
+        #expect(try Data(contentsOf: ledger) == before)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted() == ["l.jsonl", "main.tex"])
+        // A location that is right leaves nothing to write.
+        #expect(chmod(ledger.path, 0o644) == 0)
+        #expect(run([]).exitCode == 0)
+        #expect(chmod(ledger.path, 0o444) == 0)
+        #expect(run([]).exitCode == 0)
     }
 
     // MARK: - One list of literal commands

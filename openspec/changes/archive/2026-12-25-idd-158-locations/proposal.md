@@ -29,10 +29,11 @@
 - `multifile-manuscript-support`, `citation-order`: an `\input` that `\let` names
 - `manuscript-audit`: what `\Verb`, `\mintinline`, `\string` and `\let` quote
 - `cite-check`: a citation after `\Verb`, and a citation command after `\string`
+- `placeholders`: an `\input` that `\let` names, and a use of the new name
 
 ## Impact
 
-- Affected specs: `location-refresh`, `multifile-manuscript-support`, `citation-order`, `manuscript-audit`, `cite-check`
+- Affected specs: `location-refresh`, `multifile-manuscript-support`, `citation-order`, `manuscript-audit`, `cite-check`, `placeholders`
 - Affected code:
   - New: Sources/PropositionsKit/LatexLiteral.swift, Sources/PropositionsKit/LocationScan.swift, Sources/PropositionsKit/LocationDelimiters.swift, Sources/PropositionsKit/LocationFinder.swift, Sources/PropositionsKit/LocationRefresh.swift, Sources/PropositionsKit/TextFinder.swift, Sources/PropositionsKit/MatchText.swift, Sources/PropositionsKit/MappedText.swift, tests/PropositionsKitTests/LocationsTests.swift
   - Modified: Sources/PropositionsKit/AuditSource.swift, Sources/PropositionsKit/ReadingOrder.swift, Sources/PropositionsKit/Placeholders.swift, Sources/PropositionsKit/CLI.swift, plugins/propositions/scripts/refresh-prop-locations.py, tests/PropositionsKitTests/CiteCheckNotReadTests.swift, tests/test_refresh_prop_locations.py, .claude/rules/swift-is-the-implementation-language.md, CHANGELOG.md

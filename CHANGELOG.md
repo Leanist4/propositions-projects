@@ -378,7 +378,8 @@ history and the issues they name.
   (#158); the reader of the input tree and the reader of the audits each had their own. The audits,
   `cite-check` and `single-sentence-paragraphs` now take what `\Verb` and `\mintinline` quote, and the token
   after `\string`, for text, so that `cite-check` lists a citation after `\Verb|50%|`, which it named as not
-  read before; and no command follows an `\input` that `\let` names (`\let\read=\input`).
+  read before; and no command follows an `\input` that `\let` names (`\let\read=\input`):
+  those that say which files were not read name each use of the new name.
 - The descriptions of `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize` send a
   request to outline or reorder the paper to `prop-outline-draft`, and those of `prop-outline-draft` and
   `prop-outline-revise` send the order of the ledger's lines to `prop-annotate` (#82).
