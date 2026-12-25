@@ -13,8 +13,18 @@ enum BibFile {
         /// The family name of the first author or, without one, of the first editor, without markup.
         var firstFamily: String? {
             guard let names = fields["author"] ?? fields["editor"] else { return nil }
-            let first = BibFile.split(names, at: " and ").first ?? names
-            let trimmed = first.trimmingCharacters(in: .whitespacesAndNewlines)
+            return Self.family(BibFile.split(names, at: " and ").first ?? names)
+        }
+
+        /// The family names of all of them; `and others` names nobody.
+        var families: [String] {
+            guard let names = fields["author"] ?? fields["editor"] else { return [] }
+            return BibFile.split(names, at: " and ").filter { $0.trimmingCharacters(in: .whitespacesAndNewlines) != "others" }
+                .compactMap { Self.family($0) }.filter { !$0.isEmpty }
+        }
+
+        private static func family(_ name: String) -> String? {
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
             // A name in braces of its own is one name, such as that of an organization.
             if trimmed.hasPrefix("{"), trimmed.hasSuffix("}"), BibFile.closes(trimmed) { return BibFile.plain(trimmed) }
             let parts = BibFile.split(trimmed, at: ",")

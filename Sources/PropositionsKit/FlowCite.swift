@@ -19,6 +19,8 @@ enum FlowCite {
     ]
     /// The verdicts that can come with a changed content.
     static let changing: Set<String> = ["needs a place", "needs a citation"]
+    /// The verdicts that say a work supports the position, and so need a quotation of it.
+    static let supported: Set<String> = changing.union(["complete"])
 
     /// A position as the two files give it.
     struct Position {
@@ -111,10 +113,16 @@ enum FlowCite {
         return Int(number.literal)
     }
 
-    /// A file read as JSON, or why it cannot be.
+    /// A file read as JSON, or why it cannot be. An object that gives one key twice says two things.
     static func json(_ url: URL, shown: String) -> Result<JSONValue, FlowDirectory.Failure> {
         guard let text = Audit.text(of: url) else { return .failure(FlowDirectory.Failure(messages: ["cannot read \(CiteOrder.visible(shown))"])) }
-        do { return .success(try JSONValue.parse(text)) } catch {
+        do {
+            let value = try JSONValue.parse(text), twice = CiteCheck.keysWrittenTwice(value)
+            guard twice.isEmpty else {
+                return .failure(FlowDirectory.Failure(messages: twice.map { "\(CiteOrder.visible(shown)): the key \(JSONValue.quoted($0)) is written twice in one object" }))
+            }
+            return .success(value)
+        } catch {
             return .failure(FlowDirectory.Failure(messages: ["\(CiteOrder.visible(shown)) is not JSON: \((error as? JSONError)?.description ?? "\(error)")"]))
         }
     }
@@ -131,23 +139,32 @@ enum FlowCite {
         var author: String?
         var year: String?
         var title: String?
+        /// The family names of all authors, as far as they are known.
+        var authors: [String] = []
 
         /// The names a reader can call the work by.
         var names: [String] { [citekey, bibkey].compactMap { $0 } }
 
+        /// Whether two full texts, or two entries of the library, are of one entry of the bibliography.
+        func isSameEntry(as other: Work) -> Bool { (bibkey != nil && bibkey == other.bibkey) || (citekey != nil && citekey == other.citekey) }
+
         var json: JSONValue {
-            object([("file", file), ("sha256", sha256), ("citekey", citekey), ("bibkey", bibkey), ("author", author), ("year", year), ("title", title)]
-                .map { ($0.0, $0.1.map { JSONValue.string($0) } ?? .null) })
+            let texts: [(String, String?)] = [("file", file), ("sha256", sha256), ("citekey", citekey), ("bibkey", bibkey), ("author", author), ("year", year), ("title", title)]
+            var members: [(String, JSONValue?)] = []
+            for (name, text) in texts { members.append((name, text.map { JSONValue.string($0) } ?? JSONValue.null)) }
+            members.append(("authors", JSONValue.array(authors.map { JSONValue.string($0) })))
+            return object(members)
         }
 
-        init(file: String? = nil, sha256: String? = nil, citekey: String? = nil, bibkey: String? = nil, author: String? = nil, year: String? = nil, title: String? = nil) {
+        init(file: String? = nil, sha256: String? = nil, citekey: String? = nil, bibkey: String? = nil, author: String? = nil, year: String? = nil, title: String? = nil, authors: [String] = []) {
             (self.file, self.sha256, self.citekey, self.bibkey, self.author, self.year, self.title) = (file, sha256, citekey, bibkey, author, year, title)
+            self.authors = authors
         }
 
         init(_ value: JSONValue) {
             func text(_ key: String) -> String? { value[key]?.nonEmptyString }
             self.init(file: text("file"), sha256: text("sha256"), citekey: text("citekey"), bibkey: text("bibkey"),
-                      author: text("author"), year: text("year"), title: text("title"))
+                      author: text("author"), year: text("year"), title: text("title"), authors: (value["authors"]?.array ?? []).compactMap(\.nonEmptyString))
         }
     }
 
@@ -158,6 +175,8 @@ enum FlowCite {
         let title: String?
         let year: String?
         let author: String?
+        /// The family names of the authors that have a name here.
+        let authors: [String]
         let dois: [String]
         let sources: Set<String>
 
@@ -166,10 +185,12 @@ enum FlowCite {
             citekey = key
             title = value["title"]?.nonEmptyString
             year = integer(value["year"]).map(String.init) ?? value["year"]?.nonEmptyString ?? value["date"]?.nonEmptyString.flatMap(BibFile.year)
-            let first = value["authors"]?.array?.first
             // An author known to the library by a key only has no name here.
-            author = (first?.nonEmptyString ?? first?["literal"]?.nonEmptyString)
-                .map { BibFile.Record(key: "", fields: ["author": $0]).firstFamily ?? $0 }
+            let families = (value["authors"]?.array ?? []).map { item in
+                (item.nonEmptyString ?? item["literal"]?.nonEmptyString).map { BibFile.Record(key: "", fields: ["author": $0]).firstFamily ?? $0 }
+            }
+            author = families.first ?? nil
+            authors = families.compactMap { $0 }
             dois = (value["doi"]?.array?.compactMap(\.nonEmptyString) ?? [value["doi"]?.nonEmptyString].compactMap { $0 }).compactMap(BibFile.doi)
             sources = Set(((value["akashic"]?["sources"] ?? value["sources"])?.array ?? []).compactMap(\.nonEmptyString))
         }
@@ -194,7 +215,8 @@ enum FlowCite {
     static func works(files: [(name: String, sha256: String)], library: [LibraryEntry], bib: [BibFile.Record]) -> (works: [Work], problems: [String]) {
         var problems: [String] = []
         var used = Set<Int>()
-        /// The entry of the article's bibliography for a work: by DOI, and otherwise by title and year.
+        /// The entry of the article's bibliography for a work: by DOI, and otherwise by title and year. Two
+        /// different DOIs are two works, whatever their titles say.
         func record(_ entry: LibraryEntry) -> Int? {
             var found = bib.indices.filter { bib[$0].doi.map(entry.dois.contains) == true }
             if found.isEmpty, let title = entry.title.map(BibFile.folded), !title.isEmpty {
@@ -203,6 +225,9 @@ enum FlowCite {
                     guard let a = bib[index].year, let b = entry.year else { return true }
                     return a == b
                 }
+                let other = found.filter { bib[$0].doi != nil && !entry.dois.isEmpty }
+                problems += other.map { "\(entry.citekey): \(bib[$0].key) has its title, and another DOI" }
+                found.removeAll { other.contains($0) }
             }
             if found.count > 1 {
                 problems.append("\(entry.citekey): \(found.count) entries of the bibliography fit: \(found.map { bib[$0].key }.joined(separator: ", "))")
@@ -223,43 +248,38 @@ enum FlowCite {
             if let match { used.insert(match) } else { problems.append("\(entry.citekey): not in the bibliography of the article") }
             let own = match.map { bib[$0] }
             works.append(Work(file: file.name, sha256: file.sha256, citekey: entry.citekey, bibkey: own?.key,
-                              author: own?.firstFamily ?? entry.author, year: own?.year ?? entry.year, title: own?.title ?? entry.title))
+                              author: own?.firstFamily ?? entry.author, year: own?.year ?? entry.year, title: own?.title ?? entry.title,
+                              authors: own.map(\.families) ?? entry.authors))
         }
         for (index, own) in bib.enumerated() where !used.contains(index) {
-            works.append(Work(bibkey: own.key, author: own.firstFamily, year: own.year, title: own.title))
+            works.append(Work(bibkey: own.key, author: own.firstFamily, year: own.year, title: own.title, authors: own.families))
         }
         return (works, problems)
     }
 
     // MARK: quotations
 
-    /// Letters and digits in lower case. Line ends, hyphens and ligatures differ between a page and a
-    /// quotation of it. A minus sign before a number and a point inside one are kept: without them
-    /// `-0.45` and `0.45`, or `12.3` and `123`, would be the same.
-    static func letters(_ text: String) -> [Character] {
-        let chars = Array(text.precomposedStringWithCompatibilityMapping.lowercased())
-        let minus: Set<Character> = ["-", "\u{2212}", "\u{2013}", "\u{2010}", "\u{2011}"]
-        func digit(_ index: Int) -> Bool { chars.indices.contains(index) && chars[index].isNumber }
-        var out: [Character] = []
-        for (index, ch) in chars.enumerated() {
-            if ch.isLetter || ch.isNumber { out.append(ch) }
-            else if ch == ".", digit(index - 1), digit(index + 1) { out.append(".") }
-            else if minus.contains(ch), digit(index + 1) || (chars.indices.contains(index + 1) && chars[index + 1] == "." && digit(index + 2)),
-                    index == 0 || !(chars[index - 1].isLetter || chars[index - 1].isNumber || chars[index - 1].isNewline) { out.append("-") }
-        }
-        return out
+    /// A text as the matcher of `cite-check` compares it (`CiteCheck.FullTexts.normalized`): white space and
+    /// the hyphens inside words do not count, and every other mark does, so that `-0.45` and `0.45`, or
+    /// `12.3` and `123`, differ wherever a line ends. Here the letter case does not count either, and the
+    /// marks a PDF and a typed quotation write differently have one form: a minus sign and a dash are a
+    /// hyphen, and quotation marks are straight.
+    static func plain(_ text: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        for scalar in text.lowercased().unicodeScalars { scalars.append(marks[scalar] ?? scalar) }
+        return CiteCheck.FullTexts.normalized(String(scalars))
     }
 
-    static func holds(_ page: [Character], _ quote: [Character]) -> Bool {
-        guard let first = quote.first, page.count >= quote.count else { return false }
-        for start in 0...(page.count - quote.count) where page[start] == first {
-            if page[start..<(start + quote.count)].elementsEqual(quote) { return true }
-        }
-        return false
-    }
+    private static let marks: [Unicode.Scalar: Unicode.Scalar] = [
+        "\u{2012}": "-", "\u{2013}": "-", "\u{2014}": "-", "\u{2212}": "-",
+        "\u{2018}": "'", "\u{2019}": "'", "\u{2032}": "'", "\u{02BC}": "'",
+        "\u{201C}": "\"", "\u{201D}": "\"", "\u{201E}": "\"", "\u{AB}": "\"", "\u{BB}": "\"",
+    ]
 
-    /// A shorter quotation is found on almost any page by chance.
+    /// The letters and digits a quotation has at least: a shorter one is found on almost any page by chance.
     static let minimumQuote = 10
+
+    static func isLongEnough(_ quote: String) -> Bool { quote.filter { $0.isLetter || $0.isNumber }.count >= minimumQuote }
 
     /// The pages of a PDF, each as `pdftotext` gives it: with the layout kept, and in reading order.
     /// A page of two columns is read right in only one of the two.
@@ -268,45 +288,80 @@ enum FlowCite {
         let order: [String]
         var count: Int { max(layout.count, order.count) }
 
-        init(layout: [String], order: [String]) { (self.layout, self.order) = (layout, order) }
+        /// The same pages as they are compared.
+        private let plain: [[String]]
 
-        func texts(_ page: Int) -> [String] { [layout, order].compactMap { (1...max(1, $0.count)).contains(page) && !$0.isEmpty ? $0[page - 1] : nil } }
+        init(layout: [String], order: [String]) {
+            (self.layout, self.order) = (layout, order)
+            plain = [layout, order].map { $0.map { FlowCite.plain($0) } }
+        }
 
-        /// Whether the quotation is on the page or begins there and runs on to the next.
-        func holds(_ quote: [Character], on page: Int) -> Bool {
-            guard page >= 1, page <= count else { return false }
-            return [layout, order].contains { text in
-                guard page <= text.count else { return false }
-                let here = FlowCite.letters(text[page - 1])
-                if FlowCite.holds(here, quote) { return true }
-                guard page < text.count else { return false }
-                let next = FlowCite.letters(text[page])
-                let joined = here.suffix(quote.count - 1) + next.prefix(quote.count - 1)
-                return FlowCite.holds(Array(joined), quote)
+        func texts(_ page: Int) -> [String] { [layout, order].filter { page >= 1 && page <= $0.count }.map { $0[page - 1] } }
+
+        /// Whether the quotation, as `FlowCite.plain` gives it, begins on the page; it may run on to the next.
+        func holds(_ quote: String, on page: Int) -> Bool {
+            !quote.isEmpty && plain.contains { text in
+                guard page >= 1, page <= text.count else { return false }
+                return CiteCheck.FullTexts.pages(holding: quote, in: Array(text[(page - 1)..<min(page + 1, text.count)])).first == 1
             }
+        }
+
+        /// Whether the page bears this printed number: it stands at the beginning or the end of a line of
+        /// the page, or the number before or after it stands so on the page before or after. The first
+        /// page of an article often has none.
+        func isPrinted(_ number: String, on page: Int) -> Bool {
+            func bears(_ number: String, _ page: Int) -> Bool {
+                texts(page).contains { text in
+                    text.split(whereSeparator: \.isNewline).contains { line in
+                        let words = line.split(whereSeparator: \.isWhitespace)
+                            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-\u{2013}\u{2014}|\u{B7}")).lowercased() }.filter { !$0.isEmpty }
+                        return words.first == number || words.last == number
+                    }
+                }
+            }
+            if bears(number.lowercased(), page) { return true }
+            guard let value = Int(number), (1...9_999_999).contains(value), page >= 1, page <= count else { return false }
+            return (value > 1 && bears(String(value - 1), page - 1)) || bears(String(value + 1), page + 1)
         }
     }
 
     /// Reads the text of a PDF. A test gives its own.
     typealias Reader = @Sendable (URL) -> Result<Pages, ReadFailure>
-    enum ReadFailure: Error, Equatable { case noProgram, unreadable }
+    enum ReadFailure: Error, Equatable { case noProgram, unreadable, slow }
+
+    /// The seconds one run of `pdftotext` may take.
+    static let patience = 120
+
+    /// What a program prints; it is ended when it takes longer than `seconds`.
+    static func output(of arguments: [String], within seconds: Int) -> Result<Data, ReadFailure> {
+        let process = Process(), pipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = arguments
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        do { try process.run() } catch { return .failure(.noProgram) }
+        let running = process.processIdentifier
+        let end = DispatchWorkItem { _ = kill(running, SIGKILL) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(seconds), execute: end)
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        end.cancel()
+        if process.terminationReason == .uncaughtSignal { return .failure(process.terminationStatus == SIGKILL ? .slow : .unreadable) }
+        if process.terminationStatus == 127 { return .failure(.noProgram) }
+        return process.terminationStatus == 0 ? .success(data) : .failure(.unreadable)
+    }
 
     /// `pdftotext` of Poppler, run once for each of the two ways of reading a page.
     static let pdftotext: Reader = { url in
         var texts: [[String]] = []
         for flags in [["-layout"], []] {
-            let process = Process(), pipe = Pipe()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
             // The path is absolute, so a file whose name begins with a hyphen is no option.
-            process.arguments = ["pdftotext", "-q", "-enc", "UTF-8"] + flags + [url.standardizedFileURL.path, "-"]
-            process.standardOutput = pipe
-            process.standardError = FileHandle.nullDevice
-            process.standardInput = FileHandle.nullDevice
-            do { try process.run() } catch { return .failure(.noProgram) }
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            if process.terminationStatus == 127 { return .failure(.noProgram) }
-            guard process.terminationStatus == 0 else { return .failure(.unreadable) }
+            let data: Data
+            switch FlowCite.output(of: ["pdftotext", "-q", "-enc", "UTF-8"] + flags + [url.standardizedFileURL.path, "-"], within: FlowCite.patience) {
+            case let .failure(failure): return .failure(failure)
+            case let .success(found): data = found
+            }
             // Each page ends with a form feed.
             var pages = String(decoding: data, as: UTF8.self).split(separator: "\u{0C}", omittingEmptySubsequences: false).map(String.init)
             if pages.last?.allSatisfy(\.isWhitespace) == true { pages.removeLast() }

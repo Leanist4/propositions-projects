@@ -27,9 +27,9 @@ struct FlowCiteTests {
     static let files = ["doe.pdf": Data("the bytes of doe".utf8), "harbour.pdf": Data("the bytes of harbour".utf8)]
     static let pages: [String: FlowCite.Pages] = [
         "doe.pdf": FlowCite.Pages(
-            layout: ["Title page", "The most cross-\nings a ferry can run in one day is two (21) and the fare falls by \u{2212}0.45 euros", "The proof goes on over the page to a sec-"],
-            order: ["Title page", "The most crossings a ferry can run in one day is two (21)", "The proof goes on over the page to a sec-", "ond ferry and its timetable. Table 3 lists the winter."]),
-        "harbour.pdf": FlowCite.Pages(layout: ["left column  right column", ""], order: ["The second ferry was with-\ndrawn on 4 March.", ""]),
+            layout: ["Title page", "236\nThe most cross-\nings a ferry can run in one day is two (21) and the fare falls by \u{2212}0.45 euros", "The proof goes on over the page to a sec-"],
+            order: ["Title page", "236\nThe most crossings a ferry can run in one day is two (21)", "The proof goes on over the page to a sec-", "ond ferry and its timetable. Table 3 lists the winter.\n238"]),
+        "harbour.pdf": FlowCite.Pages(layout: ["left column  right column", ""], order: ["12\nThe second ferry was with-\ndrawn on 4 March.", ""]),
     ]
     static let reader: FlowCite.Reader = { url in pages[url.lastPathComponent].map { .success($0) } ?? .failure(.unreadable) }
 
@@ -145,6 +145,7 @@ struct FlowCiteTests {
         ("a ferry can run in one day is three", 2, "not found"),
         ("falls by -0.45 euros", 2, "on the page"),
         ("falls by 0.45 euros", 2, "not found"),
+        ("run in one day is two, and the fare", 2, "not found"),
         ("is two", 2, "the quotation is too short to look for"),
         ("a ferry can run in one day is two", 9, "the file has 4 pages"),
     ])
@@ -185,6 +186,129 @@ struct FlowCiteTests {
         try box.write(Self.answer(box, #"{"id": "B1.1", "verdict": "fine"}, {"id": "K3.1", "verdict": "complete"}"#), to: "answers/appendix-b.json")
         #expect(Self.quotes(box).stderr == ["flow cite-quotes: appendix-b.json: B1.1: \"fine\" is not one of the nine verdicts", "flow cite-quotes: appendix-b.json: K3.1: no position of appendix-b"])
         #expect(try !box.names().contains("results.json"))
+        // A verdict that a work supports the position rests on a quotation of it.
+        for verdict in ["complete", "needs a citation"] {
+            let content = verdict == "complete" ? "" : #", "content": "One ferry runs at most two crossings a day (Doe, 1983).""#
+            try box.write(Self.answer(box, "{\"id\": \"B1.1\", \"verdict\": \"\(verdict)\"\(content)}"), to: "answers/appendix-b.json")
+            #expect(Self.quotes(box).stderr == ["flow cite-quotes: appendix-b.json: B1.1: \"\(verdict)\" says that a work supports the position, and needs a citation with a quotation"])
+        }
+        try box.write(Self.answer(box, #"{"id": "B1.1", "verdict": "no source", "verdict": "exempt: structure"}"#), to: "answers/appendix-b.json")
+        #expect(Self.quotes(box).stderr == ["flow cite-quotes: appendix-b.json: the key \"verdict\" is written twice in one object"])
+        #expect(try !box.names().contains("results.json"))
+    }
+
+    @Test func `The results of other sections are not lost`() throws {
+        let box = try Self.ready()
+        #expect(Self.quotes(box).exitCode == 0)
+        let before = try box.text("results.json")
+        #expect(Self.quotes(box, only: ["appendix-b"]) == CommandResult(stderr: ["flow cite-quotes: results.json holds the results of section-2 too, which would be lost: leave out --section, or give another --out"], exitCode: 2))
+        #expect(try box.text("results.json") == before)
+    }
+
+    /// The first line of the results of one answer for `B1.1`.
+    static func first(_ position: String, works: ((String) -> String)? = nil) throws -> String {
+        let box = try ready()
+        if let works { try box.write(works(box.text("works.json")), to: "works.json") }
+        try box.write(answer(box, position), to: "answers/appendix-b.json")
+        return quotes(box, only: ["appendix-b"]).stdout.first ?? ""
+    }
+
+    @Test func `A minus sign counts at the beginning of a line too`() {
+        let pages = FlowCite.Pages(layout: ["the fare falls by\n\u{2212}0.45 euros in 5-10 of the years"], order: [])
+        #expect(pages.holds(FlowCite.plain("falls by -0.45 euros"), on: 1) && !pages.holds(FlowCite.plain("falls by 0.45 euros"), on: 1))
+        #expect(pages.holds(FlowCite.plain("in 5\u{2013}10 of the"), on: 1) && !pages.holds(FlowCite.plain("in 510 of the years"), on: 1))
+    }
+
+    @Test func `The printed page is the number on the page of the file`() throws {
+        let position = #"{"id": "B1.1", "verdict": "complete", "citations": [{"work": "doe-1983", "quote": "a ferry can run in one day is two", "page": 2, "printed": "PRINTED"}]}"#
+        #expect(try Self.first(position.replacingOccurrences(of: "PRINTED", with: "236")).hasPrefix("flow cite-quotes: "))
+        #expect(try Self.first(position.replacingOccurrences(of: "PRINTED", with: "23")) == "citation | B1.1 | doe-1983, page 2 | on the page; the number 23 is not printed on the page, nor the next number on the page beside it")
+        // A page without a number, beside one that has the next.
+        let pages = FlowCite.Pages(layout: ["The first page", "Journal of Ferries   237", "- 238 -"], order: [])
+        #expect(pages.isPrinted("236", on: 1) && pages.isPrinted("237", on: 2) && pages.isPrinted("238", on: 3) && !pages.isPrinted("235", on: 1) && !pages.isPrinted("236", on: 3))
+    }
+
+    @Test func `A place in the text that no locator gives is named`() throws {
+        let position = #"{"id": "B1.1", "verdict": "needs a citation", "content": "One ferry runs at most two crossings a day (Doe, 1983, Table 3, p. 238).", "citations": [{"work": "doe-1983", "quote": "ferry and its timetable. Table 3 lists", "page": 4, "printed": "238", "locator": "Table 3"}]}"#
+        #expect(try Self.first(position) == "content | B1.1 | Page 238 is in no locator")
+        #expect(try Self.first(position.replacingOccurrences(of: #""locator": "Table 3""#, with: #""locator": "Table 3, p. 23""#)).hasPrefix(#"citation | B1.1 | doe-1983, page 4 | on the page; the place "Table 3, p. 23" is not in the content"#))
+        let two = position.replacingOccurrences(of: "Table 3, p. 238", with: "Table 3; Zed, 1990")
+        #expect(try Self.first(two) == "content | B1.1 | (Zed, 1990) cites a work without a quotation")
+        #expect(try Self.first(two.replacingOccurrences(of: #""content":"#, with: #""missing": ["Zed (1990)"], "content":"#)).hasPrefix("flow cite-quotes: "))
+        // The place of another work, and a place of a kind that is not compared.
+        let other = position.replacingOccurrences(of: "(Doe, 1983, Table 3, p. 238)", with: "(Doe, 1983; Harbour Office, 2025, Table 3)")
+        #expect(try Self.first(other) == #"citation | B1.1 | doe-1983, page 4 | on the page; the place "Table 3" does not stand with the author and the year of the work"#)
+        let section = position.replacingOccurrences(of: "Table 3, p. 238", with: "Section 3").replacingOccurrences(of: #""locator": "Table 3""#, with: #""locator": "Section 3""#)
+        #expect(try Self.first(section) == #"citation | B1.1 | doe-1983, page 4 | on the page; the place "Section 3" holds more than pages and numbered things such as tables, which are all that is checked"#)
+    }
+
+    @Test func `Two full texts of one work are told apart by the file`() throws {
+        let position = #"{"id": "B1.1", "verdict": "complete", "citations": [{"work": "doe-1983", "quote": "a ferry can run in one day is two", "page": 2}]}"#
+        let second: (String) -> String = { $0.replacingOccurrences(of: "\"works\": [", with: "\"works\": [{\"file\": \"preprint.pdf\", \"sha256\": \"0\", \"citekey\": \"doe1983most\", \"bibkey\": \"doe-1983\"},") }
+        #expect(try Self.first(position, works: second) == "citation | B1.1 | doe-1983, page 2 | more than one full text or work of that name: file has to say which")
+        #expect(try Self.first(position.replacingOccurrences(of: #""page": 2"#, with: #""page": 2, "file": "doe.pdf""#), works: second).hasPrefix("flow cite-quotes: "))
+    }
+
+    // MARK: places and works
+
+    @Test(arguments: [
+        ("p. 236", ["Page 236"], []), ("pp. 236, 240", ["Page 236", "Page 240"], []), ("pp. 236-238", ["Page 236", "Page 238"], []),
+        ("Tables 3 and 4", ["Table 3", "Table 4"], []), ("Tables 3-5, p. xii", ["Table 3", "Table 4", "Table 5", "Page xii"], []),
+        ("Eq. (21)", ["Equation 21"], []), ("Theorem B.1", ["Theorem b.1"], []), ("Theorems B.1-B.3", ["Theorem b.1", "Theorem b.3"], ["b.1-b.3"]), ("p. 236 ff.", ["Page 236"], ["ff"]), ("chap. 4", [], ["chap", "4"]), ("p.", [], ["p"]),
+    ] as [(String, [String], [String])])
+    func `A place is read whole, and what is none is named`(locator: String, places: [String], other: [String]) {
+        let found = FlowCite.places(in: locator, lists: true)
+        #expect(found.places.map(\.shown) == places && found.other == other, "\(found)")
+    }
+
+    @Test func `A numbered thing is found on a page by its whole word`() {
+        let theorem = FlowCite.Place(kind: "theorem", number: "3"), table = FlowCite.Place(kind: "table", number: "4")
+        #expect(!FlowCite.stands(theorem, on: ["the 3 groups"]) && FlowCite.stands(theorem, on: ["THEOREM 3. Two crossings"]))
+        #expect(FlowCite.stands(table, on: ["Tables 3 and 4 list"]) && !FlowCite.stands(table, on: ["Table 3, 4 ferries"]) && !FlowCite.stands(table, on: ["Table 4.1"]))
+    }
+
+    static let doe = FlowCite.Work(file: "doe.pdf", bibkey: "doe-1983", author: "Doe", year: "1983", authors: ["Doe", "Roe"])
+    static let harbour = FlowCite.Work(file: "harbour.pdf", bibkey: "harbour", author: "Harbour Office", year: "2025", authors: ["Harbour Office"])
+
+    // spec-example: flow-citations / what a citation may add
+    @Test(arguments: [
+        ("as shown (Doe, 1983).", "as shown (Doe, 1983, p. 236).", true),
+        ("as Doe (1983) shows.", "as Doe (1983, p. 236) shows.", true),
+        ("as shown.", "as shown (see Doe & Roe, 1983a, p. 236; Harbour Office, 2025).", true),
+        ("as shown (Doe, 1983).", "as shown (Doe, 1983, pp. 236, 240).", false),
+        ("as shown (Doe, 1983).", "as shown (Doe, 1983, p. 23).", false),
+        ("as shown (Doe, 1983, Table 3).", "as shown (Doe, 1983, Tables 3 and 4).", false),
+        ("as shown (Doe, 1983).", "as shown (Doe, 1983, p. 236; Zed, 1990).", false),
+        ("as shown (Doe, 1983).", "as shown (Doe, 1983, p. 236; Zed, 1983).", false),
+        ("as shown.", "as shown (Harbour Office, 2025, p. 236).", false),
+        ("as shown (Doe, 1983).", "as shown (Doe, 1983, p. 236, on calm days).", false),
+        ("as shown.", "as shown (p. 236).", false),
+    ])
+    func `Only what a quotation stands for is added`(old: String, new: String, taken: Bool) {
+        let citations: [(work: FlowCite.Work, locator: String?)] = [(Self.doe, "p. 236"), (Self.harbour, nil)]
+        #expect(FlowCite.unchecked(old: old, new: new, citations: citations, works: [Self.doe, Self.harbour]).isEmpty == taken)
+    }
+
+    @Test(arguments: [
+        ("Doe (1983)", true), ("Doe and Roe (1979, 1983)", true), ("as he does in 1983", false), ("Does (1983)", false), ("Doe (1990) and Zed (1983)", false),
+        ("Harbour Office (2025) and 1983", false),
+    ])
+    func `A work is cited by its author as a whole word and by the year after it`(text: String, cited: Bool) {
+        #expect(FlowCite.cited(Self.doe, in: FlowCite.tokens(Array(text)), works: [Self.doe, Self.harbour]).isEmpty != cited)
+    }
+
+    @Test func `An entry with another DOI is another work, also under one title and year`() {
+        let bib = BibFile.records(Array("@article{a, title = {Ferries}, year = 1983, doi = {10.1000/other}}\n@article{b, title = {Boats}, year = 1983}"))
+        let library = FlowCite.library(#"[{"citekey": "one", "title": "Ferries", "year": 1983, "doi": ["10.1000/one"], "sources": ["sha256:1"]}, {"citekey": "two", "title": "Boats", "year": 1983, "doi": ["10.1000/two"], "sources": ["sha256:2"]}]"#)
+        let table = FlowCite.works(files: [("1.pdf", "1"), ("2.pdf", "2")], library: library ?? [], bib: bib)
+        #expect(table.works.map(\.bibkey) == [nil, "b", "a"])
+        #expect(table.problems == ["one: a has its title, and another DOI", "one: not in the bibliography of the article"])
+    }
+
+    @Test func `A program that does not end is ended`() {
+        #expect(FlowCite.output(of: ["sleep", "30"], within: 1) == .failure(.slow))
+        #expect(FlowCite.output(of: ["printf", "page"], within: 30) == .success(Data("page".utf8)))
+        #expect(FlowCite.output(of: ["no-program-of-this-name"], within: 30) == .failure(.noProgram))
     }
 
     @Test func `A changed answer is named when the results are made again`() throws {
@@ -257,6 +381,20 @@ struct FlowCiteTests {
         #expect(entry == CommandResult(stderr: ["flow cite-apply: DECISIONS.md holds no entry headed 2026-12-09, version 3"], exitCode: 2))
     }
 
+    @Test func `A work without a quotation is not written, and one the content does not cite is named`() throws {
+        func dry(_ from: String, _ to: String) throws -> CommandResult {
+            let box = try Self.ready(section: Self.section2.replacingOccurrences(of: from, with: to))
+            _ = Self.quotes(box)
+            try box.write(#"{"apply": ["K3.2"], "leave": [{"id": "K3.3", "why": "later"}]}"#, to: "decisions.json")
+            return box.run(["cite-apply", ".", "--results", "results.json", "--decisions", "decisions.json"])
+        }
+        #expect(try dry("2025, p. 12)", "2025, p. 12; Zed, 1990)") == CommandResult(stderr: ["flow cite-apply: K3.2: (Zed, 1990) belongs to no work with a quotation that was found"], exitCode: 2))
+        let second = #""locator": "p. 12"}, {"work": "doe-1983", "quote": "a ferry can run in one day is two", "page": 2}"#
+        let result = try dry(#""locator": "p. 12"}"#, second)
+        #expect(result.exitCode == 1 && result.stdout.first == "not recorded | K3.2 | doe-1983: the content does not cite it by its first author and year", "\(result)")
+        #expect(result.stdout.contains("sources | K3.2 | cited work: harbour2025; cited work: harbour, p. 12; v3: reworded (2026-12-02, version 3)"), "\(result)")
+    }
+
     // MARK: cite-report
 
     // spec-example: flow-citations / the parts of the report
@@ -265,7 +403,8 @@ struct FlowCiteTests {
         _ = Self.quotes(box)
         let report = box.run(["cite-report", "--results", "results.json"])
         #expect(report.stdout.filter { $0.hasPrefix("## ") } == ["## Positions that say more than their source", "## Not checked against a full text", "## Each position", "## Each citation", "## Works"])
-        for line in ["| B1.1 | Doe says it of calm days only. |", "| K3.3 | Lost (2001) |", "| harbour | Harbour Office | 2025 | Timetables of March |",
+        #expect(report.exitCode == 1)
+        for line in ["| B1.1 | Doe says it of calm days only. |", "| K3.3 | Lost (2001) | not read in full |", "| B1.1 |  | weaker source, without a quotation |", "| harbour | Harbour Office | 2025 | Timetables of March |",
                      "| K3.3 | doe-1983 | 2 | 236 | Eq. 21, p. 236 | on the page |"] {
             #expect(report.stdout.contains(line), "\(report.stdout)")
         }
@@ -288,7 +427,7 @@ struct FlowCiteTests {
         pdf += "7 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj\ntrailer <</Root 1 0 R/Size 8>>\n%%EOF\n"
         let file = try box.write(Data(pdf.utf8), to: "-ferry.pdf")
         let pages = try FlowCite.pdftotext(file).get()
-        #expect(pages.count == 2 && pages.holds(FlowCite.letters("second ferry was withdrawn"), on: 2) && !pages.holds(FlowCite.letters("second ferry was withdrawn"), on: 1))
+        #expect(pages.count == 2 && pages.holds(FlowCite.plain("second ferry was withdrawn"), on: 2) && !pages.holds(FlowCite.plain("second ferry was withdrawn"), on: 1))
         try box.write("no PDF", to: "other.pdf")
         #expect(FlowCite.pdftotext(box.url.appendingPathComponent("other.pdf")) == .failure(.unreadable))
     }

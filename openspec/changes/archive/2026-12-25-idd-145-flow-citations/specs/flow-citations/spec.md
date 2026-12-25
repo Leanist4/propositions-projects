@@ -19,7 +19,7 @@
 
 ### Requirement: A full text is matched by its bytes and never by a key
 
-`propositions flow cite-works --library <file> --bib <file> --fulltext <directory> [--out <file>]` SHALL match each PDF of the directory with the entry of the library whose `akashic.sources` holds `sha256:` and the SHA-256 of the file. The library is read as the command line of the bibliography prints it, the JSON of `akashic get-entry --json`: a list, one object, or one object on each line, each with a `citekey`; this command reads no store of a library itself. An entry SHALL be matched with the one of the BibTeX file that has the same DOI, compared without its address and in lower case; when none has, with the one whose title has the same letters and digits and whose year does not differ. A key SHALL NOT be compared, since one key can stand for another work. Where several fit, none SHALL be chosen. The command SHALL print the table and one line `not matched` for each full text and entry without a match, and SHALL list each entry of the BibTeX file without a full text. Braces of the BibTeX file SHALL be matched character by character.
+`propositions flow cite-works --library <file> --bib <file> --fulltext <directory> [--out <file>]` SHALL match each PDF of the directory with the entry of the library whose `akashic.sources` holds `sha256:` and the SHA-256 of the file. The library is read as the command line of the bibliography prints it, the JSON of `akashic get-entry --json`: a list, one object, or one object on each line, each with a `citekey`; this command reads no store of a library itself. An entry SHALL be matched with the one of the BibTeX file that has the same DOI, compared without its address and in lower case; when none has, with the one whose title has the same letters and digits and whose year does not differ. Two entries that both have a DOI, and not the same, SHALL NOT be matched, whatever their titles say; the command SHALL name them. A key SHALL NOT be compared, since one key can stand for another work. Where several fit, none SHALL be chosen. The command SHALL print the table and one line `not matched` for each full text and entry without a match, and SHALL list each entry of the BibTeX file without a full text. Braces of the BibTeX file SHALL be matched character by character.
 
 #### Scenario: A title with braces inside braces
 
@@ -32,12 +32,13 @@
 | ----------------------- | ------------------------------- | ------ |
 | the SHA-256 is in the sources of `doe1983most` | `10.1000/abc.1` and `https://doi.org/10.1000/ABC.1` | matched with `doe-1983` |
 | the SHA-256 is in the sources of `harbour2025` | no DOI; the same title and the year 2025 | matched with `harbour` |
+| the SHA-256 is in the sources of `one` | the same title and year, and two different DOIs | `not matched`: another DOI |
 | no entry holds the SHA-256 | none | `not matched`; the file stays in the table without a work |
 | none: there is no PDF | `lost2001` is only in the BibTeX file | in the table, without a full text |
 
 ### Requirement: A reader answers for every position, with one of nine verdicts
 
-The answer of a reader SHALL be a JSON object with `flow`, the SHA-256 of the `FLOW.md` that was read, and `positions`, one object for each position of the section with `id`, `verdict` and, as the verdict needs them, `note`, `content` (the content of the position with the citation, its lines separated by line ends), `citations` and `missing` (works the text names and nobody could read in full). A citation SHALL give `work` (the citekey or the BibTeX key), `quote` (the words of the work, verbatim), `page` (the page of the file, counted from 1) and, when they are known, `printed` (the number printed on that page) and `locator` (the place as the content prints it). `content` SHALL go with the verdicts `needs a place` and `needs a citation` and with no other. The verdict SHALL be one of nine: four for a position that needs no source, and five others.
+The answer of a reader SHALL be a JSON object with `flow`, the SHA-256 of the `FLOW.md` that was read, and `positions`, one object for each position of the section with `id`, `verdict` and, as the verdict needs them, `note`, `content` (the content of the position with the citation, its lines separated by line ends), `citations` and `missing` (works the text names and nobody could read in full). A citation SHALL give `work` (the citekey or the BibTeX key), `quote` (the words of the work, verbatim), `page` (the page of the file, counted from 1) and, when they are known, `printed` (the number printed on that page), `locator` (the place as the content prints it) and `file` (the name of the PDF). A work with more than one full text, or a name that stands for more than one work, needs `file`. The verdicts `complete`, `needs a place` and `needs a citation` say that a work supports the position, so an answer that gives one of them without a citation SHALL be refused. `content` SHALL go with the verdicts `needs a place` and `needs a citation` and with no other. The verdict SHALL be one of nine: four for a position that needs no source, and five others.
 
 #### Scenario: A position without an answer
 
@@ -60,7 +61,7 @@ The answer of a reader SHALL be a JSON object with `flow`, the SHA-256 of the `F
 
 ### Requirement: Only a finished answer is taken
 
-`propositions flow cite-quotes` SHALL take one answer for each section with positions, or for each section named by `--section`, under its final name `<section>.json`. A reader writes to `<section>.json.partial` and renames the file when it is finished: that a file is there, or can be parsed, does not show that it is finished. While an answer is missing, or a file `.partial` for it is there, the command SHALL refuse and SHALL name each section it waits for. It SHALL refuse an answer that is not in its form or whose `flow` is not the SHA-256 of `FLOW.md` as it is now. The results SHALL hold the SHA-256 of each answer; when results are there already, the command SHALL name each answer that differs from the one taken before and each verdict that changed, and SHALL then replace them.
+`propositions flow cite-quotes` SHALL take one answer for each section with positions, or for each section named by `--section`, under its final name `<section>.json`. A reader writes to `<section>.json.partial` and renames the file when it is finished: that a file is there, or can be parsed, does not show that it is finished. While an answer is missing, or a file `.partial` for it is there, the command SHALL refuse and SHALL name each section it waits for. It SHALL refuse an answer that is not in its form, that writes one key twice in one object, or whose `flow` is not the SHA-256 of `FLOW.md` as it is now. The results SHALL hold the SHA-256 of each answer; when results are there already, the command SHALL name each answer that differs from the one taken before and each verdict that changed, and SHALL then replace them. With `--section` it SHALL refuse to replace results that hold another section, which would be lost.
 
 #### Scenario: A reader who goes on writing
 
@@ -75,11 +76,12 @@ The answer of a reader SHALL be a JSON object with `flow`, the SHA-256 of the `F
 | nothing for `appendix-b` | refused: no answer |
 | `appendix-b.json`, whose `flow` is another SHA-256 | refused: the answer is about another text |
 | `appendix-b.json`, with the verdict `fine` | refused: not one of the nine verdicts |
+| `appendix-b.json`, with the verdict `complete` and no citation | refused: the verdict needs a quotation |
 | `appendix-b.json` and `section-2.json`, both in their form | taken |
 
 ### Requirement: Each quotation is looked for on the page given for it
 
-The text of a page SHALL be what `pdftotext` of Poppler gives for it, read twice, with the layout kept and in reading order, since a page of two columns is read right in only one of the two. Quotation and page SHALL be compared by their letters and digits in lower case, with compatibility forms resolved, so that line ends, hyphens and ligatures do not count; a minus sign that stands before a number and a point inside one SHALL count. A quotation MAY begin on the page and run on to the next. The result SHALL be `on the page`, `on page <number>` for the page before or after it, `not found`, or the reason why it could not be looked for: a quotation of fewer than 10 letters and digits, a page the file does not have or that holds no text, or a work without a full text. A file whose SHA-256 is not that of the table SHALL be refused. The command SHALL say nothing about whether the quotation supports the position.
+The text of a page SHALL be what `pdftotext` of Poppler gives for it, read twice, with the layout kept and in reading order, since a page of two columns is read right in only one of the two. Quotation and page SHALL be compared as the capability `cite-check` compares a passage with a full text: compatibility forms resolved, white space and the hyphens inside words left out, and every other mark kept, so that line ends and ligatures do not count, and a minus sign counts wherever it stands. Letter case SHALL NOT count here, and a minus sign and a dash SHALL be compared as a hyphen, and curved quotation marks as straight ones. A quotation MAY begin on the page and run on to the next. The result SHALL be `on the page`, `on page <number>` for the page before or after it, `not found`, or the reason why it could not be looked for: a quotation of fewer than 10 letters and digits, a page the file does not have or that holds no text, a file `pdftotext` cannot read or does not finish in 120 seconds, a name that stands for no work or for more than one, or a work without a full text. A file whose SHA-256 is not that of the table SHALL be refused. The command SHALL say nothing about whether the quotation supports the position.
 
 #### Scenario: A quotation over the end of a line
 
@@ -94,13 +96,13 @@ The text of a page SHALL be what `pdftotext` of Poppler gives for it, read twice
 | the same | 3 | `on page 2` |
 | `goes on over the page to a second ferry`, which begins on page 3 and ends on page 4 | 3 | `on the page` |
 | `a ferry can run in one day is three` | 2 | `not found` |
-| `falls by 0.45 euros`, where the page has a minus sign before the number | 2 | `not found` |
+| `falls by 0.45 euros`, where the page has a minus sign before the number, also at the beginning of a line | 2 | `not found` |
 | `is two` | 2 | `the quotation is too short to look for` |
 | `a ferry can run in one day is two`, in a file of 4 pages | 9 | `the file has 4 pages` |
 
 ### Requirement: The place printed in the text is checked beside the quotation
 
-That a quotation is on a page of the file does not show that the page number printed in the text is right. For a citation with a `locator` the command SHALL check that the content holds it, that each page it names is the printed page of a quotation of that work, and that each equation, table, figure, theorem or the like it names is on the page of the quotation. For each work it SHALL check that the printed page less the page of the file is one number for all its quotations, and otherwise list the numbers with their positions.
+That a quotation is on a page of the file does not show that the page number printed in the text is right. For a citation with `printed` the command SHALL check that the number stands on that page of the file, at the beginning or the end of a line, or that the number before or after it stands so on the page before or after. For a citation with a `locator` it SHALL check that the content holds it as words of its own (`p. 23` is not in `p. 236`) and with the author and the year of the work, that each page it names is the printed page of a quotation of that work, and that each equation, table, figure, theorem, lemma, proposition, corollary, definition or algorithm it names is on the page of the quotation. A list and a range SHALL be read whole: `Tables 3 and 4` names two tables, `Tables 3-5` three, `pp. 236, 240` two pages, and `pp. 236-240` its first and its last page. An equation is on a page when its number stands there in parentheses, any other when its whole word stands before its number: `the 3 groups` is no `Theorem 3`. A locator that holds anything else, such as a section, SHALL be reported, since that is not checked. A place that the content of a position with the verdict `complete`, `needs a place` or `needs a citation` prints in a citation and no locator gives SHALL be named, and so SHALL a work such a content cites by a year in parentheses when no quotation of it is given and it is not in `missing`. For each full text the command SHALL check that the printed page less the page of the file is one number for all its quotations, by whichever name the reader called the work, and otherwise list the numbers with their positions.
 
 #### Scenario: A table that stands on another page
 
@@ -114,13 +116,19 @@ That a quotation is on a page of the file does not show that the page number pri
 | `Table 3, p. 238` | on the page with `Table 3`, printed page 238 | nothing |
 | `Table 4, p. 238` | the same | `Table 4 is not on the page` |
 | `pp. 238-239` | the same, and none from page 239 | `no quotation is given from page 239` |
+| `Table 3, p. 238`, and the locator is `Table 3` | the same | `Page 238 is in no locator` |
+| `Table 3`, and beside it `Zed, 1990` | the same | `(Zed, 1990) cites a work without a quotation` |
+| `Section 3` | the same | the place holds more than what is checked |
+| none, with the printed page 23 | on a page that bears the number 236 | the number 23 is not printed on the page |
 | `p. 238` | the same, and a second quotation of the work whose printed page is 233 more than the page of the file, where the first is 234 more | `the printed page less the page of the file is not one number` |
 
 ### Requirement: A citation is added to the flow and nothing is taken out
 
 `propositions flow cite-apply <directory> --results <file> --decisions <file> [--entry <heading>] [--write]` SHALL change only the positions the author decided on. The file of decisions SHALL hold `apply`, a list of position ids, and `leave`, a list of objects with `id` and `why`; each position whose results hold a changed content SHALL be in exactly one of them. A content SHALL be applied only when it has a quotation, each of its quotations is `on the page` without a problem of its place, and the change only adds: every character of the old content stands in the new one in its order, and what is added is inside parentheses and beside no letter or digit of the old content that it would make another word or number of. An added pair of parentheses SHALL hold nothing of the old content.
 
-The source line SHALL get, before a mark of analogy and before the tags, one part `cited work: <key>, <place>` for each work whose first author and year the new content names, and one part `cited work: <work>, not read in full` for each work in `missing`; a work the reader proposed and the content does not name SHALL NOT be recorded. It SHALL get the tag `v<version>: citation added (<heading>)`, joined to the tag of that version when there is one.
+What is added SHALL be a citation that was checked. Each part of a pair of parentheses, cut at its semicolons, that is not a part of the old content SHALL belong to a work of which a quotation of this position was found, by the first author and the year in it or before it, and what it has more than the old part SHALL be the names of the authors of that work, its year (with a letter after it or without), a `locator` of its citations, and joining words such as `and`, `et al.` and `see`. Any other word or number SHALL be named and refused, so that no page, no table and no second work is written that nobody checked.
+
+The source line SHALL get, before a mark of analogy and before the tags, one part `cited work: <key>, <place>` for each work with a quotation that the new content cites, and one part `cited work: <work>, not read in full` for each work in `missing`; a work the reader proposed and the content does not cite SHALL NOT be recorded, and the command SHALL name it. The content cites a work when the year of the work follows the name of its first author, as a whole word, with no other name between that begins another citation. Where another work of the table has the same first author and year, the command SHALL name both. It SHALL get the tag `v<version>: citation added (<heading>)`, joined to the tag of that version when there is one.
 
 Without `--write` the command SHALL write nothing. With it, it SHALL need the heading of an entry of `DECISIONS.md` for the version of the flow, SHALL refuse when the results are about another `FLOW.md` or `SOURCES.md`, and SHALL say that the flow does not stand as approved and what the entry still needs.
 
@@ -140,6 +148,21 @@ Without `--write` the command SHALL write nothing. With it, it SHALL need the he
 | `it is not shown.` | `it is (not) shown.` | no: the added parentheses hold a word of the old text |
 | `(1983, p. 236)` | `(1983)` | no: something is taken out |
 
+##### Example: what a citation may add
+
+A quotation of Doe and Roe (1983) was found, with the locator `p. 236`, and one of Harbour Office (2025), without a locator.
+
+| Old | New | Taken |
+| --- | --- | ----- |
+| `(Doe, 1983)` | `(Doe, 1983, p. 236)` | yes |
+| `Doe (1983)` | `Doe (1983, p. 236)` | yes |
+| none | `(see Doe & Roe, 1983a, p. 236; Harbour Office, 2025)` | yes |
+| `(Doe, 1983)` | `(Doe, 1983, pp. 236, 240)` | no: no quotation stands for page 240 |
+| `(Doe, 1983)` | `(Doe, 1983, p. 23)` | no: another page |
+| `(Doe, 1983)` | `(Doe, 1983, p. 236; Zed, 1990)` | no: no quotation of Zed was found |
+| none | `(Harbour Office, 2025, p. 236)` | no: the page of another work |
+| `(Doe, 1983)` | `(Doe, 1983, p. 236, on calm days)` | no: words that are no citation |
+
 ##### Example: the lines after a citation is added
 
 | Line before | Line after |
@@ -157,7 +180,7 @@ Without `--write` the command SHALL write nothing. With it, it SHALL need the he
 
 ### Requirement: The report shows the author first what needs a decision
 
-`propositions flow cite-report --results <file>` SHALL print, in Markdown, the number of positions of each verdict, the positions that say more than their source, what was not checked against a full text, a table of the positions, a table of the citations with the place in the text and the result of the search, and the works. It SHALL say that the verdicts are the readers' and that a command looked for the quotations.
+`propositions flow cite-report --results <file>` SHALL print, in Markdown, the number of positions of each verdict, the positions that say more than their source, what was not checked against a full text, a table of the positions, a table of the citations with the place in the text and the result of the search, and the works. What was not checked SHALL hold every citation whose quotation was not found in the full text, with the reason. It SHALL say that the verdicts are the readers' and that a command looked for the quotations. Its exit code SHALL be 1 when it lists a position that says more than its source, something that was not checked, or a quotation or place with a problem.
 
 #### Scenario: A position says more than its source
 
@@ -169,7 +192,7 @@ Without `--write` the command SHALL write nothing. With it, it SHALL need the he
 | Part | What it holds |
 | ---- | ------------- |
 | `## Positions that say more than their source` | each position with the verdict `weaker source`, with the reader's note |
-| `## Not checked against a full text` | each work in `missing`, each citation of a work without a full text, and each position with `no source` |
+| `## Not checked against a full text` | each work in `missing`; each citation whose quotation was not found or not looked for, as when the work is unknown or has no full text, or the page is a scan; each place no locator gives, and each work the content cites without a quotation; each position with `no source`, and with `weaker source` and no quotation |
 | `## Each position` | the verdict, the works, and the content with the citation |
 | `## Each citation` | the page of the file, the printed page, the place in the text, and the result of the search |
 | `## Works` | the works a citation names |

@@ -23,8 +23,12 @@ Five subcommands of `propositions flow`, one for each step, and the form of a re
 - The names of the commands, and the wording of the nine verdicts. The issue names four exemptions without saying which;
   they are taken to be structure, own result, own definition and common knowledge.
 - A result `on page <number>` is given for the page before and after only.
-- A minus sign before a number and a point inside one are compared. The scripts compared letters and digits alone, and
-  `-0.45` was then the same as `0.45`.
+- A page and a quotation are compared with the matcher of `cite-check` (#220), without regard to letter case. The scripts
+  compared letters and digits alone, and `-0.45` was then the same as `0.45`.
+- `cite-apply` adds only the author, the year and the checked places of a work whose quotation was found. A reader can print
+  in the content a page or a second work that no citation of the answer names.
+- A printed page number is taken only when it, or the next number on the page beside it, stands in the text of the PDF. A
+  manuscript without page numbers has no printed page to give.
 - An added pair of parentheses may hold nothing of the old text: `not` would otherwise become `(not)`.
 - `cite-apply` needs the heading of an entry of `DECISIONS.md` that is there, because a change of a flow has a tag that
   names one. It writes no entry: that is `flow:flow-revise`.
@@ -39,5 +43,5 @@ Five subcommands of `propositions flow`, one for each step, and the form of a re
 
 ## Impact
 
-- New specification `flow-citations`. New code: `BibFile.swift`, `FlowCite.swift`, `FlowCiteRun.swift`; changed: `CLI.swift`.
+- New specification `flow-citations`. New code: `BibFile.swift`, `FlowCite.swift`, `FlowCitePlaces.swift`, `FlowCiteRun.swift`; changed: `CLI.swift`.
 - `pdftotext` has to be installed for `cite-quotes`; the command says so when it is not.

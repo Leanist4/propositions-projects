@@ -1128,8 +1128,8 @@ struct FlowCiteWorksOptions: ParsableCommand {
         discussion: """
             A PDF belongs to the entry of the library that names its SHA-256 among its sources, and that \
             entry to the one of the bibliography with the same DOI, or, without one, with the same title \
-            and year. A key is never compared: one key can stand for another work. Prints the table, and \
-            what could not be matched.
+            and year. Two different DOIs are two works, whatever their titles say. A key is never compared: \
+            one key can stand for another work. Prints the table, and what could not be matched.
             \(flowCiteExits)
             """)
 
@@ -1151,14 +1151,18 @@ struct FlowCiteQuotesOptions: ParsableCommand {
         commandName: "cite-quotes",
         abstract: "Look for each quotation the readers gave on the page they gave for it.",
         discussion: """
-            Reads one answer for each section and refuses while one is missing or unfinished. The text of \
-            a page is what pdftotext of Poppler gives, with its layout kept and in reading order; letters \
-            and digits are compared, so that line ends and hyphens do not count. A quotation is on the \
-            page, on the page beside it, or not found. The place printed in the text is compared too: its \
-            page with the printed page of the quotation, an equation, table or theorem with the page, and \
-            the printed page less the page of the file with the other quotations of the work.
+            Reads one answer for each section and refuses while one is missing or unfinished, or says that \
+            a work supports a position without a quotation of it. The text of a page is what pdftotext of \
+            Poppler gives, with its layout kept and in reading order; it is compared as cite-check compares \
+            it, so that white space and the hyphens inside words do not count and every other mark does, \
+            and without regard to letter case. A quotation is on the page, on the page beside it, or not \
+            found. The place printed in the text is compared too: its pages with the printed pages of the \
+            quotations, those with the numbers that stand on the pages of the file, an equation, table or \
+            theorem with the page, and the printed page less the page of the file with the other \
+            quotations of the work. A place or a work in the text that no answer gives is named.
             Whether a quotation supports the position is not judged.
-            When the file of --out is there, what the answers say now is compared with it, and it is replaced.
+            When the file of --out is there, what the answers say now is compared with it, and it is \
+            replaced; with --section it is not replaced when it holds the results of other sections.
             \(flowCiteExits)
             """)
 
@@ -1188,9 +1192,10 @@ struct FlowCiteApplyOptions: ParsableCommand {
         discussion: """
             Every changed content of the results has to be decided: the file of decisions holds the list \
             apply with position ids, and the list leave with an id and a reason in why for each. A content \
-            is applied only when each of its quotations is on its page and it does nothing but add inside \
-            parentheses. The source line gets the works whose first author and year the content names, the \
-            works that were not read in full, and the tag of the entry.
+            is applied only when each of its quotations is on its page, it does nothing but add inside \
+            parentheses, and what it adds is the author, the year and the checked places of a work whose \
+            quotation was found. The source line gets the works the content cites by their first author \
+            and year, the works that were not read in full, and the tag of the entry.
             \(flowCiteExits)
             """)
 
@@ -1216,7 +1221,8 @@ struct FlowCiteReportOptions: ParsableCommand {
         abstract: "Print the results of a check of the citations as Markdown for the author.",
         discussion: """
             Prints the positions that say more than their source, what was not checked against a full text, \
-            a table of the positions, a table of the citations, and the works.
+            a table of the positions, a table of the citations, and the works. The first two, and a \
+            quotation or a place that was not found, are what a person has to look at.
             \(flowCiteExits)
             """)
 
