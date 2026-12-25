@@ -11,6 +11,11 @@ history and the issues they name.
 
 ### Added
 
+- `propositions structure split` and `merge` are the port of `structure-batch.py` (#179): the same options and the same files.
+  With `--moves-only` they refuse while the tree is not in place, that is while a head is `pending` or the sidecars have an
+  error of a rule other than S9, and name each such place; the script carries a `pending` head along. A merge also refuses
+  batches that do not cover the ledger once, such as one an earlier split left in the directory. In the source at 0.9.0,
+  which is not released, so `propositions:prop-annotate` still calls the script and runs its two checks before it.
 - `propositions flow cite-split`, `cite-works`, `cite-quotes`, `cite-apply` and `cite-report` make the mechanical steps of a
   check of the citations of a flow (#145): one file for each section for the readers, the table of the full texts, the
   library and the bibliography, each quotation looked for on its page with `pdftotext`, citations added inside parentheses
