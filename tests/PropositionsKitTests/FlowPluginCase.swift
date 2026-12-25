@@ -164,7 +164,7 @@ enum FlowPlugin {
         "flow-approve": ["Read", "Glob", "Grep", shasumPermission],
         "flow-status": ["Read", "Glob", "Grep", shasumPermission],
         "flow-sync": ["Read", "Glob", "Grep"],
-        "flow-write": ["Read", "Glob", "Grep", "Write", "Edit", shasumPermission],
+        "flow-write": ["Read", "Glob", "Grep", shasumPermission],
     ]
     /// The sentence of each judging procedure of prop-proofread that says what the task message
     /// holds, as the section heading and the sentence without its final full stop.

@@ -32,6 +32,8 @@ The text of a position may differ from its content in wording, and in two delibe
 1. a locator kept for checking: a page, section, equation or line of a cited work that the position gives and the text does not print;
 2. a typesetting choice: positions set as a list, a table, a display or a footnote instead of as running sentences, with only the words that setting needs.
 
+Two things in the text are not differences either. A placeholder `{PENDING: <what is to be supplied>}` stands for something the author has still to give: when the rest of the text says what the position says, the result is `cannot-tell` and the note is `placeholder` with its first words; when the rest differs, the result is the one the rest calls for. A sentence that only says together what positions of the same idea, or its point, say, such as the topic sentence of a paragraph, adds nothing.
+
 Give every position of the range one line, in the order of the flow file, with one of these seven results and no other:
 
 - `same`: the text says what the position says, in the same words or in other words;
@@ -40,7 +42,7 @@ Give every position of the range one line, in the order of the flow file, with o
 - `added`: the text says what its positions say and also, in one or more sentences, a proposition that no position of the flow says; the note gives the first words of each such sentence. A sentence split into two whose second sentence carries a proposition of its own is of this kind. A text that also says what another position of the flow says adds nothing by it;
 - `removed`: no marker names the position, or its marker has no text, and no text of the manuscript says what the position says; the note says which of the two, `no marker` or `marker has no text`;
 - `merged`: no marker names the position, or its marker has no text, and the text of the marker of another position says what it says; the note names that position;
-- `cannot-tell`: you cannot decide between `same` and another result; the note names the results you cannot decide between. Do not guess.
+- `cannot-tell`: you cannot decide between `same` and another result; the note names the results you cannot decide between, or the placeholder that stands in the text. Do not guess.
 
 When part or all of what a position says stands in text that lies in the text of no marker, as when a heading was put between a marker and its sentence, the position is judged against that text too, its line gives the place of that text when the position has no marker, and a line `marker` says that the text of the position stands outside its marker. A position that two markers name is judged against the texts of both.
 

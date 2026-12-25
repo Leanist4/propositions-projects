@@ -13,7 +13,7 @@ struct FlowWriteSkillTests {
             "by the same procedure as an article that has no text yet",
             "It follows the flow in what is claimed, under which conditions, from which sources and in which order",
             "It writes a marker before the text of each position, each position once and in the order of the flow",
-            "write nothing before there is one, since the text is rewritten in place",
+            "write nothing before there is one that does, since the text is rewritten in place",
             "This table is made once. When WRITING.md already holds it, do not make it again",
             "say in the report that the style of the sentences was not checked against any list",
             "never by the key alone",
@@ -33,6 +33,47 @@ struct FlowWriteSkillTests {
         let table = try #require(FlowPlugin.tables(text).first { $0.first == ["In the flow", "In the text"] })
         let roles = table.compactMap { $0.first }.filter { $0.wholeMatch(of: /a `[a-z]+`/) != nil }.map { $0.dropFirst(2).replacingOccurrences(of: "`", with: "") }
         #expect(roles.count == 4 && roles.allSatisfy(FlowPlugin.roleNames.contains), "\(roles)")
+    }
+
+    // spec-example: flow-skills / what an update takes
+    @Test func `flow-write finds what changed within a version, and writes over no edit it has not read`() throws {
+        let text = try SecondReading.skill("flow-write")
+        let absent = FlowPlugin.missing([
+            // What changed since a section was written is read from the entries, not from the version.
+            "The version alone does not say it", "read every entry of DECISIONS.md that stands after that heading",
+            "whose source line no longer says author to decide",
+            "with the version, the two values and the heading of the last entry of DECISIONS.md, all as they were when its text was prepared",
+            // Each section has a yes of its own, given after it was shown.
+            "No answer agrees to a section that has not been shown", "a yes given for all sections before they were shown",
+            "each section is shown, and each is written after its own yes",
+            // The author's edits and wording.
+            "those not committed yet included", "when a file of that name is there already, it is a manuscript that exists",
+            "Directly before writing, read each file again that the section changes",
+            "every line outside it with the text read directly before writing",
+            "For each position that a marker of the manuscript already names",
+            "keep that text as it stands, the author's own wording included",
+            // It writes no entry of the decisions, and no ledger.
+            "since this skill writes no entry of DECISIONS.md", "This skill does not change a ledger",
+            "propositions:prop-sync brings it up to the new text",
+        ], in: text)
+        #expect(absent.isEmpty, "flow-write does not say \(absent)")
+        let update = try SecondReading.specExample("flow-skills", "what an update takes")
+        #expect(update.count == 5 && update.filter { $0.last == "none" }.count == 1, "\(update)")
+        let record = try LedgerSkill.section(try SecondReading.formatText(), from: "## The record of the writing, WRITING.md", to: "\n## A flow in an earlier format")
+        #expect(FlowPlugin.missing(["one line for each section written so far", "the heading of the last entry of DECISIONS.md",
+                                    "read from the entries after that heading, and not from the version",
+                                    "the author's words with the date, since flow:flow-write writes no entry"], in: record).isEmpty)
+    }
+
+    @Test func `A placeholder and a topic sentence are no differences, and the paragraph notes follow the flow`() throws {
+        let placeholder = "{PENDING: <what is to be supplied>}"
+        let agent = try FlowPlugin.read(FlowPlugin.agentsDirectory.appendingPathComponent("flow-agreement-checker.md"))
+        for (name, text) in [("the format document", try SecondReading.formatText()), ("the agent", agent), ("flow-write", try SecondReading.skill("flow-write"))] {
+            #expect(text.contains(placeholder) && text.contains("topic sentence"), "\(name)")
+        }
+        #expect(FlowPlugin.missing(["the result is cannot-tell and the note is placeholder", "such as the topic sentence of a paragraph, adds nothing"], in: agent).isEmpty)
+        #expect(FlowPlugin.missing(["no change is proposed because of it", "bring those notes into line",
+                                    "A topic sentence is not reworded"], in: try SecondReading.skill("flow-sync")).isEmpty)
     }
 
     // spec-example: flow-file / where a change begins

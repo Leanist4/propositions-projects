@@ -15,6 +15,8 @@ thousand positions, eight things were decided on the spot. The records of that t
   as section notes; when a locator is printed; and that a statement stands once.
 - `flow:flow-revise` records a change of an environment beside the table, and writes the two notes on the author's word.
 - `flow:flow-status` names `flow:flow-write` for a flow that stands as approved.
+- The agreement check and `flow:flow-sync` take a placeholder and a topic sentence for no difference, and `flow:flow-sync`
+  brings the paragraph notes of an idea into line with the positions it adds, moves or drops.
 
 ## Choices the author made by accepting the recommendations
 
