@@ -52,6 +52,16 @@ struct OverlapTests {
         }
     }
 
+    @Test func `A repeated text is found where its lines break in another place`() throws {
+        let manuscript = "This is clear. So we stop.\n\nWe go on. This is\nclear. Then we end.\n"
+        let first = Self.row("a", "main.tex:L1", "This is clear."), second = Self.row("b", "main.tex:L3-L4", "This is clear.")
+        #expect(try run(manuscript, [first, second]) == CommandResult(
+            stdout: ["0 overlap(s) among 2 proposition(s); 0 without a settled place, 0 not found as written"], exitCode: 0))
+        let shared = try run(manuscript, [second, Self.row("c", "main.tex:L3", "We go on. This is")])
+        #expect(shared.stdout.first == "overlap c and b: main.tex:L3: This is")
+        #expect(shared.exitCode == 1)
+    }
+
     // spec-example: ledger-overlap / the text of a footnote
     @Test func `The text of a footnote may stand beside the sentence that holds it whole`() throws {
         let manuscript = "The effect is large\\footnote{It is small in one group. We return to it.} here.\n"
