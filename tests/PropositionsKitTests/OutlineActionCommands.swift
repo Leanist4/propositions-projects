@@ -35,4 +35,11 @@ enum OutlineActionCommands {
         guard block.first == "F=\"$SEC\"" else { return ["the block no longer begins with the line that names the file"] }
         return run("F='\(directory.appendingPathComponent(file).path)'\n" + block.dropFirst().joined(separator: "\n"), in: directory).out
     }
+
+    /// The first command of status, which says what stands as approved.
+    static func status(in directory: URL) throws -> [String] {
+        let files = [("SEC", Outline.sectionFile), ("PAR", Outline.paragraphFile), ("APP", Outline.approvalFile)]
+        let names = files.map { "\($0.0)='\(directory.appendingPathComponent($0.1).path)'" }.joined(separator: "; ")
+        return run(names + "\n" + (try blocks(under: "status")[0]), in: directory).out
+    }
 }

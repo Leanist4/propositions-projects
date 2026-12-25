@@ -169,7 +169,7 @@ holds exactly one JSON value, that value is an object, and the file is written
 as JSON by the test the write check applies to an outline file: jq also reads
 `nan`, `Infinity`, numbers such as `01` or `.5`, and a file that begins with a
 byte-order mark, none of which is JSON, and such a file is not read as one
-ledger. A byte that is not UTF-8 is not reported, as in the write check.
+ledger. A byte inside a string that is not UTF-8 is not reported, as in the write check.
 
 **Which directory.** The skill uses a directory without asking only when every
 `_meta.json` it lists was read as one ledger and compared with the manuscript,
@@ -763,7 +763,17 @@ What the skill shows for a section depends on its approved copy.
   as a heading, and a control character in it is written as its code point.
 
 The findings of the premise check on a section are shown with it in all three
-cases.
+cases. None of them stops an approval; beside a finding of the fifth kind the
+skill says that the paragraphs do not carry what the section says and that an
+approval approves it like that. A section without a paragraph record is said to
+have none, so that the author sees that only its sentence is approved. When the
+check stops at any of its steps, nothing is shown and nothing is recorded. It is
+not run again when the author's reply arrives: the approval is recorded only
+when the outline is still what was shown.
+
+A section the author names by its heading is the section record whose `heading`
+holds those words, letter case aside; when none does, or more than one, the
+skill asks which.
 
 Whenever the sections shown are all the sections of the section file, the
 skill shows three more things first, because an approval of all of them is an
@@ -1009,7 +1019,14 @@ its include command stands in, one entry for each include command (issue
 `x.tex` otherwise, taken from the directory of the main file; it is read only
 when it is a file the skill reads, and the skill does not look for it
 anywhere else. On a file system that ignores letter case the same file in
-another letter case is the same file. A command inside a LaTeX comment includes nothing. When the files
+another letter case is the same file. A manuscript can be compiled from the
+root of the repository instead: when not one include names a file the skill
+reads from the directory of the main file, and at least one does from the root,
+the names of all of them are taken from the root, and the skill tells the
+author. `propositions write` takes them from the directory of the main file, so
+text cannot be written from the outline into the included files of such a
+manuscript. Derive reads from `\begin{document}` on, and before it only the title and an abstract
+given as the argument of `\abstract{…}` (the apa7 class). A command inside a LaTeX comment includes nothing. When the files
 derive read hold no paragraph and no block at all (a paragraph counts when
 derive read any of its text; a block, which is a theorem-like statement, a
 proof, a figure, a table or a displayed formula, counts when derive read the
@@ -1020,12 +1037,13 @@ outline from the headings of such a manuscript. When they hold none because
 the text is in included files that were not read, derive goes on: the section
 records carry those files in `unread` and the paragraph file is empty. When
 all the text of a section is in included
-files that were not read, derive asks the author for the `says` of each of those sections, since
+files that were not read, be it one section or all, derive asks the author for the `says` of each of those sections, since
 it has nothing to state it from, and stops when the author gives none. When such a
 section ends with no paragraph record, of its own or of a section under it,
 the premise check reports it under its fifth kind each time, and derive tells
 the author why. An abstract that has
-no heading of its own gets the `heading` "Abstract". Prose that comes
+no heading of its own gets the `heading` "Abstract", whatever word the page prints above it (babel
+and ctex print their own): it names the record and is not printed. Prose that comes
 before the first heading and is not the abstract gets one section record,
 whose `heading` is the title of the article: that title is what heads the text
 on the page, as in APA style, where the introduction has no heading of its
@@ -1205,8 +1223,9 @@ status, says that the approval may or may not be on record, and
 stops without trying again, since it never changes a line of that
 file.
 The approve action checks the file the same way before it appends, and appends
-nothing when the file fails or cannot be read: the file was changed by hand,
-the skill says so,
+nothing when the file fails or cannot be read: the file was changed by hand, or
+holds what an append that failed left of a record; the skill says which it can
+be,
 and what to do with it is the author's decision. The skill never changes a
 line of it.
 
@@ -1265,8 +1284,8 @@ check is held to the same rule.
 After every write to an outline file, the skill confirms that every line of
 that file that is not empty is a JSON object written as JSON. jq also reads
 `nan`, `Infinity` and numbers such as `01` or `.5`, none of which is JSON; the
-check reads the text of the line to report them. It does not report a byte that
-is not UTF-8: jq reads it as a replacement character. After a write to the
+check reads the text of the line to report them. It does not report a byte
+inside a string that is not UTF-8: jq reads it as a replacement character. After a write to the
 section file or the paragraph file it also confirms that every record has an
 `id` that is a non-empty string, that no `id` repeats among the section
 records or among the paragraph
