@@ -471,7 +471,7 @@ belongs to, and every file whose name begins with `outline-` and ends in `.jsonl
 ```bash
 ROOT='<the root, as printed>'; STAGE='<the stage directory, as printed>'
 [ "${ROOT#/}" != "$ROOT" ] && [ "${STAGE#/}" != "$STAGE" ] && [ -d "$STAGE" ] && R=$(builtin cd -P -- "$ROOT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$R" -ef "$ROOT" ] && S=$(builtin cd -P -- "$STAGE" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$S" -ef "$STAGE" ] && [ "$S" != "$R" ] && [ "${S#"$R"/}" = "$S" ] && [ -O "$S" ] && [ -n "$(find "$S" -maxdepth 0 -type d -perm 700)" ] && printf '%s\n' "$R" | cmp -s - "$S/root.txt" || { echo 'STOP a path does not begin with /, or the stage directory is not the one the first command made for this repository'; exit 1; }
-find "$R" -type f -name _meta.json -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/meta-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$S/meta-all.txt" > "$S/meta-files.txt" && jq -R -r '"\(input_line_number)\t\(tojson)"' "$S/meta-files.txt" && { while IFS= read -r L; do if jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1; then jq -s -r --arg p "$L" 'if length == 1 and (.[0] | type) == "object" then "ledger\t\($p | tojson)\tfor \(((.[0].source | objects | .file | strings) // "?") | tojson)" else "not one ledger\t\($p | tojson)" end' "$L"; else jq -n -r --arg p "$L" '"not one ledger\t\($p | tojson)"'; fi; done < "$S/meta-files.txt"; true; } && find "$R" -type f -name 'outline-*.jsonl' -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/outline-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean) | "outline file\t\(tojson)"' "$S/outline-all.txt" && echo 'ok listed'
+find "$R" -type f -name _meta.json -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/meta-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean)' "$S/meta-all.txt" > "$S/meta-files.txt" && jq -R -r '"\(input_line_number)\t\(tojson)"' "$S/meta-files.txt" && { while IFS= read -r L; do if jq -R -s -e 'gsub("\"(?:[^\"\\\\]|\\\\[\\s\\S])*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))' "$L" >/dev/null 2>&1; then jq -s -r --arg p "$L" 'def shown: tojson | explode | map(if (. >= 127 and . <= 159) or (. >= 8232 and . <= 8238) or (. >= 8294 and . <= 8297) then . as $c | "\\u" + ([4096, 256, 16, 1] | map(. as $d | ($c / $d | floor) % 16 | "0123456789abcdef"[.:. + 1]) | add) | explode[] else . end) | implode; if length == 1 and (.[0] | type) == "object" then "ledger\t\($p | tojson)\tfor \(((.[0].source | objects | .file | strings) // "?") | shown)" else "not one ledger\t\($p | tojson)" end' "$L"; else jq -n -r --arg p "$L" '"not one ledger\t\($p | tojson)"'; fi; done < "$S/meta-files.txt"; true; } && find "$R" -type f -name 'outline-*.jsonl' -not -ipath '*/.git/*' -not -path $'*\n*' > "$S/outline-all.txt" && jq -R -r --arg r "$R" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); select(ltrimstr($r) | clean) | "outline file\t\(tojson)"' "$S/outline-all.txt" && echo 'ok listed'
 ```
 
 Only regular files are listed: a symbolic link is not followed. A path that is inside a `.git`
@@ -489,7 +489,8 @@ so one that cannot be read does not stop the others.
 
 A `_meta.json` that holds exactly one JSON value, an object, and that is written as JSON by
 the test of "The write check", has one `ledger` line with the
-same path; the line ends with the `source.file` it gives, or `"?"` when it gives none. Every
+same path; the line ends with the `source.file` it gives, or `"?"` when it gives none, with each
+character that turns the direction of text or breaks a line written as its code (`\u202e`). Every
 other numbered `_meta.json` was not read as one ledger: it has a `not one ledger` line (it is
 empty, cannot be opened, holds more than one value, holds a value that is not an object, or holds a
 value that is not written as JSON by the test of "The write check": jq also reads `nan`,
@@ -1173,10 +1174,17 @@ while a command runs.
 
    When all the text of a section is in included files that were not read (step 2), there
    is nothing to state its `says` from: name those files and ask the author for the sentence
-   (AskUserQuestion, together with any other question of this action), and write it as the
-   author gives it. This holds also when only one section is without text that was read. When the
-   author gives none, stop, as step 7 says for its third case: a sentence made up from the heading
+   (AskUserQuestion, together with any other question of this action), and write it as the author
+   gives it. This holds also when only one section is without text that was read.
+   It holds as well for a section that is a heading with nothing under it (issue 89): say so to the
+   author in place of naming files. A heading that is followed at once by its subsections is not
+   one: state its `says` from what they say, a sentence the author gave for one of them included. When the
+   author gives none, stop, as the last paragraph of step 7 says: a sentence made up from the heading
    would be a guess.
+   Go through steps 4 and 5 before asking, so that all these questions are asked together; when they
+   are more than one call can hold, ask them in calls that follow each other, and stop at the first
+   that is left without a sentence. Offer no sentence of your own to pick from. An answer that is not a
+   complete sentence is not written: ask once for one.
    Before asking for any section, see whether step 7's third case holds (the files read hold
    no paragraph and no block at all, and no included file was left unread): when it does, do
    not ask, and stop at once as step 7 says.
@@ -1202,6 +1210,13 @@ while a command runs.
    carries `carry`, with one point that is a complete sentence stating what the block states or
    shows ("Theorem 1 states that the interval covers the true value at the nominal rate."). A
    point such as "States Theorem 1." is not a sentence.
+
+   The content of a block was not read when it is in an included file that was not read (step 2)
+   or is an image. State its point from its caption then, and say no more than the caption says.
+   When it has no caption that was read, there is nothing to state the point from: name the block to
+   the author by its label and by the file it includes, ask for the sentence together with
+   those of step 3, and write it as the author gives it. When the author gives none, stop, as for a
+   section: "This table was not read." would state nothing the table shows.
 6. Give every paragraph record `from`.
    - The `file` of a locator is the path of the file from `ROOT`: for the manuscript's main
      file, the `NAME=` line of the manuscript check; for an included file, its line of the
@@ -1256,10 +1271,11 @@ while a command runs.
    no block at all because the text is in included files that were not read, the section
    records carry those files in `unread` (step 2) and the staged paragraph file is empty: this
    is the third case in which `EMPTY` is accepted for it (the write check names all three).
-   Derive still stops for a section whose text is all in files that were not read when the
-   author gives no sentence for it (step 3): stop as soon as the author answers, without
-   writing the staged files, and name the files; the author can make them readable (track
-   them, or move them into the repository) and derive again.
+   Derive still stops when the author gives no sentence for a section or a block that has nothing
+   to state one from (steps 3 and 5): stop as soon as the author answers, without
+   writing the staged files, and name each such section and block, with its files. The author can
+   make a `.tex` file readable (track it, or move it into the repository), write the caption or the
+   text that is missing (an image is never read), or take the bare heading out, and derive again.
 8. Show the outline to the author: each section with its `says`, and under it each paragraph's
    points, with carried blocks marked. Derive writes no `edits` and no `replaces`: a finished manuscript has no change or replacement to record. Say how many sections, paragraph records and carried
    blocks there are, and name every included file that was not read, with the section whose
@@ -1281,7 +1297,7 @@ while a command runs.
 1. Run the command of "Pick the action"; stop when it does not print `ok`.
 2. From the title and ideas, or from the outline the author supplies, write section records and
    paragraph records as in derive, steps 3 and 4, without what step 3 says about files that were
-   not read and about stopping: draft reads no manuscript. Records have no `from` unless the author points
+   not read, about a heading with nothing under it and about stopping: draft reads no manuscript. Records have no `from` unless the author points
    to a file (a note, an earlier draft) that a record comes from; a point can name what supports
    it in `basis`. The `file` of such a locator is the path of that file from `ROOT`. Read such
    a file, or an outline file the author supplies, only after the manuscript check of
