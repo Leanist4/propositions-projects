@@ -11,6 +11,12 @@ history and the issues they name.
 
 ### Added
 
+- Where the plugin's tool is installed and is version 0.9.0 or later, the outline skills no longer run
+  shell and `jq` commands of their own (#282). `propositions outline` has a command for each: `begin`,
+  `manuscript`, `ledgers`, `root` and `confirm` for the paths, `sources`, `references`, `ids`, `place`,
+  `status --differences`, `keep` and `approve`. The shared file has a table of which call stands for
+  which block. On other machines the blocks are used as before. In the source at 0.9.0, which is not
+  released.
 - The outline skills write the records of an outline with the plugin's tool where it is installed and is
   version 0.9.0 or later (#281). `propositions outline edit` takes a file of plain text that says which
   sections, paragraphs, points and groups of choices to add, change, move or remove, with the text as it

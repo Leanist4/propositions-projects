@@ -95,7 +95,7 @@ public enum OutlineRun {
 
     /// The outline of a directory, or, with `copies`, the copies the approve action keeps of what it
     /// shows with the approvals of that directory.
-    private static func read(_ directory: String, copies: String? = nil, _ workingDirectory: URL, _ name: String)
+    static func read(_ directory: String, copies: String? = nil, _ workingDirectory: URL, _ name: String)
         -> (Outline?, CommandResult?)
     {
         do {
@@ -115,11 +115,11 @@ public enum OutlineRun {
         return CommandResult(stdout: findings, exitCode: 1)
     }
 
-    public static func status(directory: String, workingDirectory: URL) -> CommandResult {
+    public static func status(directory: String, differences: Bool = false, workingDirectory: URL) -> CommandResult {
         let (outline, failure) = read(directory, workingDirectory, "status")
         guard let outline else { return failure! }
         do {
-            return CommandResult(stdout: try OutlineStatus.lines(outline), exitCode: 0)
+            return CommandResult(stdout: try differences ? OutlineActions.differences(outline) : OutlineStatus.lines(outline), exitCode: 0)
         } catch {
             return CommandResult(stderr: ["outline status: \(error)"], exitCode: 2)
         }

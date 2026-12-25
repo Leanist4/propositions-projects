@@ -94,7 +94,7 @@ public enum PropositionsCLI {
                 return OutlineTraceRun.run(directory: trace.directory, jsonl: trace.jsonl, workingDirectory: workingDirectory)
             }
             if let status = command as? OutlineStatusOptions {
-                return OutlineRun.status(directory: status.directory, workingDirectory: workingDirectory)
+                return OutlineRun.status(directory: status.directory, differences: status.differences, workingDirectory: workingDirectory)
             }
             if let check = command as? FlowCheckOptions {
                 return FlowRun.format(directory: check.directory, workingDirectory: workingDirectory)
@@ -107,6 +107,7 @@ public enum PropositionsCLI {
                 return OutlineRun.reorder(directory: reorder.directory, order: reorder.order, write: reorder.write,
                                           workingDirectory: workingDirectory)
             }
+            if let result = OutlineRun.action(command, workingDirectory: workingDirectory) { return result }
             if let edit = command as? OutlineEditOptions {
                 return OutlineRun.edit(directory: edit.directory, changes: edit.changes, backup: edit.backup, new: edit.new, write: edit.write,
                                        workingDirectory: workingDirectory)
@@ -691,7 +692,8 @@ struct OutlineOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "outline",
         abstract: "Mechanical checks for the files of an article outline.",
-        subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self, OutlineShowOptions.self, OutlineReorderOptions.self, OutlineEditOptions.self])
+        subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self, OutlineShowOptions.self, OutlineReorderOptions.self, OutlineEditOptions.self,
+                      OutlineBeginOptions.self, OutlineManuscriptOptions.self, OutlineLedgersOptions.self, OutlineRootOptions.self, OutlineConfirmOptions.self, OutlineSourcesOptions.self, OutlineReferencesOptions.self, OutlineIDsOptions.self, OutlinePlaceOptions.self, OutlineKeepOptions.self, OutlineApproveOptions.self])
 }
 
 struct OutlineCheckOptions: ParsableCommand {
@@ -848,12 +850,17 @@ struct OutlineStatusOptions: ParsableCommand {
             removed since their approval, one for the paragraph records that name no section, \
             two counts, one for the sections that carry unread (included files that were not read), \
             one for the groups of paragraphs that wait for a choice, and `ok status`. Records are compared as JSON values.
+            With --differences, prints in their place what differs from the approved copies: records, \
+            the order of paragraphs and sections, choices, and the sections that are gone or were added.
             Exit codes: 0 the status was printed; 2 a file is missing, a line is not a record, or \
             an argument is wrong.
             """)
 
     @Argument(help: "The directory that holds the outline files.")
     var directory: String
+
+    @Flag(help: "Print what differs from the approved copies.")
+    var differences = false
 }
 
 struct OutlineLocatorsOptions: ParsableCommand {

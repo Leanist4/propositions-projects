@@ -45,7 +45,7 @@ approval record ("Ids are stable", under "revise").
 
 ## The plugin's tool
 
-The shared file writes the records and runs three of its checks with the plugin's command-line tool
+The shared file writes the records and does its other work with the plugin's command-line tool
 where that is installed ("Writing a record", "The plugin's tool"). The call of the launcher names the plugin's
 data directory, which only this text receives. Put these two lines before the shared file's lines in
 every Bash call that uses `CLI`:

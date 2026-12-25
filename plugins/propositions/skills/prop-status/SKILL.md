@@ -82,7 +82,7 @@ Follow these sections of that file, without restating their steps here:
 - "status", both of its commands;
 - "Hard rules".
 
-The shared file runs three of its checks with the plugin's command-line tool where that is
+The shared file does its work with the plugin's command-line tool where that is
 installed ("The plugin's tool"). The call of the launcher names the plugin's
 data directory, which only this text receives. Put these two lines before the shared file's lines in
 every Bash call that uses `CLI`:

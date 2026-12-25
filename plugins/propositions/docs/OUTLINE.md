@@ -1298,20 +1298,23 @@ line of it.
 
 ## What is checked today
 
-Three checks are done by the plugin's command-line tool where it is installed
-(on macOS, version 0.9.0 or later): the format of the files (`propositions
-outline check`), the locators (`outline locators`) and what stands as approved
-(`outline status`). Where it is not, the skill does the same three with the
-commands described below, which look at less of the format; for an outline that
-the tool accepts, both give the same answers (issue #102). What the tool
+The plugin's command-line tool, `propositions`, does the work of this section
+where it is installed (on macOS, version 0.9.0 or later). It checks the format
+(`outline check`), the locators (`outline locators`), the references to another
+outline (`outline references`) and what stands as approved (`outline status`); it
+finds the repository and the ledgers, keeps the copies an approval is shown from
+and adds the approval record. It also writes the records: derive, draft and revise
+state the changes as plain text, and `outline edit` writes the JSON, after it made
+sure that the outline with the changes passes the check and kept copies of the
+files as they were. The backslashes of the table below cannot then be lost.
+
+Where the tool is not installed, the skill does the same with the commands
+described below, which look at less of the format; for an outline that the tool
+accepts, both give the same answers (issues #102, #281 and #282). What the tool
 reports and those commands do not is told to the author and stops neither
 status, nor check, nor an approval; `write prepare` refuses the outline until it
-is corrected. After a write, the skill corrects it. The tool also writes
-the records there: derive, draft and revise state the changes as plain text, and
-`propositions outline edit` writes the JSON, after it made sure that the outline
-with the changes passes the check and kept copies of the files as they were
-(issue #281). The backslashes of the table below cannot then be lost. The rest of this
-section describes those commands and the ones the tool does not replace.
+is corrected. After a write, the skill corrects it. The rest of this section
+describes those commands.
 
 The skill's checks are commands that call `jq`, `realpath` and `git`. A check
 counts as passed only when its command says so; a command that prints nothing,
