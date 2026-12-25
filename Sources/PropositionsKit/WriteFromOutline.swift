@@ -27,7 +27,9 @@ public enum WriteFromOutline {
 
     static func same(_ a: String?, _ b: String) -> Bool { a.map { $0.unicodeScalars.elementsEqual(b.unicodeScalars) } ?? false }
 
-    static let files = [Outline.sectionFile, Outline.paragraphFile, Outline.approvalFile]
+    /// The files of an outline; the last is there only when the outline has groups of paragraphs of
+    /// which only some will stay.
+    static let files = [Outline.sectionFile, Outline.paragraphFile, Outline.approvalFile, Outline.choiceFile]
 
     /// Whether nothing is at `url` (not even a dangling link); throws when it cannot be looked at.
     static func absent(_ url: URL) throws -> Bool {
@@ -46,18 +48,18 @@ public enum WriteFromOutline {
         return snapshot
     }
 
-    /// The three outline files, each read once, in the order of `files`.
+    /// The outline files, each read once, in the order of `files`: three, or four with the choices.
     static func read(_ directory: URL) throws -> [Data] {
-        try files.map { try regular(directory.appendingPathComponent($0)).data }
+        let choices = try absent(directory.appendingPathComponent(Outline.choiceFile))
+        return try (choices ? Array(files.dropLast()) : files).map { try regular(directory.appendingPathComponent($0)).data }
     }
 
     /// Refuses unless the outline passes `outline check`, names `paragraph` in exactly one paragraph
-    /// record that is not dropped, and that record's section stands as approved. The outline is
-    /// judged from `bytes`, the three files as they were read once, so that what is judged is what
+    /// record that is not dropped and is in the article (`OutlineChoices`), and that record's section
+    /// stands as approved. The outline is judged from `bytes`, the files as they were read once, so that what is judged is what
     /// is copied and hashed.
     static func gate(directory: URL, paragraph: String, bytes: [Data]) throws -> Plan {
-        let text = bytes.map { String(decoding: $0, as: UTF8.self) }
-        let outline = Outline(sections: text[0], paragraphs: text[1], approvals: text[2])
+        let outline = Outline(files: bytes)
         if let first = OutlineCheck.findings(outline).first {
             throw fail("the outline does not pass outline check: \(first)")
         }
@@ -66,6 +68,12 @@ public enum WriteFromOutline {
             throw fail("\(records.isEmpty ? "no" : "more than one") paragraph record of the outline has the id \(CiteOrder.visible(paragraph))")
         }
         guard !record.has("dropped") else { throw fail("the paragraph record \(CiteOrder.visible(paragraph)) is dropped") }
+        if let group = outline.groups.waiting(paragraph) {
+            throw fail("the paragraph record \(CiteOrder.visible(paragraph)) waits for the author's choice in the group \(CiteOrder.visible(group)): no text is written from it before")
+        }
+        guard !outline.groups.isOut(paragraph) else {
+            throw fail("the paragraph record \(CiteOrder.visible(paragraph)) is in an option that was not chosen")
+        }
         guard let section = record["section"]?.string else {
             throw fail("the paragraph record \(CiteOrder.visible(paragraph)) names no section")
         }
@@ -146,8 +154,8 @@ public enum WriteFromOutline {
     /// inputs `prepare` recorded, and the gate has to give the same section and approval line.
     static func confirm(_ plan: Plan, inputs: [WriteParagraph.Input]) throws {
         let directory = URL(fileURLWithPath: plan.directory)
-        let recorded = files.map { name in inputs.first { $0.original == directory.appendingPathComponent(name).path } }
-        guard recorded.allSatisfy({ $0 != nil }) else {
+        let recorded = files.filter { name in inputs.contains { $0.original == directory.appendingPathComponent(name).path } }
+        guard recorded.starts(with: files.dropLast()), try read(directory).count == recorded.count else {
             throw fail("write.json names an outline whose files prepare did not record; nothing was written")
         }
         let again = try gate(directory: directory, paragraph: plan.paragraph, bytes: try read(directory))
@@ -192,6 +200,7 @@ public enum WriteFromOutline {
         let outline: Outline
         do { outline = try Outline(directory: directory) } catch { throw fail("\(error)") }
         let outlineIDs = outline.paragraphs.compactMap { $0.value?["id"]?.string }
+        let groups = outline.groups
         let lines = try ReviseLedger.lines(ledger)
         var rows: [String] = [], problems: [String] = []
         var seen: [[UInt32]: Int] = [:]
@@ -210,7 +219,13 @@ public enum WriteFromOutline {
             }
             let matches = lines.filter { same($0.id, first) }
             let live = matches.filter { !$0.isRetired }
-            if live.count != 1 {
+            // The author took another option after the paragraph was written. Its text has to go; once
+            // it is gone and its proposition is retired, nothing is left to report.
+            let isOut = groups.isOut(outlineID)
+            if isOut, live.count == 1 {
+                problems.append("\(at): \(CiteOrder.visible(outlineID)) is in an option that was not chosen, and its paragraph is still in the manuscript")
+            }
+            if live.count != 1, !(isOut && live.isEmpty && !matches.isEmpty) {
                 problems.append("\(at): \(CiteOrder.visible(first)) is \(matches.isEmpty ? "no proposition of the ledger" : live.isEmpty ? "retired" : "the id of several lines")")
             }
             let key = ReviseLedger.key(first)

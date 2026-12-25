@@ -1,0 +1,3 @@
+- [x] 1. The groups in the library, and the check, the status, the page, the length report and `write` by them
+- [x] 2. The same in the commands of the outline actions, with tests that both answer alike
+- [x] 3. The rules of revise and approve, the premise checker, the document and the specifications

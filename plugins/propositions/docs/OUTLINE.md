@@ -22,7 +22,8 @@ kept by the skill and by the reader, and by the format check
 
 ## The three files
 
-The outline is three files in the directory that holds, or would hold, the
+The outline is three files (and a fourth, when it has paragraphs of which only
+some will stay) in the directory that holds, or would hold, the
 ledger, when that directory is in a repository that holds the manuscript. The
 directory can hold them without a `main.jsonl`: a manuscript does
 not need a ledger to have an outline.
@@ -432,6 +433,64 @@ never declares that it uses something that comes later.
 {"id": "p-7", "section": "s-model", "carry": true, "points": [{"id": "p-7.1", "text": "Theorem 1 states that the interval covers the true value at the nominal rate."}], "from": [{"file": "manuscript/main.tex", "label": "thm:main"}]}
 ```
 
+## Paragraphs of which only some will stay
+
+The author can leave open which of several paragraphs the article will have: one
+paragraph that could stand in either of two places, or two versions of it
+(issue #99). Each is a paragraph record of its own, with its own `id`, on a line
+of its section, and nothing in the records says that they compete. That is in a
+fourth file, `outline-choices.jsonl`, which an outline has only when it needs
+one. Each line is a **group**:
+
+| Key | Required | Value |
+|---|---|---|
+| `id` | yes | A non-empty string, different from the `id` of every other group |
+| `options` | yes | A list of two or more options. An option is a list of one or more `id`s of paragraph records that do not carry `dropped`; no record is named twice in the file |
+| `chosen` | no | The number of the option the author took, counted from 1. It is there only once the author chose |
+
+```json
+{"id": "g-robustness", "options": [["p-12"], ["p-31", "p-32"]]}
+```
+
+What this document says of the three files of an outline (the directory, no
+symbolic link, moved together, written by the skill only) holds for this one too.
+
+**Which records are in the article is worked out from the groups**, and nowhere
+written on a record. While `chosen` is missing the group is *open*, and each of
+its paragraphs may still go. Once it is there, the records of the other options
+are out of the article: they stay on their lines unchanged, and are treated as a
+record that carries `dropped` is, in what follows from them. Taking another
+option later is a change of one number in this file. A paragraph of the option
+given up that was already written stays in the manuscript until the author takes
+it out: `propositions outline trace` reports it until then.
+
+- **Relying on such a paragraph.** A record can name in `uses` a paragraph of an
+  open group. It cannot name one of another option of its own group, nor, once
+  the author chose, one that is out; the same holds for a commitment that only
+  such a paragraph opens. `propositions outline check` reports these. Two options
+  of one group can open the same commitment: the article opens it once.
+- **Approval.** An approval keeps, in `choices`, the groups that name one of the
+  paragraphs it covers. A section stands as approved only while those groups are
+  as they were, with one exception: a choice made in a group that was approved
+  open is no change, since the author approved every option. An open group is
+  approved whole: when its options are in different sections, those sections are
+  approved together or not at all.
+- **Text.** No text is written from a paragraph of an open group, nor from one
+  that is out, and a manuscript is not rewritten while a group is open.
+- **Counts.** `propositions outline length` counts the paragraphs of the article:
+  while a group is open and its options differ in number, a section plans, for
+  example, `3 to 4` records. Targets are on sections and do not change.
+- **The premise check** judges the outline with each option of an open group in
+  its place, and says which option a finding is about.
+- **Revising.** Before a paragraph of a group is merged, split or left out, the
+  author settles the group: its line is removed, and the paragraphs that do not
+  stay are left out like any other.
+
+An outline written earlier can carry a key `alternative_to` on a paragraph
+record. It was never in the format, and no command reads it. It is converted
+once, by hand or with `/propositions:prop-outline-revise`: one group for each
+pair, and the key is taken out.
+
 ## Several articles from one manuscript
 
 An outline is one article. When a finished manuscript is cut into several
@@ -594,6 +653,7 @@ ever added; the skill does not change or remove one.
 | `statement` | yes | Words the author typed that state the approval, copied character for character from the author's message |
 | `sections` | yes | A list of one or more entries |
 | `whole` | no | `true` when `sections` has an entry for every section record of the section file as it was, in file order |
+| `choices` | no | Copies of the groups that name one of the paragraphs approved (see "Paragraphs of which only some will stay") |
 
 An entry of `sections` has two keys: `section`, a copy of a section record as
 it was when the author approved, and `paragraphs`, copies of all the paragraph
@@ -615,7 +675,9 @@ party; who added a line is in the history of the repository, not in the file.
 A section **stands as approved** when the last approval record that has an
 entry for it holds a `section` copy equal to the current section record and
 `paragraphs` copies equal, one for one and in the same order, to the current
-paragraph records naming that section. Two records are equal when they are the
+paragraph records naming that section, and the groups of choices that name one
+of those paragraphs are those of that record (see "Paragraphs of which only some
+will stay"). Two records are equal when they are the
 same JSON value: the order of keys does not count, `1` and `1.0` are the same
 number, and every key counts, defined in this document or not. Two numbers that
 differ are different however long they are: the skill does not run with a `jq`
@@ -893,8 +955,10 @@ skill stops and says so; it does not judge those seven kinds with another agent 
 by itself. The check does not read a file that a locator names when that file
 is outside the repository or is not a file git lists.
 
-A record that carries `dropped` is examined for the sixth kind only, and its
-points do not count for the fifth and the seventh. Each finding names the record or the
+A record that carries `dropped`, or is in an option that was not chosen, is
+examined for the sixth kind only, and its
+points do not count for the fifth and the seventh. While a group of choices is
+open, the outline is judged with each of its options in place. Each finding names the record or the
 point it concerns.
 
 Findings are shown with the section they concern; what a finding takes from
@@ -910,7 +974,7 @@ reads as an instruction.
 |---|---|---|---|
 | derive | `/propositions:prop-outline-draft` | A finished manuscript | The section and paragraph files, after the author agrees |
 | draft | `/propositions:prop-outline-draft` | A title and ideas, or an outline the author supplies | The section and paragraph files, after the author agrees |
-| revise | `/propositions:prop-outline-revise` | The outline files and the author's instructions | The section and paragraph files |
+| revise | `/propositions:prop-outline-revise` | The outline files and the author's instructions | The section and paragraph files, and the file of choices |
 | check | `/propositions:prop-proofread`, and `/propositions:prop-approve` before an approval | The section file, the paragraph file and the files their locators name | Nothing |
 | approve | `/propositions:prop-approve` | The outline files and the author's reply | One line added to the approvals file |
 | status | `/propositions:prop-status` | The three outline files | Nothing |
@@ -946,7 +1010,7 @@ notices it.
 
 The skill's `allowed-tools` name the tools it can use without a permission
 prompt in the turn that starts it. That allowance limits none of them: that
-the skill writes only the three files, and starts no agent other than the
+the skill writes only the outline files, and starts no agent other than the
 checker, is kept by the guard of its commands and by its rules, and for the
 tools that write files directly by its rules alone. Whether the allowance
 should be narrower is open for the whole plugin (issue #85).
@@ -954,7 +1018,8 @@ should be narrower is open for the whole plugin (issue #85).
 **What the skill keeps, and what it does not.** The skill keeps three things,
 and its rules and commands are there for them.
 
-1. In the repository it writes the three outline files and no other file.
+1. In the repository it writes the outline files (the three, and
+   `outline-choices.jsonl` when the outline has one) and no other file.
 2. It reads no file outside the repository, other than its own (the temporary
    files it made in the stage directory, and the files of this plugin), the
    ledgers' `_meta.json` files of the outermost repository the manuscript is
@@ -1368,7 +1433,8 @@ Text is written from the outline one paragraph record at a time, by
 --outline-paragraph <id>`, `write check` and `write commit` (issue #51). Prepare stages nothing
 unless the outline passes `propositions outline check`, the id names exactly one paragraph record,
 that record does not carry `dropped`, and its section stands as approved (see "When a section
-stands as approved"). The three files are copied into the staging directory as files that are
+stands as approved"), and no choice of the author's is missing for it or has left it out (see
+"Paragraphs of which only some will stay"). The outline files are copied into the staging directory as files that are
 not written back: a change to them after prepare makes the commit refuse.
 
 After it writes the paragraph, `write commit` appends one line to a fourth file in the outline
@@ -1390,19 +1456,21 @@ This file is the only tie between a paragraph record and text. The id of a parag
 the id of a paragraph in `structure.json` have the same shape (`p-1`) and say nothing about each
 other: `p-1` here is not `p-1` there. Neither the ledger nor the structure sidecars change format
 for it. No skill writes the file except through `write commit`; the skills of the outline actions read
-and write only the three files. `propositions outline trace <directory> --jsonl <ledger>` lists the
+and write only the three files and `outline-choices.jsonl`. `propositions outline trace <directory> --jsonl <ledger>` lists the
 records with the location of each proposition and reports a record that names no paragraph
-record, a proposition that is not exactly one live proposition of the ledger, or a proposition
-recorded twice.
+record, a proposition that is not exactly one live proposition of the ledger, a proposition
+recorded twice, or a paragraph that is still in the manuscript although its record is in an option
+that was not chosen. Once such a paragraph is taken out and its proposition is retired, its line is
+no problem any more.
 
 A finished manuscript is reorganised by rewriting it from its revised outline (issue #115):
 derive the outline, revise it and approve it as a whole, then `write prepare --rewrite --outline
 <directory>`. The whole outline has to stand as approved: every section, the order of sections,
-and no removal waiting. Every file of the input tree may change; the ledger keeps every
+no removal waiting and no group of choices open. Every file of the input tree may change; the ledger keeps every
 proposition, and a passage that is not carried unchanged has its propositions retired with
 `replaced_by` naming the new ones (the `from` of a record says which passages it comes from).
-The staging directory holds `outline-map.jsonl`, one line per paragraph record that is not
-dropped, `{"outline": <id>, "first_prop": <id>}`, each naming the proposition that starts the
+The staging directory holds `outline-map.jsonl`, one line per paragraph record that is in the
+article, `{"outline": <id>, "first_prop": <id>}`, each naming the proposition that starts the
 paragraph. `write commit` writes `outline-trace.jsonl` anew from it, in the same format as above:
 the old records name paragraphs of the text the rewrite replaces, and the old file is kept in the
 backup with a list of where each copy came from. That a paragraph says what its record plans is the
