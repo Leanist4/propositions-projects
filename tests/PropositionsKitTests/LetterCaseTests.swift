@@ -82,6 +82,12 @@ struct LetterCaseTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: box.url.appendingPathComponent("paper").path).contains("part.tex"))
     }
 
+    // spec-example: write / a staged file included in another letter case and gone after it was read
+    @Test func `A rewrite that includes a staged file in another letter case does not ask the disk for it again`() throws {
+        let gone = try WriteRewriteTests().otherCase { stage, _ in try FileManager.default.removeItem(at: stage.appendingPathComponent("part.tex")) }
+        #expect(gone.before.isEmpty && gone.after.isEmpty, "\(gone)")
+    }
+
     // spec-example: write / the last proposition is located in another letter case
     @Test func `Prepare places the paragraph after a proposition located in another letter case`() throws {
         let (tests, box) = try rewriting()

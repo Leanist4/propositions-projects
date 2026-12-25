@@ -231,6 +231,66 @@ struct WriteRewriteTests {
         #expect(gone.before == found && gone.after == found, "\(gone)")
     }
 
+    /// What the checks of a rewrite say when the staged main file includes `part.tex` as `Part`, and the ledger
+    /// and the map name a paragraph of it at `PART.tex`: at once, and after `swap`. `ignoresCase` stands for what
+    /// `load` found out about the volume, so that the case is tested on every volume.
+    func otherCase(ignoresCase: Bool? = nil, swap: (URL, Box) throws -> Void) throws -> (found: Bool, before: [String], after: [String]) {
+        let box = try setUp()
+        try edit(box, "paper/main.tex") { $0.replacingOccurrences(of: "\\end{document}", with: "\\input{part}\n\\end{document}") }
+        _ = try box.write("Part.\n", to: "paper/part.tex")
+        try edit(box, "paper/propositions/main.jsonl") {
+            $0 + #"{"id": "p", "text": "Part.", "location": "part.tex:L1", "claim_type": "commentary", "asserts": ["x"], "cites": []}"# + "\n"
+        }
+        #expect(run(Self.prepare, in: box).exitCode == 0)
+        try rewrite(box, map: [#"{"outline": "p-1", "first_prop": "p"}"#, #"{"outline": "p-2", "first_prop": "\#(Self.new)"}"#])
+        try edit(box, "stage/manuscript/main.tex") { $0.replacingOccurrences(of: "\\input{part}", with: "\\input{Part}") }
+        try edit(box, "stage/ledger/main.jsonl") { $0.replacingOccurrences(of: "part.tex:L1", with: "PART.tex:L1") }
+        _ = try box.write("Other text.\n\\input{extra}\n", to: "elsewhere/part.tex")
+        let manifest = try WriteParagraph.manifest(box.url.appendingPathComponent("stage"))
+        var payload = try WriteParagraph.load(manifest)
+        let found = payload.ignoresCase
+        if let ignoresCase { payload.ignoresCase = ignoresCase }
+        let before = WriteParagraph.check(manifest, payload).problems
+        try swap(box.url.appendingPathComponent("stage/manuscript"), box)
+        return (found, before, WriteParagraph.check(manifest, payload).problems)
+    }
+
+    // spec-example: write / a staged file included in another letter case and gone after it was read
+    @Test func `A staged file included in another letter case is judged by the bytes that were read`() throws {
+        let gone = try otherCase(ignoresCase: true) { stage, _ in try FileManager.default.removeItem(at: stage.appendingPathComponent("part.tex")) }
+        #expect(gone.found == ReadingOrderTests.ignoresCase)
+        #expect(gone.before.isEmpty && gone.after.isEmpty, "\(gone)")
+        let linked = try otherCase(ignoresCase: true) { try link($0.appendingPathComponent("part.tex"), to: $1.url.appendingPathComponent("elsewhere/part.tex")) }
+        #expect(linked.before.isEmpty && linked.after.isEmpty, "\(linked)")
+        let directory = try otherCase(ignoresCase: true) { try link($0, to: $1.url.appendingPathComponent("elsewhere")) }
+        #expect(directory.before.isEmpty && directory.after.isEmpty, "\(directory)")
+    }
+
+    @Test(.enabled(if: !ReadingOrderTests.ignoresCase)) func `On a volume that tells letter case apart another spelling is another file`() throws {
+        let kept = try otherCase { _, _ in }
+        #expect(!kept.found && kept.before.contains("the input tree of the staged manuscript cannot be read"), "\(kept)")
+    }
+
+    // spec-example: write / the staged ledger swapped for a link after it was read
+    @Test(arguments: [("stage/ledger/main.jsonl", "../supp/supp.jsonl", [String]()), ("paper/propositions/main.jsonl", "../supp/supp.jsonl", []),
+                      ("stage/ledger/main.jsonl", "../../stage/ledger/main.jsonl", ["names this ledger: write the id alone"]),
+                      ("stage/ledger/main.jsonl", "main.jsonl", ["names this ledger: write the id alone"])])
+    func `A ledger swapped for a link to another one after it was read does not make that one this ledger`(swapped: String, named: String, why: [String]) throws {
+        let box = try setUp()
+        _ = try box.write(#"{"id": "s1", "text": "Moved.", "location": "supp.tex:L1", "cites": []}"# + "\n", to: "paper/supp/supp.jsonl")
+        #expect(run(Self.prepare, in: box).exitCode == 0)
+        try rewrite(box)
+        try edit(box, "stage/ledger/main.jsonl") {
+            $0.replacingOccurrences(of: #""replaced_by": ["\#(Self.new)"]"#, with: #""replaced_by": [{"ledger": "\#(named)", "id": "s1"}]"#)
+        }
+        let manifest = try WriteParagraph.manifest(box.url.appendingPathComponent("stage"))
+        let payload = try WriteParagraph.load(manifest)
+        let expected = why.map { "\(Self.old) is replaced by \(named)#s1, which \($0)" }
+        #expect(WriteParagraph.check(manifest, payload).problems == expected)
+        try link(box.url.appendingPathComponent(swapped), to: box.url.appendingPathComponent("paper/supp/supp.jsonl"))
+        #expect(WriteParagraph.check(manifest, payload).problems == expected)
+    }
+
     // spec-example: write / a rewrite retires a passage moved to another document
     @Test func `A rewrite checks a replacement in another ledger from the original ledger's directory`() throws {
         let box = try setUp()

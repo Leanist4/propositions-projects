@@ -21,15 +21,18 @@ Usage:
 Exit code:
     0 — clean
     1 — at least one finding
-    2 — tool error
+    2 — tool error, also a .py or .md file that cannot be read
 """
 from __future__ import annotations
 
 import argparse
 import ast
+import errno
 import json
 import re
+import stat
 import sys
+import tokenize
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -44,12 +47,29 @@ EXCLUDED_DOC_DIRS = ("rounds", "legacy", "audit", "archive", "archived")
 # on a real manuscript — the v0.1 calibration defect noted in #42 verify F-R3-Cal.
 LATEX_LABEL_RE = re.compile(r"\\label\{([^}]+)\}")
 LATEX_CITE_RE = re.compile(r"\\cite[a-z]*\*?\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}")
-BIB_ENTRY_RE = re.compile(
-    r"@(?:article|book|inproceedings|incollection|techreport|misc|"
-    r"phdthesis|mastersthesis|unpublished|manual|booklet|conference|"
-    r"proceedings|inbook|online)\s*\{\s*([^,\s}]+)\s*[,}]",
-    re.IGNORECASE,
-)
+# A BibTeX record of any type but the three that hold no entry, as `propositions audit citations`
+# reads them (Sources/PropositionsKit/AuditCitations.swift, `entries(in:)`).
+BIB_RECORD_RE = re.compile(r"@\s*([\w\-:.]+)\s*([{(])")
+BIB_KEY_RE = re.compile(r"\s*([^,\s]+)\s*(?:,|\Z)")
+BIB_DIRECTIVES = frozenset({"string", "comment", "preamble"})
+
+
+class UnreadableFile(Exception):
+    """A script or a document that cannot be read: the audit cannot say what it holds."""
+
+    def __init__(self, path: Path, reason: object):
+        super().__init__(f"cannot read {path}: {reason}")
+
+
+def _is_file(path: Path) -> bool:
+    """Whether `path` is a file; False for a directory and a link to nothing. A path the system does
+    not let us look at raises UnreadableFile: `Path.is_file` raises or says False there, by version."""
+    try:
+        return stat.S_ISREG(path.stat().st_mode)
+    except OSError as exc:
+        if exc.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP):
+            return False
+        raise UnreadableFile(path, exc) from exc
 
 
 @dataclass
@@ -66,17 +86,28 @@ class Finding:
 def extract_code_symbols(py_file: Path) -> set[str]:
     """Extract function names + module-level variable names from a Python file.
 
-    SyntaxError / OSError → warn to stderr (fix for #42 F-Codex-F6: silent swallow
-    previously hid tool errors as manuscript drift). Returns empty set, but warning
-    surfaces the parse failure so user can diagnose.
+    A file that cannot be read stops the audit (#225). One that is read but is not
+    valid Python, and a path that is no file (a link to nothing), give a warning on
+    stderr and an empty set (fix for #42 F-Codex-F6: silent swallow previously hid
+    tool errors as manuscript drift).
     """
+    if not _is_file(py_file):
+        sys.stderr.write(f"warning: {py_file}: not a file\n")
+        return set()
     try:
-        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        # As Python reads it: in the encoding the file declares, by default UTF-8.
+        with tokenize.open(py_file) as fp:
+            source = fp.read()
+    except (OSError, SyntaxError, LookupError, ValueError) as exc:
+        # LookupError: a codec that is not one of text; ValueError: bytes outside the encoding.
+        raise UnreadableFile(py_file, exc) from exc
+    try:
+        tree = ast.parse(source, filename=str(py_file))
     except SyntaxError as exc:
         sys.stderr.write(f"warning: {py_file}: syntax error at line {exc.lineno}: {exc.msg}\n")
         return set()
-    except OSError as exc:
-        sys.stderr.write(f"warning: {py_file}: {exc}\n")
+    except ValueError as exc:  # text that is no source code, such as a lone surrogate
+        sys.stderr.write(f"warning: {py_file}: not valid Python: {exc}\n")
         return set()
     symbols: set[str] = set()
     for node in ast.walk(tree):
@@ -120,10 +151,12 @@ def collect_all_code_symbols(code_root: Path) -> tuple[set[str], dict[str, list[
 def extract_md_backtick_refs(md_file: Path) -> list[tuple[str, int]]:
     """Return list of (identifier, line_no) for backtick code refs in markdown."""
     refs: list[tuple[str, int]] = []
+    if not _is_file(md_file):
+        return refs
     try:
         content = md_file.read_text(encoding="utf-8")
-    except OSError:
-        return refs
+    except (OSError, UnicodeDecodeError) as exc:
+        raise UnreadableFile(md_file, exc) from exc
     # Skip fenced code blocks — both ``` and ~~~ delimiters per CommonMark spec.
     # Fix for #50 F-Logic-H4: previously only ``` was recognized, so backtick refs
     # inside ~~~-fenced blocks leaked through and produced false R3 findings.
@@ -148,6 +181,44 @@ def extract_md_backtick_refs(md_file: Path) -> list[tuple[str, int]]:
         for m in BACKTICK_CODE_RE.finditer(line):
             refs.append((m.group(1), line_no))
     return refs
+
+
+def _bib_record_end(text: str, start: int) -> int | None:
+    """Where the record that opens at `start` with `{` or `(` closes: braces nest, and a `"` at the
+    record's own level opens a value in which only braces count. None when it never closes."""
+    close = "}" if text[start] == "{" else ")"
+    braces, quoted = 0, False
+    for m in re.compile(r'[{}")]').finditer(text, start + 1):
+        c = m[0]
+        if c == "{":
+            braces += 1
+        elif c == "}":
+            if braces == 0 and close == "}":
+                return m.start()
+            braces = max(0, braces - 1)
+        elif braces == 0 and c == '"':
+            quoted = not quoted
+        elif braces == 0 and c == close and not quoted:
+            return m.start()
+    return None
+
+
+def bib_entry_keys(text: str) -> set[str]:
+    """The keys of the entries of a BibTeX file: each record is read as a whole, so that an entry
+    written inside `@comment{…}` or inside a field is not one (#226)."""
+    keys: set[str] = set()
+    at = 0
+    while m := BIB_RECORD_RE.search(text, at):
+        end = _bib_record_end(text, m.end() - 1)
+        if end is None:
+            at = m.start() + 1
+            continue
+        if m[1].lower() not in BIB_DIRECTIVES:
+            key = BIB_KEY_RE.match(text[m.end():end])
+            if key:
+                keys.add(key[1])
+        at = end + 1
+    return keys
 
 
 def collect_latex_allowlist(manuscript_root: Path, extra_tex_roots: list[Path] | None = None) -> set[str]:
@@ -186,8 +257,7 @@ def collect_latex_allowlist(manuscript_root: Path, extra_tex_roots: list[Path] |
                 content = bib_path.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
-            for m in BIB_ENTRY_RE.finditer(content):
-                allowlist.add(m.group(1).strip())
+            allowlist |= bib_entry_keys(content)
     return allowlist
 
 
@@ -358,4 +428,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except UnreadableFile as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        sys.exit(2)

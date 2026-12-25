@@ -17,7 +17,7 @@ public enum ReviseRun {
     static func others(_ jsonl: String, ledgerDir: String?, _ directory: URL) -> ReviseLedger.OtherLedgers {
         let ledger = resolve(jsonl, directory)
         let base = ledgerDir.map { resolve($0, directory) } ?? ledger.deletingLastPathComponent()
-        return ReviseLedger.OtherLedgers(directory: base, itself: [ledger, base.appendingPathComponent(ledger.lastPathComponent)])
+        return ReviseLedger.OtherLedgers(directory: base, itself: .init([ledger, base.appendingPathComponent(ledger.lastPathComponent)]))
     }
 
     /// Writes the ledger when `write` is set and it changed. A dry run that would change it exits

@@ -1657,7 +1657,7 @@ In the word count, a command that takes a name is followed by its optional argum
 
 `propositions outline length` SHALL exit with 2, and print no report, when a file of a manuscript it counts from cannot be read as UTF-8: the main file, or the file a counted proposition is located in. Such a file is not counted as a proposition that was not found.
 
-A paragraph SHALL be counted once however many trace records name its proposition, and a trace record that names a dropped paragraph record, or no paragraph record, does not keep a later record of the same proposition from being counted.
+A paragraph SHALL be counted once however many trace records name its proposition, or another proposition that starts in it, also when their locations write its file in different ways that lead to one file (through a symbolic link, or in another letter case on a volume that ignores letter case), and a trace record that names a dropped paragraph record, or no paragraph record, does not keep a later record of the same proposition from being counted.
 
 #### Scenario: A stale trace record does not hide a paragraph
 
@@ -1676,7 +1676,11 @@ A paragraph SHALL be counted once however many trace records name its propositio
 - **WHEN** `propositions outline length <directory> --jsonl <ledger> --tex <main file>` runs; and again after the main file is replaced by bytes that are not UTF-8
 - **THEN** the first prints `"s-a"	main	target -	written 13	1 of 1 record(s)`; the second exits with 2 and prints no report
 
----
+##### Example: one paragraph whose file two locations write in two ways
+
+- **GIVEN** a file `part.tex` of one paragraph of four words, propositions `a` at `part.tex:L1` and `b` at `alias.tex:L1`, a symbolic link to that file, and a trace that names `a` for `p-1` and `b` for `p-2`, both of section `s-a`
+- **WHEN** `propositions outline length <directory> --jsonl <ledger> --tex <main file>` runs; and again on a volume that ignores letter case with `b` at `Part.tex:L1`
+- **THEN** both print `"s-a"	main	target -	written 4	1 of 2 record(s)`
 
 <!-- @trace
 source: idd-119-fix1
@@ -1961,7 +1965,7 @@ code:
 `propositions outline show <directory> [--copies <directory>] [--sections <file>] [--out <file.md>]` SHALL make a Markdown page of the sections named by the JSON list of ids in `--sections`, or of every section. With `--copies` it reads `shown-sections.jsonl` and `shown-paragraphs.jsonl` there, and `shown-choices.jsonl` when it is there, and the approvals of `<directory>`; without it, the three files of `<directory>`. Whether a section stands as approved SHALL be decided as `outline status` decides it.
 
 - A section that was never approved SHALL be shown in full: every key of its record and of each paragraph record that names it.
-- A section that differs from its latest approved copy SHALL be shown by each record that was changed (as approved, and now), added, removed or put in another order, with the sentence that the rest is as approved.
+- A section that differs from its latest approved copy SHALL be shown by each record that was changed (as approved, and now), added, removed or put in another order, with the sentence that the rest is as approved; when a record was added, also by the ids of all its records in their order now, which show where it stands.
 - A section that stands as approved SHALL be one sentence.
 - When every section is shown, the page SHALL begin with the order of the sections, when it does not stand as approved, beside the approved order when there is one; and with each section removed since its approval, as it was last approved. A section that is not in the last approval of the whole outline is said to be added and shown in full. When fewer are shown and the order does not stand as approved or a section was removed, the page SHALL say that this is not part of the approval.
 - Paragraph records that name no section SHALL be shown first, with the sentence that no approval can be recorded while they are there.
