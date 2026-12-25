@@ -16,7 +16,8 @@ history and the issues they name.
   first, and a complete example that comes later can be announced. Three operations change the order without changing the
   argument; another move needs the author's word (#149).
 - `flow`: two tables can stand beside a flow, `CONTRIBUTIONS.md` and `DISPLAYS.md`, and an appendix records at its beginning
-  what it takes over from the main sections. `flow:flow-status` lists what does not agree with the flow (#148).
+  what it takes over from the main sections. `flow:flow-status` lists what does not agree with the flow, and
+  `flow:flow-draft` and `flow:flow-revise` write the tables when the author asks (#148).
 - The README of the `flow` plugin explains by an analogy with Schenker's analysis why the flow comes before the sentences.
   The format is unchanged by it (#144).
 - A fourth plugin, `cite-check` (`plugins/cite-check/`), checks the citations of a LaTeX manuscript against
