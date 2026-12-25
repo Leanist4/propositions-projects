@@ -243,7 +243,11 @@ OUTDIR='<outline directory>'
 `outline trace` exits 2 when there is no `outline-trace.jsonl` yet; that means nothing has been
 written from the outline. The record to write is the first line of `outline-paragraphs.jsonl`
 that does not carry `dropped`, whose section the status shows as `stands as approved`, and that
-the trace does not name. Tell the author which record that is, and stop when there is none: a
+the trace does not name. When the directory holds `outline-choices.jsonl` (`docs/OUTLINE.md`,
+"Paragraphs of which only some will stay"), read it: a record that an option of a group without
+`chosen` names, and a record of an option other than the one `chosen` counts, is not written. Name
+the group to the author when it waits; the choice is made with `/propositions:prop-outline-revise`.
+The installed command may not know that file yet and then does not refuse such a record. Tell the author which record that is, and stop when there is none: a
 section that does not stand as approved is approved first, with `/propositions:prop-approve`. Text is
 written in the order of the paragraph file; a record further down is written only when the author
 asks for it by its id.

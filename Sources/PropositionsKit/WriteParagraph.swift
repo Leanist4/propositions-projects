@@ -146,8 +146,7 @@ public enum WriteParagraph {
         // What is true of the whole article: beside the outline when the run has one, else beside the ledger. Read once.
         let articleFound = try Article.read(in: outlineDirectory ?? ledger.deletingLastPathComponent())
         if let directory = outlineDirectory, let article = articleFound?.article, let destinations = article.destinations {
-            let text = outlineBytes!.map { String(decoding: $0, as: UTF8.self) }
-            let sections = OutlineLength.sections(Outline(sections: text[0], paragraphs: text[1], approvals: text[2]))
+            let sections = OutlineLength.sections(Outline(files: outlineBytes!))
             let given = article.parts(tex: main, jsonl: ledger, directory: directory)
             if let current = plan {
                 let part = sections.first { WriteFromOutline.same($0.id, current.section) }?.part ?? "main"
@@ -224,8 +223,7 @@ public enum WriteParagraph {
         }
         var unreadNotes: [String] = []
         if let bytes = outlineBytes {
-            let text = bytes.map { String(decoding: $0, as: UTF8.self) }
-            unreadNotes = WriteFromOutline.unreadNotes(Outline(sections: text[0], paragraphs: text[1], approvals: text[2]), only: plan?.section)
+            unreadNotes = WriteFromOutline.unreadNotes(Outline(files: bytes), only: plan?.section)
         }
         let notes = unreadNotes + retired.compactMap { item -> String? in
             let name = order.name(of: item.file) ?? item.file ?? "main.tex"
@@ -276,7 +274,7 @@ public enum WriteParagraph {
             articleInput = input
         }
         if let directory = outlineDirectory {
-            // The outline is read, not written: its three files have to stay as they are.
+            // The outline is read, not written: its files have to stay as they are.
             let outlineDir = stage.appendingPathComponent("outline")
             try fm.createDirectory(at: outlineDir, withIntermediateDirectories: true)
             for (name, data) in zip(WriteFromOutline.files, outlineBytes!) {
@@ -413,8 +411,7 @@ public enum WriteParagraph {
                 guard parts == plan.parts, parts?.isEmpty != true else {
                     throw Failure(message: "write.json does not name the parts \(Article.fileName) gives for the files of this rewrite; prepare again")
                 }
-                let text = bytes.map { String(decoding: $0, as: UTF8.self) }
-                payload.outline = Outline(sections: text[0], paragraphs: text[1], approvals: text[2])
+                payload.outline = Outline(files: bytes)
             } catch {
                 payload.outlineProblem = (error as? Failure)?.message ?? "the outline cannot be read"
             }
@@ -573,9 +570,12 @@ public enum WriteParagraph {
         }
         if let plan = manifest.outline {
             // What the paragraph opens and discharges has to be what its outline record plans (issue 116).
-            let source = URL(fileURLWithPath: plan.directory).appendingPathComponent(Outline.paragraphFile).path
-            let copy = manifest.inputs.first { $0.original == source }.flatMap { LedgerOrder.read(URL(fileURLWithPath: $0.staged))?.data }
-            let records = copy.map(OutlineCommitments.objects) ?? []
+            func copy(_ name: String) -> Data? {
+                let source = URL(fileURLWithPath: plan.directory).appendingPathComponent(name).path
+                return manifest.inputs.first { $0.original == source }.flatMap { LedgerOrder.read(URL(fileURLWithPath: $0.staged))?.data }
+            }
+            let groups = OutlineChoices(copy(Outline.choiceFile).map(Outline.lines(of:)) ?? [])
+            let records = (copy(Outline.paragraphFile).map(OutlineCommitments.objects) ?? []).filter { !groups.isOut($0["id"]?.string) }
             let record = records.first { WriteFromOutline.same($0["id"]?.string, plan.paragraph) }
             let added = ["ledger", "discourse"].map { role in
                 (addedLines(payload.originals[role]!.data, payload.staged[role]!) ?? []).compactMap { try? JSONValue.parse($0) }

@@ -77,7 +77,17 @@ enum OutlineShow {
         return fenced(members.flatMap { list($0.key, $0.value) })
     }
 
-    static func paragraph(_ record: JSONValue, _ notes: inout Notes) -> [String] {
+    /// What the choices say of a paragraph record, one sentence, or nothing.
+    private static func standing(_ record: JSONValue, _ groups: OutlineChoices) -> [String] {
+        guard let place = groups.place(record["id"]?.string), let group = groups.groups.first(where: { JSONKey($0.id) == JSONKey(place.group) }) else { return [] }
+        let option = "option \(place.option) of \(group.options.count) in the group \(span(place.group))"
+        guard let chosen = place.chosen else {
+            return ["This record is in \(option). The author has not chosen yet: the paragraphs of one option only will stay.", ""]
+        }
+        return [chosen == place.option ? "This record is in \(option), which was chosen." : "This record is in \(option), which was not chosen: it is not in the article.", ""]
+    }
+
+    static func paragraph(_ record: JSONValue, _ notes: inout Notes, _ groups: OutlineChoices? = nil) -> [String] {
         let members = Revise.deduplicated(record.members ?? [])
         let id = name(record["id"])
         var block: [String] = []
@@ -100,7 +110,7 @@ enum OutlineShow {
                 }
             }
         }
-        var out: [String] = []
+        var out = groups.map { standing(record, $0) } ?? []
         if record["carry"] == .bool(true) {
             out += [record.has("edits") ? "This record is a block that is moved. It is moved with the changes below, not unchanged." : "This record is a block that is moved unchanged.", ""]
         }
@@ -127,22 +137,30 @@ enum OutlineShow {
 
     // MARK: sections
 
-    private static func whole(_ section: JSONValue, _ records: [JSONValue], _ notes: inout Notes) -> [String] {
+    private static func whole(_ section: JSONValue, _ records: [JSONValue], _ notes: inout Notes, _ groups: OutlineChoices? = nil) -> [String] {
         var out = self.section(section)
         if records.isEmpty { out += ["No paragraph record names this section.", ""] }
         for (index, record) in records.enumerated() {
-            out += ["### Paragraph record \(index + 1) of \(records.count): \(span(name(record["id"])))", ""] + paragraph(record, &notes)
+            out += ["### Paragraph record \(index + 1) of \(records.count): \(span(name(record["id"])))", ""] + paragraph(record, &notes, groups)
         }
         return out
     }
 
+    /// The groups as they are written, for a difference between the approved ones and those of now.
+    private static func written(_ groups: [JSONValue]) -> [String] {
+        groups.isEmpty ? ["No group names a paragraph of this section.", ""] : fenced(groups.map { inert(Revise.dumps($0)) })
+    }
+
     /// What differs between the approved copy of a section and the section now.
-    private static func difference(_ old: Reading.Entry, _ section: JSONValue, _ records: [JSONValue]) -> [String] {
+    private static func difference(_ old: Reading.Entry, _ section: JSONValue, _ records: [JSONValue], _ choices: [JSONValue]) -> [String] {
         // The two copies of a record are printed whole, a repeated note included.
         func copy(_ record: JSONValue) -> [String] { var notes = Notes(); return paragraph(record, &notes) }
         var out = ["What is not listed here is as it was approved.", ""]
         if old.section != section {
             out += ["### The section record was changed", "", "As approved:", ""] + self.section(old.section) + ["Now:", ""] + self.section(section)
+        }
+        if !OutlineChoices.stand(approved: old.choices, now: choices) {
+            out += ["### The groups of paragraphs of which only some will stay were changed", "", "As approved:", ""] + written(old.choices) + ["Now:", ""] + written(choices)
         }
         var left = old.paragraphs
         var pairs: [(old: JSONValue?, new: JSONValue)] = []
@@ -175,6 +193,7 @@ enum OutlineShow {
     static func page(_ outline: Outline, ids: [String]?) throws -> Page {
         let reading = try Reading(outline)
         let sections = reading.sections
+        let groups = outline.groups
         if let ids {
             for id in ids where !reading.order.contains(.string(id)) {
                 throw OutlineStatus.Failure(description: "the section file has no section \(JSONValue.quoted(id))")
@@ -192,7 +211,7 @@ enum OutlineShow {
             let section = sections[index], records = reading.records(of: section)
             let title = "## Section \(index + 1) of \(sections.count): \(span(name(section["heading"]))) (\(span(name(section["id"]))))"
             let latest = reading.latest(Reading.id(section))
-            let same = latest.map { $0.section == section && $0.paragraphs == records } ?? false
+            let same = latest.map { reading.stands(section, $0) } ?? false
             // A section that is not in the outline as it was last approved is shown whole, also when it stands.
             let added = everything && approvedOrder.map { !$0.contains(Reading.id(section)) } ?? false
             body += [title, ""]
@@ -200,14 +219,14 @@ enum OutlineShow {
             if let latest, !same {
                 differs += 1
                 body += ["This section differs from its latest approved copy.", ""]
-                body += added ? whole(section, records, &notes) : difference(latest, section, records)
+                body += added ? whole(section, records, &notes, groups) : difference(latest, section, records, reading.choices(of: records))
             } else if latest != nil {
                 stands += 1
                 body += ["This section is unchanged since its approval.", ""]
-                if added { body += whole(section, records, &notes) }
+                if added { body += whole(section, records, &notes, groups) }
             } else {
                 never += 1
-                body += ["This section was never approved.", ""] + whole(section, records, &notes)
+                body += ["This section was never approved.", ""] + whole(section, records, &notes, groups)
             }
         }
 
@@ -224,6 +243,27 @@ enum OutlineShow {
                      "No approval can be recorded while these are here: they are corrected first, and the outline is shown again.", ""]
             for record in reading.orphans { head += ["### \(span(name(record["id"])))", ""] + paragraph(record, &notes) }
             summary.append("\(reading.orphans.count) paragraph record(s) that name no section")
+        }
+        // The groups with an option in a section shown: they are approved with these sections.
+        let shownChoices = reading.choices(of: shownRecords)
+        if !shownChoices.isEmpty {
+            head += ["## Paragraphs of which only some will stay", "",
+                     "Each group holds options, and the paragraphs of one option only will be in the article.", ""]
+            head += fenced(shownChoices.flatMap { group -> [String] in
+                let options = group["options"]?.array ?? []
+                let chosen = OutlineLength.count(group["chosen"])
+                return ["\(inert(name(group["id"]))): \(chosen.map { "option \($0) was chosen" } ?? "the author has not chosen yet")"]
+                    + options.enumerated().map { "  option \($0.offset + 1): " + ($0.element.array ?? []).map { inert(name($0)) }.joined(separator: ", ") }
+            })
+            let shownIDs = shownRecords.map(Reading.id)
+            let elsewhere = shownChoices.filter { group in
+                !group.has("chosen") && !(group["options"]?.array ?? []).allSatisfy { ($0.array ?? []).allSatisfy(shownIDs.contains) }
+            }
+            if !elsewhere.isEmpty {
+                head += ["These groups wait for a choice and have a paragraph in a section that is not on this page. No approval can be recorded without that section:", ""]
+                    + fenced(elsewhere.map { inert(name($0["id"])) })
+            }
+            summary.append("\(shownChoices.count) group(s) of paragraphs of which only some will stay, \(shownChoices.filter { !$0.has("chosen") }.count) waiting for a choice")
         }
         let orderStands = approvedOrder == reading.order
         if everything {
@@ -332,7 +372,7 @@ extension OutlineRun {
         let target = ReviseRun.resolve(out, workingDirectory)
         guard target.pathExtension == "md" else { return failure("show", "--out has to name a .md file") }
         guard target.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path != place.resolvingSymlinksInPath().standardizedFileURL.path else {
-            return failure("show", "--out is in the directory of the outline, which holds its three files only")
+            return failure("show", "--out is in the directory of the outline, which holds its own files only")
         }
         let content = Data((page.text + "\n").utf8)
         do {

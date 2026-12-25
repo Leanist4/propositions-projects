@@ -68,7 +68,13 @@ OUTDIR='<outline directory>'
 ```
 
 Every section has to stand as approved, and so does the order of sections; otherwise stop and say
-that the outline has to be approved as a whole first. The preconditions of W1 of `/propositions:prop-write` hold as well.
+that the outline has to be approved as a whole first. When the directory holds
+`outline-choices.jsonl`, read it (`docs/OUTLINE.md`, "Paragraphs of which only some will stay"):
+while a group has no `chosen`, stop and name it to the author. The records of the options that were
+not chosen are not part of the rewrite and are not in the map. The installed command may not know
+that file yet: when, after G2, `outline/` of the staging directory has no copy of it, stop, and say
+that the paragraphs that do not stay are first left out of the outline with
+`/propositions:prop-outline-revise`. The preconditions of W1 of `/propositions:prop-write` hold as well.
 
 **G2 — Prepare.**
 

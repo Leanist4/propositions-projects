@@ -11,6 +11,16 @@ history and the issues they name.
 
 ### Added
 
+- An outline can hold paragraphs of which only some will stay: one that could stand in either of two
+  places, or two versions of one (#99). A fourth file, `outline-choices.jsonl`, has one line for each
+  group, with its options and, once the author chose, the option taken; the paragraph records say
+  nothing about it. Which records are in the article is worked out from it by `outline check`,
+  `status`, `show` and `length` (`3 to 4 record(s)` while a choice is open) and by `write prepare`,
+  which writes no paragraph that waits for a choice or was not chosen. An approval covers every
+  option, so a choice made later needs no new one, and sections that share an open group are approved
+  together. `outline status` prints one more line, `groups that wait for a choice`. The old key
+  `alternative_to` is in no format; an author converts it once. In the source at 0.9.0, which is not
+  released: until then `prop-write` and `prop-reorganize` look at the file themselves.
 - `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
   (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside

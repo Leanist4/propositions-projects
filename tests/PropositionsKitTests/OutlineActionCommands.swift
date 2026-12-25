@@ -36,10 +36,37 @@ enum OutlineActionCommands {
         return run("F='\(directory.appendingPathComponent(file).path)'\n" + block.dropFirst().joined(separator: "\n"), in: directory).out
     }
 
+    /// The names that the lines that begin every call give the files of an outline.
+    static func names(_ directory: URL) -> String {
+        let files = [("SEC", Outline.sectionFile), ("PAR", Outline.paragraphFile), ("APP", Outline.approvalFile), ("CHO", Outline.choiceFile)]
+        return "O='\(directory.path)'; " + files.map { "\($0.0)='\(directory.appendingPathComponent($0.1).path)'" }.joined(separator: "; ") + "\n"
+    }
+
+    /// The check of the choices, on the files of an outline directory.
+    static func choiceCheck(in directory: URL) throws -> [String] {
+        guard let block = try blocks(under: "The write check").first(where: { $0.hasPrefix("C=\"$CHO\"\nP=\"$PAR\"\n") }) else { return ["no such block"] }
+        return run(names(directory) + block, in: directory).out
+    }
+
     /// The first command of status, which says what stands as approved.
     static func status(in directory: URL) throws -> [String] {
-        let files = [("SEC", Outline.sectionFile), ("PAR", Outline.paragraphFile), ("APP", Outline.approvalFile)]
-        let names = files.map { "\($0.0)='\(directory.appendingPathComponent($0.1).path)'" }.joined(separator: "; ")
-        return run(names + "\n" + (try blocks(under: "status")[0]), in: directory).out
+        run(names(directory) + (try blocks(under: "status")[0]), in: directory).out
+    }
+
+    /// The second command of status, which says what differs.
+    static func differences(in directory: URL) throws -> [String] {
+        run(names(directory) + (try blocks(under: "status")[1]), in: directory).out
+    }
+
+    /// The commands of approve: the copies, the ids of the sections shown, and the record, for the
+    /// sections `ids` (every section when nil).
+    static func approve(_ ids: [String]?, statement: String, stage: URL, in directory: URL) throws -> [String] {
+        let commands = try blocks(under: "approve").filter { !$0.isEmpty }
+        let begin = names(directory) + "STAGE='\(stage.path)'\n"
+        var out = run(begin + commands[0], in: directory).out + run(begin + commands[1], in: directory).out
+        if let ids { try JSONEncoder().encode(ids).write(to: stage.appendingPathComponent("shown-ids.json")) }
+        try Data("\"all-shown\"\n\(statement)\n".utf8).write(to: stage.appendingPathComponent("approval-input.txt"))
+        out += run(begin + commands[2], in: directory).out
+        return out
     }
 }

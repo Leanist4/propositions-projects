@@ -23,9 +23,14 @@ This file holds how each action is carried out; it does not restate the format.
 | `outline-paragraphs.jsonl` | One paragraph per line: `id`, `section`, `points` |
 | `outline-approvals.jsonl` | One approval per line, with the content that was approved |
 
+A fourth file, `outline-choices.jsonl`, is there only when the outline holds paragraphs of which only
+some will stay: one group per line, with its options and, once the author chose, the option chosen
+(`docs/OUTLINE.md`, "Paragraphs of which only some will stay"). What this file says of the three
+outline files (where they are, that none is a symbolic link, who writes them) holds for it too.
+
 ## What the outline actions write
 
-In the repository that holds the manuscript the outline actions write the three outline files and nothing else.
+In the repository that holds the manuscript the outline actions write the three outline files and nothing else (and `outline-choices.jsonl`, which only revise writes).
 They do not write the manuscript, the ledger, the structure sidecars or the verification records,
 and they do not change or remove a line of `outline-approvals.jsonl`. The check and status
 actions write nothing to the repository. Temporary files go to the stage directory, which is
@@ -429,7 +434,7 @@ ROOT='<the root, as printed>'; STAGE='<the stage directory, as printed>'
 OUTDIR='<the directory of the outline files>'
 M='<MAIN as printed, or DIR when there is no manuscript yet>'
 [ "${ROOT#/}" != "$ROOT" ] && [ "${STAGE#/}" != "$STAGE" ] && [ "${OUTDIR#/}" != "$OUTDIR" ] && [ "${M#/}" != "$M" ] && [ -d "$STAGE" ] && R=$(builtin cd -P -- "$ROOT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$R" -ef "$ROOT" ] && S=$(builtin cd -P -- "$STAGE" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$S" -ef "$STAGE" ] && [ "$S" != "$R" ] && [ "${S#"$R"/}" = "$S" ] && [ -O "$S" ] && [ -n "$(find "$S" -maxdepth 0 -type d -perm 700)" ] && printf '%s\n' "$R" | cmp -s - "$S/root.txt" || { echo 'STOP a path does not begin with /, or the stage directory is not the one the first command made for this repository'; exit 1; }
-OD=${OUTDIR%"${OUTDIR##*[!/]}"} && { { O=$(builtin cd -P -- "$OUTDIR" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$O" -ef "$OUTDIR" ]; } || { O="$(builtin cd -P -- "${OD%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${OD##*/}" && [ "${O%/*}" -ef "${OD%/*}" ] && [ -n "${OD##*/}" ]; }; } && jq -n -e --arg n "${O#"$R"}" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); $n | clean' >/dev/null 2>&1 && { [ "$O" = "$R" ] || [ "${O#"$R"/}" != "$O" ]; } && X=$(printf '%s/' "${O#"$R"}" | tr 'A-Z' 'a-z') && [ "${X#*/.git/}" = "$X" ] && { [ -d "$O" ] || { [ ! -e "$O" ] && [ -d "${O%/*}" ]; }; } && [ ! -L "$O" ] && [ ! -L "$O/outline-sections.jsonl" ] && [ ! -L "$O/outline-paragraphs.jsonl" ] && [ ! -L "$O/outline-approvals.jsonl" ] || { echo 'STOP the outline directory is not a directory inside the repository and outside .git, or its path holds a character no locator can carry, or an outline file in it is a symbolic link'; exit 1; }
+OD=${OUTDIR%"${OUTDIR##*[!/]}"} && { { O=$(builtin cd -P -- "$OUTDIR" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$O" -ef "$OUTDIR" ]; } || { O="$(builtin cd -P -- "${OD%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${OD##*/}" && [ "${O%/*}" -ef "${OD%/*}" ] && [ -n "${OD##*/}" ]; }; } && jq -n -e --arg n "${O#"$R"}" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); $n | clean' >/dev/null 2>&1 && { [ "$O" = "$R" ] || [ "${O#"$R"/}" != "$O" ]; } && X=$(printf '%s/' "${O#"$R"}" | tr 'A-Z' 'a-z') && [ "${X#*/.git/}" = "$X" ] && { [ -d "$O" ] || { [ ! -e "$O" ] && [ -d "${O%/*}" ]; }; } && [ ! -L "$O" ] && [ ! -L "$O/outline-sections.jsonl" ] && [ ! -L "$O/outline-paragraphs.jsonl" ] && [ ! -L "$O/outline-approvals.jsonl" ] && [ ! -L "$O/outline-choices.jsonl" ] || { echo 'STOP the outline directory is not a directory inside the repository and outside .git, or its path holds a character no locator can carry, or an outline file in it is a symbolic link'; exit 1; }
 if [ -d "$O" ]; then D=$O; else D=${O%/*}; fi; T=$(git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$D" rev-parse --show-toplevel) && TR=$(builtin cd -P -- "$T" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$TR" -ef "$T" ] || { echo 'STOP git finds no repository for the outline directory'; exit 1; }
 { [ "$TR" = "$R" ] || [ "${TR#"$R"/}" != "$TR" ]; } && [ "$TR" != / ] && { [ "$O" = "$TR" ] || [ "${O#"$TR"/}" != "$O" ]; } || { echo 'STOP the repository of the outline directory is not inside the repository, or does not hold the outline directory'; exit 1; }
 git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$TR" ls-files -s -z > "$S/links.bin" && jq -R -s -e --arg rel "${O#"$TR"/}" '[split("\u0000")[] | select(startswith("160000 ")) | split("\t")[1:] | join("\t")] | all(. as $p | ($rel != $p) and (($rel | startswith($p + "/")) | not))' "$S/links.bin" >/dev/null 2>&1 || { echo 'STOP the outline directory is inside a submodule that is not checked out'; exit 1; }
@@ -493,8 +498,8 @@ to a directory of a repository that holds the manuscript.
 
 ```bash
 ROOT='<the root, as printed>'; OUTDIR='<the directory of the outline files>'; STAGE='<the stage directory, as printed>'
-[ "${ROOT#/}" != "$ROOT" ] && [ "${OUTDIR#/}" != "$OUTDIR" ] && [ "${STAGE#/}" != "$STAGE" ] && [ -d "$STAGE" ] && R=$(builtin cd -P -- "$ROOT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$R" -ef "$ROOT" ] && S=$(builtin cd -P -- "$STAGE" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$S" -ef "$STAGE" ] && [ "$S" != "$R" ] && [ "${S#"$R"/}" = "$S" ] && [ -O "$S" ] && [ -n "$(find "$S" -maxdepth 0 -type d -perm 700)" ] && printf '%s\n' "$R" | cmp -s - "$S/root.txt" && OD=${OUTDIR%"${OUTDIR##*[!/]}"} && { { O=$(builtin cd -P -- "$OUTDIR" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$O" -ef "$OUTDIR" ]; } || { O="$(builtin cd -P -- "${OD%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${OD##*/}" && [ "${O%/*}" -ef "${OD%/*}" ] && [ -n "${OD##*/}" ]; }; } && jq -n -e --arg n "${O#"$R"}" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); $n | clean' >/dev/null 2>&1 && { [ "$O" = "$R" ] || [ "${O#"$R"/}" != "$O" ]; } && X=$(printf '%s/' "${O#"$R"}" | tr 'A-Z' 'a-z') && [ "${X#*/.git/}" = "$X" ] && { [ -d "$O" ] || { [ ! -e "$O" ] && [ -d "${O%/*}" ]; }; } && [ ! -L "$O" ] && [ ! -L "$O/outline-sections.jsonl" ] && [ ! -L "$O/outline-paragraphs.jsonl" ] && [ ! -L "$O/outline-approvals.jsonl" ] && { if [ -d "$O" ]; then GD=$O; else GD=${O%/*}; fi; GT=$(git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$GD" rev-parse --show-toplevel 2>/dev/null) && GR=$(builtin cd -P -- "$GT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$GR" = "$R" ]; } && git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$R" ls-files -s -z > "$S/links.bin" && jq -R -s -e --arg rel "${O#"$R"/}" '[split("\u0000")[] | select(startswith("160000 ")) | split("\t")[1:] | join("\t")] | all(. as $p | ($rel != $p) and (($rel | startswith($p + "/")) | not))' "$S/links.bin" >/dev/null 2>&1 || { echo 'STOP a path does not begin with /, the stage directory is not the one the first command made for this repository, the root is not the repository that holds the outline directory or the outline directory is in a submodule that is not checked out (run "The root is the repository of the outline directory"), the outline directory is not a directory inside the repository and outside .git or its path holds a character no locator can carry, or an outline file is a symbolic link'; exit 1; }
-STAGE=$S; SEC="$O/outline-sections.jsonl"; PAR="$O/outline-paragraphs.jsonl"; APP="$O/outline-approvals.jsonl"
+[ "${ROOT#/}" != "$ROOT" ] && [ "${OUTDIR#/}" != "$OUTDIR" ] && [ "${STAGE#/}" != "$STAGE" ] && [ -d "$STAGE" ] && R=$(builtin cd -P -- "$ROOT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$R" -ef "$ROOT" ] && S=$(builtin cd -P -- "$STAGE" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$S" -ef "$STAGE" ] && [ "$S" != "$R" ] && [ "${S#"$R"/}" = "$S" ] && [ -O "$S" ] && [ -n "$(find "$S" -maxdepth 0 -type d -perm 700)" ] && printf '%s\n' "$R" | cmp -s - "$S/root.txt" && OD=${OUTDIR%"${OUTDIR##*[!/]}"} && { { O=$(builtin cd -P -- "$OUTDIR" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$O" -ef "$OUTDIR" ]; } || { O="$(builtin cd -P -- "${OD%/*}" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P)/${OD##*/}" && [ "${O%/*}" -ef "${OD%/*}" ] && [ -n "${OD##*/}" ]; }; } && jq -n -e --arg n "${O#"$R"}" 'def clean: explode | all(. >= 32 and (. < 127 or . > 159) and (. < 8232 or . > 8238) and (. < 8294 or . > 8297)); $n | clean' >/dev/null 2>&1 && { [ "$O" = "$R" ] || [ "${O#"$R"/}" != "$O" ]; } && X=$(printf '%s/' "${O#"$R"}" | tr 'A-Z' 'a-z') && [ "${X#*/.git/}" = "$X" ] && { [ -d "$O" ] || { [ ! -e "$O" ] && [ -d "${O%/*}" ]; }; } && [ ! -L "$O" ] && [ ! -L "$O/outline-sections.jsonl" ] && [ ! -L "$O/outline-paragraphs.jsonl" ] && [ ! -L "$O/outline-approvals.jsonl" ] && [ ! -L "$O/outline-choices.jsonl" ] && { if [ -d "$O" ]; then GD=$O; else GD=${O%/*}; fi; GT=$(git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$GD" rev-parse --show-toplevel 2>/dev/null) && GR=$(builtin cd -P -- "$GT" >/dev/null 2>&1 && PATH=/usr/bin:/bin env pwd -P) && [ "$GR" = "$R" ]; } && git -c safe.bareRepository=explicit -c core.fsmonitor=false -C "$R" ls-files -s -z > "$S/links.bin" && jq -R -s -e --arg rel "${O#"$R"/}" '[split("\u0000")[] | select(startswith("160000 ")) | split("\t")[1:] | join("\t")] | all(. as $p | ($rel != $p) and (($rel | startswith($p + "/")) | not))' "$S/links.bin" >/dev/null 2>&1 || { echo 'STOP a path does not begin with /, the stage directory is not the one the first command made for this repository, the root is not the repository that holds the outline directory or the outline directory is in a submodule that is not checked out (run "The root is the repository of the outline directory"), the outline directory is not a directory inside the repository and outside .git or its path holds a character no locator can carry, or an outline file is a symbolic link'; exit 1; }
+STAGE=$S; SEC="$O/outline-sections.jsonl"; PAR="$O/outline-paragraphs.jsonl"; APP="$O/outline-approvals.jsonl"; CHO="$O/outline-choices.jsonl"
 ```
 
 Every command block from here on is written without these lines and is run after them, in the
@@ -515,7 +520,7 @@ outline directory, with every symbolic link in its path resolved, the last part 
 goes on only when that path holds, below the root, no character that a locator's `file` may
 not hold (see "Locators: do they resolve"), is the repository's root or a directory under it, is not inside a `.git` directory in any letter case, is a directory or does not exist yet in a directory that
 does, and none of the three outline files is
-itself a symbolic link. `SEC`, `PAR` and `APP` are built from the real path. When
+itself a symbolic link. `SEC`, `PAR`, `APP` and `CHO` are built from the real path. When
 `OUTDIR` does not exist yet, the directory that is to hold it has to exist inside the
 repository. A symbolic link that leads to a place that does not exist stops the call too:
 have the author make the directory, or name its real path. When the call prints `STOP`, nothing after the guard
@@ -545,13 +550,13 @@ from the old one no longer counts as shown: an approval needs the sections shown
 Derive and draft start with this:
 
 ```bash
-[ ! -e "$SEC" ] && [ ! -e "$PAR" ] && [ ! -e "$APP" ] && rm -f "${STAGE:?}/outline-sections.jsonl" "${STAGE:?}/outline-paragraphs.jsonl" && echo 'ok no outline files yet'
+[ ! -e "$SEC" ] && [ ! -e "$PAR" ] && [ ! -e "$APP" ] && [ ! -e "$CHO" ] && rm -f "${STAGE:?}/outline-sections.jsonl" "${STAGE:?}/outline-paragraphs.jsonl" && echo 'ok no outline files yet'
 ```
 
 No `ok`: an outline file exists. When the section file or the paragraph file is there, say that
-an outline exists and that revise is the action to use. When only the approvals file is there,
-say that approvals of an earlier outline are in the directory and that a new outline cannot be
-started beside them; what to do with that file is the author's decision. Do not overwrite the
+an outline exists and that revise is the action to use. When only the approvals file or the file of
+choices is there, say that a file of an earlier outline is in the directory and that a new outline
+cannot be started beside it; what to do with that file is the author's decision. Do not overwrite the
 files and do not add to them. The command also removes what an earlier derive or draft of this
 session left in the stage directory, so that nothing of another outline can be written into
 this one.
@@ -655,6 +660,48 @@ block because the text is in included files that were not read, and the section 
 those files in `unread` (derive, step 7). In those cases say in the report that the
 paragraph file is empty, and go on. A derive of
 a manuscript that has paragraphs never leaves the paragraph file empty.
+
+After a write to `outline-choices.jsonl`, and after a write to the paragraph file of an outline that
+has one, run this too. `C` is `"$CHO"`, or the copy that approve keeps
+(`"$STAGE/shown-choices.jsonl"`), and `P` is the paragraph file that goes with it.
+
+```bash
+C="$CHO"
+P="$PAR"
+if [ ! -e "$C" ]; then echo 'ok no paragraph waits for a choice: the outline has no file of choices'; else
+[ -f "$C" ] && [ -f "$P" ] && jq -R -n -r --slurpfile pars "$P" '
+  (reduce ($pars[] | objects | select((.id | type) == "string")) as $p ({}; .[$p.id] = ($p | has("dropped")))) as $left
+  | [inputs] | to_entries
+  | map(select(.value | length > 0) | {l: (.key + 1), v: .value, r: (.value | try fromjson catch null)})
+  | def good: (.options | type) == "array" and (.options | length) > 1 and all(.options[]; type == "array" and length > 0 and all(.[]; type == "string" and length > 0));
+    [ (.[] | select(.r | type != "object") | "line \(.l): not a JSON object"),
+      (.[] | select(.r | type == "object")
+           | select([.r | .. | (strings, (objects | keys_unsorted[])) | select(explode | any(. < 32))] | length > 0)
+           | "line \(.l): a string holds a control character"),
+      (.[] | select(.r | type == "object")
+           | select(.v | gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$")) | not)
+           | "line \(.l): a value is not written as JSON"),
+      (.[] | select(.r | type == "object") | select(.r.id | type != "string" or length == 0)
+           | "line \(.l): a group has no id"),
+      (.[] | select(.r | type == "object") | select(.r | good | not)
+           | "line \(.l): options is not a list of two or more options, each a list of one or more paragraph ids"),
+      (.[] | select((.r | type == "object") and (.r | good)) | . as $g | .r.options[][] | . as $i
+           | if ($left | has($i) | not) then "line \($g.l): an option names \($i | tojson), which is no paragraph record"
+             elif $left[$i] then "line \($g.l): an option names \($i | tojson), which carries dropped" else empty end),
+      (.[] | select((.r | type == "object") and (.r | good)) | select(.r | has("chosen") and ((.chosen | type) != "number" or .chosen < 1 or .chosen > (.options | length) or .chosen != (.chosen | floor)))
+           | "line \(.l): chosen is not the number of one of the options, counted from 1"),
+      ([.[] | select((.r | type == "object") and (.r | good)) | .r.options[][]] | group_by(.)[] | select(length > 1)
+           | "\(.[0] | tojson) is named more than once in the options of the file"),
+      ([.[] | select(.r | type == "object") | {l: .l, id: (.r.id | strings)}] | group_by(.id)[] | select(length > 1)
+           | "id \(.[0].id | tojson) is on lines \(map(.l | tostring) | join(", "))") ] as $bad
+  | if ($bad | length) > 0 then $bad[] else "ok choices: \(length) groups" end
+' "$C"; fi
+```
+
+It confirms that each group has an `id` of its own and two or more options, that every option names
+paragraph records of the file that do not carry `dropped`, that no paragraph is named twice, and
+that `chosen` is the number of an option. When it prints anything other than an `ok` line, treat it
+as the write check of the paragraph file. A file without a group prints `ok choices: 0 groups`.
 
 After a write to the approvals file, run this instead. It confirms that every line that is not
 empty is a JSON object written as JSON. An approval record has no `id` of its own, and its `statement` can hold line breaks. An approvals file with no record prints `EMPTY`,
@@ -988,7 +1035,7 @@ while a command runs.
 9. Ask whether to write the files into `OUTDIR` (AskUserQuestion). Only after the author agrees:
 
    ```bash
-   [ ! -e "$SEC" ] && [ ! -e "$PAR" ] && [ ! -e "$APP" ] && { [ -d "$O" ] || mkdir "$O"; } && cp "$STAGE/outline-sections.jsonl" "$SEC" && cp "$STAGE/outline-paragraphs.jsonl" "$PAR" && echo 'ok outline files written'
+   [ ! -e "$SEC" ] && [ ! -e "$PAR" ] && [ ! -e "$APP" ] && [ ! -e "$CHO" ] && { [ -d "$O" ] || mkdir "$O"; } && cp "$STAGE/outline-sections.jsonl" "$SEC" && cp "$STAGE/outline-paragraphs.jsonl" "$PAR" && echo 'ok outline files written'
    ```
 
    No `ok` although no outline file existed before: the copy failed part way. Tell the author
@@ -1175,6 +1222,25 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   `supplement`. A section without `part` is in the part of the section it is under, and in the
   main text when it is under none; write `main` on a subsection only to take it out of the part
   of the section above it. No other value is written.
+- **Two places for one paragraph, or two versions of it.** When the author has not decided which of
+  several paragraphs will stay, write each as a paragraph record of its own and one group in
+  `outline-choices.jsonl` (`docs/OUTLINE.md`, "Paragraphs of which only some will stay"): `{"id":
+  <a new id>, "options": [[<paragraph ids of the first>], [<of the second>]]}`. When the author
+  chooses, add `"chosen"`, the number of the option counted from 1, and change nothing else: the
+  other paragraphs stay on their lines and are no longer in the article. Never write `chosen` without
+  the author's word, and ask when it is not clear which option is meant. When the author changes the
+  choice, change the number. Tell the author about each record that names, in `uses` or `discharges`,
+  something of a paragraph that is now out.
+  A paragraph that an option names is not merged, split, left out or moved out of the option, and
+  does not lose its last point, while the group is there. Before such a change ask the author to settle
+  the group: with a choice, the group's line is removed and each paragraph of the other options is
+  left out by the rule "Leave a paragraph out", with the author's reason; then the change is made. It
+  may move to another section, and its points may change. A section that holds such a paragraph is not
+  left out before the group is settled either. When the last line of the file is removed, delete the
+  file.
+  An outline written before this format can carry the key `alternative_to` on a paragraph record.
+  No command reads it. Tell the author, and with their word write one group for each such pair and
+  take the key out.
 - **Something another article establishes.** Each article has its own outline directory. When
   a paragraph of this article relies on a record of another article's outline in the same
   repository, name it in `uses`, or in the `basis` of the point, as
@@ -1223,7 +1289,8 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
   up on a later line, name a record that has left the file, or name a record that carries
   `dropped`. Tell the author; do not delete the entry yourself.
 
-After the edits, run the write check on each file that was edited. Whenever the paragraph
+After the edits, run the write check on each file that was edited, and the check of the choices when
+the outline has them. Whenever the paragraph
 file was edited, whatever the edit, run "Locators: do they resolve" and then "References to
 another outline: do they resolve": a record of another outline may have gone since the last
 check. When either reports something that does not resolve, the revision is not finished:
@@ -1235,7 +1302,7 @@ no longer stand as approved, and which sections were removed since their approva
 Status writes nothing to the repository.
 
 Before the two commands below, run the write check on the section file and on the paragraph
-file. When the check prints nothing at all for a file, the file is missing or is not a
+file, and the check of the choices, whose lines are reported as those of the paragraph file are. When the check prints nothing at all for a file, the file is missing or is not a
 regular file: say which (look at the path), and that status cannot be reported until it is a
 readable file again; status does not make or change it. When the section file does not print
 its `ok` line, or the paragraph file prints anything other than its `ok` line or `EMPTY`,
@@ -1245,13 +1312,16 @@ as if they were, and status would then compare them as if nothing were wrong. Th
 corrected through revise.
 
 ```bash
-jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" '
+jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" --slurpfile cho "$([ -e "$CHO" ] && printf '%s' "$CHO" || printf '%s' /dev/null)" '
+  def naming($ids): [.[] | select(any(.options[]?[]?; . as $p | any($ids[]; . == $p)))] | sort_by(.id);
+  def unchanged($old; $new): ($old | map(del(.chosen))) == ($new | map(del(.chosen))) and ([$old, $new] | transpose | all(.[]; (.[0] | has("chosen") | not) or .[0].chosen == .[1].chosen));
   ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
   | ($secs[] | . as $s
       | [$pars[] | select(.section == $s.id)] as $cur
-      | ([$apps[] | .sections[] | select(.section.id == $s.id)] | last) as $e
+      | ($cho | naming($cur | map(.id))) as $ch
+      | ([$apps[] | (.choices // []) as $c | .sections[] | select(.section.id == $s.id) | . + {ch: ((.paragraphs | map(.id)) as $i | $c | naming($i))}] | last) as $e
       | if $e == null then "\($s.id | tojson)\tnever approved"
-        elif $e.section == $s and $e.paragraphs == $cur then "\($s.id | tojson)\tstands as approved"
+        elif $e.section == $s and $e.paragraphs == $cur and unchanged($e.ch; $ch) then "\($s.id | tojson)\tstands as approved"
         else "\($s.id | tojson)\tdiffers from its latest approved copy" end),
     (([$apps[] | select(.whole == true)] | last) as $w
       | if $w == null then "order of sections\tno approval of the whole outline is on record"
@@ -1268,6 +1338,8 @@ jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/
     "records that carry dropped\t\([$secs[], $pars[] | select(has("dropped"))] | length)",
     ([$secs[] | select(has("unread") and (has("dropped") | not)) | .id] as $u
       | "sections that carry unread\t\($u | length)\(if ($u | length) > 0 then "\t" + ($u | tojson) else "" end)"),
+    ([$cho[] | select(has("chosen") | not) | .id] as $g
+      | "groups that wait for a choice\t\($g | length)\(if ($g | length) > 0 then "\t" + ($g | tojson) else "" end)"),
     "ok status"
 '
 ```
@@ -1275,8 +1347,12 @@ jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/
 It prints one line for each section, one for the order of sections, one for the sections
 removed since their approval, one for the paragraph records that name no section, the two
 counts, one for the sections that carry `unread` (included files that were not read when the
-outline was derived: when it is not 0, name those sections and their files to the author), and
-`ok status`. A section counts as removed since its approval when the order of
+outline was derived: when it is not 0, name those sections and their files to the author), one for the groups of
+paragraphs that wait for the author's choice (when it is not 0, name them), and `ok status`. A
+section differs from its approved copy also when a group that names one of its paragraphs was added,
+taken away or changed since, or when the author chose another option than the one that was approved.
+A choice made in a group that was approved without one is no difference: that approval covered every
+option. A section counts as removed since its approval when the order of
 sections does not stand as approved, the section is not in the section file, and its latest
 approved copy is in the last approval of the whole outline or in an approval record after that
 one; with no approval of the whole outline on record, any approved copy counts. Once an
@@ -1331,17 +1407,21 @@ This prints what differs: for each section that differs from its approved copy, 
 and for the outline as a whole, the order of its sections and the sections that are gone.
 
 ```bash
-jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" '
+jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile secs "$SEC" --slurpfile pars "$PAR" --slurpfile cho "$([ -e "$CHO" ] && printf '%s' "$CHO" || printf '%s' /dev/null)" '
+  def naming($ids): [.[] | select(any(.options[]?[]?; . as $p | any($ids[]; . == $p)))] | sort_by(.id);
+  def unchanged($old; $new): ($old | map(del(.chosen))) == ($new | map(del(.chosen))) and ([$old, $new] | transpose | all(.[]; (.[0] | has("chosen") | not) or .[0].chosen == .[1].chosen));
   ($a | split("\n") | map(select(length > 0) | if (gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))) then (try fromjson catch error("a line of the approvals file is not JSON")) else error("a line of the approvals file is not written as JSON") end) | if all(type == "object") then . else error("a line of the approvals file is not a JSON object") end | if all(.[]; (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object"))) then . else error("a record of the approvals file does not hold a list of sections, each with its section and its paragraphs") end) as $apps
   | ($secs[] | . as $s
       | [$pars[] | select(.section == $s.id)] as $cur
-      | ([$apps[] | .sections[] | select(.section.id == $s.id)] | last) as $e
-      | select($e != null and ($e.section != $s or $e.paragraphs != $cur))
+      | ($cho | naming($cur | map(.id))) as $ch
+      | ([$apps[] | (.choices // []) as $c | .sections[] | select(.section.id == $s.id) | . + {ch: ((.paragraphs | map(.id)) as $i | $c | naming($i))}] | last) as $e
+      | select($e != null and ($e.section != $s or $e.paragraphs != $cur or (unchanged($e.ch; $ch) | not)))
       | ((([$e.section] + $e.paragraphs) - ([$s] + $cur))[] | "\($s.id | tojson)\tapproved\t\(tojson)"),
         ((([$s] + $cur) - ([$e.section] + $e.paragraphs))[] | "\($s.id | tojson)\tcurrent\t\(tojson)"),
         (if ($e.paragraphs | map(.id)) != ($cur | map(.id))
          then "\($s.id | tojson)\torder\tapproved \($e.paragraphs | map(.id) | tojson), current \($cur | map(.id) | tojson)"
-         else empty end)),
+         else empty end),
+        (if unchanged($e.ch; $ch) then empty else "\($s.id | tojson)\tchoices\tapproved \($e.ch | tojson), current \($ch | tojson)" end)),
     (([$apps[] | select(.whole == true)] | last) as $w
       | ($secs | map(.id)) as $now
       | if $w == null then "order of sections\tnever approved\tcurrent \($now | tojson)"
@@ -1364,7 +1444,8 @@ jq -n -r --rawfile a "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/
 An `approved` line is a record of the approved copy that equals no current record of the
 section; a `current` line is a current record that equals none of the approved copy. Two lines
 with the same `id` are one record that changed. An `order` line gives the paragraph ids as they
-were approved and as they are now.
+were approved and as they are now, and a `choices` line the groups that name a paragraph of the
+section, as they were approved and as they are now.
 
 An `order of sections` line is printed when the order of sections does not stand as approved:
 it gives the ids of the sections as they are now, and, when an approval of the whole outline is
@@ -1398,6 +1479,8 @@ that was changed by hand since this skill last wrote it can hold a line that is 
 When the section file does not print `ok`, or the paragraph file prints anything other than
 `ok` or `EMPTY` (lines that name a problem, an error, or nothing at all), report the file and
 what was printed and stop: nothing is counted and no agent is started.
+Run the check of the choices in the same way, with `C` set to the choices that go with `P`
+(`"$CHO"`, or the copy that was shown); without its `ok` line, stop too.
 The file is corrected through revise. `EMPTY` for the paragraph file does not stop the check:
 an outline can have sections and no paragraph record yet, and the check cannot know how the
 file came to be empty. Say that the paragraph file is empty, and go on; there is then no
@@ -1418,10 +1501,10 @@ of this plugin, gives it only the Read tool, so it cannot run a program, write a
 anything, and it holds the seven kinds and how to report them. Give it only this task message,
 and nothing of the conversation. The message holds these paths and nothing taken from the
 outline or the manuscript: `SF` and `P` written out in full, the list `checker-files.jsonl`
-in the stage directory, and, when only some sections are examined, a file that lists their
-ids.
+in the stage directory, the file of choices when there is one, and, when only some sections are
+examined, a file that lists their ids.
 
-> Section file: `<SF>`. Paragraph file: `<P>`. List of the files you may read:
+> Section file: `<SF>`. Paragraph file: `<P>`. Choices file: `<C | none>`. List of the files you may read:
 > `<STAGE>/checker-files.jsonl`. Sections to examine: `<all | the ids listed in the file <the file of ids>>`.
 
 Inside approve the file of ids is `$STAGE/shown-ids.json`, which step 1 of approve writes;
@@ -1453,7 +1536,7 @@ asks, through revise.
    point; step 8 refuses to append when they no longer do.
 
    ```bash
-   cp "$SEC" "$STAGE/shown-sections.jsonl" && cp "$PAR" "$STAGE/shown-paragraphs.jsonl" && printf '%s\n' "$O" > "$STAGE/shown-dir.txt" && rm -f "${STAGE:?}/shown-ids.json" "${STAGE:?}/approval-input.txt" && echo 'ok shown copies kept'
+   cp "$SEC" "$STAGE/shown-sections.jsonl" && cp "$PAR" "$STAGE/shown-paragraphs.jsonl" && { if [ -e "$CHO" ]; then cp "$CHO" "$STAGE/shown-choices.jsonl"; else : > "$STAGE/shown-choices.jsonl"; fi; } && printf '%s\n' "$O" > "$STAGE/shown-dir.txt" && rm -f "${STAGE:?}/shown-ids.json" "${STAGE:?}/approval-input.txt" && echo 'ok shown copies kept'
    ```
 
    No `ok shown copies kept`: the copies were not made; stop. Then record which sections
@@ -1465,13 +1548,16 @@ asks, through revise.
 
    No `ok every section will be shown`: the file was not written; stop. For particular
    sections, write the file with the Write tool instead: a JSON list of their
-   ids, such as `["s-intro", "s-method"]`.
+   ids, such as `["s-intro", "s-method"]`. While a group of `$STAGE/shown-choices.jsonl` has no
+   `chosen`, every section that holds a paragraph of one of its options is approved together or not
+   at all: when the author asks for one of them only, name the others, and ask whether to show them
+   too or to choose first.
 2. Run status as that section says: its write check first, then both commands. When one of
    them does not print its `ok` line, do what "status" says for that case, show nothing for approval, and stop.
    `EMPTY` from the write check on the paragraph file is not such a case: an outline that has
    sections and no paragraph yet goes on to step 3.
 3. Run check on the sections to be shown, with `"$STAGE/shown-sections.jsonl"` as the
-   section file and `P="$STAGE/shown-paragraphs.jsonl"`. Run it every time, also when it ran before. When
+   section file, `P="$STAGE/shown-paragraphs.jsonl"` and `C="$STAGE/shown-choices.jsonl"`. Run it every time, also when it ran before. When
    check stops, at whichever of its steps (the write check that begins it, a list without its
    `ok` line, a checker that cannot be started), show nothing for approval and record none. An empty
    paragraph file does not stop it. Steps 5 to 9 do not run it again: the reply arrives in a later
@@ -1515,6 +1601,13 @@ asks, through revise.
      such text (below U+0020 other than a line break, U+007F to U+009F, U+2028 to U+202E,
      U+2066 to U+2069) as its code point, such as `U+202E`, not as the character; the labels and
      the sentences above are this skill's and stand outside it.
+
+   When a group of choices names a paragraph of a section shown, show the group before the sections:
+   its options, each with its paragraph `id`s, and the option chosen or that the author has not
+   chosen yet; and beside each of its paragraph records say which option it is in and, for one of an
+   option that was not chosen, that it is not in the article. An `id` is shown as every text of a
+   record is, in a fenced block. Say that approving the sections approves every option of a group
+   that waits.
 
    When every section of the file is shown, show three more things before the sections, from
    the second command of status. An approval of all of them is an approval of the whole
@@ -1566,7 +1659,7 @@ asks, through revise.
 8. Append the record:
 
    ```bash
-   printf '%s\n' "$O" | cmp - "$STAGE/shown-dir.txt" && cmp "$SEC" "$STAGE/shown-sections.jsonl" && cmp "$PAR" "$STAGE/shown-paragraphs.jsonl" && jq -n -c --arg at "$(date +%Y-%m-%dT%H:%M:%S%z | sed -E 's/(..)$/:\1/')" --rawfile in "$STAGE/approval-input.txt" --rawfile cur "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile shown "$STAGE/shown-ids.json" --slurpfile secs "$STAGE/shown-sections.jsonl" --slurpfile pars "$STAGE/shown-paragraphs.jsonl" '
+   printf '%s\n' "$O" | cmp - "$STAGE/shown-dir.txt" && cmp "$SEC" "$STAGE/shown-sections.jsonl" && cmp "$PAR" "$STAGE/shown-paragraphs.jsonl" && cmp "$([ -e "$CHO" ] && printf '%s' "$CHO" || printf '%s' /dev/null)" "$STAGE/shown-choices.jsonl" && jq -n -c --arg at "$(date +%Y-%m-%dT%H:%M:%S%z | sed -E 's/(..)$/:\1/')" --rawfile in "$STAGE/approval-input.txt" --rawfile cur "$([ -e "$APP" ] && printf '%s' "$APP" || printf '%s' /dev/null)" --slurpfile shown "$STAGE/shown-ids.json" --slurpfile secs "$STAGE/shown-sections.jsonl" --slurpfile pars "$STAGE/shown-paragraphs.jsonl" --slurpfile cho "$STAGE/shown-choices.jsonl" '
      ($cur | split("\n") | map(select(length > 0)) | all((try (fromjson | (type == "object" and (.sections | type) == "array" and all(.sections[]; type == "object" and (.section | type) == "object" and (.paragraphs | type) == "array" and all(.paragraphs[]; type == "object")))) catch false) and (gsub("\"(?:[^\"\\\\]|\\\\.)*(?:\"|\\\\?\\z)"; "\"\"") | [splits("[\\s{}\\[\\]:,\"]+")] | map(select(length > 0)) | all(test("^(true|false|null|-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?)$"))))) as $curok
      | ($in | split("\n")) as $l
      | ($shown[0] | unique) as $seen
@@ -1574,24 +1667,29 @@ asks, through revise.
      | (if $first == "all-shown" then $seen elif ($first | type) == "array" then ($first | unique) else [] end) as $ids
      | [$secs[] | select(.id as $i | any($ids[]; . == $i))] as $got
      | ($l[1:] | join("\n") | sub("\\n+$"; "")) as $words
+     | [$pars[] | select(.section as $x | any($ids[]; . == $x)) | .id] as $have
+     | [$cho[] | select(any(.options[][]; . as $p | any($have[]; . == $p)))] as $groups
      | if ($curok | not) then error("the approvals file holds a line that is not an approval record written as JSON; it was changed by hand, or an append to it failed")
        elif ([$pars[] | select(.section as $x | any($secs[]; .id == $x) | not)] | length) > 0 then error("a paragraph record of the copy shown names no section")
        elif ($ids | length) == 0 or ($got | length) != ($ids | length) or (($ids - $seen) | length) != 0 then error("the ids listed are not ids of sections that were shown")
+       elif any($groups[]; (has("chosen") | not) and any(.options[][]; . as $p | any($have[]; . == $p) | not)) then error("a group that waits for a choice has a paragraph in a section that is not among those approved")
        elif ($words | test("\\S") | not) then error("the statement is empty")
        else {approved_at: $at, statement: $words, sections: [$got[] | . as $s | {section: $s, paragraphs: [$pars[] | select(.section == $s.id)]}]}
             + (if ($got | length) == ($secs | length) then {whole: true} else {} end)
+            + (if ($groups | length) > 0 then {choices: $groups} else {} end)
        end
    ' > "$STAGE/approval.json" && { [ -z "$(tail -c 1 "$APP" 2>/dev/null)" ] || printf '\n' >> "$APP"; } && cat "$STAGE/approval.json" >> "$APP" && echo 'ok approval appended'; rm -f "${STAGE:?}/approval-input.txt" "${STAGE:?}/approval.json"
    ```
 
    The command goes on only while each part holds: the guard of the opening lines (it runs in
    this call too); the real path of the outline directory is the one recorded when the copies
-   were taken; the section file and the paragraph file are still what was shown; every line of the
+   were taken; the section file, the paragraph file and the file of choices are still what was shown; every line of the
    approvals file that is not empty is a JSON object written as JSON whose `sections` has the
    shape status asks for; no paragraph record of the copy names
    no section; every id listed is the id of a section that was shown, and there is at least one;
-   the statement is not empty. It builds the record from the copies that were shown, with `whole`
-   true when it covers every section, ends the last line of the approvals file when that line
+   no group that waits for a choice has a paragraph in a section that is not among them; the
+   statement is not empty. It builds the record from the copies that were shown, with `whole`
+   true when it covers every section and `choices` holding the groups that name one of its paragraphs, ends the last line of the approvals file when that line
    has no line break, and appends the record as a line of its own. The time has its offset from
    UTC, as in `2026-11-13T16:30:00+08:00`. Unless the guard stopped the call, it removes the
    input file whether or not it appended, so that it cannot be used for another approval. After a
@@ -1607,10 +1705,12 @@ asks, through revise.
    1. `cmp` reported a difference or a missing file: the outline or the real path of its
       directory changed after it was shown, or the copies are gone. Say so and return to
       step 1.
-   2. `jq` could not open a file of step 1 (it names `--slurpfile shown`, `secs` or `pars`):
+   2. `jq` could not open a file of step 1 (it names `--slurpfile shown`, `secs`, `pars` or `cho`):
       what was shown is no longer on record. Say so and return to step 1.
-   3. `jq` reported that a paragraph record names no section: say so; the author corrects it
-      through revise, and you return to step 1.
+   3. `jq` reported that a paragraph record names no section, or that a group that waits for a
+      choice has a paragraph in a section that is not among those approved: say so; the author
+      corrects the first through revise, and for the second chooses, or approves those sections
+      together; and you return to step 1.
    4. `jq` reported that the approvals file holds a line that is not an approval record, or
       that it could not open `--rawfile cur`: say that the approvals file was changed by hand, holds what a failed append left,
       or cannot be read, and leave what to do with it to the author; this skill does not
