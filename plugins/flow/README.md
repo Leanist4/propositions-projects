@@ -54,6 +54,6 @@ The sources file can record the field of the manuscript, or the conventions the 
 
 - No command checks the files of a flow. The skills check the format, the ids and the source lines by reading the files, and each says in its output, check by check, that no command checked it. Commands for these checks are left to a later change.
 - The plugin declares its dependency on `propositions` in its manifest. What Claude Code does with that declaration when the plugin is installed from this marketplace has not been tried.
-- The command that checks the markers of a manuscript, `propositions flow markers` (issue #191), is in the source at 0.9.0, which is not released. Until then the agreement checker reads the markers.
+- The command that checks the markers of a manuscript (issue #191) is in the source at 0.9.0, which is not released. Until then the agreement checker reads the markers.
 - The plugin holds no executable code. The one command its text gives computes the SHA-256 of the two files of a flow, to record an approval and to compare a flow with its last approval.
 - No skill writes the sentences of an article from a flow (issue #189).
