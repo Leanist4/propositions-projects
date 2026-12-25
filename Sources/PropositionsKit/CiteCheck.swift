@@ -288,7 +288,7 @@ struct CiteCheck {
     /// The texts of the works, each read once.
     struct FullTexts {
         let directory: String
-        private var read: [JSONKey: (pages: [String]?, refusal: String?)] = [:]
+        private var read: [JSONKey: (pages: [Compared]?, refusal: String?)] = [:]
 
         init(directory: String) { self.directory = directory }
 
@@ -299,13 +299,13 @@ struct CiteCheck {
             let loaded = load(file)
             if let refusal = loaded.refusal { return "fulltext \(file) \(refusal)" }
             guard let pages = loaded.pages else { return "fulltext \(file) cannot be read as text" }
-            return pages.allSatisfy(\.isEmpty) ? "fulltext \(file) holds no text" : nil
+            return pages.allSatisfy(\.text.isEmpty) ? "fulltext \(file) holds no text" : nil
         }
 
         /// The pages of a text, normalized; nil when it cannot be read.
-        mutating func pages(_ file: String) -> [String]? { load(file).pages }
+        mutating func pages(_ file: String) -> [Compared]? { load(file).pages }
 
-        private mutating func load(_ file: String) -> (pages: [String]?, refusal: String?) {
+        private mutating func load(_ file: String) -> (pages: [Compared]?, refusal: String?) {
             let key = JSONKey(file)
             if let known = read[key] { return known }
             let text = TschemaCheck.sourceText(file, in: directory)
@@ -333,8 +333,8 @@ struct CiteCheck {
 
         /// The pages of `akashic fulltext text` (JSON: `pages`, each with `page` and `text`, numbered from
         /// 1 on), or of a plain text, in which `pdftotext` ends each page with a form feed.
-        static func pages(of text: String, json: Bool) -> [String]? {
-            written(text, json: json)?.map(normalized)
+        static func pages(of text: String, json: Bool) -> [Compared]? {
+            written(text, json: json)?.map { compared($0) }
         }
 
         /// The same pages as they are written.
@@ -353,40 +353,134 @@ struct CiteCheck {
             return pages
         }
 
+        /// A text as it is compared, and where its words end.
+        struct Compared: Equatable, Sendable {
+            let text: String
+            /// The places, as offsets of the UTF-8 of `text`, where white space or the hyphen between two
+            /// parts of a word was left out. At any other place two characters stood side by side.
+            let gaps: Set<Int>
+        }
+
         /// Compatibility forms composed (a ligature reads as its letters), and left out: white space,
         /// and a hyphen that follows a letter and has a letter after it, since a line of the work may
         /// end inside a word. Any other hyphen counts: it can be a minus sign or stand in a range.
-        static func normalized(_ text: String) -> String {
+        static func compared(_ text: String) -> Compared {
             let scalars = Array(text.unicodeScalars)
             var kept = String.UnicodeScalarView()
-            for (index, scalar) in scalars.enumerated() where scalar != "\u{AD}" {
-                guard hyphens.contains(scalar) else { kept.append(scalar); continue }
-                if index > 0, isLetter(scalars[index - 1]), let next = scalars[(index + 1)...].first(where: { !PythonText.isSpace($0) }), isLetter(next) { continue }
-                kept.append("-")
+            var index = 0
+            while index < scalars.count {
+                let scalar = scalars[index]
+                index += 1
+                let soft = scalar == "\u{AD}"
+                guard soft || hyphens.contains(scalar) else { kept.append(scalar); continue }
+                let after = scalars[index...].firstIndex { !PythonText.isSpace($0) }
+                if let last = index > 1 ? scalars[index - 2] : nil, let after, isLetter(last), isLetter(scalars[after]) {
+                    // `cross-` and `ings` on the next line are one word; `ferry-crossings` has two parts.
+                    if scalars[index..<after].contains(where: { lineEnds.contains($0) }) { index = after } else if !soft { kept.append(" ") }
+                } else if !soft {
+                    kept.append("-")
+                }
             }
-            return PythonText.normalized(String(kept))
+            var out: [Unicode.Scalar] = []
+            var gaps: Set<Int> = []
+            var length = 0
+            for scalar in PythonText.composed(String(kept)).unicodeScalars {
+                if PythonText.isSpace(scalar) { gaps.insert(length); continue }
+                out.append(scalar)
+                length += width(scalar)
+            }
+            return Compared(text: PythonText.string(out), gaps: gaps)
+        }
+
+        static func normalized(_ text: String) -> String { compared(text).text }
+
+        /// The bytes of a character in UTF-8.
+        private static func width(_ scalar: Unicode.Scalar) -> Int {
+            switch scalar.value {
+            case ..<0x80: 1
+            case ..<0x800: 2
+            case ..<0x10000: 3
+            default: 4
+            }
         }
 
         private static let hyphens: Set<Unicode.Scalar> = ["-", "\u{2010}", "\u{2011}"]
+        private static let lineEnds: Set<Unicode.Scalar> = ["\n", "\r", "\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{2029}"]
 
         private static func isLetter(_ scalar: Unicode.Scalar) -> Bool {
             scalar.properties.isAlphabetic || scalar.properties.generalCategory == .nonspacingMark
         }
 
         /// Two pages as one text; a word can be divided between them.
-        private static func joined(_ page: String, _ next: String) -> String {
-            let end = page.unicodeScalars.suffix(2)
-            guard end.count == 2, end.last == "-", isLetter(end.first!), let start = next.unicodeScalars.first, isLetter(start) else { return page + next }
-            return String(page.unicodeScalars.dropLast()) + next
+        private static func joined(_ page: Compared, _ next: Compared) -> Compared {
+            let end = page.text.unicodeScalars.suffix(2)
+            var text = page.text, divided = false
+            if end.count == 2, end.last == "-", isLetter(end.first!), let start = next.text.unicodeScalars.first, isLetter(start) {
+                text = String(page.text.unicodeScalars.dropLast())
+                divided = true
+            }
+            let length = text.utf8.count
+            var gaps = page.gaps.filter { $0 < length }.union(next.gaps.filter { $0 > 0 }.map { $0 + length })
+            if !divided { gaps.insert(length) }
+            return Compared(text: text + next.text, gaps: gaps)
         }
 
         /// The pages, counted from 1, on which the quotation begins; it may run on to the next page.
-        static func pages(holding quote: String, in pages: [String]) -> [Int] {
+        static func pages(holding quote: String, in pages: [Compared]) -> [Int] {
             pages.indices.filter { index in
-                if PythonText.contains(pages[index], quote) { return true }
-                guard index + 1 < pages.count, !PythonText.contains(pages[index + 1], quote) else { return false }
-                return PythonText.contains(joined(pages[index], pages[index + 1]), quote)
+                if holds(pages[index], quote) { return true }
+                guard index + 1 < pages.count, !holds(pages[index + 1], quote) else { return false }
+                return holds(joined(pages[index], pages[index + 1]), quote)
             }.map { $0 + 1 }
+        }
+
+        /// Whether a text holds the quotation, and does not go on beside it with the same word or number:
+        /// `0.4` is not in `0.45`, and `significant` is not in `insignificant`.
+        static func holds(_ page: Compared, _ quote: String) -> Bool {
+            let all = Data(page.text.utf8), part = Data(quote.utf8)
+            guard !part.isEmpty else { return true }
+            var from = 0
+            while from < all.count, let range = all.range(of: part, in: from..<all.count) {
+                if isWhole(range, of: page, all) { return true }
+                from = range.lowerBound + 1
+            }
+            return false
+        }
+
+        private static func isWhole(_ range: Range<Int>, of page: Compared, _ all: Data) -> Bool {
+            /// The character that ends at an offset, or begins there; nil when nothing stands directly there.
+            func last(_ offset: Int) -> Unicode.Scalar? {
+                guard offset > 0, !page.gaps.contains(offset) else { return nil }
+                return String(decoding: all[max(0, offset - 4)..<offset], as: UTF8.self).unicodeScalars.last
+            }
+            func first(_ offset: Int) -> Unicode.Scalar? {
+                guard offset < all.count, !page.gaps.contains(offset) else { return nil }
+                return String(decoding: all[offset..<min(all.count, offset + 4)], as: UTF8.self).unicodeScalars.first
+            }
+            func digit(_ scalar: Unicode.Scalar?) -> Bool { scalar?.properties.numericType == .decimal }
+            func point(_ scalar: Unicode.Scalar?) -> Bool { scalar == "." || scalar == "," }
+            // Only a script with two cases parts its words by spaces.
+            func cased(_ scalar: Unicode.Scalar?) -> Bool { scalar?.properties.isCased == true }
+            let (start, end) = (range.lowerBound, range.upperBound)
+            if let before = last(start) {
+                let own = String(decoding: all[start..<min(all.count, start + 8)], as: UTF8.self).unicodeScalars
+                let next = own.dropFirst().first
+                if cased(before), cased(own.first) { return false }
+                if digit(before), digit(own.first) || (point(own.first) && digit(next)) { return false }
+                if digit(own.first) {
+                    let earlier = last(start - width(before))
+                    // A sign, and not the hyphen of a name such as `R-2`.
+                    if ["-", "\u{2212}", "\u{2013}"].contains(before), !cased(earlier) { return false }
+                    if point(before), earlier == nil || digit(earlier) { return false }
+                }
+            }
+            if let after = first(end) {
+                let own = String(decoding: all[max(0, end - 4)..<end], as: UTF8.self).unicodeScalars.last
+                if cased(own), cased(after) { return false }
+                if digit(own), digit(after) || (point(after) && digit(first(end + width(after)))) { return false }
+                if point(own), digit(after), digit(last(end - 1)) { return false }
+            }
+            return true
         }
     }
 }
