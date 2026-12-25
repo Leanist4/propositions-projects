@@ -66,8 +66,11 @@ struct StructureCheck {
         for (index, row) in rows.enumerated() {
             guard let id = row.value["id"] else { throw Failure(message: "prop at index \(index) missing required 'id' field") }
             if id.array != nil || id.isObject { throw Failure(message: "JSONL line \(row.line) has an `id` that is a list or an object") }
+        }
+        // The Python looks at every id before it looks at a `cites`.
+        for row in rows {
             guard let cited = cited(row.value["cites"]) else { throw Failure(message: "JSONL line \(row.line) has a `cites` that is not a list") }
-            guard let key = id.string.map({ JSONKey($0) }) else { continue }
+            guard let key = row.id.string.map({ JSONKey($0) }) else { continue }
             cites[key] = (cited, row.line)
             if let position = row.position { positions[key] = position }
         }
@@ -113,7 +116,18 @@ struct StructureCheck {
 
     /// The lines of a text file as Python opens one: they end at LF, CRLF and CR, and nowhere else.
     private static func universalLines(_ text: String) -> [String] {
-        text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").components(separatedBy: "\n")
+        var lines = [String.UnicodeScalarView()]
+        var afterReturn = false
+        for scalar in text.unicodeScalars {
+            if scalar == "\n", afterReturn { afterReturn = false; continue }
+            afterReturn = scalar == "\r"
+            if scalar == "\n" || scalar == "\r" {
+                lines.append(String.UnicodeScalarView())
+            } else {
+                lines[lines.count - 1].append(scalar)
+            }
+        }
+        return lines.map { String($0) }
     }
 
     /// `str(value)`
