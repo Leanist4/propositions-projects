@@ -32,8 +32,8 @@ the files it calls files of this plugin (`docs/OUTLINE.md` among them) are under
 ## What this skill writes
 
 In the repository this skill changes only the section file and the paragraph file of the
-outline, and `outline-choices.jsonl` when the author leaves open which of several paragraphs will
-stay, or chooses, and only as the author instructs. It does not change or remove a line of the approvals
+outline, and only as the author instructs. When the author leaves open which of several paragraphs
+will stay, or chooses one, it writes `outline-choices.jsonl` too. It does not change or remove a line of the approvals
 file, and it writes no other file: not the manuscript, not the ledger, not the structure
 sidecars, not the verification records. It writes no manuscript text. Its temporary files go to
 the stage directory, outside the repository.
