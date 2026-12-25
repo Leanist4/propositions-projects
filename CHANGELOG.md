@@ -196,8 +196,8 @@ history and the issues they name.
 - The outline skills (#89): a line of the approvals file whose string has no end no longer takes seconds to be
   refused; what an append that failed left in that file is not called a change by hand; the abstract of an
   apa7 manuscript, which stands before `\begin{document}`, is read; and the files of a manuscript that is
-  compiled from the root of the repository are found, when none of its includes names a file from the
-  directory of the main file.
+  compiled from the root of the repository are found, when none of its includes names a file that
+  is there from the directory of the main file; `propositions write` still refuses such a manuscript.
 - `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
   a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
   `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
