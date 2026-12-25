@@ -1302,7 +1302,10 @@ Three checks are done by the plugin's command-line tool where it is installed
 outline check`), the locators (`outline locators`) and what stands as approved
 (`outline status`). Where it is not, the skill does the same three with the
 commands described below, which look at less of the format; for an outline that
-the tool accepts, both give the same answers (issue #102). The rest of this
+the tool accepts, both give the same answers (issue #102). What the tool
+reports and those commands do not is told to the author and stops neither
+status, nor check, nor an approval; `write prepare` refuses the outline until it
+is corrected. After a write, the skill corrects it. The rest of this
 section describes those commands and the ones the tool does not replace.
 
 The skill's checks are commands that call `jq`, `realpath` and `git`. A check

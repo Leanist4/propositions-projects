@@ -77,6 +77,7 @@ Follow these sections of that file, without restating their steps here:
 - "How commands are run";
 - "Resolve paths", with "The root is the repository of the outline directory" and "The lines
   that begin every call";
+- "The plugin's tool, for three of the checks";
 - "The write check", which "status" runs first;
 - "status", both of its commands;
 - "Hard rules".

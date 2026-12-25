@@ -13,7 +13,8 @@ history and the issues they name.
 
 - The outline skills use the plugin's command-line tool for three of their checks where it is installed
   and is version 0.9.0 or later: the format after a write, the locators, and what stands as approved
-  (#102). On other machines they use their `jq` commands as before. `propositions outline check` and
+  (#102). On other machines they use their `jq` commands as before. What only the tool
+  reports is told to the author and stops no approval; `write prepare` still refuses such an outline. `propositions outline check` and
   `outline locators` take `--copies` for the copies an approval keeps, and `outline locators --list`
   writes the files the premise check may read. In the source at 0.9.0, which is not released, so
   nothing changes for a user yet.

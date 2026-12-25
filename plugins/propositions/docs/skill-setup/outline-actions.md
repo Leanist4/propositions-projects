@@ -555,8 +555,9 @@ V=$("${CLI[@]}" --version 2>/dev/null) && printf '%s\n' "$V" | jq -R -s -e 'test
 - The other line: run the blocks of `jq`, and none that begins with `"${CLI[@]}"`. Nothing is
   missing for the author, so do not stop, and do not ask for the tool to be installed.
 
-The rest of this file is the same either way: what a finding means, what stops the work, and the
-other commands, which the tool does not do yet.
+The rest of this file is the same either way: what a finding means and the other commands, which the
+tool does not do yet. What stops the work is the same too, and because the tool reports more, "The
+write check" says which of its lines do.
 
 ## Pick the action
 
@@ -598,17 +599,37 @@ and draft; for the copies that approve keeps, write `--copies="$STAGE"` before t
 
 ```bash
 "${CLI[@]}" outline check -- "$O"
+echo "exit status $?"
 grep -q '[^[:space:]]' "$PAR" || echo 'EMPTY: the paragraph file holds no record'
 ```
 
 `ok outline check` is its `ok` line, in place of `ok write check`, `ok choices` and `ok every line is a
 JSON object`. Every other line of the first command names a file and a line, and is a finding on that file; a
-message on standard error says that a file cannot be read. The second line stands for the `EMPTY` of
-the check below: write in it the paragraph file that was checked. The tool looks at more than the
+message on standard error says that a file cannot be read. The line with `EMPTY` stands for that of
+the check below: write in the last command the paragraph file that was checked, and after a write to
+the approvals file run it once more with `"$APP"`, since the tool accepts an approvals file with no
+record. The tool looks at more than the
 `jq` check does (among others required keys and their types, a `parent`, a `uses`, the order of the
 paragraph records, a commitment discharged before it is opened), so it can report a file that the
 other passes; `write prepare` refuses such an outline too. Where this file says to run the write check
-on one file and then on another, one call is enough. Without the tool:
+on one file and then on another, one call is enough.
+
+When the tool reports something, what follows depends on the action:
+
+- **After a write of this skill** to the section file, the paragraph file or the file of choices,
+  each line about one of them is corrected, as said at the end of this section. One that only the
+  author can settle, such as a `uses` that names a record which has left the file, is told to the
+  author and not corrected.
+- **Inside status, check and approve**, run the `jq` commands of this section as well, on the same
+  files. Only what they report stops the action, as on a machine without the tool. Show the author
+  the other lines of the tool with the rest, say that `write prepare` refuses the outline until they
+  are corrected through revise, and go on.
+- **A line about `outline-approvals.jsonl`** stops nothing by itself. An approval keeps its copy as it
+  was recorded, so an old one can hold a value that the format no longer has. Tell the author, say
+  that no text can be written from the outline while the line is there, and change nothing in that
+  file.
+
+Without the tool:
 
 ```bash
 F="$SEC"
@@ -768,16 +789,16 @@ which is never a pass: after an approval was appended it is always a mistake.
 ' "$APP"
 ```
 
-When a check of the section file or the paragraph file prints anything other than its `ok`
+When the `jq` check of the section file or the paragraph file prints anything other than its `ok`
 line, report the file and the lines. After a write of this skill, correct the file and run the
 check again. Inside status, check and approve, which write nothing to these two files, do not
 correct it: it is corrected through revise. When the check of
-the approvals file does, do not correct that file: this skill never changes a line of it. Say
+the approvals file (the `jq` one) does, do not correct that file: this skill never changes a line of it. Say
 that the file was changed by hand, or, when a write of this skill to it has just failed (step 8 of
-approve), that this may be what that write left, and leave what to do with it to the author. When it prints `ok`, say in the report what was confirmed, that
-the outline actions run no other check of the format, apart from resolving the locators, and that
-the format check of the outline files, `propositions outline check`, is run by
-`propositions:prop-validate`.
+approve), that this may be what that write left, and leave what to do with it to the author. When it prints `ok`, say in the report what was confirmed. When the `jq` commands made the check, say
+also that the outline actions run no other check of the format, apart from resolving the locators,
+and that the format check of the outline files, `propositions outline check`, is run by
+`propositions:prop-validate`; with the tool, that check is the one that was run.
 
 ## Locators: do they resolve
 
@@ -788,11 +809,15 @@ With the tool, one call does it all. For a staged file name `"$STAGE"` in place 
 copies that approve keeps, write `--copies="$STAGE"` before the `--`:
 
 ```bash
+: > "$STAGE/checker-files.jsonl"
 "${CLI[@]}" outline locators --root="$R" --list="$STAGE/checker-files.jsonl" -- "$O"
 ```
 
 `ok locators` means that every locator resolves. Every other line names a record and what is wrong
-with one of its locators. It fills `checker-files.jsonl` as the commands below do. It takes the name
+with one of its locators. It fills `checker-files.jsonl` as the commands below do. A message on
+standard error and no other line means that a file could not be read or that the root is not that of a
+repository: nothing was resolved, the list is empty, and the work stops as it does without `ok locator
+files listed`. It takes the name
 of a file as it is on the disk: one written in another letter case is reported, also where the file
 system does not tell the two apart. Without the tool, run the commands that follow.
 
@@ -1809,9 +1834,9 @@ asks, through revise.
 ## The report
 
 End every action that wrote a file with: what was written and where; the result of the write
-check, with the sentence that the outline actions run no other check of the format, apart from
-resolving the locators, and that the format check of the outline files, `propositions outline
-check`, is run by `propositions:prop-validate`; which sections
+check and, when the `jq` commands made it, the sentence that the outline actions run no other check of
+the format, apart from resolving the locators, and that the format check of the outline files,
+`propositions outline check`, is run by `propositions:prop-validate`; which sections
 stand as approved; how many points carry `pending` and how many records carry `dropped`; for
 derive, the included files that were not read; and the next action. When the outline stands as approved, say that text is written from it with
 `/propositions:prop-write` ("照綱要寫" for one paragraph at a time) and `/propositions:prop-reorganize` ("重組草稿" for a finished
