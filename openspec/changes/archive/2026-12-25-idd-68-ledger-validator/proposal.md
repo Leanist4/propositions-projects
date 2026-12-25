@@ -28,12 +28,13 @@ The obligations table has to know whether a check examined a proposition and fou
 
 ### Modified Capabilities
 
+- `multifile-manuscript-support`: the Swift reader ends a verbatim-like environment at an `\end` that a backslash stands before, as the Python one does
 - `article-obligations`: what a `claim_type` or an `evidence_class` that is left out means
 
 ## Impact
 
-- Affected specs: `ledger-validation` (new), `article-obligations`
+- Affected specs: `ledger-validation` (new), `article-obligations`, `multifile-manuscript-support`
 - Affected code:
   - New: Sources/PropositionsKit/LedgerValidator.swift, Sources/PropositionsKit/LedgerValidatorCLI.swift, Sources/PropositionsKit/LedgerInput.swift, Sources/PropositionsKit/LedgerTextRules.swift, Sources/PropositionsKit/LedgerSectionRule.swift, Sources/PropositionsKit/LedgerCitationRules.swift, Sources/PropositionsKit/LedgerContradictionRule.swift, Sources/PropositionsKit/LedgerEnvironmentRule.swift, Sources/PropositionsKit/LedgerFieldRules.swift, Sources/PropositionsKit/LedgerVocabulary.swift, Sources/PropositionsKit/MatchText.swift, Sources/PropositionsKit/TheoremEnvironments.swift, tests/PropositionsKitTests/LedgerValidatorCase.swift, tests/PropositionsKitTests/LedgerValidatorCases.swift, tests/PropositionsKitTests/LedgerValidatorTests.swift, tests/PropositionsKitTests/MatchTextTests.swift
-  - Modified: Sources/PropositionsKit/CLI.swift, Sources/PropositionsKit/CheckReportFile.swift, Sources/PropositionsKit/MappedText.swift, Sources/PropositionsKit/ReadingOrder.swift, Sources/PropositionsKit/SectionPlacement.swift, Sources/PropositionsKit/TschemaCheck.swift, docs/SCHEMA.md, plugins/propositions/docs/SCHEMA.md, plugins/propositions/docs/OBLIGATIONS.md, plugins/propositions/docs/CHECK-REPORT.md, .claude/rules/swift-is-the-implementation-language.md, CHANGELOG.md
+  - Modified: Sources/PropositionsKit/CLI.swift, Sources/PropositionsKit/CheckReportFile.swift, Sources/PropositionsKit/MappedText.swift, Sources/PropositionsKit/ReadingOrder.swift, Sources/PropositionsKit/SectionPlacement.swift, Sources/PropositionsKit/TschemaCheck.swift, docs/SCHEMA.md, plugins/propositions/docs/SCHEMA.md, plugins/propositions/docs/OBLIGATIONS.md, plugins/propositions/docs/CHECK-REPORT.md, .claude/rules/swift-is-the-implementation-language.md, tests/fixtures/input-tree-cases.json, CHANGELOG.md
   - Removed: (none)

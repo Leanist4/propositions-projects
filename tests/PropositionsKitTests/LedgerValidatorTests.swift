@@ -84,6 +84,8 @@ struct LedgerValidatorTests {
         ("metadata that is a list", "✗ parse error: _meta.json is not a JSON object (top level is list)", Case(name: "", ledger: [Case.row(1)], meta: "[]")),
         ("a list in place of the older layout", "main.json is not a JSON object",
          Case(name: "", ledger: [], files: ["main.json": "[]"], arguments: ["--json", "main.json", "--tex", "main.tex"])),
+        ("an ordinal of a line without an id", "missing required 'id' field", Case(name: "", ledger: [Case.row(1, ["id": nil])], arguments: ["view-ordinal", "main.jsonl"])),
+        ("an ordinal of a line that is no object", "main.jsonl:1: not a JSON object", Case(name: "", ledger: ["3"], arguments: ["view-ordinal", "main.jsonl"])),
         ("propositions that are null", "`propositions` of main.json is not a list",
          Case(name: "", ledger: [], files: ["main.json": #"{"propositions": null}"#], arguments: ["--json", "main.json", "--tex", "main.tex"])),
         ("a ledger that is a directory", "✗ cannot read parts", Case(name: "", ledger: [], files: ["parts/a": ""], arguments: ["--jsonl", "parts", "--tex", "main.tex"])),
@@ -160,10 +162,22 @@ struct LedgerValidatorTests {
             "    \(Case.id(6)) — no environment has the label of its containing_block 'thm:none'",
             "    \(Case.id(7)) — no environment has the label of its containing_block 'theorem:main'",
             "    \(Case.id(8)) — no environment has the label of its containing_block 'theorem:x'",
-            "    \(Case.id(10)) — the environment around the label of its containing_block 'far' has no \\end, or has the label too far from its \\begin",
-            "    \(Case.id(11)) — the environment around the label of its containing_block 'open' has no \\end, or has the label too far from its \\begin",
+            "    \(Case.id(10)) — the label of its containing_block 'far' stands more than two lines after the \\begin of the environment around it",
+            "    \(Case.id(11)) — the environment with the label of its containing_block 'open' has no \\end",
             "    \(Case.id(12)) — it has no containing_block",
         ])
+    }
+
+    // spec-example: ledger-validation / a label that does not name its environment
+    @Test func `R9 says of a label only what is so`() throws {
+        let blocks = try rule("R9", of: "R9 labels that do not name their environment")
+        #expect(blocks.nothingToCompare == [Case.id(1), Case.id(2)])
+        #expect(blocks.skipped.map(\.unit) == [Case.id(3)])
+        #expect(blocks.skipped.first?.reason == "the environment around the label of its containing_block 'thm:c' has another label before it")
+        let far = Case(name: "", ledger: [Case.row(1, ["containing_block": #""thm:far""#]), Case.row(1, ["containing_block": #""eq:far""#])],
+                       tex: Case.manuscript + "\\begin{theorem}\n\n\n\\label{thm:far}\n\\end{theorem}\n")
+        let lines = try far.run().stdout.components(separatedBy: "\n")
+        #expect(lines.contains("    line 1 — the label of its containing_block 'thm:far' stands more than two lines after the \\begin of the environment around it"))
     }
 
     // spec-example: ledger-validation / a proposition without its class

@@ -344,8 +344,9 @@ enum LatexLine {
         var rest = raw[...]
         while true {
             if let inside = environment {
-                // Only its own \end closes it: `verbatim*` does not end at `\end{verbatim}`.
-                guard let end = command("\\end{\(inside)}", in: rest) else { return pieces }
+                // Only its own \end closes it: `verbatim*` does not end at `\end{verbatim}`. No command is
+                // carried out inside it, so a backslash before that \end does not make it a line break.
+                guard let end = rest.range(of: "\\end{\(inside)}", options: .literal) else { return pieces }
                 environment = nil
                 rest = rest[end.upperBound...]
                 continue

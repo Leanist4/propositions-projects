@@ -220,6 +220,10 @@ history and the issues they name.
 
 ### Fixed
 
+- The Swift commands end a `verbatim`, `lstlisting` or `comment` environment at `\\end{verbatim}`, a backslash
+  before the command, as LaTeX and the Python tools do (#68). They took it for a line break and passed over
+  the rest of the file, its `\input` and `\section` commands included. In the source at 0.9.0, which is
+  not released.
 - `propositions phrasing --help` and `propositions outline length --help` print the help of those two
   commands; they printed that of the whole tool and of `outline` (#230). The help is now looked up in the
   list of commands the parser reads, and a test asks every command of that list for its help. In the

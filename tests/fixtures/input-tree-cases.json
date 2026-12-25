@@ -58,6 +58,14 @@
    ]
   },
   {
+   "name": "an end after a backslash inside an environment",
+   "main": "\\begin{verbatim}\nC:\\\\end{verbatim}\n\\input{a}\n",
+   "tree": [
+    "main.tex",
+    "a.tex"
+   ]
+  },
+  {
    "name": "a starred environment and an end without the star",
    "main": "\\begin{verbatim*}\n\\end{verbatim}\n\\input{gone}\n\\end{verbatim*}\n\\input{a}\n",
    "tree": [
