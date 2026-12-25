@@ -300,6 +300,14 @@ history and the issues they name.
 
 ### Fixed
 
+- `flow`: a run of the six skills on a complete made-up article with two appendices found fourteen places without a rule
+  or with two that disagree (#178). An abstract is outside the flow; an assumption, a step of a method, an environment and a
+  statement about a figure have a role; a finding can be answered by a position added for it; a range of ideas follows the
+  order of `FLOW.md`. `flow:flow-revise` proposes the notes for paragraphs, takes the comments of one message one by one,
+  carries the sources of a content that moves, and gives a reason only where the flow holds one. `flow:flow-approve` says
+  that a bare "yes" is not recorded and names the ideas without a paragraph note. `flow:flow-sync` lists what else says what
+  a changed position said, asks about each environment by name and records its change in `WRITING.md`. `flow:flow-write`
+  keeps a locator in text that is kept, and the sentence check does not ask the body of an environment for one proposition.
 - The Swift commands end a `verbatim`, `lstlisting` or `comment` environment at `\\end{verbatim}`, a backslash
   before the command, as LaTeX and the Python tools do (#68). They took it for a line break and passed over
   the rest of the file, its `\input` and `\section` commands included. In the source at 0.9.0, which is
