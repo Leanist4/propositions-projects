@@ -11,6 +11,8 @@ history and the issues they name.
 
 ### Added
 
+- `swift test` runs on a Mac of GitHub Actions for every pull request and every push to `main`
+  (`.github/workflows/swift-tests.yml`). The pytest suite is not part of it.
 - `propositions flow check <directory>` reports the lines of `FLOW.md` and `SOURCES.md` that are outside
   the format, with their line numbers (#186). `flow renumber` already refused such lines. It is not in a
   released binary, and the `flow` skills still check by reading (#184).
