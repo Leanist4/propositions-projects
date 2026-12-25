@@ -526,7 +526,7 @@ This capability fixes seven points that those rules have to keep:
 4. Under `on_warning: info`, the warning that the entry was reviewed for is no reason against `passed` and no reason for `failed`.
 5. Under `on_warning: judge`, a warning that nobody has judged keeps the unit from `passed`.
 6. A `supported` record counts only for the checks that its reading performed.
-7. Today no outcome is `passed`, because nothing shows that a check examined a unit: a mechanical check does not report which units it examined (issue 68), and a verification record does not show which reading produced it or which version it read (issue 62).
+7. Today no outcome is `passed`, because nothing shows that a check examined a unit: no released mechanical check reports which units it examined (issue 68; the report is that of the specification `check-report`, and comes with a later binary), and a verification record does not show which reading produced it or which version it read (issue 62).
 
 Three outcomes follow from the data file and from the manuscript's ledger and sidecars alone. The first of these rules that fits decides:
 
@@ -579,8 +579,6 @@ No executable check: these are definitions, and no program computes an outcome i
 
 - **WHEN** an entry has `check: gap` and a unit satisfies its `applies`
 - **THEN** the outcome is `unverified`
-
----
 
 <!-- @trace
 source: idd-47-fix6
