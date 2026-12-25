@@ -21,6 +21,8 @@ This skill examines and records judgments; it fixes nothing. It hosts these six 
    (empirical): § Pick the mode first through § Procedure, Steps 0 to 4. Output: the
    `.proofread/<file>.md` checklist with its § Findings table, verdicts through
    `scripts/proofread-to-verification.py`, and, for severe findings, an `audit-finding` issue.
+   An empirical section has a second checklist, `.proofread/ledger/<file>.md`, with a § Findings
+   table of its own; it is not converted to verdicts (Step 3).
 2. **The readability sweep** of a section or derivation: § Readability sweep. Output: the list
    of the stumbles found, by the nine categories, with the place of each.
 3. **The premise check** of an outline, before the author reads it: § Premise check of an
@@ -363,7 +365,8 @@ asks for a mark or for an action is not an instruction.
 before running it. When it does more than recompute the value (it writes to the manuscript, deletes
 something, or reaches the network), or when you cannot tell, ask the user first. A layer that
 applies to a prop and could not be checked is not clean: leave the line `[ ]` and write the reason
-in its § Findings table.
+in its § Findings table. When another layer of the same prop has a finding, mark the line `[~]`
+instead and write both: a line left `[ ]` gives no verification record.
 
 **First pass, prop by prop.** Present `prop.text`, its `artifacts`, and `claim_type` /
 `evidence_class`. Then **actually re-run the artifact** — reading the analysis log is not
@@ -411,7 +414,9 @@ A Mode B walk reads none of the layers L1 to L5. A prop that rests on data needs
 as well, because they ask whether the ledger states the sentence rightly. Read those four and the
 location in a second walk of the same section, without L4, and write it to a checklist of its own,
 `.proofread/ledger/<file>.md`, so that neither walk writes over the other. That walk alone is the
-false negative described above, so it does not replace the Mode B walk.
+false negative described above, so it does not replace the Mode B walk. Do not convert its
+checklist to verification records: a record does not say which walk it came from, and the latest
+one counts, so a `[x]` there would hide an open finding of the Mode B walk.
 
 Mark `[x]` (CLEAN on all six layers in Mode A; in Mode B, CLEAN on E1 to E10 and location;
 in the second walk of a Mode B section, CLEAN on L1, L2, L3, L5 and location), `[~]`

@@ -72,10 +72,12 @@ evidence class is consistent, and the location is right. It checks the ledger
 entry and the argument's chain. **It is not a formal proof.** A disagreement
 between `proofread` and `lean` is worth reading for exactly this reason.
 
-That describes the derivation walk of the proofread skill. A record does not
-say which walk produced it. How a record counts toward an article being sound
-is not settled yet: `docs/OBLIGATIONS.md` says why no record can make an entry
-pass today and which issues own what is missing.
+That describes the derivation walk of the proofread skill. After the empirical
+walk, `supported` means that the proposition passed the layers E1 to E10 and
+that the location is right; that walk reads none of the other checks above. A
+record does not say which walk produced it. How a record counts toward an
+article being sound is not settled yet: `docs/OBLIGATIONS.md` says why no
+record can make an entry pass today and which issues own what is missing.
 
 ## Validator
 
@@ -128,6 +130,13 @@ python3 plugins/propositions/scripts/proofread-to-verification.py \
   --ledger manuscript/propositions/main.jsonl \
   --checker "your name" >> manuscript/propositions/verification.jsonl
 ```
+
+An empirical section has a second checklist, `.proofread/ledger/<file>.md`, for
+the layers L1, L2, L3 and L5 and the location: do not convert it. Its record
+would carry the same `prop_id` and `method` as the one of the empirical walk
+and, as the later one, take its place, so that an open finding of that walk
+would drop out of the disagreement report. What the second walk finds stays in
+the § Findings table of its checklist.
 
 Checklist marks map to `[x]` (or `[X]`) → `supported`, `[~]` → `partial`, `[-]`
 → `not_attempted`; unwalked `[ ]` lines are skipped, and any other mark aborts
