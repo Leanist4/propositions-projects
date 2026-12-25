@@ -271,7 +271,12 @@ enum AuditCitations {
     /// The entries of a BibTeX file: each `@type{key, …}` or `@type(key, …)` read as a whole, so
     /// that an entry written inside `@comment{…}` or a field is not one. A key is followed by a
     /// comma or by the end of the record. Text between records is ignored. The offset is the `@`'s.
-    /// `unread` gets the offset of a record without its end, and of one without a key that can be read.
+    static func entries(in text: [Character]) -> [(key: String, offset: Int)] {
+        var unread: [Int] = []
+        return entries(in: text, unread: &unread)
+    }
+
+    /// The same. `unread` gets the offset of a record without its end, and of one without a key that can be read.
     static func entries(in text: [Character], unread: inout [Int]) -> [(key: String, offset: Int)] {
         var found: [(String, Int)] = []
         var index = 0
