@@ -67,7 +67,7 @@ struct ReleaseRecord {
     /// after the tests have run.
     var tagProblems: [String] {
         due.filter { (release(of: $0) ?? 0) > 0 && !annotatedTags.contains($0.tag) }.map {
-            "no annotated tag \($0.tag): run `git fetch --tags origin`, and when it is not there either, make it as docs/RELEASE-FLOW.md, step 4, says"
+            "no annotated tag \($0.tag): run `git fetch --tags origin`, and when it is not there either, make it as docs/RELEASE-FLOW.md, step 5, says"
         }
     }
 

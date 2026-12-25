@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 /// Two documents that issue 170 brings up to the 0.24.x release: the README of the propositions
-/// plugin names every agent the plugin ships, and step 5 of docs/RELEASE-FLOW.md says where the
+/// plugin names every agent the plugin ships, and step 3 of docs/RELEASE-FLOW.md says where the
 /// release notes of a plugin version are.
 struct ReleaseDocumentsTests {
     static func text(_ rel: String) throws -> String {
@@ -37,10 +37,10 @@ struct ReleaseDocumentsTests {
         }
     }
 
-    @Test func `Step 5 of the release document says where the release notes of a plugin version are`() throws {
+    @Test func `Step 3 of the release document says where the release notes of a plugin version are`() throws {
         let text = try Self.text("docs/RELEASE-FLOW.md")
-        let start = try #require(text.range(of: "## 5. Release notes"))
-        let end = try #require(text.range(of: "## 6. ", range: start.upperBound..<text.endIndex))
+        let start = try #require(text.range(of: "## 3. Release notes"))
+        let end = try #require(text.range(of: "## 4. ", range: start.upperBound..<text.endIndex))
         let step = String(text[start.lowerBound..<end.lowerBound])
         for needle in [
             "The release notes of a plugin version are its section of `CHANGELOG.md` at the repository root, and the section of each new version MUST carry the statement above.",
@@ -48,7 +48,7 @@ struct ReleaseDocumentsTests {
             "is not published as a GitHub release, which this repository now makes for the command-line binary only",
             "Pinned entry-point contract unchanged",
         ] {
-            #expect(step.contains(needle), "step 5 of docs/RELEASE-FLOW.md lacks \(needle)")
+            #expect(step.contains(needle), "step 3 of docs/RELEASE-FLOW.md lacks \(needle)")
         }
     }
 }

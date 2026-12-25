@@ -5,7 +5,8 @@ description: >-
   version only when the previous one is complete, record the author's comments verbatim before
   changing anything, change only the positions a comment touches, tag every change in the sources,
   and move dropped positions to the removed file. Also applies, within a version, the corrections the
-  format document lists and the items the version still owes. Use when the
+  format document lists, the items the version still owes and a comment the author says to apply at
+  once, and records what the author settles before version 1 is read. Use when the
   user asks to "make the next version of the flow", "apply my comments to the flow", "revise the
   flow", "give me version 4", "correct the flow after the reading", "照我的意見改出下一版 flow",
   "改 flow" — even if they never name this skill. Not for laying out a new flow (flow:flow-draft),
@@ -50,7 +51,7 @@ It starts a new version only when the previous version is complete; otherwise it
 
 ## What a version accepts
 
-Within a version, only these are applied: the corrections, which are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version; an item the version still owes; and a comment the author says to apply at once. A correction made after the version's sequential reading gives the entry its lines `Read again in:` like any other change. The author's comments on a version go to the next version unless the author says to apply one at once. Words that settle a conflict a sentence check reported, or withdraw a request, and ask for no change are recorded at once in an entry of the current version, and nothing is applied.
+Within a version, only these are applied: the corrections, which are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version; an item the version still owes; and a comment the author says to apply at once. A correction made after the version's sequential reading gives the entry its lines `Read again in:` like any other change. The author's comments on a version go to the next version unless the author says to apply one at once. Words that settle a conflict a sentence check reported, or withdraw a request, are recorded in an entry of the current version. When they ask for no change, nothing is applied. When they also ask for a change, the request takes the branch it would take alone, as the section "Words that both settle and ask" of the format document says. Words that settle content of version 1 that was not yet settled, and change no position, are recorded the same way, and nothing is applied.
 
 The field line of `SOURCES.md` and the marks of support by analogy are nothing a reader is given. They are written within the current version, on the author's word, without waiting for a next version: they change no line of `FLOW.md`, so they call for no line `Read again in:`. A flow that stood as approved no longer does after such a change, since `SOURCES.md` has changed.
 
@@ -65,6 +66,7 @@ The field line of `SOURCES.md` and the marks of support by analogy are nothing a
 | a move of `K2.3` after `K2.1` that answers an `ORDER` finding of `v3-read-main-1.md` | version 3 |
 | the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2`, and `K4.2` already gives no fare | recorded in version 3; nothing applied |
 | the author's words "Keep the fare out of K4.2; the later request stands." after a sentence check reported a conflict on `K4.2`, `K4.2` gives the fare, and the author does not agree to record the request to drop it | the settlement recorded in version 3, nothing applied; the request to drop the fare goes to version 4 and is not recorded |
+| the author's words "Put the fare back into K4.2; I withdraw my request to drop it." after version 3 dropped the fare at that request | the withdrawal recorded in version 3; the request to put the fare back is a new comment, not an item version 3 owes, and goes to version 4 |
 
 ## What it guarantees
 
@@ -105,7 +107,7 @@ Step 0 above.
 
 When the author has not named the directory of the flow and the conversation does not make it clear, ask for it before reading.
 
-When the directory holds no `FLOW.md`, stop: change no file, say which files of a flow it holds, and that there is no flow to revise. When it holds `FLOW.md` and no `SOURCES.md`, or a `SOURCES.md` whose first line is not its version line, stop: change no file, and say that the version cannot be read. In both cases no version was started and no file was changed: report the missing file, or the first line of `SOURCES.md` that is not a version line, as applicable, and that the checks of step 2 were not made.
+When the directory holds no `FLOW.md`, stop: change no file, say which files of a flow it holds, and that there is no flow to revise. When it holds a `FLOW.md` and no `SOURCES.md`, say also that a flow in an earlier format is taken up as the section "A flow in an earlier format" of the format document says. When it holds `FLOW.md` and no `SOURCES.md`, or a `SOURCES.md` whose first line is not its version line, stop: change no file, and say that the version cannot be read. In both cases no version was started and no file was changed: report the missing file, or the first line of `SOURCES.md` that is not a version line, as applicable, and that the checks of step 2 were not made.
 
 Read `FLOW.md`, `SOURCES.md`, `REMOVED.md` and `DECISIONS.md` in full, and list `readers/`. Keep the text of `FLOW.md` and `SOURCES.md` as read: it is the previous text, against which step 7 compares. The version is the integer of the first line of `SOURCES.md`.
 
@@ -121,7 +123,8 @@ When the reading finds a format problem, list it with its line number. A format 
 
 - The author gives comments on the flow and asks for the next version, or asks for the next version from the comments already recorded under `To do in version <next>`: go to step 4.
 - The author asks to correct what a reading found (name the report it answers), names an error of fact, of mathematics or of citation, asks for an item the version still owes, or says of a comment to apply it at once ("apply it now"): this is a change within the version. Skip step 4; the version line stays as it is.
-- The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines `Supersedes:` and `Applied: none`, with the reason when the position already meets the request that stands. Skip step 4; no new version is started and the version line stays. When the position does not meet the request that stands, the words ask for a change and take the branch that fits it. When the same words also ask for a change, that change takes the branch of this list that fits it, and the lines `Supersedes:` are written in the entry that records the words. When the same words also ask for a change and no entry of this run records those words, the part of them that settles the conflict or withdraws the request is recorded at once in an entry of the current version, as for words that ask for no change. Only the settling or withdrawing words are recorded this way: the request for a change is recorded only as its own branch says, so that a comment the author did not agree to record stays unrecorded.
+- The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines `Supersedes:` and `Applied: none`, with the reason when the position already meets the request that stands. Skip step 4; no new version is started and the version line stays. When the position does not meet the request that stands, the words ask for a change and take the branch that fits it. When the same words also ask for a change, follow the section "Words that both settle and ask" of the format document: the change takes the branch of this list that fits it, the entry that records the words carries the lines `Supersedes:`, and when no entry of this run records them, an entry of the current version is written for the settlement or the withdrawal alone, once that is known: after this step, or after step 4 when a new version was refused. That entry quotes the author's whole sentence and says under `Read as:` that the request is not recorded.
+- The author's words settle content of version 1 that was not yet settled, as the last section of the format document says, and change no position, as "this is a result of our own; keep it as it is" does for a claim listed with no support given: record them at once, in an entry of version 1 that names each position under `Read as:` and carries `Applied: none`, and take the words `author to decide` out of its source line when they are there. Skip step 4. When the words supply what was missing, or change the position, they are a comment to apply at once: before version 1 is read, ask whether to apply it now when the author has not said so. In a later version, words that decide what a source line marks `author to decide`, and change no position, are recorded the same way, in an entry of the current version.
 - The author names the field of the manuscript or its conventions, or changes or withdraws them: this is a change within the version that touches only `SOURCES.md` and `DECISIONS.md`. Skip step 4; the version line stays as it is.
 - The author says that a step marked as supported only by analogy stays as it is: record the words at once, in an entry of the current version that names the position under `Read as:` and carries `Applied: none`. Skip step 4; the mark stays in the source line and is no longer open.
 - Any other comment during a version goes to the next version. Say so, and record it in `DECISIONS.md` under `To do in version <next>` when the author agrees.
@@ -130,7 +133,7 @@ When it is unclear which of these the author asked, ask, once, before changing a
 
 ### 4. Is the previous version complete?
 
-For a new version, take the four conditions above in turn and decide each from the records, as the last section of the format document says. When any of them does not hold, start no version and change no file of the flow other than the entry that step 3 records at once for words that settle a conflict or withdraw a request. List what is missing, each item with the skill that does it:
+For a new version, take the four conditions above in turn and decide each from the records, as the last section of the format document says. When any of them does not hold, start no version and change no file of the flow other than the entry that step 3 records at once for words that settle a conflict or withdraw a request, or that settle content of version 1, with the words `author to decide` then taken out of the source line. When version 1 has had no reading and still holds content that is not yet settled, as the last section of the format document says, name that content first, with this skill: it is settled within version 1, before the flow is read, though it is none of the four conditions. List what is missing, each item with the skill that does it:
 
 - no sequential reading of the whole flow, or a reading still owed, that is, one that a line `Read again in:` of an entry for the version gives, that no line `Releases:` of a later entry names, and whose report is not yet in `readers/`: `propositions:prop-proofread`, with the name of each report still missing;
 - a change or an item of `DECISIONS.md` not yet done: this skill, as a change within the version, or the author's word to leave it;
@@ -161,7 +164,7 @@ Apply each comment or correction to the positions it touches, and to nothing els
 - A dropped position is moved, its position line, its continuation lines and its source line as written, to `REMOVED.md` under the heading line the format document gives for it, `## removed from <idea id> in version <integer>: <reason in one sentence>`, where the integer is the version being made.
 - The body of a theorem-like environment is not changed unless the author's word names that environment. A comment that would change one without such a word is not applied to it; list it for the author.
 - When the comment changes what an idea's positions support, rewrite the point so that it adds nothing its positions lack, and record the change in the entry as an item of its own under `Applied:`: `<idea id> point`, what was changed, and, for a change that an earlier entry recorded as to do, the heading of that entry; two changes to one point are two items.
-- Do not state a result, a number or a citation that neither the base text nor the author supplied; where one is needed, write `author to decide` in the source line.
+- Do not state a result, a number or a citation that neither the base text nor the author supplied; where one is needed, write `author to decide` in the source line. When the author's words decide it, take `author to decide` out of the source line in the same change; taking it out has no tag of its own, is not an item under `Applied:` and calls for no line `Read again in:`.
 - Write the field line directly after the version line, on one line and in the author's words, or change it or take it out, only when the author's words ask for it. Then go through every position of the flow, as the section "Support by analogy" of the format document says: when the line says that analogy is not accepted, mark each step supported only by analogy that has no mark yet; when it does not, or was taken out, take every mark out.
 - When the field line says that analogy is not accepted, mark also each position this run writes or rewords that is supported only by analogy. When a change gives a marked step direct evidence, or rewords it so that it no longer rests only on analogy, take the mark out of its source line in the same change. A dropped position goes to `REMOVED.md` with its source line as written, the mark included.
 - For a new version, raise the version line of `SOURCES.md` by one.
@@ -205,8 +208,18 @@ Checked by reading; no command checked any of these:
 - every position has one source line: <no problem found, or the ids> (no command checked the source lines)
 - every id of the previous version is in the flow file or the removed file: <no problem found, or the ids> (no command checked it)
 - untouched positions unchanged byte for byte: <no difference found, or the ids> (no command compared them)
-Next: <propositions:prop-proofread for the sequential reading of version n, or for each reading still owed>
+Next: <flow:flow-revise, while version 1 holds content that is not yet settled and has had no reading | propositions:prop-proofread for the sequential reading of version n, or for each reading still owed>
 ```
+
+The first line of the reply says what the run did:
+
+| What the run did | First line |
+| ---------------- | ---------- |
+| started a new version, or applied or recorded something within the version | `<directory>: version <n>, <a new version \| changes within the version>.` |
+| refused a new version and recorded nothing | `<directory>: version <n>; no version was started and no file of the flow was changed.` |
+| refused a new version and recorded at once a settlement or a withdrawal | `<directory>: version <n>; no version was started. <The settlement \| The withdrawal> was recorded in DECISIONS.md, …` |
+| recorded the comments the author then agreed to record | `<directory>: version <n>; no version was started. The comments were recorded in DECISIONS.md, …` |
+| could not read the version, or found no flow | says so; the checks of step 2 were not made |
 
 When it stopped in step 4, the report lists what is missing instead, with the skill for each, and says that no version was started and no file of the flow was changed; when step 3 recorded at once words that settle a conflict or withdraw a request, it names that entry and says that no other file of the flow was changed, as below. It still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form above:
 
@@ -225,7 +238,7 @@ When step 3 recorded at once, in this run, words that settle a conflict or withd
 <directory>: version <n>; no version was started. <The settlement | The withdrawal> was recorded in DECISIONS.md, in the entry <heading>; no other file of the flow was changed.
 ```
 
-and the lines after it are those of the reply above.
+and the lines after it are those of the reply above. Words that settle content of version 1, recorded at once in step 3, get the same first line, as a settlement. When the words `author to decide` were taken out of a source line, the line then ends `no other file of the flow was changed, except that author to decide was taken out of the source line of <ids> in SOURCES.md.`
 
 When the author then says to record the comments and they are recorded, the reply is:
 

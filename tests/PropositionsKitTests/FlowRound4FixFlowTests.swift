@@ -91,8 +91,8 @@ struct FlowRound4FixFlowTests {
         #expect(Self.absent([
             "The author's words settle a conflict that a sentence check reported, or withdraw a request that an earlier entry recorded, and ask for no change: record them at once, in an entry of the current version that carries its lines Supersedes: and Applied: none, with the reason when the position already meets the request that stands",
             "Skip step 4; no new version is started and the version line stays",
-            "When the same words also ask for a change, that change takes the branch of this list that fits it, and the lines Supersedes: are written in the entry that records the words",
-            "Words that settle a conflict a sentence check reported, or withdraw a request, and ask for no change are recorded at once in an entry of the current version, and nothing is applied",
+            "the change takes the branch of this list that fits it, the entry that records the words carries the lines Supersedes:",
+            "Words that settle a conflict a sentence check reported, or withdraw a request, are recorded in an entry of the current version. When they ask for no change, nothing is applied",
             "The entry is the one that records those words; when they ask for no change, it is an entry of the current version, as step 3 says",
         ], revise).isEmpty, "flow-revise does not route a settlement to the current version")
         let stepThree = try LedgerSkill.section(revise, from: "### 3. A new version", to: "\n### ")
@@ -108,7 +108,7 @@ struct FlowRound4FixFlowTests {
                 "docs/FLOW.md does not say which entry carries the line Supersedes:")
         let rule = try Self.requirement("flow-skills", Self.revisionRequirement)
         #expect(Self.absent([
-            "The author's comments on a version SHALL go to the next version unless the author says to apply one at once, or the comment settles a conflict or withdraws a request and asks for no change, which SHALL be recorded at once in an entry of the current version",
+            "The author's comments on a version SHALL go to the next version unless the author says to apply one at once, or the comment settles a conflict or withdraws a request, which SHALL be recorded in an entry of the current version whether or not the same words also ask for a change",
             "flow:flow-revise SHALL record it in the entry that records those words, which for words that ask for no change is a new entry of the current version, by a line Supersedes: that names the earlier entry by its heading and the position or point, written only from the author's words, and SHALL NOT change or remove the earlier entry",
             "the new entry, headed with the current version, carries a line Supersedes: only when the author's words say which request stands or withdraw one",
         ], rule).isEmpty, "the revision requirement does not route a settlement to the current version")
@@ -173,7 +173,7 @@ struct FlowRound4FixFlowTests {
         let revise = try SecondReading.skill("flow-revise")
         #expect(Self.absent([
             "no sequential reading of the whole flow, or a reading still owed, that is, one that a line Read again in: of an entry for the version gives, that no line Releases: of a later entry names, and whose report is not yet in readers/",
-            "Next: <propositions:prop-proofread for the sequential reading of version n, or for each reading still owed>",
+            "| propositions:prop-proofread for the sequential reading of version n, or for each reading still owed>",
             "When the change ends the range of a reading still owed, one that a line Read again in: of an earlier entry for this version gives, that no line Releases: of a later entry names, and whose report is not in readers/, because an idea at an end of the range leaves the flow, the last end now stands before the first, or the two ends now stand in different parts of the flow",
         ], revise).isEmpty, "flow-revise lists a released reading or misses the third way a range ends")
         let status = try SecondReading.skill("flow-status")
@@ -213,8 +213,8 @@ struct FlowRound4FixFlowTests {
         #expect(!Self.says(format, "An item of an entry is identified by"), "docs/FLOW.md still says an item is identified")
         let last = try SecondReading.lastSection()
         #expect(Self.absent([
-            "that is, an item of the entry of DECISIONS.md that records the change, found by the heading of the entry and the position id, names the report and quotes the question of that finding in the clause of Read as: for that position",
-            "A finding whose position was changed after the reading for another reason is not answered by that change, and neither is a finding whose question no such clause quotes",
+            "that is, an item of the entry of DECISIONS.md that records the change, found by the heading of the entry and the position id, or for a point the idea id and the word point, names the report and quotes the question of that finding in the clause of Read as: for that position or point",
+            "A finding whose position or point was changed after the reading for another reason is not answered by that change, and neither is a finding whose question no such clause quotes",
         ], last).isEmpty, "the last section does not answer a finding by the quoted question")
         #expect(!Self.says(last, "the tag of that change on the position's source line, or"), "the last section still lets a tag answer a finding")
         #expect(Self.says(try SecondReading.skill("flow-revise"), "When the corrections answer a reading, name its report under Read as:, in the clause for each position they change, and quote there the question of each finding of severity HIGH of that report at that position that the change answers"),

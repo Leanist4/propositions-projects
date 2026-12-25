@@ -4,8 +4,8 @@ description: >-
   Annotate how the sentences of a manuscript with a propositions ledger relate: record beside it the article's commitments to the reader, its section roles,
   what each sentence and paragraph does, and the dependency tree of the propositions (S1–S9), written
   only after confirmation. A ledger of 100
-  propositions or more, or one not in reading order, is annotated in batches by subagents (the
-  100 being 100 propositions or more that are not retired), and sidecars whose tree already
+  propositions or more, or one not in reading order, is annotated in batches (counting only the
+  propositions that are not retired) by subagents, and sidecars whose tree already
   exists, with no head still `pending`, get only their moves and paragraph types. Use whenever a
   user wants to annotate the structure of this manuscript ("標註文章結構", "annotate the article
   structure", "check the structure" meaning annotate it (validating sidecars that exist is
@@ -133,7 +133,20 @@ Which path applies: when the sidecars exist, their tree is in place, and moves a
 only thing they lack, the moves-only path applies, at any length: it labels those two fields and
 leaves the tree alone ([Moves only](#moves-only-sidecars-whose-tree-already-exists)). Otherwise
 everything that is missing is done by one full annotation. A tree with a head still `pending` is
-not in place and does not already exist in the sense used here: it gets one full annotation. A ledger not in TeX reading order, or one of 100 propositions or more, goes through
+not in place and does not already exist in the sense used here: it gets one full annotation.
+
+Whether the tree is in place is read from two commands, not judged: `validate-structure.py --partial`
+reports no error of a rule other than S9, the rule on the moves and types that this path writes anyway,
+and `structure-metrics.py` gives 0 for `pending` under `heads`. `structure-batch.py split
+--moves-only` does not refuse a `pending` head, so run these before taking the moves-only path, and
+take the full annotation when either says otherwise:
+
+```bash
+python3 "$SCRIPTS/validate-structure.py" --jsonl "$LEDGER/main.jsonl" --partial
+python3 "$METRICS" --jsonl "$LEDGER/main.jsonl" --format json
+```
+
+A ledger not in TeX reading order, or one of 100 propositions or more, goes through
 the batched path ([Annotate in batches](#annotate-in-batches)), which replaces A3 and returns here at A4; any other
 ledger is annotated in one pass. The 100 counts the propositions that are not retired (records
 without a `retired` key).

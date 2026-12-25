@@ -282,7 +282,7 @@ tests:
 ---
 ### Requirement: Decisions, reader reports and approvals are kept beside the flow
 
-The directory of a flow SHALL hold, beside `FLOW.md`, `SOURCES.md` and `REMOVED.md`: `DECISIONS.md`, with one dated entry per decision that gives the author's words verbatim, how they were read, what was applied, what was not applied and why, and what is left for the author; a directory `readers/` with one report per reading, named `v<version>-<read or sentences>-<scope>-<integer>.md`, where the integer of a new name SHALL be one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` of the entries for that version already give, and 1 when there is neither, so that a missing number is not filled, a new name is never the name of a report that was already there, a name that a line `Read again in:` already gives is taken whether or not its report is in `readers/`, and no two lines `Read again in:` give the same name; a reading that answers a line `Read again in:` SHALL be saved under the name that line gives, and that is not a new name: the rule for a new name does not apply to it; and `APPROVALS.md`, to which one entry per approval is appended and in which no earlier entry is changed. An approval entry SHALL hold the time with its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as they were shown, and the author's statement verbatim. Every heading of `DECISIONS.md` SHALL name one entry: when an entry with the same date, the same time of day when there is one, and the same version is already there, the heading of the new entry SHALL end with its count among them in brackets after the version, ` (2)` for the second and ` (3)` for the third, and a tag or a line that names an entry SHALL give its heading as written, the count included. An item of an entry SHALL be found by the heading of the entry and the position id, or the idea id and the word `point`, that it names, and the item of a position SHALL include the clause of `Read as:` that names that position, and the item of a point the clause of `Read as:` that names that point. An entry can hold more than one item for one position or point: a tag SHALL tell them apart by the description of each change before its heading, a changed point is shown by each of its items, and a finding of severity `HIGH` is answered by a change when any item found so names the report and quotes the question of that finding in its clause of `Read as:`; a finding whose question no such clause quotes is not answered by that change. In a tag, `and` SHALL join two changes only directly after the closing parenthesis of the heading of a change, and the description of a change SHALL hold no parenthesised heading. A reading SHALL be owed when a line `Read again in:` of an entry for the version gives its name, no line `Releases:` of a later entry names it, and its report is not in `readers/`. When a change ends the range of a reading that is owed, because an idea at an end of the range leaves the flow, the last end of the range now stands before the first, or the two ends of the range now stand in different parts of the flow, the main sections being one part and each appendix another, the entry that makes the change SHALL carry a line `Releases:` that names that report; the reading it names is no longer owed, the ideas of that range still in the flow count among the changed ideas of that entry, and the released name stays taken.
+The directory of a flow SHALL hold, beside `FLOW.md`, `SOURCES.md` and `REMOVED.md`: `DECISIONS.md`, with one dated entry per decision that gives the author's words verbatim, how they were read, what was applied, what was not applied and why, and what is left for the author; a directory `readers/` with one report per reading, named `v<version>-<read or sentences>-<scope>-<integer>.md`, where the integer of a new name SHALL be one more than the largest integer of the reports of that kind, scope and version already in `readers/` and of the names of that kind, scope and version that lines `Read again in:` of the entries for that version already give, and 1 when there is neither, so that a missing number is not filled, a new name is never the name of a report that was already there, a name that a line `Read again in:` already gives is taken whether or not its report is in `readers/`, and no two lines `Read again in:` give the same name; a reading that answers a line `Read again in:` SHALL be saved under the name that line gives, and that is not a new name: the rule for a new name does not apply to it; and `APPROVALS.md`, to which one entry per approval is appended and in which no earlier entry is changed. An approval entry SHALL hold the time with its UTC offset, the version, the SHA-256 of `FLOW.md` and of `SOURCES.md` as they were shown, and the author's statement verbatim. Every heading of `DECISIONS.md` SHALL name one entry: when an entry with the same date, the same time of day when there is one, and the same version is already there, the heading of the new entry SHALL end with its count among them in brackets after the version, ` (2)` for the second and ` (3)` for the third, and a tag or a line that names an entry SHALL give its heading as written, the count included. An item of an entry SHALL be found by the heading of the entry and the position id, or the idea id and the word `point`, that it names, and the item of a position SHALL include the clause of `Read as:` that names that position, and the item of a point the clause of `Read as:` that names that point. An entry can hold more than one item for one position or point: a tag SHALL tell them apart by the description of each change before its heading, a changed point is shown by each of its items, and a finding of severity `HIGH` is answered by a change when any item found so names the report and quotes the question of that finding in its clause of `Read as:`; a finding whose question no such clause quotes is not answered by that change. In a tag, `and` SHALL join two changes only directly after the closing parenthesis of the heading of a change, and the description of a change SHALL hold no parenthesised heading. A reading SHALL be owed when a line `Read again in:` of an entry for the version gives its name, no line `Releases:` of a later entry names it, and its report is not in `readers/`. When a change ends the range of a reading that is owed, because an idea at an end of the range leaves the flow, the last end of the range now stands before the first, or the two ends of the range now stand in different parts of the flow, the main sections being one part and each appendix another, the entry that makes the change SHALL carry a line `Releases:` that names that report; the reading it names is no longer owed, the ideas of that range still in the flow count among the changed ideas of that entry, and the released name stays taken. Words of the author that settle a conflict or withdraw a request and also ask for a change SHALL be recorded as the section "Words that both settle and ask" of `plugins/flow/docs/FLOW.md` says: the settlement or the withdrawal always in an entry of the current version, the request only as an item of its own kind.
 
 #### Scenario: An approval entry holds its five things
 
@@ -382,22 +382,23 @@ The directory of a flow SHALL hold, beside `FLOW.md`, `SOURCES.md` and `REMOVED.
 
 
 <!-- @trace
-source: idd-170-round5-flow
-updated: 2026-12-03
+source: idd-178-179-202-flow-rules
+updated: 2026-12-25
 code:
   - plugins/flow/docs/FLOW.md
 tests:
+
   - tests/PropositionsKitTests/FlowMainFindingsTests.swift
   - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
   - tests/PropositionsKitTests/FlowRound5Tests.swift
+  - tests/PropositionsKitTests/FlowRuleQuestionsTests.swift
   - tests/PropositionsKitTests/FlowSecondReadingFix1Tests.swift
   - tests/PropositionsKitTests/FlowSecondReadingTests.swift
 -->
-
 ---
 ### Requirement: The format is written in one document
 
-The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the identifier rules, the nine roles, the two point exceptions, the five kinds of line of the sources file, support by analogy and when it is marked, the removed file, the decisions file, the report names, the approval entry, what the records show about each condition of a complete version, version 1 as `flow:flow-draft` writes it included, where the words of each condition end (the text of its numbered item up to the first colon), and when a finding of severity `HIGH` counts as answered. The skills of the `flow` plugin SHALL name that document for the format and SHALL NOT restate its tables. The skill and the agents of the `propositions` plugin that judge a flow cannot read a file of another plugin; they SHALL state only what they need (which file a reader is given, which is never given, and the five kinds of line), in the words of that document.
+The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the identifier rules, the nine roles, the two point exceptions, the five kinds of line of the sources file, support by analogy and when it is marked, the removed file, the decisions file, the report names, the approval entry, what the records show about each condition of a complete version, version 1 as `flow:flow-draft` writes it and the content of it that is not yet settled included, a flow in an earlier format, where the words of each condition end (the text of its numbered item up to the first colon), and when a finding of severity `HIGH` counts as answered. The skills of the `flow` plugin SHALL name that document for the format and SHALL NOT restate its tables. The skill and the agents of the `propositions` plugin that judge a flow cannot read a file of another plugin; they SHALL state only what they need (which file a reader is given, which is never given, and the five kinds of line), in the words of that document.
 
 #### Scenario: A skill of the flow plugin names the format document
 
@@ -449,8 +450,8 @@ The file `plugins/flow/docs/FLOW.md` SHALL state the five kinds of line, the ide
 | nothing about `K3.4` after the reading | no |
 
 <!-- @trace
-source: idd-170-round4-fix-flow
-updated: 2026-12-03
+source: idd-178-179-202-flow-rules
+updated: 2026-12-25
 code:
   - plugins/flow/docs/FLOW.md
   - plugins/flow/skills/flow-approve/SKILL.md
@@ -461,11 +462,41 @@ code:
   - plugins/propositions/agents/flow-sentence-checker.md
   - plugins/propositions/skills/prop-proofread/SKILL.md
 tests:
+
   - tests/PropositionsKitTests/FlowMainFindingsTests.swift
   - tests/PropositionsKitTests/FlowPluginCase.swift
   - tests/PropositionsKitTests/FlowPluginTests.swift
   - tests/PropositionsKitTests/FlowRound4FixFlowTests.swift
+  - tests/PropositionsKitTests/FlowRuleQuestionsTests.swift
   - tests/PropositionsKitTests/FlowSecondReadingTests.swift
+-->
+---
+### Requirement: A flow in an earlier format is a base text
+
+No skill SHALL convert a flow written before this format, one whose `FLOW.md` holds the version, notes about sections or sources and which has no `SOURCES.md`. Such a flow SHALL be a base text for `flow:flow-draft`: the new flow has a directory of its own, begins at version 1, and has an empty `REMOVED.md`, no report and no approval; the earlier files are not changed. The four conditions SHALL be asked of the versions of the new flow and not of those of the earlier one, and no id of the earlier flow has to stand in the new files. A note SHALL go under the section it speaks of, judged by what it says; comment lines, separating rules, version tags and the marks `new` and `author to decide` SHALL NOT be carried over, and the new flow SHALL mark its own positions; a mention of an earlier id SHALL be changed to the id its content has in the new flow; and text that belongs to no section SHALL stay in the earlier file. The first entry of the new `DECISIONS.md` SHALL list the notes that were moved, the mentions that were changed or whose content is in no position, and the earlier file that holds the text not carried over.
+
+#### Scenario: An earlier flow of seven versions is taken up
+
+- **WHEN** `flow:flow-draft` lays out a flow from an earlier `FLOW.md` that holds `> version: 7` and no `SOURCES.md` stands beside it
+- **THEN** the new flow, in another directory, is at version 1, no condition is asked about versions 2 to 7, and the earlier file is byte for byte what it was
+
+##### Example: what is carried over from an earlier flow
+
+| In the earlier flow | In the new flow |
+| ------------------- | --------------- |
+| `> version: 7` in `FLOW.md` | `> version: 1` in the new `SOURCES.md` |
+| `> enters with: the two timetables.`, before the line `# Section 3. Results` and speaking of Section 3 | the same note under `# Section 3. Results`, listed in the first entry |
+| `<!-- end of part 1 -->`, or a line `---` | nothing |
+| a list of the changes made in versions 2 to 7 | nothing; the first entry names the earlier file that holds it |
+
+<!-- @trace
+source: idd-178-179-202-flow-rules
+updated: 2026-12-25
+code:
+  - plugins/flow/docs/FLOW.md
+  - plugins/flow/skills/flow-draft/SKILL.md
+tests:
+  - tests/PropositionsKitTests/FlowRuleQuestionsTests.swift
 -->
 
 ---

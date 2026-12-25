@@ -1,0 +1,5 @@
+- [x] 1. The format document: words that settle and ask, content not yet settled, a flow in an earlier format
+- [x] 2. `flow-draft`, `flow-revise`, `flow-status`, `flow-approve` and the README
+- [x] 3. `prop-annotate` and the test of `docs/SCHEMA.md`
+- [x] 4. The order of the release procedure
+- [x] 5. The specifications, their tests and the change log

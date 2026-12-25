@@ -176,10 +176,10 @@ struct FlowSecondReadingDecisionTests {
         let last = try SecondReading.lastSection()
         let absent = FlowPlugin.missing([
             "A finding of severity HIGH in a report under readers/ is answered in two cases only",
-            "the position it names was changed after the reading in answer to it",
+            "the position or the point it names was changed after the reading in answer to it",
             "names the report",
             "an entry of DECISIONS.md records the author's word on it",
-            "A finding whose position was changed after the reading for another reason is not answered by that change",
+            "A finding whose position or point was changed after the reading for another reason is not answered by that change",
         ], in: last)
         #expect(absent.isEmpty, "the last section of docs/FLOW.md lacks \(absent)")
         let approve = try SecondReading.skill("flow-approve")
@@ -281,6 +281,7 @@ struct FlowSecondReadingFindingTests {
                         "no FLOW.md in the directory, but another file of a flow",
                         "FLOW.md, but no SOURCES.md or no version line as its first line",
                         "a change or an item to do still owed in the files",
+                        "version 1 has had no reading, and a source line holds author to decide or a claim with no support given is not yet settled",
                         "no sequential reading of the whole flow for the version",
                         "a reading of the corrections still missing",
                         "a format problem in the files",
