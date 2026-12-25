@@ -265,7 +265,8 @@ def check_iso(props, tex_string):
     Two props may both substring-match the same .tex sentence (violates
     injectivity). The complementary direction (every .tex claim region has
     ≥1 prop covering it — surjectivity) is checked in R1.5. Full bijection
-    contract awaits Phase 2 clause-level re-extraction (see issue #77).
+    contract awaits Phase 2 clause-level re-extraction; two records whose text
+    overlaps in the manuscript are found by `propositions overlap` (issue #138).
 
     Text that normalizes to empty (a stored ``%`` comment line) is compared by
     its uncommented words instead — "" is a substring of anything, so it is
@@ -1535,7 +1536,7 @@ def main():
         print(f"[INFO] profile: {profile}")
     all_warnings = []
 
-    # R1 prop-subset-check (Phase 1 partial-bijection; full bijection awaits #77)
+    # R1 prop-subset-check (Phase 1 partial-bijection; overlapping records: `propositions overlap`, #138)
     # v1.6: matched against the union of the input tree (main + parts) —
     # per-file location correctness is R13's job.
     iso_errors, iso_retired, iso_warnings = check_iso(props, "\n".join(corpus.values()))

@@ -358,4 +358,32 @@ struct FlowFormatEdgeTests {
             "- K3.2 | claim | The early crossing stayed.",
         ]))
     }
+
+    // spec-example: flow-renumber / an empty file
+    @Test func `An empty file has no first line of its kind`() throws {
+        let box = try FlowBox()
+        try box.lay(FlowCase.text(FlowCase.three), version: 3)
+        let flow = try box.data("FLOW.md")
+        try box.write(Data(), to: "FLOW.md")
+        #expect(box.run(["renumber", "."]).stderr == ["flow renumber: FLOW.md:1: the first line is not the title line"])
+        try box.write(flow, to: "FLOW.md")
+        try box.write(Data(), to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr == ["flow renumber: SOURCES.md:1: the first line is not the version line"])
+        #expect(result.exitCode == 2)
+        #expect(result.stdout.isEmpty)
+    }
+
+    // spec-example: flow-renumber / two ids that look alike
+    @Test func `Two ids that look alike and have other bytes are not one id`() throws {
+        let box = try FlowBox()
+        try box.write(FlowCase.text([
+            "# A ferry study: the flow", "# Section 1. Setting", "## K3 Why", "> point: P.",
+            "- K\u{E9}.1 | claim | One.", "- Ke\u{301}.1 | support | Two.",
+        ]), to: "FLOW.md")
+        try box.write(FlowCase.text(["> version: 3", "# Section 1. Setting"]), to: "SOURCES.md")
+        let result = box.run(["renumber", "."])
+        #expect(result.stderr.count == 2)
+        #expect(result.stderr.allSatisfy { $0.hasSuffix("is not a position id") }, "\(result.stderr)")
+    }
 }

@@ -77,9 +77,9 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 第三個 plugin 是 `plugins/flow/`（#142）：文章的 flow，也就是把文章的計畫寫成讀者依序走的步驟（照閱讀順序排的想法，每個想法一個要點與承載它的位置）。四個 skill：`flow:flow-draft` 排出 flow，`flow:flow-revise` 依作者的意見做下一版，`flow:flow-approve` 記錄作者的確認，`flow:flow-status` 報告 flow 在第幾版、還缺什麼。判讀 flow（順讀與逐句檢查）不在這個 plugin，由本 plugin 的 `prop-proofread` 做；flow 在 manifest 宣告依賴 `propositions`，不寫本 plugin 的任何檔。flow 不帶可執行的程式碼，唯一的指令是計算 `FLOW.md` 與 `SOURCES.md` 的 SHA-256；格式、ID 與來源行都靠讀檔檢查，每個 skill 在輸出裡逐項說明哪些檢查沒有指令驗過。格式在 `plugins/flow/docs/FLOW.md`，請求對應 skill 的表在 `plugins/flow/docs/SKILLS.md`。
 
-`docs/SCHEMA.md`(repo 根層)是 canonical schema contract,但**刻意不 vendor 進 plugin**——
-每個 manuscript 的 ledger 自帶一份釘住自己 schema 版本的副本,spec 跟著資料走。plugin 內
-任何檔案都不應該宣稱有 vendored SCHEMA.md。
+`docs/SCHEMA.md`(repo 根層)是 canonical schema contract。`plugins/propositions/docs/SCHEMA.md` 是它的副本,
+逐位元組相同,給 `prop-onboard` 複製進新帳冊用(#163、#210);兩份要在同一個 commit 改,有測試比對。
+每個 manuscript 的 ledger 自帶一份釘住自己 schema 版本的副本,spec 跟著資料走;既有的帳冊以自己那一份為準。
 
 ## Architecture (three layers)
 

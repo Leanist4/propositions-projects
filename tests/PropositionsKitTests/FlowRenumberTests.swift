@@ -174,6 +174,10 @@ struct FlowRenumberTests {
             #expect(result.stdout[header + 1] == printed)
             #expect(result.stdout[header - 1] == "renamed, in order already: 3")
         } else {
+            // The input was read and reported on: a refused one would print no line either.
+            #expect(result.exitCode == 1)
+            #expect(result.stderr.isEmpty)
+            #expect(result.stdout.first?.hasSuffix(" would change") == true)
             #expect(named.isEmpty)
             #expect(!result.stdout.contains { $0.hasPrefix("named outside an id field") })
         }

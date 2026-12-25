@@ -134,7 +134,7 @@ struct FlowCommandTests {
                     "the last entry of APPROVALS.md is of the version of SOURCES.md and records the two files",
                     "the version has no next version", "a mapping file of a later version is there", "is read-only",
                     "the new files would not go back to the files that were read",
-                    "When every id is in order nothing is written, with or without --write, and the approval record is not read",
+                    "When no id would change nothing is written, with or without --write, and the approval record is not read",
                 ] {
                     #expect(words.contains(refusal), "\(refusal)")
                 }

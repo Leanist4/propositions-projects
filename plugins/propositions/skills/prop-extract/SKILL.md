@@ -184,9 +184,14 @@ python3 "$COVERAGE" --tex "$FILE" --lines "$A-$B" --jsonl "$STAGE/new.ids.jsonl"
 - `WARNING <id>: … equally near …` — the same text occurs twice; give the prop the `location`
   of the occurrence it means.
 - `excluded table/figure Lx-Ly` — floats are not extracted by this skill; say so in the report.
+- `excluded step heading Lx-Lx: …` — a heading of a step of a proof. When the line states a claim and
+  not the name of the step, extract it as a proposition.
 
-Exactly five structures are excluded and never reported: comments, `\label{...}`, sectioning
-commands with their titles, `\begin`/`\end` markers, and table/figure floats. Anything else
+Exactly seven structures are excluded and never reported as uncovered: comments, `\label{...}`, sectioning
+commands with their titles, `\begin`/`\end` markers, table/figure floats,
+`\addcontentsline` with its three arguments, and the step headings of a proof: a line inside
+`proof` that begins a paragraph and holds only `\emph{...}` or `\textit{...}` ending in a period
+or a colon. Anything else
 that is uncovered is either extracted or explicitly accepted.
 
 ## Step 8 — Curation with the user

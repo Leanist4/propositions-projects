@@ -48,6 +48,11 @@ history and the issues they name.
   obligations table names it, `placeholder:left`, for `completeness.no-placeholder`, which was a gap. The
   command is in the source at version 0.9.0, which is not released: `hooks/cli.lock` still pins 0.8.1, so
   no skill runs it.
+- `propositions outline show` makes the page an author reads before approving an outline, from the copies the
+  approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
+  their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
+- `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
+  of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 
 ### Fixed
 
@@ -115,6 +120,15 @@ history and the issues they name.
   counted as outside the manuscript. For a manuscript with such a line, a file that was not read before
   can now give findings, a missing file stops the run with exit code 2, and the check of the sections no
   proposition covers names more sections.
+- The `propositions` plugin holds `docs/SCHEMA.md`, the schema that `prop-onboard` copies into a new ledger; an
+  installed plugin had no such file, so the step could not be done (#163, #210). It is the file of the repository
+  root, byte for byte, and a test compares the two. A ledger that exists still goes by its own copy.
+- `propositions flow`: two ids outside the form that look alike and have other bytes are no longer reported as
+  one id carried twice; `--help` of `renumber` and `renumber-check` says more exactly what stops a write, what
+  is kept when one fails and which approval entry stops the check (#187).
+- `check-extraction-coverage.py` no longer reports `\addcontentsline` with its three arguments as
+  uncovered text, and lists a step heading of a proof as excluded instead: a line that begins a
+  paragraph inside `proof` and holds only `\emph{…}` or `\textit{…}` ending in a period or a colon (#214).
 - `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
   a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
   `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
@@ -162,6 +176,12 @@ history and the issues they name.
   section has no contract statement, a version of a plugin has no section, or an earlier version has no
   tag, and step 4 asks the remote for the tag. It also says what to do when one of them was forgotten,
   and when a `<plugin>--v<X.Y.Z>` tag is needed (#192). The manifest of `flow` names its author.
+- The README of the `flow` plugin: without a draft the flow is laid out first, from the author's plan, whether or not
+  the content is settled; and it says what "the sources" are, and what a source line shows when there is no ledger
+  (#201). The purpose of the specification `flow-skills` names both orders of writing (#200). The checks of these
+  texts find a phrase over a line break and do not take a heading for an opening (#203).
+- The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
+  installs `propositions`.
 
 ## [0.24.5] - 2026-12-22
 

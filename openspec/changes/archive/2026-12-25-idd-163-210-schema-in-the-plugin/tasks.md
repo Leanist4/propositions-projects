@@ -1,0 +1,3 @@
+- [x] 1. The copy, and a test that compares it
+- [x] 2. The texts that said the plugin holds none
+- [x] 3. A test of the relative links

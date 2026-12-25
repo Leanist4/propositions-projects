@@ -15,6 +15,9 @@ public enum PropositionsCLI {
                     jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse, json: citeOrder.json,
                     workingDirectory: workingDirectory)
             }
+            if let overlap = command as? OverlapOptions {
+                return OverlapRun.run(jsonl: overlap.jsonl, tex: overlap.tex, workingDirectory: workingDirectory)
+            }
             if let ledgerOrder = command as? LedgerOrderOptions {
                 return LedgerOrderRun.run(
                     jsonl: ledgerOrder.jsonl, tex: ledgerOrder.tex, write: ledgerOrder.write,
@@ -96,6 +99,14 @@ public enum PropositionsCLI {
             if let check = command as? FlowCheckOptions {
                 return FlowRun.format(directory: check.directory, workingDirectory: workingDirectory)
             }
+            if let show = command as? OutlineShowOptions {
+                return OutlineRun.show(directory: show.directory, copies: show.copies, sections: show.sections, out: show.out,
+                                       workingDirectory: workingDirectory)
+            }
+            if let reorder = command as? OutlineReorderOptions {
+                return OutlineRun.reorder(directory: reorder.directory, order: reorder.order, write: reorder.write,
+                                          workingDirectory: workingDirectory)
+            }
             if let locators = command as? OutlineLocatorsOptions {
                 return OutlineRun.locators(
                     directory: locators.directory, root: locators.root, workingDirectory: workingDirectory)
@@ -125,6 +136,7 @@ public enum PropositionsCLI {
         // like one: a directory can be called `status`.
         let words = Array((arguments.first == "help" ? Array(arguments.dropFirst()) : arguments).prefix { !$0.hasPrefix("-") })
         if words.first == "cite-order" { return Root.helpMessage(for: CiteOrderOptions.self) }
+        if words.first == "overlap" { return Root.helpMessage(for: OverlapOptions.self) }
         if words.first == "ledger-order" { return Root.helpMessage(for: LedgerOrderOptions.self) }
         if words.first == "paragraphs" { return Root.helpMessage(for: ParagraphsOptions.self) }
         if words.first == "single-sentence-paragraphs" { return Root.helpMessage(for: SingleSentenceParagraphsOptions.self) }
@@ -168,6 +180,8 @@ public enum PropositionsCLI {
         switch words.dropFirst().first {
         case "check": return Root.helpMessage(for: OutlineCheckOptions.self)
         case "status": return Root.helpMessage(for: OutlineStatusOptions.self)
+        case "show": return Root.helpMessage(for: OutlineShowOptions.self)
+        case "reorder": return Root.helpMessage(for: OutlineReorderOptions.self)
         case "locators": return Root.helpMessage(for: OutlineLocatorsOptions.self)
         case "trace": return Root.helpMessage(for: OutlineTraceOptions.self)
         default: return Root.helpMessage(for: OutlineOptions.self)
@@ -184,7 +198,7 @@ struct Root: ParsableCommand {
         commandName: "propositions",
         abstract: "Mechanical checks for a propositions ledger.",
         version: PropositionsVersion.current,
-        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self])
+        subcommands: [CiteOrderOptions.self, LedgerOrderOptions.self, OverlapOptions.self, ParagraphsOptions.self, SingleSentenceParagraphsOptions.self, PlacementOptions.self, AuditOptions.self, ReviseOptions.self, WriteOptions.self, OutlineOptions.self, PhrasingOptions.self, PlaceholdersOptions.self, FlowOptions.self])
 }
 
 struct CiteOrderOptions: ParsableCommand {
@@ -239,6 +253,26 @@ struct PlacementOptions: ParsableCommand {
 
     @Option(help: "The discourse file (default: discourse.jsonl in the ledger's directory).")
     var discourse: String?
+}
+
+struct OverlapOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "overlap",
+        abstract: "Report two live propositions whose text takes the same words of the manuscript.",
+        discussion: """
+            Each text is looked for as written, or with runs of white space read as one space, in every \
+            file of the main file's input tree. A text that stands in several places is placed by its \
+            location; one that this does not settle, and one that is not there as written, is named in \
+            a warning and not compared. The text of a footnote may stand beside a text that holds the \
+            footnote whole.
+            Exit codes: 0 no overlap; 1 an overlap; 2 a file cannot be read, or a line of the ledger is wrong.
+            """)
+
+    @Option(help: "The ledger.")
+    var jsonl: String
+
+    @Option(help: "The manuscript's main file.")
+    var tex: String
 }
 
 struct LedgerOrderOptions: ParsableCommand {
@@ -681,7 +715,7 @@ struct OutlineOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "outline",
         abstract: "Mechanical checks for the three files of an article outline.",
-        subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self])
+        subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self, OutlineShowOptions.self, OutlineReorderOptions.self])
 }
 
 struct OutlineCheckOptions: ParsableCommand {
@@ -728,6 +762,56 @@ struct OutlineLengthOptions: ParsableCommand {
 
     @Flag(help: "Count what was written from the documents article.json names as destinations.")
     var written = false
+}
+
+struct OutlineShowOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "show",
+        abstract: "Write the outline as a page to read before it is approved.",
+        discussion: """
+            Prints Markdown, or with --out writes it to a .md file and prints the counts. A section \
+            that was never approved is shown in full, one that changed since its approval by its \
+            differences, and one that stands as approved in one line. When every section is shown, \
+            the order of the sections and the sections removed since their approval come first. The \
+            words of a record stand in fenced blocks, control characters as code points; a note \
+            that several records share is printed once.
+            Exit codes: 0 printed or written; 2 a file cannot be read or written, a line of the \
+            outline is not a JSON object, or an argument is wrong.
+            """)
+
+    @Argument(help: "The directory that holds the outline files.")
+    var directory: String
+
+    @Option(help: "The directory with shown-sections.jsonl and shown-paragraphs.jsonl, the copies kept for an approval. Without it the files of the outline are read.")
+    var copies: String?
+
+    @Option(help: "A file with a JSON list of the section ids to show (default: every section).")
+    var sections: String?
+
+    @Option(help: "The .md file to write, not in the directory of the outline. A page this command made before is written anew.")
+    var out: String?
+}
+
+struct OutlineReorderOptions: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "reorder",
+        abstract: "Put the sections, and the paragraph records of each, in a given order.",
+        discussion: """
+            A dry run unless --write is given. Moves whole lines and changes none: the section file in \
+            the order of the list, the paragraph file grouped by section in that order, each group as \
+            it was. Refused when the list does not name every section once, when a paragraph record \
+            names none of them, or when the result would not pass outline check.
+            Exit codes: 0 written, or nothing to change; 1 a dry run; 2 refused, or a file cannot be read.
+            """)
+
+    @Argument(help: "The directory that holds the outline files.")
+    var directory: String
+
+    @Option(help: "A file with a JSON list of every section id, in the new order.")
+    var order: String
+
+    @Flag(help: "Write the two files.")
+    var write = false
 }
 
 struct OutlineStatusOptions: ParsableCommand {
@@ -805,23 +889,24 @@ struct FlowRenumberOptions: ParsableCommand {
             idea, or a number that steps back), the places outside an id field that name an id \
             that would change or that a position would take, which are not changed, and, when ids \
             would change, whether the flow stands as approved.
-            A dry run unless --write is given. When every id is in order nothing is written, with \
+            A dry run unless --write is given. When no id would change nothing is written, with \
             or without --write, and the approval record is not read. Otherwise --write is refused \
             unless the last entry of APPROVALS.md is of the version of SOURCES.md and records the \
             two files, and when the version has no next version, a mapping file of a later version \
-            is there, FLOW.md or SOURCES.md is read-only, or the new files would not go back to the \
+            is there, FLOW.md or SOURCES.md is read-only (its owner has no permission to write), or the new files would not go back to the \
             files that were read. It replaces the id fields, sets the version \
             of SOURCES.md to the next one and writes RENUMBER_v<that version>.tsv, one line for \
             each position: the id as it was, a tab and the new id. Every other byte stays.
             The new files are first written beside the old ones under names that hold .renumber-, \
             and the two files are read again before any is put in place. When a step cannot be \
-            done, what was done is undone where it can be, and what is left in the directory is \
-            named on standard error; every flow command refuses a directory that holds a file \
+            done, what was done is undone, but for one case: when FLOW.md cannot be put in place \
+            and SOURCES.md cannot be given its name back, the files that finish or undo the write \
+            by hand are kept. What is left in the directory is named on standard error; every flow command refuses a directory that holds a file \
             under a name that begins with a period and has .renumber- in it. \
             FLOW.md and SOURCES.md are replaced by new files with the same permission bits: another \
             name of an old file keeps the old bytes, and its owner, group, extended attributes and \
             access control list are not carried over.
-            Exit codes: 0 every id is in order, or written; 1 a dry run in which ids would change; \
+            Exit codes: 0 no id would change, or written; 1 a dry run in which ids would change; \
             2 a file or the directory cannot be read or is not in the format, the directory holds \
             a file under a name that begins with a period and has .renumber- in it, an argument is \
             wrong, or the write is refused or left unfinished.
@@ -844,9 +929,10 @@ struct FlowRenumberCheckOptions: ParsableCommand {
         discussion: """
             Takes the mapping file RENUMBER_v<M>.tsv with the largest M, puts the old ids and the \
             version M-1 back into FLOW.md and SOURCES.md, and compares the SHA-256 of both with the \
-            last approval of version M-1 in APPROVALS.md. An entry after it that is of no version \
-            (no line "- version: " with a version, or more than one) stops the check; no earlier \
-            entry is used in its place. It writes nothing.
+            last approval of version M-1 in APPROVALS.md. An entry that does not say its version (no \
+            line "- version: " with a version, or more than one) could be that approval: when one \
+            stands after the last entry of version M-1, the check stops there and uses no earlier \
+            entry. It writes nothing.
             Exit codes: 0 the two files are that approval's, the ids and the version apart; 1 they \
             are not, that entry of APPROVALS.md cannot be read or there is none, a line of the \
             mapping file is not in its form, or the mapping file does not fit the flow; 2 FLOW.md, \

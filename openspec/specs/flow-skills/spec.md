@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An author plans an article as a flow before its sentences are written: lays it out, has it judged by readers who have not seen it, revises it one version at a time, approves it and sees where it stands. This capability states which skill answers each of those requests, in the `flow` plugin and in the `propositions` plugin, and what each does and does not do.
+An author plans an article as a flow, before its sentences or from a draft that already exists: lays it out, has it judged by readers who have not seen it, revises it one version at a time, approves it and sees where it stands. This capability states which skill answers each of those requests, in the `flow` plugin and in the `propositions` plugin, and what each does and does not do.
 
 ## Requirements
 
@@ -921,7 +921,7 @@ tests:
 ---
 ### Requirement: The flow documentation describes both orders of writing
 
-The README of the plugin, `plugins/flow/README.md`, SHALL hold a section headed `## When to lay out the flow first` that says when the flow is laid out before the sentences are written and when a draft comes first. For the order in which a draft comes first, the section SHALL name `flow:flow-draft`, `propositions:prop-proofread` and `flow:flow-revise`, and the section SHALL say, with the words `not yet tested`, that the rule it gives is a candidate. The `description` of `plugins/flow/.claude-plugin/plugin.json` and the `description` of the `flow` entry of `.claude-plugin/marketplace.json` SHALL have the same text before their first colon, and neither SHALL contain the words `before its sentences are written`. The first paragraph after the title of `plugins/flow/skills/flow-approve/SKILL.md` SHALL speak of a flow laid out from a draft, and SHALL NOT be the sentence `The whole flow is approved by the author before its sentences are written.` followed by the rest of that paragraph.
+The README of the plugin, `plugins/flow/README.md`, SHALL hold a section headed `## When to lay out the flow first` that says when the flow is laid out before the sentences are written and when a draft comes first. The section SHALL say that without a draft the flow is laid out first, from the author's plan, whether or not the content is settled, and SHALL say what the sources are that the sentences are checked against. For the order in which a draft comes first, the section SHALL name `flow:flow-draft`, `propositions:prop-proofread` and `flow:flow-revise`, and the section SHALL say, with the words `not yet tested`, that the rule it gives is a candidate. The `description` of `plugins/flow/.claude-plugin/plugin.json` and the `description` of the `flow` entry of `.claude-plugin/marketplace.json` SHALL have the same text before their first colon, and neither SHALL contain the words `before its sentences are written`. The first paragraph after the title of `plugins/flow/skills/flow-approve/SKILL.md` SHALL speak of a flow laid out from a draft, and SHALL NOT be the sentence `The whole flow is approved by the author before its sentences are written.` followed by the rest of that paragraph. The checks of this requirement and of the two after it compare words, not meaning: each run of white space counts as one space, and the first paragraph after a title is the first text that is not a heading. A text that gives a single order in other words passes them, and one that uses a refused phrase for something else fails them; whoever changes these texts reads them against the requirement.
 
 #### Scenario: The README names both orders of writing
 
@@ -961,6 +961,12 @@ The README of the plugin, `plugins/flow/README.md`, SHALL hold a section headed 
 | ------------------------------- | --------------------- |
 | `The author approves the whole flow: before its sentences are written, or, when the flow was laid out from a draft, before the draft is revised from it. This skill records …` | yes |
 | `The whole flow is approved by the author before its sentences are written. This skill records …` | no |
+
+##### Example: wrapped phrases and a heading after the title
+
+- **GIVEN** a README whose section holds `in the next` at the end of a line and `version` at the beginning of the following one, and a README whose title is followed at once by `## Skills` and then by a paragraph that holds `before its sentences are written`
+- **WHEN** the two are checked
+- **THEN** the phrase is found in both
 
 <!-- @trace
 source: idd-198-when-to-lay-out-flow-first
