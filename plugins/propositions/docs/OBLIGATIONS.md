@@ -391,8 +391,9 @@ findings, or leaves records, about units under an id of its own.
 |---|---|---|
 | `ledger:R1`, `R1.5`, `R2`, `R3`, `R4`, `R7` to `R13` | `validate-propositions.py`; `propositions validate ledger` makes the same checks, in the source of the next binary | The copy of `SCHEMA.md` pinned next to each ledger |
 | `ledger:profile` | `validate-propositions.py`, its check that a profile declared in `_meta.json` is one it accepts under the ledger's schema version. It reports nothing for a ledger that declares none | The same |
-| `structure:S1` to `S9` | `validate-structure.py`; `propositions validate structure`, a command of the Swift package at the root of the repository, makes the same checks and with `--report` names the units that each rule examined, gave nothing to compare or skipped. It is in the source of the next binary, which is not released | `docs/STRUCTURE.md` |
-| `records:V1` to `V6` | `validate-verification.py` | `docs/VERIFICATION.md` |
+| `structure:S1` to `S9` | `validate-structure.py`; `propositions validate structure` makes the same checks, in the source of the next binary | `docs/STRUCTURE.md` |
+| `records:V1` to `V6` | `validate-verification.py`; `propositions validate verification` makes the same checks, in the source of the next binary | `docs/VERIFICATION.md` |
+| `records:not-refuted` | `propositions validate verification`, a command of the Swift package at the root of the repository, which reports each proposition on which the verdict of some method, by some reading, is `refuted` or `partial`. It is in the source of the binary 0.9.0, which is not released; where the pinned binary does not have it the check does not run, and the entry is unverified | `docs/VERIFICATION.md`, "Which verdict counts" |
 | `coverage:text` | `check-extraction-coverage.py`; `propositions validate coverage` makes the same check, in the source of the next binary | The extract skill |
 | `order:ledger` | The dry run of `propositions ledger-order` | The batched path of the annotate skill (`propositions:prop-annotate`) |
 | `ledger:replaced-by` | `propositions revise check`, a command of the Swift package at the root of the repository, which reports each `retired.replaced_by` (schema v1.8) that does not name a live proposition, of the ledger or, for an item `{"ledger", "id"}` (v1.9), of the ledger it names | `docs/SCHEMA.md`, `retired` |
@@ -425,10 +426,14 @@ findings, or leaves records, about units under an id of its own.
 - The `location` layer of the proofread walk. It is a spot-check of the field
   that `ledger:R13` checks, and the skill's layer table names R13 as its
   mechanical form.
-- The records validator's warning that two methods disagree on a proposition.
-  It has no rule id of its own. It reports part of what the entry on verdicts
-  against a proposition states; where it counts is left to the outcome rules
-  (issue #71).
+- The warning of `validate-verification.py` that two methods disagree on a
+  proposition. It has no rule id of its own, and what it reports is part of what
+  `records:not-refuted` reports, which takes its place in the Swift command.
+- That command's lines `stale`, `set-aside` and `same-model`. They say which
+  records are about an earlier version, which propositions have a verdict against
+  them that no longer counts for that reason and that nothing replaced, and which
+  second reading is by the model of the first. They settle no entry by
+  themselves: the outcome rules (issue #71) use them to say which records count.
 - The proofread layers E8, E9 and E10. The layer table of the proofread skill
   defines them, but its per-proposition walk does not list them, so a verdict
   does not show that they were read. Each has an entry that is a gap.
@@ -600,31 +605,37 @@ finding and no record stands against the unit. Elsewhere it is `failed` or
 ### Why nothing passes yet
 
 An entry is settled in a unit's favour only by a check that examined the unit
-(point 2), and no released check shows today that it examined a unit.
+(point 2), and no released check shows that it examined a unit.
 
-- **Mechanical checks.** A check names a unit when it has a finding for it or
-  sets it aside. It does not say which units it examined. A line that says a
+- **Mechanical checks.** What a check prints names a unit that has a finding or
+  that it sets aside, and not the units it examined. A line that says a
   rule passed, a count, and a header that names an input file do not say it
   either: the ledger validator prints a pass line for R9 and for R13 while it
   passes over propositions in silence, the coverage check reads only the line
   range it is given, and the structure validator relaxes several rules when
   run with `--partial`. Reading the scripts turned up several hundred paths on
-  which a check leaves a unit unexamined without saying so. Issue #68 asks
-  every check to report what it examined, and takes in issue #63, which asks
-  the same of R9. What a mechanical check has to show is in
-  [`CHECK-REPORT.md`](CHECK-REPORT.md): for each rule, the units it examined,
-  those that gave it nothing to compare and those it skipped, the mode it ran
-  in, and the digest of each file it judged. The checks that give this report
-  are listed there. They come with the binary after 0.8.1, which is not
-  released, and the Python scripts do not give one.
-- **Verification records.** A record of today's format names no walk and no
-  layer of the proofread skill, its `checked_at` is by default the day it was
-  converted and not the day of the reading, and it holds no version of what
-  was read. Issue #62 owns the record format.
+  which a check leaves a unit unexamined without saying so. With the option
+  `--report` a check says it (issue #68, which takes in issue #63 on R9): for
+  each rule, the units it examined, those that gave it nothing to compare and
+  those it skipped, the mode it ran in, and the digest of each file it judged.
+  [`CHECK-REPORT.md`](CHECK-REPORT.md) has the format and lists the commands.
+  They make every mechanical check of [the inventory](#the-inventory) except
+  `ledger:replaced-by`, whose command has no such option. So a mechanical entry
+  has units that it can pass for, as soon as a session runs these commands. It
+  does not yet: they are in the source of the binary after 0.8.1, which is not
+  released, and the Python scripts that the skills run have no report.
+- **Verification records.** A record can say which checks its reading did, which
+  version of each input it read, who read and when, and which warning it judges
+  (issue #62; the fields are in `docs/VERIFICATION.md`). The tools that write and
+  check these fields are not released, so the records that skills write today
+  have none of them: such a record names no walk and no layer of the proofread
+  skill, its `checked_at` is by default the day it was converted and not the day
+  of the reading, and it holds no version of what was read.
 
 The condition under which an entry passes is therefore not written yet. It is
-part of the outcome rules (issue #71), it needs what issues #68 and #62 will
-supply, and it has to keep the seven points above.
+part of the outcome rules (issue #71). They read the report of a check and
+records that carry the fields of issue #62, and have to keep the seven points
+above.
 
 ## When an article is sound
 
@@ -649,10 +660,11 @@ that nothing has checked is not sound.
 
 A verdict against a proposition from a method that no entry lists, such as a
 Lean refutation or a human review, counts through an entry of its own, which
-says that no method's most recent verdict on the proposition is `refuted` or
-`partial`, where an `unresolved` or `not_attempted` record replaces no earlier
-verdict. That entry is a gap today, and how a method's records are ordered is
-left to the issue that owns it.
+says that no verdict on the proposition that counts now is `refuted` or
+`partial`. Its check is `records:not-refuted`. `docs/VERIFICATION.md` says which
+verdict counts: verdicts are kept apart by method and by reading, a record on
+earlier inputs does not count, a record replaces another only by naming it, and
+an `unresolved` or `not_attempted` record replaces none.
 
 ### Preconditions come first
 
@@ -669,9 +681,7 @@ A report on soundness names, for every outcome that is `failed` or
 It names a proposition by its id, and by its line in the ledger when the
 proposition has no id that is a non-empty string or shares its id with another
 proposition that is not retired. What else a report lists, and its format, are
-part of the outcome rules (issue #71). One example of what is left open: a `refuted` record of a
-method that no entry lists changes no outcome while the entry on such verdicts
-is a gap, so whether a report lists the record is for those rules to say.
+part of the outcome rules (issue #71).
 
 ### No article is sound yet
 
@@ -679,12 +689,14 @@ Four things keep every article from being sound today, and each has an owner.
 
 1. **Gaps.** Each entry whose `check` is `gap` is unverified for every unit it
    applies to. Its `owner` is the issue that will supply the check.
-2. **Checks that do not say what they examined.** No mechanical entry can
-   pass until the released checks give the report of
-   [`CHECK-REPORT.md`](CHECK-REPORT.md). Issue #68.
-3. **Records that cannot say what they cover.** No entry that lists methods
-   can pass until they do, and a warning under `judge` has no place where the
-   judgment is recorded. Issue #62.
+2. **Released checks that do not say what they examined.** The commands that
+   give the report of [`CHECK-REPORT.md`](CHECK-REPORT.md) are not released, and
+   no mechanical entry can pass until the skills run them. Issue #68.
+3. **Records that do not say what they cover.** No entry that lists methods
+   can pass until they do. The format has the fields, and a field for the
+   judgment of a warning under `judge` (issue #62), but the tools that write and
+   check them are not released, and the outcome rules that read them are not
+   written.
 4. **No second reading.** No tool writes `cross_model` records, so every entry
    that needs one is unverified. Issue #21.
 

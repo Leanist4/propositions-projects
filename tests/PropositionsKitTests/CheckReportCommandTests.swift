@@ -96,6 +96,7 @@ struct CheckReportCommandTests {
         ("audit code", ["audit", "code", "--manuscript-root", ".", "--code-root", "gone"], ["R3", "R3/references", "R3/definitions", "R3/files"]),
         ("validate coverage", ["validate", "coverage", "--tex", "main.tex", "--jsonl", "l.jsonl", "--lines", "1-9"], ["coverage:text", "coverage:propositions"]),
         ("validate ledger", ["validate", "ledger", "--jsonl", "l.jsonl", "--tex", "main.tex"], LedgerValidator.ruleNames.map(\.id)),
+        ("validate verification", ["validate", "verification", "--records", "gone.jsonl", "--ledger", "l.jsonl"], VerificationCheck.ruleNames.map(\.id)),
         ("validate structure", ["validate", "structure", "--jsonl", "l.jsonl"], StructureReport.blocks.map(\.id)),
     ]
 

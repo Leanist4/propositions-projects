@@ -200,6 +200,28 @@ history and the issues they name.
   coverage check; names, files and the article for the code pass), which held nothing to compare, which were
   passed over and why, and the SHA-256 of each file read. In the source at 0.9.0, which is not released, so the
   skills and `run-audit.sh` still call the scripts.
+- A verification record can say what it counts for (#62): `covers` names the checks the reading did, so that
+  the derivation walk and the empirical walk are told apart; `inputs` holds the SHA-256 of each thing that was read
+  (the proposition, those it cites, files); `reader` the model and the run; `read_at` the day of the reading;
+  `judges` the warning it judges; `supersedes` the records it replaces, by their digest; and `concerns` further
+  propositions. All are optional, and a record without them stays valid. `docs/VERIFICATION.md` describes them, what
+  `supported` means after an empirical walk, and which verdict counts: methods and readings are kept apart, a
+  record on earlier inputs does not count, and of two readings of one text the unfavourable one stands unless
+  the later one names it. A verdict against a proposition on earlier inputs is settled only by one that names it
+  or lists everything it had read; until then the validator says that it was set aside (`set-aside`).
+- `propositions validate verification` and `propositions records proofread` are the Swift versions of
+  `validate-verification.py` and `proofread-to-verification.py` (#62). On records of the earlier format they
+  print the same, except that the validator names each proposition a verdict stands against (`not-refuted`)
+  where the Python version warned only of two methods that disagree. The validator also reports records whose
+  inputs have changed (`stale`) and a second reading by the model of the first (`same-model`), and `--report`
+  writes which units each rule examined and which it skipped. The converter fills in the new fields from its
+  options or from a note in the checklist. The obligations table names the check `records:not-refuted` for
+  `truth.not-refuted`, which was a gap. Both commands are in the source at 0.9.0, which is not released, so no
+  skill runs them and the Python versions stay.
+- `docs/VERIFICATION.md` and the format document of `tschema-check` say which status a `source_support` has as a
+  verification record: `attested` and `doc` are `supported`, `inferred` is `partial`, and `unsupported` is
+  `unresolved`, because a silent source shows nothing false (#22). There is no exporter: a claim does not say
+  which proposition of a ledger it is about.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 - A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
