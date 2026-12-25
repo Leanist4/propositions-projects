@@ -159,8 +159,9 @@ public struct ReadingOrder: Sendable {
         if file.hasPrefix("/") { return nil }
         let key = ReadingOrder.normalise(file)
         if key == "main.tex" || prefixes[key] != nil { return key }
-        // An included `main.tex` cannot be named by a location, in whatever letter case.
-        return files.dropFirst().first { $0 != "main.tex" && isOneFile($0, key) }
+        // An included file of the name `main.tex`, in whatever letter case the `\input` writes it, is never matched
+        // by letter case (issue 246).
+        return files.dropFirst().first { $0.compare("main.tex", options: .caseInsensitive) != .orderedSame && isOneFile($0, key) }
     }
 
     /// Whether two names, relative to the directory of the main file, differ in letter case at most and
