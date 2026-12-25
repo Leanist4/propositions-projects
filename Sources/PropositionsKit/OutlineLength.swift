@@ -210,13 +210,13 @@ public enum OutlineLength {
         do {
             let rows = try ReviseLedger.lines(written.ledger)
             let mainURL = written.main.resolvingSymlinksInPath().standardizedFileURL
-            // Files are told apart by the bytes of their paths: two spellings of an accented letter are two files.
+            // Files are told apart by the bytes of the paths the disk gives them.
             var files: [Data: [String]] = [:]
             func url(_ name: String?) -> URL {
                 let key = name.flatMap { $0 == "main.tex" ? nil : ReadingOrder.normalise($0) }
                 let found = key.map { mainURL.deletingLastPathComponent().appendingPathComponent($0) } ?? mainURL
-                // The main file under its own name is the main file.
-                return found.standardizedFileURL.path == mainURL.path ? mainURL : found
+                // One name for a file however a location spells it, as the input tree has it (issue 246).
+                return TreeSource.disk.place(found)
             }
             /// A file of the manuscript that cannot be read is not a missing proposition: it stops the report.
             func lines(_ name: String?) throws -> [String] {
