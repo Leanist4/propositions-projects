@@ -1,0 +1,5 @@
+- [x] 1. The fields of a BibTeX file, and the table of the works
+- [x] 2. The files of the readers, the form of an answer, and when it is taken
+- [x] 3. The search for a quotation, and the place printed in the text
+- [x] 4. Additions to a citation, the source line and its tag
+- [x] 5. The report, the specification, the tests, the change log and the lists of commands

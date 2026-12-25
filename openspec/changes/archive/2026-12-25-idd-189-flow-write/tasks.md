@@ -1,0 +1,4 @@
+- [x] 1. The format document: the record of the writing, the two notes, what follows what
+- [x] 2. The skill `flow-write`
+- [x] 3. `flow-revise`, `flow-status`, `flow-sync`, `flow-draft`, `flow-approve`, and every list of the flow skills
+- [x] 4. The specifications, their tests and the change log

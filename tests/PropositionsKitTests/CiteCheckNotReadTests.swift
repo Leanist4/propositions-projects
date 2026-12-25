@@ -174,6 +174,21 @@ struct CiteCheckNotReadTests {
         #expect(try problems("A two-param\u{2010}\neter model.\n", "A two-parameter model") == [])
     }
 
+    // spec-example: cite-check / a passage that is cut inside a word or a number
+    @Test(arguments: [
+        ("The slope was 0.45 in both samples.", "The slope was 0.4", false),
+        ("The slope was 0.45 in both samples.", "The slope was 0.45", true),
+        ("The slope was -0.45 in both samples.", "0.45 in both samples", false),
+        ("An insignificant difference was found.", "significant difference was found", false),
+        ("A non-significant difference was found.", "significant difference was found", true),
+        ("The crossings of two ferries\u{B9} were counted.", "The crossings of two ferries", true),
+        ("\u{6E21}\u{3057}\u{8239}\u{306F}\u{4E00}\u{65E5}\u{306B}\u{4E8C}\u{56DE}\u{8D70}\u{308B}", "\u{8239}\u{306F}\u{4E00}\u{65E5}\u{306B}\u{4E8C}\u{56DE}", true),
+    ])
+    func `A passage is not cut inside a word or a number`(text: String, quote: String, found: Bool) {
+        let page = CiteCheck.FullTexts.compared(text)
+        #expect(CiteCheck.FullTexts.pages(holding: CiteCheck.FullTexts.normalized(quote), in: [page]).isEmpty != found)
+    }
+
     @Test func `A word divided between two pages is found on the first`() throws {
         let pages = try #require(CiteCheck.FullTexts.pages(of: "The point is uni-\u{0C}que in every case.\u{0C}Lemma 7 fails.", json: false))
         #expect(CiteCheck.FullTexts.pages(holding: CiteCheck.FullTexts.normalized("The point is unique in every case"), in: pages) == [1])

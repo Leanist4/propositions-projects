@@ -21,8 +21,12 @@ enum PythonText {
     /// NFKC, then every white-space character removed. The transform is ICU's: Foundation's
     /// `precomposedStringWithCompatibilityMapping` leaves some marks uncomposed, as in half-width `ｶﾞ`.
     static func normalized(_ text: String) -> String {
-        let nfkc = text.applyingTransform(StringTransform("NFKC"), reverse: false) ?? text.precomposedStringWithCompatibilityMapping
-        return string(nfkc.unicodeScalars.filter { !isSpace($0) })
+        string(composed(text).unicodeScalars.filter { !isSpace($0) })
+    }
+
+    /// NFKC, with the white space left in.
+    static func composed(_ text: String) -> String {
+        text.applyingTransform(StringTransform("NFKC"), reverse: false) ?? text.precomposedStringWithCompatibilityMapping
     }
 
     /// `str.splitlines()`, which also ends a line at a form feed and at the separators of Unicode.
@@ -160,7 +164,7 @@ enum PythonText {
         }
     }
 
-    private static func string(_ scalars: some Sequence<Unicode.Scalar>) -> String {
+    static func string(_ scalars: some Sequence<Unicode.Scalar>) -> String {
         var view = String.UnicodeScalarView()
         view.append(contentsOf: scalars)
         return String(view)
