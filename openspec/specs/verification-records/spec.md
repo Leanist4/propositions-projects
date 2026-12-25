@@ -132,7 +132,7 @@ tests:
 ---
 ### Requirement: Proofread checklist conversion
 
-`proofread-to-verification.py` SHALL read a `.proofread/<file>.md` checklist and the ledger, and SHALL emit one `method=proofread` record per checklist line of the form `- [<mark>] **P<seq>** \`<uuid>\` ... — "<text snippet>" ...`. The mapping SHALL be `[x]` or `[X]` to `supported`, `[~]` to `partial`, `[-]` to `not_attempted`; a line whose mark is `[ ]` SHALL be skipped, whatever follows the mark; any other content of the brackets, of whatever length, none and further brackets included, SHALL cause a non-zero exit naming the line and the mark, a character that cannot be printed written as `\x` and its code. The date the records get, `--checked-at`, SHALL be a date as the validator takes it; with any other value the converter exits with 2 and writes nothing. Each walked line SHALL carry a quoted text snippet after a dash (em dash, en dash or hyphen; straight or curly quotes); a walked line without one SHALL cause a non-zero exit naming the line. A line SHALL resolve only when its backticked id is a full UUID present in the ledger and that prop's whitespace-collapsed `text` starts with the snippet. A line whose backticked id is shorter than a full UUID SHALL NOT be resolved by any means. The view ordinal `P<seq>` SHALL NOT be used to resolve a line. A line with more than one candidate SHALL cause a non-zero exit naming the line with no records written. A line with no candidate, or a line with only a short id prefix, SHALL do the same by default; with `--allow-unmatched` it SHALL be skipped and listed on stderr instead. `evidence_ref` SHALL be the checklist path with the line number.
+`proofread-to-verification.py` SHALL read a `.proofread/<file>.md` checklist and the ledger, and SHALL emit one `method=proofread` record per checklist line of the form `- [<mark>] **P<seq>** \`<uuid>\` ... — "<text snippet>" ...`. The mapping SHALL be `[x]` or `[X]` to `supported`, `[~]` to `partial`, `[-]` to `not_attempted`; a line whose mark is `[ ]` SHALL be skipped, whatever follows the mark; any other content of the brackets, of whatever length, none and further brackets included, SHALL cause a non-zero exit naming the line and the mark, a character that cannot be printed written as `\x` and its code. The date the records get, `--checked-at`, SHALL be a date as the validator takes it; with any other value the converter exits with 2 and writes nothing. Each walked line SHALL carry a quoted text snippet after a dash (em dash, en dash or hyphen; straight or curly quotes); a walked line without one SHALL cause a non-zero exit naming the line. A line SHALL resolve only when its backticked id is a full UUID present in the ledger and that prop's `text` starts with the snippet, each run of white space, line breaks included, taken as one space in both and none at the ends. A snippet that was cut before its white space was joined SHALL match as well as one that was cut after. A line of the checklist SHALL end only at a line end of the file (LF, CR or CRLF), and not at another character that counts as white space. A line whose backticked id is shorter than a full UUID SHALL NOT be resolved by any means. The view ordinal `P<seq>` SHALL NOT be used to resolve a line. A line with more than one candidate SHALL cause a non-zero exit naming the line with no records written. A line with no candidate, or a line with only a short id prefix, SHALL do the same by default; with `--allow-unmatched` it SHALL be skipped and listed on stderr instead. `evidence_ref` SHALL be the checklist path with the line number.
 
 #### Scenario: Clean walk becomes supported
 
@@ -177,7 +177,23 @@ tests:
 - **WHEN** the converter runs
 - **THEN** it exits with 0 and writes one record, for the second line
 
----
+##### Example: white space in the text and on the line
+
+- **GIVEN** a proposition whose text holds two spaces together, line breaks, a tab, a no-break space, U+2028 and a form feed, and is longer than 80 characters
+- **WHEN** its walked line quotes the first 80 characters with the white space joined before the cut, joined after the cut, or with only the line breaks replaced
+- **THEN** each of the three lines gives one record for that proposition, and a line whose snippet lacks one of the spaces gives none
+
+##### Example: a character that is white space and no line end
+
+- **GIVEN** a checklist whose first line quotes a snippet with U+2028, U+2029, a vertical tab, a form feed or U+0085 in it, and whose second line is walked
+- **WHEN** the converter runs
+- **THEN** it writes two records, whose `evidence_ref` end with `:L1` and `:L2`
+
+##### Example: a line broken inside its quoted text
+
+- **GIVEN** a walked line whose quoted text holds a line break, so that its closing quote is on the next line
+- **WHEN** the converter runs, with or without `--allow-unmatched`
+- **THEN** it names line 1 as a line without a quoted snippet, writes no record, and exits with 1
 
 <!-- @trace
 source: add-verification-records

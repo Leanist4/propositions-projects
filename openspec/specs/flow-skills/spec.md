@@ -574,6 +574,24 @@ tests:
 -->
 
 ---
+### Requirement: A report is not written through a link
+
+Before `propositions:prop-proofread` dispatches an agent for a flow, and again before it saves a report, it SHALL look whether `readers/` of the flow is itself a symbolic link. When it is, the skill SHALL dispatch no agent and save nothing, SHALL leave the link as it is, and SHALL tell the author that `readers/` is a symbolic link, where it points, and that the reading or the check can be run once `readers/` is a directory of the flow. When the link is found only after the agent has returned, the reply SHALL also show the author what the agent returned.
+
+#### Scenario: The readers folder leads out of the flow
+
+- **WHEN** `readers/` of a flow is a symbolic link and the author asks for a sequential reading or a sentence check
+- **THEN** no agent is dispatched, no file is written where the link leads or in the flow, and the author is told about the link
+
+##### Example: a readers folder that is a link
+
+| `readers/` | Report saved | The reply says |
+| ---------- | ------------ | -------------- |
+| a directory | yes | the findings |
+| a symbolic link to `../shared/readers`, found before the agent is dispatched | no, and no agent is dispatched | `readers/` is a symbolic link to `../shared/readers` |
+| a symbolic link to `../shared/readers`, found before the saving only | no | the same, with what the agent returned |
+
+---
 ### Requirement: A flow is revised one version at a time
 
 `flow:flow-revise` SHALL start a new version only when the previous version is complete, and otherwise SHALL list what is missing and stop. A version is complete when all four of these hold, and only these four are asked: every change the version called for is in the files; the whole flow has had a sequential reading by a reader who had read no earlier version; the corrections made after that reading have been read by another reader; every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it. Within a version, only these SHALL be applied: the corrections, which are the correction of an error of fact, of mathematics or of citation, the addition of a unit that a number lacks, the removal of a clause that no source supports, and a change that answers a finding of a reading of this version; an item the version still owes; and a comment the author says to apply at once. A correction made after the version's sequential reading SHALL, like every other change made to `FLOW.md` after it, be recorded with its lines `Read again in:`. The author's comments on a version SHALL go to the next version unless the author says to apply one at once, or the comment settles a conflict or withdraws a request and asks for no change, which SHALL be recorded at once in an entry of the current version.
