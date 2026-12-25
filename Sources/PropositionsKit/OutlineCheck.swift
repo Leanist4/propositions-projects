@@ -287,6 +287,17 @@ public enum OutlineCheck {
             checkLeftOut(record, report)
             if record.has("note"), record["note"]?.string == nil { report("note is not a string") }
 
+            // what the paragraph is for (issue 140)
+            for key in ["enters_with", "hands_on"] where record.has(key) && record[key]?.nonEmptyString == nil {
+                report("\(key) is not a non-empty string")
+            }
+            if record.has("order") {
+                let purpose = record.has("enters_with") || record.has("hands_on")
+                if record["order"]?.string != "free" || !purpose || record.has("carry") {
+                    report("order is not \"free\" on a record that carries enters_with or hands_on and does not carry carry")
+                }
+            }
+
             // commitments (issue 116)
             if dropped, record.has("opens") || record.has("discharges") {
                 report("a record that carries dropped carries opens or discharges")

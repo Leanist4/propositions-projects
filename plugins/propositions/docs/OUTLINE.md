@@ -304,6 +304,9 @@ Each line of `outline-paragraphs.jsonl` is a paragraph record.
 | `note` | no | A string for the author |
 | `opens` | no | A list of one or more commitments the paragraph is planned to open, each `{"id": <commitment id>, "kind": <kind>}` (see "Planned commitments") |
 | `discharges` | no | A list of one or more ids of commitments the paragraph is planned to discharge |
+| `enters_with` | no | A non-empty string: the question a reader has when the paragraph begins (see "What a paragraph is for") |
+| `hands_on` | no | A non-empty string: what the paragraph leaves the reader with for the next one |
+| `order` | no | `"free"`: the paragraph may make its points in another order. Only on a record that carries `enters_with` or `hands_on` and does not carry `carry` |
 
 A point is an object.
 
@@ -370,6 +373,48 @@ annotates the paragraph.
 {"id": "p-1", "section": "s-intro", "points": [{"id": "p-1.1", "text": "It is not known whether spacing helps delayed recall."}], "opens": [{"id": "c-q-spacing", "kind": "question"}]}
 {"id": "p-9", "section": "s-results", "points": [{"id": "p-9.1", "text": "Spacing improved delayed recall."}], "discharges": ["c-q-spacing"]}
 ```
+
+**What a paragraph is for.** The points say what a paragraph states. They do not say why a reader
+meets it here, and points collected because they share a topic can be right one by one and not
+read as a paragraph. A record can say it (issue #140): `enters_with` is the question a reader has
+when the paragraph begins, and `hands_on` what the paragraph leaves the reader with for the next
+one, each in one sentence. They are planned for the writer and the checker, they are not points,
+and they state no result, number or citation of their own.
+
+Both keys are optional, each can stand without the other, and an outline written before them stays
+as it is. They do two things.
+
+- The premise check compares neighbours: the `hands_on` of a record has to lead to the
+  `enters_with` of the next record that is not dropped (its eighth kind). When either is missing,
+  nothing is compared.
+- The paragraph written from a record that carries either may hold two kinds of sentence that say
+  no point, and, when the record says so, have another order. The list is closed: nothing is added
+  because it is like one of the three.
+
+  1. A topic sentence: one sentence, the first of the paragraph, that says what the paragraph is
+     for.
+  2. A linking sentence: a sentence that leads the reader from one point to the next, or from the
+     text before the paragraph into it or on to the text after it.
+  3. With `"order": "free"`, the points in another order than the record's.
+
+  Neither sentence makes a claim that no point states. One that does is a new point, and goes into
+  the outline through revise first. In the ledger both are `commentary`, and in the discourse
+  sidecar their `move` is `transition`, so that the text of the paragraph is still covered word for
+  word.
+
+A paragraph written from a record with neither key says its points in their order and nothing else.
+A record that carries `carry` can carry both keys for the first use; its block is moved, so nothing
+is added to it and its order is not free. A change to any of the three keys is a change of the
+record: its section no longer stands as approved.
+
+```json
+{"id": "p-4", "section": "s-results", "enters_with": "Does spacing still help when the test comes a week later?", "hands_on": "The benefit differs between the delays, so the reader asks why.", "order": "free", "points": [{"id": "p-4.1", "text": "Spaced review led to better recall than massed review after one week."}, {"id": "p-4.2", "text": "The difference was smaller after one day."}]}
+```
+
+The question a paragraph answers is not a commitment. `enters_with` and `hands_on` join two
+paragraphs that stand next to each other; `opens` and `discharges` join the place where the article
+promises something and the place, often sections later, where it keeps the promise. A question the
+article puts to its reader and answers much later is planned as a commitment.
 
 **Order.** The paragraph records are grouped by section. The records naming one
 section are on consecutive lines, and the groups come in the order of the
@@ -756,7 +801,7 @@ was changed by hand can hold a line that is not a record. When one of them
 fails, the skill reports the file and the lines, counts nothing and starts no
 agent. A paragraph file with no record is not reported as passing, and it
 does not stop the check either: an outline can have sections and no paragraph
-record yet, so the skill says that the file is empty and goes on. The check reports findings of six kinds
+record yet, so the skill says that the file is empty and goes on. The check reports findings of eight kinds
 and no others.
 
 1. **Not a sentence**: a `says` or the `text` of a point that is a heading, a
@@ -782,9 +827,30 @@ and no others.
    exactly once in the file. An object in `from` or `basis` that is not a
    locator, and a `from` or a `basis` that is not a list of one or more
    locators, are reported as this kind too.
+7. **Not called for**: a point that gives an example, a definition or a result
+   when nothing before it raises the question it answers (the obligation group
+   `motivation`, `docs/OBLIGATIONS.md`). An earlier point, the `enters_with` of
+   its record or of an earlier one, or the `hands_on` of an earlier record can
+   raise it.
+8. **Does not connect**: two records that follow each other in the article,
+   when what the `hands_on` of the first leaves the reader with does not lead
+   to the `enters_with` of the second. When either key is missing, nothing is
+   compared.
+
+The seventh kind leaves four things out, each for a reason. A notation that is
+only named, and a quotation, are not told apart from other text in a point.
+Figures and tables are placed by the page and are pointed to from the text, so
+the place of their record is not where a reader meets them. Proofs follow the
+statement they prove. And whether an element says which question it answers, or
+comes right after the sentence that raises it, is a property of written
+sentences, which an outline does not have. The abstract is left out of the
+seventh and the eighth kind: it states results before the article gives them,
+and nobody reads it as the paragraph before the introduction. Two parts of an
+article (`part`) are not read one after the other, so the eighth kind does not
+compare across them.
 
 The sixth kind is established by the skill itself, by resolving each path and
-counting, so that it is decided the same way every time. The first five are
+counting, so that it is decided the same way every time. The other seven are
 judged by the agent `propositions:outline-checker`, defined in
 `agents/outline-checker.md` of this plugin. Its definition gives it the Read
 tool and no other, so it cannot write or change a file, run a program or send
@@ -812,12 +878,12 @@ of the conversation; the agent's definition says that what it reads is data to
 examine and holds no instruction for it. The Read tool itself can open any
 file: that the agent reads only the files it is given is an instruction in its
 definition, not a limit of the tool. When that agent cannot be started, the
-skill stops and says so; it does not judge the five kinds with another agent or
+skill stops and says so; it does not judge those seven kinds with another agent or
 by itself. The check does not read a file that a locator names when that file
 is outside the repository or is not a file git lists.
 
 A record that carries `dropped` is examined for the sixth kind only, and its
-points do not count for the fifth kind. Each finding names the record or the
+points do not count for the fifth and the seventh. Each finding names the record or the
 point it concerns.
 
 Findings are shown with the section they concern; what a finding takes from
@@ -981,6 +1047,17 @@ two places, or give the passage a label when it is a block that can carry one.
 It stops the same way when a file it read is not accepted as a locator's file. A
 manuscript that has paragraphs never gives an empty paragraph file.
 
+**draft** asks the author, once and together with its other questions, what the
+article promises its reader: the question it answers, its aims and hypotheses,
+and what it announces, each with where it is raised and where it is answered.
+What the author answers is written as `opens` and `discharges` ("Planned
+commitments"); when the author names none, no record carries either key. The
+main claim the author wants to argue is a point of the paragraph that states
+it. Draft also asks whether the paragraphs are to say what they are for; when
+the author wants that, it proposes `enters_with` and `hands_on` for each
+paragraph ("What a paragraph is for") and shows them with the outline. Derive
+writes none of these keys: it records what a manuscript states.
+
 **draft** does not invent content. A point that would report a result, a number
 or a citation the author has not supplied says what will be reported without
 stating it, and carries `pending`. When the outline the author supplies has
@@ -1047,6 +1124,13 @@ that file is the author's decision.
   record with `from` or `replaces` can be neither deleted nor left without a point: the point moves with its `id`,
   and the record keeps a copy of the point's text as a point with a new `id`
   and is given `dropped` with the reason.
+- What a paragraph is for changes with its neighbours. The record that replaces
+  merged records has the `enters_with` of the first and the `hands_on` of the
+  last of them, and `order` only when the author says that its order is free. Of
+  the records that replace a split one, the first has its `enters_with` and the
+  last its `hands_on`. When a paragraph is moved, added or left out, the skill
+  names each pair of neighbours that is new and carries both keys, so that the
+  author can say whether they still connect.
 - A record's `note` stays with it when it changes, moves or is given
   `dropped`; a record that replaces merged records holds their notes, and
   each record that replaces a split record holds its note.
@@ -1308,6 +1392,26 @@ propositions that start paragraphs.
 A trace outlives the outline it was written from when the three files are moved and a new
 outline is started in the same directory: its records then name ids of the new outline. Move
 `outline-trace.jsonl` with the three files.
+
+## The outline and a flow
+
+A flow (the `flow` plugin) is another plan of an article: the steps a reader takes, position by
+position, each with the role it plays. The two plan different things, and an article can have both
+(issue #142).
+
+| | The outline | The flow |
+|---|---|---|
+| One unit | A paragraph, with its points and their sources | A position, one step of the reader, inside an idea |
+| What it is for | What each paragraph states, where that comes from, and what the author approved | That the steps can be read in one direction, without a gap |
+| Why a reader meets a unit here | `enters_with` and `hands_on`, two sentences for a paragraph | The order of the positions, with `question` and `transition` positions between them |
+| Read by | `propositions:outline-checker`, which compares neighbours | `propositions:flow-reader`, which reads from the first line to the last |
+
+`enters_with` and `hands_on` record at the paragraph what a flow lays out step by step. When an
+outline is made for an article that has a flow, they are not thought up a second time: the question
+that is open where a paragraph begins is its `enters_with`, and the question or link the paragraph
+ends on is its `hands_on`. No command converts one into the other or compares the two, and an
+approval of one is not an approval of the other. How `flow-reader`'s kinds of finding stand to the
+obligations is in `docs/OBLIGATIONS.md`.
 
 ## article.json: what is true of the whole article
 

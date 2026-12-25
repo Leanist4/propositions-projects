@@ -68,6 +68,20 @@ history and the issues they name.
   The flow commands in the source at 0.9.0, which is not released, accept the line.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
+- A paragraph record of an outline can say what its paragraph is for: `enters_with`, the question a reader
+  has when it begins, and `hands_on`, what it leaves the reader with (#140). Both are optional, and an
+  outline without them is read and written as before. A paragraph written from a record that carries one
+  may open with a topic sentence, hold linking sentences and, with `"order": "free"`, make its points in
+  another order; neither sentence may make a claim that no point states, and `outline-point-reader` reports
+  one that does, and an order the record does not leave free. The vocabulary of moves has `transition` for
+  such sentences. `propositions outline check` checks the three keys, in the source at 0.9.0, which is
+  not released; the write check of the skills checks them now.
+- The premise check of an outline reports two more kinds of finding: a point that gives an example, a
+  definition or a result which nothing before it asks for (#141), and two neighbouring paragraphs of which
+  the first does not lead to the second (#140). The obligation of the group `motivation` stays a gap: it is
+  about the propositions of a ledger, and a record cannot say yet which obligation it covers (#62).
+- When it drafts an outline, `prop-outline-draft` asks once what the article promises its reader and where each
+  promise is kept, and writes the answers as `opens` and `discharges` (#52, #140).
 
 ### Fixed
 
@@ -176,6 +190,8 @@ history and the issues they name.
   texts find a phrase over a line break and do not take a heading for an opening (#203).
 - The README of each plugin gives the line that installs it in one step (#217). Installing `flow` also
   installs `propositions`.
+- `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
+  `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
 
 ## [0.24.5] - 2026-12-22
 

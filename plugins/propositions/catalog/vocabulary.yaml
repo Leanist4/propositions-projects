@@ -90,6 +90,10 @@ moves:
   - id: point-to
     does: Sends the reader to a table, figure or another place in the text.
     zh: 指引去處
+  - id: transition
+    does: Says what the paragraph is for, or links it to the text before or after it, and makes no claim of its own.
+    zh: 承接
+    not: A sentence that announces a later part of the text is preview, and one that states what the article or section sets out to do is state-goal.
 
 paragraph_types:
   - id: abstract

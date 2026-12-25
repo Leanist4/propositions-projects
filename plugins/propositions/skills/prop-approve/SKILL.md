@@ -50,8 +50,8 @@ not an approval.
 ## The premise check runs first
 
 Before the outline is shown for approval, this skill runs the premise check on the copies that
-are shown (step 3 of "approve"), every time, without the author asking for it. The first five
-kinds of finding are judged only by the agent `propositions:outline-checker`, never by this skill
+are shown (step 3 of "approve"), every time, without the author asking for it. The seven
+kinds of finding that are not counted are judged only by the agent `propositions:outline-checker`, never by this skill
 itself or by another agent. When that agent cannot be started, stop and say so.
 
 ## The sections to follow
