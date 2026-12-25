@@ -242,6 +242,27 @@ struct ReadingOrderTests {
     @Test(.enabled(if: ignoresCase)) func `An included main.tex is not named in another letter case either`() throws {
         let manuscript = try Manuscript(["thesis.tex": "\\input{main}\n", "main.tex": lines(3)])
         #expect(try ReadingOrder(mainFile: manuscript.root.appendingPathComponent("thesis.tex")).position(file: "Main.tex", line: 2) == nil)
+        let other = try Manuscript(["thesis.tex": "\\input{Main}\n", "main.tex": lines(3)])
+        let order = try ReadingOrder(mainFile: other.root.appendingPathComponent("thesis.tex"))
+        #expect(order.position(file: "Main.tex", line: 2) == [1, 1, 2] && order.position(file: "MAIN.tex", line: 2) == nil)
+    }
+
+    /// Files on a volume that ignores letter case, wherever the tests run: names to texts, in one directory.
+    static func ignoringCase(_ files: [String: String]) -> TreeSource {
+        let names = Array(files.keys)
+        @Sendable func stored(_ url: URL) -> String? { names.first { $0.lowercased() == url.lastPathComponent.lowercased() } }
+        return TreeSource(place: { url in stored(url).map { url.deletingLastPathComponent().appendingPathComponent($0) } ?? url },
+                          exists: { stored($0) != nil }, read: { stored($0).flatMap { files[$0] } }, named: { $0 },
+                          oneFile: { a, b in stored(a) != nil && stored(a) == stored(b) })
+    }
+
+    // spec-example: citation-order / an included main.tex written in another letter case
+    @Test func `An included file named main.tex in some letter case is named by the tree's name only`() throws {
+        let source = Self.ignoringCase(["thesis.tex": "\\input{Main}\n\\input{Chapter}\n", "main.tex": lines(3), "chapter.tex": lines(3)])
+        let order = try ReadingOrder(mainFile: URL(fileURLWithPath: "/paper/thesis.tex"), source: source)
+        #expect(order.files == ["thesis.tex", "Main.tex", "Chapter.tex"])
+        #expect(order.position(file: "Main.tex", line: 2) == [1, 1, 2] && order.position(file: "main.tex", line: 2) == [2])
+        #expect(order.position(file: "MAIN.tex", line: 2) == nil && order.position(file: "CHAPTER.tex", line: 2) == [2, 1, 2])
     }
 
     /// What `Path.resolve` of Python gives for the same paths, a link that differs from its target in
