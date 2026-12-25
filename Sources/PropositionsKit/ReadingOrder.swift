@@ -86,8 +86,11 @@ public struct ReadingOrder: Sendable {
         let written = URL(fileURLWithPath: source.named(mainFile.path)).deletingLastPathComponent()
         // Paths are compared as `String`s, and `String` equality is canonical equivalence, so
         // `é.tex` written as one code point or as `e` plus a combining accent is one key. That is
-        // deliberate (issue 105): APFS, in both its variants, and HFS+ treat the two names as one
-        // file, and this binary runs only on macOS. Comparing bytes instead would break a tree whose
+        // deliberate (issue 105): APFS, in both its variants, was tested and treats the two names as
+        // one file, and this binary runs only on macOS. On other volumes the two names may be two
+        // files (issue 153): HFS+ does not decompose the characters of its excluded ranges
+        // (U+2000–U+2FFF, U+F900–U+FAFF, U+2F800–U+2FAFF), and exFAT, FAT32, SMB and NFS do not
+        // promise normalization-insensitive names. Comparing bytes instead would break a tree whose
         // `\input` spells a name in one form and whose `location` spells it in the other.
         var prefixes: [String: [Int]] = [:]
         var files: [String] = [main.lastPathComponent]
