@@ -105,6 +105,15 @@ history and the issues they name.
   counted as outside the manuscript. For a manuscript with such a line, a file that was not read before
   can now give findings, a missing file stops the run with exit code 2, and the check of the sections no
   proposition covers names more sections.
+- `audit-code-manuscript.py`, the code pass of `prop-audit`, stops with exit code 2 and names the file when
+  a script or a document under `docs` cannot be read (#225). It ended in a traceback with exit code 1, which
+  `run-audit.sh` took for findings, so the report showed the pass as clean. A script that declares another
+  encoding is read in it; one that declares an encoding Python does not know, or that the system does not
+  let the pass read, gave a warning or was read as UTF-8, and now stops it.
+- The same pass takes the keys of every type of bibliography entry for keys, as `propositions audit
+  citations` does (#226). The key of a `@software`, `@dataset`, `@thesis` or `@report` that a document names was
+  reported as a name missing from the code. A key in the body of a `@comment`, or of an entry that is never
+  closed, no longer counts, so a document that names it can now give a definite finding.
 - `refresh-prop-locations.py` no longer moves or shortens a right location when the same text stands nearby,
   or when the text differs from the manuscript in anything else that the comparison with the ledger
   ignores (#248): `equation*` or `$$` for `equation`, `lemma` for `theorem`, an optional argument, `\qquad`,
