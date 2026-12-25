@@ -56,7 +56,13 @@ public enum OutlineLocators {
     }
 
     public static func findings(paragraphs: [OutlineLine], root: URL, git: Git = OutlineLocators.git) -> [String] {
+        resolve(paragraphs: paragraphs, root: root, git: git).findings
+    }
+
+    /// The findings, and the files that were read: the name the locators give and the real path.
+    static func resolve(paragraphs: [OutlineLine], root: URL, git: Git = OutlineLocators.git) -> (findings: [String], files: [(file: String, path: String)]) {
         var out: [String] = []
+        var files: [(file: String, path: String)] = []
         let rootPath = root.resolvingSymlinksInPath().path
         var texts: [JSONKey: [UInt8]?] = [:]
         for line in paragraphs {
@@ -85,7 +91,10 @@ public enum OutlineLocators {
                 }
                 guard let file = locator["file"]?.string else { continue }
                 let key = JSONKey(file)
-                if texts[key] == nil { texts[key] = .some(readable(file, rootPath: rootPath, git: git)) }
+                if texts[key] == nil {
+                    texts[key] = .some(readable(file, rootPath: rootPath, git: git))
+                    if texts[key]! != nil { files.append((file, systemPath(real(file, rootPath: rootPath)))) }
+                }
                 guard let stored = texts[key], let text = stored else {
                     out.append("\(owner): \(JSONValue.quoted(file)) is not a file of the repository that git lists")
                     continue
@@ -104,14 +113,27 @@ public enum OutlineLocators {
                 }
             }
         }
-        return out
+        return (out, files)
+    }
+
+    /// Where a locator's file leads, with every symbolic link resolved.
+    static func real(_ file: String, rootPath: String) -> URL {
+        URL(fileURLWithPath: rootPath).appendingPathComponent(file).resolvingSymlinksInPath()
+    }
+
+    /// The path of a file that exists as the system itself gives it. Foundation takes `/private` off the
+    /// paths under `/private/var` and `/private/tmp` on macOS, and `pwd -P` and `realpath` do not.
+    static func systemPath(_ url: URL) -> String {
+        guard let real = realpath(url.path, nil) else { return url.path }
+        defer { free(real) }
+        return String(cString: real)
     }
 
     /// The text of a locator's file with every run of white space as one space, or nil when
     /// the file is not one a locator can name.
     static func readable(_ file: String, rootPath: String, git: Git) -> [UInt8]? {
         guard !file.hasPrefix("/") else { return nil }
-        let real = URL(fileURLWithPath: rootPath).appendingPathComponent(file).resolvingSymlinksInPath()
+        let real = real(file, rootPath: rootPath)
         let path = real.path
         // Paths are compared byte by byte: Swift's own comparison takes two spellings of one
         // accented letter for the same text, and a file system can hold both.

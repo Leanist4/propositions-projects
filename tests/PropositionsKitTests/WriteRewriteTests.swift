@@ -69,6 +69,91 @@ struct WriteRewriteTests {
         #expect(FileManager.default.fileExists(atPath: box.url.appendingPathComponent("stage/backup/ledger").path))
     }
 
+    static let preview = Self.prepare + ["--preview"]
+
+    // spec-example: write / a preview before the outline is approved
+    @Test func `A preview before the outline is approved`() throws {
+        let box = try setUp()
+        // An outline that was never approved has no approvals file at all.
+        try FileManager.default.removeItem(at: box.url.appendingPathComponent("paper/outline/outline-approvals.jsonl"))
+        let before = try String(contentsOf: box.url.appendingPathComponent("paper/main.tex"), encoding: .utf8)
+        #expect(run(Self.prepare, in: box).exitCode == 2)
+        let prepared = run(Self.preview, in: box)
+        #expect(prepared.exitCode == 0 && prepared.stdout.first?.hasPrefix("preview: ") == true, "\(prepared)")
+        // Nothing changed yet: every proposition is there.
+        let live = try ReviseLedger.lines(try Data(contentsOf: box.url.appendingPathComponent("paper/propositions/main.jsonl"))).filter { !$0.isRetired }.count
+        let untouched = run(["check", "--stage", "stage"], in: box)
+        #expect(untouched == CommandResult(stdout: ["preview: 0 file(s) changed, 0 of \(live) live proposition(s) not in it word for word"], exitCode: 0))
+
+        try edit(box, "stage/manuscript/main.tex") {
+            $0.replacingOccurrences(of: "In addition, future studies could test whether the advantage lasts beyond one week.",
+                                    with: "Future studies could test a longer interval.")
+        }
+        let checked = run(["check", "--stage", "stage"], in: box)
+        #expect(checked.exitCode == 0 && checked.stdout.count == 2, "\(checked)")
+        #expect(checked.stdout.first?.hasPrefix("not in the preview\t\(Self.old)\tmain.tex:L") == true
+            || checked.stdout.first?.hasPrefix("not in the preview\t\(Self.old)\tL") == true, "\(checked)")
+        #expect(checked.stdout.last == "preview: 1 file(s) changed, 1 of \(live) live proposition(s) not in it word for word")
+
+        // Nothing is written from it, whatever becomes of the outline.
+        _ = try box.write(Self.approval(whole: true) + "\n", to: "paper/outline/outline-approvals.jsonl")
+        let committed = run(["commit", "--stage", "stage"], in: box)
+        #expect(committed.exitCode == 2 && committed.stderr.first?.contains("this is a preview: nothing is written from it") == true, "\(committed)")
+        #expect(try String(contentsOf: box.url.appendingPathComponent("paper/main.tex"), encoding: .utf8) == before)
+        #expect(!FileManager.default.fileExists(atPath: box.url.appendingPathComponent("stage/backup").path))
+    }
+
+    // spec-example: write / what a preview does not pass over
+    @Test func `What a preview does not pass over`() throws {
+        let alone = run(WriteParagraphTests.prepare + ["--preview"], in: try setUp())
+        #expect(alone == CommandResult(stderr: ["error: --preview goes with --rewrite"], exitCode: 2))
+        // An approvals file with no record is as good as none.
+        let empty = try setUp()
+        _ = try empty.write("", to: "paper/outline/outline-approvals.jsonl")
+        #expect(run(Self.preview, in: empty).exitCode == 0)
+        #expect(run(["check", "--stage", "stage"], in: empty).exitCode == 0)
+        // The outline has to keep the format.
+        let broken = try setUp()
+        _ = try broken.write("[1]\n", to: "paper/outline/outline-paragraphs.jsonl")
+        #expect(run(Self.preview, in: broken).stderr.first?.contains("does not pass outline check") == true)
+        // Taking the mark out of write.json leads to the gate of a rewrite.
+        let box = try setUp(whole: false)
+        #expect(run(Self.preview, in: box).exitCode == 0)
+        try edit(box, "stage/write.json") { $0.replacingOccurrences(of: #",\s*"preview" : true"#, with: "", options: .regularExpression) }
+        #expect(!(try String(contentsOf: box.url.appendingPathComponent("stage/write.json"), encoding: .utf8)).contains("preview"))
+        #expect(run(["commit", "--stage", "stage"], in: box).exitCode == 2)
+        // The manuscript changed since: the preview is of another text.
+        let later = try setUp()
+        #expect(run(Self.preview, in: later).exitCode == 0)
+        try edit(later, "paper/main.tex") { $0 + "% a note\n" }
+        let stale = run(["check", "--stage", "stage"], in: later)
+        #expect(stale.exitCode == 1 && stale.stdout.first?.contains("changed after prepare: the preview is of the text before") == true, "\(stale)")
+    }
+
+    // spec-example: write / a rewrite writes the paragraphs the author chose
+    @Test func `A rewrite writes the paragraphs the author chose`() throws {
+        func setUp(_ chosen: String) throws -> Box {
+            let box = try self.setUp()
+            let lines = ["p-1", "p-2", "p-3"].map(Self.paragraph)
+            let group = #"{"id":"g-1","options":[["p-2"],["p-3"]]\#(chosen)}"#
+            _ = try box.write(lines.map { $0 + "\n" }.joined(), to: "paper/outline/outline-paragraphs.jsonl")
+            _ = try box.write(group + "\n", to: "paper/outline/outline-choices.jsonl")
+            _ = try box.write(#"{"approved_at":"2026-12-25T16:30:00+08:00","statement":"approved","whole":true,"sections":[{"section":\#(Self.section),"paragraphs":[\#(lines.joined(separator: ","))]}],"choices":[\#(group)]}"# + "\n", to: "paper/outline/outline-approvals.jsonl")
+            return box
+        }
+        let waits = run(Self.prepare, in: try setUp(""))
+        #expect(waits.exitCode == 2 && waits.stderr.first?.contains("groups that wait for a choice: not 0") == true, "\(waits)")
+        let box = try setUp(#","chosen":1"#)
+        #expect(run(Self.prepare, in: box).exitCode == 0)
+        try rewrite(box)
+        #expect(run(["check", "--stage", "stage"], in: box)
+            == CommandResult(stdout: ["rewrite: 1 file(s) changed, 1 new proposition(s), 2 outline record(s) listed"], exitCode: 0))
+        // The record of the other option is not one a rewrite lists.
+        try rewrite(box, map: [#"{"outline": "p-1", "first_prop": "019a3c5e-7a00-7000-8000-000000000001"}"#, #"{"outline": "p-3", "first_prop": "\#(Self.new)"}"#])
+        let wrong = run(["check", "--stage", "stage"], in: box)
+        #expect(wrong.exitCode == 1 && wrong.stdout.contains { $0.contains("p-3 is no paragraph record of the outline that is not dropped") }, "\(wrong)")
+    }
+
     // spec-example: write / a rewrite that loses or changes a proposition is refused
     @Test func `A rewrite may not change a proposition's text, drop a line, or leave a record unwritten`() throws {
         let box = try setUp()

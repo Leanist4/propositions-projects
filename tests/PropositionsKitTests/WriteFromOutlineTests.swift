@@ -79,6 +79,45 @@ struct WriteFromOutlineTests {
         #expect(listed == CommandResult(stdout: ["p-1\t019a3c5e-7a00-7000-8000-00000000000d\tmain.tex:L32", "1 record(s), 0 problem(s)"], exitCode: 0))
     }
 
+    // spec-example: write / a paragraph the author may not keep is not written
+    @Test func `A paragraph the author may not keep is not written`() throws {
+        func prepare(_ chosen: String) throws -> (Box, CommandResult) {
+            let box = try base.setUp()
+            let two = [Self.paragraph("p-1", "s-a"), Self.paragraph("p-2", "s-a")]
+            let group = #"{"id":"g-1","options":[["p-1"],["p-2"]]\#(chosen)}"#
+            _ = try box.write(Self.sectionA + "\n", to: "paper/outline/outline-sections.jsonl")
+            _ = try box.write(two.map { $0 + "\n" }.joined(), to: "paper/outline/outline-paragraphs.jsonl")
+            _ = try box.write(group + "\n", to: "paper/outline/outline-choices.jsonl")
+            _ = try box.write(#"{"approved_at":"2026-12-25T16:30:00+08:00","statement":"approved","sections":[{"section":\#(Self.sectionA),"paragraphs":[\#(two.joined(separator: ","))]}],"choices":[\#(group)]}"# + "\n", to: "paper/outline/outline-approvals.jsonl")
+            return (box, run(WriteParagraphTests.prepare + ["--outline", "paper/outline", "--outline-paragraph", "p-1"], in: box))
+        }
+        let waits = try prepare("").1
+        #expect(waits.exitCode == 2 && waits.stderr.first?.contains("p-1 waits for the author's choice in the group g-1") == true, "\(waits)")
+        let out = try prepare(#","chosen":2"#).1
+        #expect(out.exitCode == 2 && out.stderr.first?.contains("p-1 is in an option that was not chosen") == true, "\(out)")
+        let (box, chosen) = try prepare(#","chosen":1"#)
+        #expect(chosen.exitCode == 0, "\(chosen)")
+        try base.draft(box)
+        // Another choice after prepare is a change of an input, as in any file of the outline.
+        let url = box.url.appendingPathComponent("paper/outline/outline-choices.jsonl")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        try text.replacingOccurrences(of: #""chosen":1"#, with: #""chosen":2"#).write(to: url, atomically: true, encoding: .utf8)
+        #expect(run(["commit", "--stage", "stage"], in: box).exitCode == 2)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        #expect(run(["commit", "--stage", "stage"], in: box).exitCode == 0)
+    }
+
+    /// A file of choices that appears after prepare could take the paragraph out of the article.
+    @Test func `A file of choices that appears after prepare is refused`() throws {
+        let box = try base.setUp()
+        try outline(in: box)
+        #expect(run(WriteParagraphTests.prepare + ["--outline", "paper/outline", "--outline-paragraph", "p-1"], in: box).exitCode == 0)
+        try base.draft(box)
+        _ = try box.write(#"{"id":"g-1","options":[["p-1"],["p-3"]],"chosen":2}"# + "\n", to: "paper/outline/outline-choices.jsonl")
+        #expect(run(["commit", "--stage", "stage"], in: box).exitCode == 2)
+        #expect(!FileManager.default.fileExists(atPath: box.url.appendingPathComponent("paper/outline/outline-trace.jsonl").path))
+    }
+
     @Test func `A change to the outline after prepare is refused`() throws {
         let box = try base.setUp()
         try outline(in: box)
@@ -164,5 +203,23 @@ struct WriteFromOutlineTests {
         #expect(result.stdout.contains { $0.contains("p-9 is no paragraph record") })
         #expect(result.stdout.contains { $0.contains("nobody is no proposition of the ledger") })
         #expect(result.stdout.contains { $0.contains("line 4: not a record") })
+    }
+
+    // spec-example: article-outline / the trace names a paragraph the author did not keep
+    @Test func `The trace names a paragraph the author did not keep`() throws {
+        let box = try base.setUp()
+        let two = [Self.paragraph("p-1", "s-a"), Self.paragraph("p-2", "s-a")]
+        _ = try box.write(Self.sectionA + "\n", to: "paper/outline/outline-sections.jsonl")
+        _ = try box.write(two.map { $0 + "\n" }.joined(), to: "paper/outline/outline-paragraphs.jsonl")
+        _ = try box.write(#"{"outline": "p-1", "first_prop": "019a3c5e-7a00-7000-8000-00000000000c", "section": "s-a", "approval_line": 1}"# + "\n",
+                          to: "paper/outline/outline-trace.jsonl")
+        func trace(_ chosen: String) throws -> CommandResult {
+            _ = try box.write(#"{"id":"g-1","options":[["p-1"],["p-2"]]\#(chosen)}"# + "\n", to: "paper/outline/outline-choices.jsonl")
+            return PropositionsCLI.run(["outline", "trace", "paper/outline", "--jsonl", "paper/propositions/main.jsonl"], workingDirectory: box.url)
+        }
+        #expect(try trace(#","chosen":1"#).exitCode == 0)
+        let given = try trace(#","chosen":2"#)
+        #expect(given.exitCode == 1)
+        #expect(given.stdout.contains { $0.contains("line 1: p-1 is in an option that was not chosen, and its paragraph is still in the manuscript") }, "\(given)")
     }
 }

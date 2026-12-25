@@ -160,6 +160,38 @@ cannot tell them apart, so the entry does not cover those results either: listin
 make every derived sentence answer to it, including the ones the axiom says are not elements. Its
 check is a gap owned by #141, which is also where default-profile results are to be covered.
 
+What exists today looks at the plan and not at the text: the seventh kind of the premise check of
+an outline ("Not called for", `docs/OUTLINE.md`) reports a point that gives an example, a
+definition or a result which nothing before it asks for. It is not a check of this entry. The
+entry is about propositions of a written ledger, and a verdict on one would have to be recorded in
+`verification.jsonl`, where a record cannot say yet which obligation it covers (#62). So the entry
+stays a gap until the format of the records is settled; the layer of the walk that judges it then
+tells a stated result of a default-profile ledger from a step of a derivation by the theorem-like
+environment it stands in (`containing_block`). The premise check gives its reasons for leaving out
+notation, quotations, figures and tables, and the axiom's second half.
+
+**The kinds a flow's reader reports.** `propositions:flow-reader` reads a flow, not a ledger, and
+its findings fill no entry of this table either. Its eight kinds were compared with the groups here
+(#142), so that a finding there and an obligation here mean the same thing where they use the same
+words.
+
+| Kind of `flow-reader` | Group | How they stand to each other |
+|---|---|---|
+| `FORWARD` | `dependence` | The same principle, on positions instead of propositions |
+| `ORDER` | `motivation` | The same principle for an example, a definition or a result; `ORDER` also covers any other steps in the wrong order |
+| `GAP` | `support` | A missing step is a claim whose grounds are not given; `support` also judges whether given grounds are enough |
+| `OVERCLAIM` | `support` | The claim is stronger than its grounds |
+| `CONTRA` | `consistency` | The same principle |
+| `RETURN` | none | `placement` is about the section a piece of content belongs in, not about taking a closed topic up again |
+| `REPEAT` | none | No group forbids saying a thing twice |
+| `WORDING` | none | Readability is no obligation of this table |
+
+A question that no earlier position raises is not a kind of its own there: the reader notes the
+questions still open at the end, and reports an element that arrives too early as `ORDER`. An
+element that no question ever asks for is therefore not reported from a flow, while the seventh
+kind reports it from an outline. The groups `commitment`, `truth` and `completeness` have no kind:
+the reader sees no commitments, sources or placeholders.
+
 The table is checked whether or not `che-axiom-systems` is installed: the
 criteria a check can act on live here, the principles live there.
 

@@ -31,7 +31,8 @@ the files it calls files of this plugin (`docs/OUTLINE.md` among them) are under
 ## What this skill writes
 
 In the repository this skill changes only the section file and the paragraph file of the
-outline, and only as the author instructs. It does not change or remove a line of the approvals
+outline, and only as the author instructs. When the author leaves open which of several paragraphs
+will stay, or chooses one, it writes `outline-choices.jsonl` too. It does not change or remove a line of the approvals
 file, and it writes no other file: not the manuscript, not the ledger, not the structure
 sidecars, not the verification records. It writes no manuscript text. Its temporary files go to
 the stage directory, outside the repository.
@@ -39,6 +40,18 @@ the stage directory, outside the repository.
 A record and a point keep their `id` when their content changes and when they move. A new record
 or point, a replacement included, gets an `id` that is in neither outline file and in no
 approval record ("Ids are stable", under "revise").
+
+## The plugin's tool
+
+The shared file writes the records and does its other work with the plugin's command-line tool
+where that is installed ("Writing a record", "The plugin's tool"). The call of the launcher names the plugin's
+data directory, which only this text receives. Put these two lines before the shared file's lines in
+every Bash call that uses `CLI`:
+
+```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
+CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
+```
 
 ## The sections to follow
 
@@ -50,6 +63,7 @@ Follow these sections of the shared file, without restating their steps here:
   that begin every call";
 - "revise", with the two steps of "draft" it refers to: step 2, for a file the author points to,
   and step 3, for what comes first;
+- "The plugin's tool";
 - after the edits, the checks that "revise" runs: "The write check", "Locators: do they
   resolve" and "References to another outline: do they resolve";
 - then "status" as a whole (its write check on both files, then its two commands), to say which
