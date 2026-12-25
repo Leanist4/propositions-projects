@@ -913,18 +913,19 @@ When a check gains a new kind of warning, give that kind an entry. When a
 vocabulary gains a value, name it in an entry's `applies` or list it in
 `unconstrained`.
 
-The guard is a set of test cases in the source repository of this plugin,
-`tests/test_plugin_payload_tracked.py`, with names that start with
-`test_obligations_`:
+The guard is a part of the tests of the Swift package in the source repository of
+this plugin, `tests/PropositionsKitTests/ObligationGuard.swift`:
 
 ```bash
-python3 -m pytest tests/test_plugin_payload_tracked.py -k obligations
+swift test --filter ObligationGuard
 ```
 
-It needs PyYAML. It refuses a data file in which one mapping holds the same key
-twice. It checks the format of the table, that every implemented check and
-every value of the four accounted vocabularies is placed, that the entries the
-maintainer reviewed keep their values, that this document does not turn into a
-second copy of the table, and that `docs/VERIFICATION.md` still carries the
-three phrases the spec asks of it: one points here, and two narrow its own
-statements.
+It reads the table with the reader of `propositions obligations`, which refuses a
+data file in which one mapping holds the same key twice, and takes the
+vocabularies from the lists by which `propositions validate` judges. It checks the
+format of the table, that every implemented check and every value of the four
+accounted vocabularies is placed, that the entries the maintainer reviewed keep
+their values, that this document does not turn into a second copy of the table,
+and that `docs/VERIFICATION.md` still carries the three phrases the spec asks of
+it: one points here, and two narrow its own statements. Each thing that it refuses
+has a case that fails when the guard no longer reports it.

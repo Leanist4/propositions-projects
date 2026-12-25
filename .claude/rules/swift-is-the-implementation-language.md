@@ -60,7 +60,7 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 
 ## 例外：可以不是 Swift 的程式碼
 
-這是封閉列舉，只有六類，不得依性質相似類推出第七類。
+這是封閉列舉，只有五類，編號是 1、2、4、5、6，不得依性質相似類推出別的一類。
 
 1. **Swift binary 還不存在、或使用端沒有 binary 時才需要的殼層。** 這一類只有三種：
    - plugin 取得並啟動 binary 的殼層：propositions plugin 的 `hooks/fetch-cli.sh`（SessionStart hook）與
@@ -87,21 +87,9 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
    - 修 bug 時要補的回歸測試，加進已經涵蓋那支腳本的 pytest 檔。沒有任何 pytest 檔涵蓋它時（目前
      `reorder-ledger.py`、`structure-batch.py` 的案例在 `test_structure_tools.py`），加進最接近的那一個；
      不要為了它新建 `test_*.py`。
-3. **指名的守衛測試，在它讀的詞彙在 Swift 裡有來源之前。** 這是封閉清單，目前只有一組：
-   - `tests/test_plugin_payload_tracked.py` 裡名稱以 `test_obligations_` 開頭的案例（義務表的守衛，#47）。
-     它檢查的是 `plugins/propositions/catalog/obligations.yaml` 與
-     `plugins/propositions/docs/OBLIGATIONS.md` 的內容，以及 `plugins/propositions/docs/VERIFICATION.md`
-     的三個字句（一個指到義務表文件，兩個限縮它自己的說法），不是任何腳本的行為。
-
-   清單裡的這一組可以修改，也可以在同一組裡加案例；不新建 `test_*.py`，不新增腳本或 `_lib` 模組。
-   要把別的守衛加進這份清單，先在這裡加一列、寫明它檢查哪些檔，並由維護者決定。不得因為「它也是檢查
-   資料檔的守衛」就比照辦理。
-
-   **退場條件**：守衛讀的詞彙在 Swift 裡有了來源之後，把這一組連同 `spec-example:` 標記搬到
-   `tests/PropositionsKitTests/` 的 Swift Testing target，然後刪掉這一條例外。守衛直接從 Python 的驗證器讀詞彙
-   （`PROFILE_VOCABULARIES`、`KINDS`、`ROLES`、`METHODS`）。這四份在 Swift 裡都有了來源，並以測試和 Python 比對
-   （#95）：profile 的詞彙與 `METHODS` 在 `LedgerVocabulary.swift`，`KINDS`、`ROLES` 在 `StructureVocabulary.swift`。
-   守衛還沒有搬，所以這一條還在。
+3. （已退場，#95，2026-12-25。這一類點名的是義務表的守衛，它在 pytest 裡讀 Python 驗證器的詞彙；詞彙在 Swift 裡有了來源之後，
+   守衛搬到 `tests/PropositionsKitTests/ObligationGuard.swift` 與 `ObligationGuardTests.swift`。編號不重用，別處寫的第 4、5、6 類才會
+   一直指到同一條。）
 4. **指名的檔的指令區塊，在命令列工具涵蓋它們的工作之前。** 這是封閉清單，目前只有一份：
    - `plugins/propositions/docs/skill-setup/outline-actions.md` 的指令區塊（#75），整個區塊都算：交給 `jq` 執行的程式，
      以及同一個區塊裡把 `jq`、`git`、`realpath`、`find` 這些現成工具接起來的 shell 指令。它們做這些事：
@@ -296,6 +284,7 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 | 2026-11-21 | binary 0.2.0 發布後，維護者決定被 Swift 取代的四支 Python 版直接退役，看到 Python 版就引導改用 Swift 版（#69 的決定） | 加〈例外〉第 5 類「退役提示」，四支換成提示並以 2 結束，`cli.lock`、skill 與 `run-audit.sh` 換到 0.2.0；Swift 的比對測試改讀退役前錄下的輸出（`tests/fixtures/retired-python/`）。**不要把退役提示改回會做事的 Python**：要的是引導，不是兩份實作 |
 | 2026-11-27 | #146 把 validator 改成只讀，`source.parts` 與 `\input` 樹不一致時改為一條計入 `--strict` 的 warning。Diagnosis 主張這只是改了既有比對的結果、不算新檢查；verify 第 1 輪的 Devil's Advocate 指出這正是第 2 類要擋的依性質相似類推 | 維護者選「記一條指名的例外」：加〈例外〉第 6 類，只涵蓋這一條。**不要因為「只是改了既有程式的結果」就認定不算新功能**：舊的比對不產生 finding、不影響結束碼，新的會 |
 | 2026-12-02 | #165 把 propositions plugin 的 skill 依使用者的請求拆開，綱要的 skill 拆成 `prop-outline-draft`、`prop-outline-revise`、`prop-approve`，前提檢查併入 `prop-proofread`，狀態留給之後的 `prop-status`。〈例外〉第 4 類點名的是那個 skill 的 SKILL.md，它一刪，那 22 段指令就得換地方 | #165 提的改法：那個 SKILL.md 的本文整份搬成 `plugins/propositions/docs/skill-setup/outline-actions.md`，拿掉 frontmatter，只改開頭、「Pick the action」那張表與已退役的 skill 名稱，指令區塊逐字不動、沒有新增；新的 skill 讀這份檔，照自己那個動作的幾節做，不各抄一份指令。第 4 類改點名這份檔，16 項工作、22 段的數目與退場條件不變，〈什麼算可執行程式碼〉第 2 類跟著改。照第 4 類，改這份清單是維護者的決定：這一列記的是 #165 的提案，維護者合併 #165 時才生效。**不要把這些指令分散到各個 skill：例外第 4 類點名的是一份檔** |
+| 2026-12-25 | #68 把驗證器移植成 Swift 之後，義務表的守衛讀的詞彙有了 Swift 的來源，〈例外〉第 3 類的退場條件成立 | 守衛與 `spec-example:` 標記搬到 Swift Testing，刪掉 pytest 的案例，第 3 類只留編號（#95）。**不要把後面幾類重新編號**：`outline-actions.md` 的說明、兩支 hook、測試與舊的留言都用編號指它們 |
 
 ## 語言組成（2026-11-21 量，只計受追蹤的檔）
 

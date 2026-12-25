@@ -9,7 +9,8 @@
 # obligation-outcomes). Its reader takes the form that this file has and no
 # other. An entry added beside others of its check needs a line in
 # Sources/PropositionsKit/ObligationChecks.swift. The guard in
-# tests/test_plugin_payload_tracked.py keeps this file well formed and complete.
+# tests/PropositionsKitTests/ObligationGuard.swift keeps this file well formed
+# and complete.
 #
 # check        gap, or one id of the closed inventory of implemented checks
 # owner        only on a gap: the issue that will supply the check
