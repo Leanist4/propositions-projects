@@ -12,8 +12,8 @@ public enum PropositionsCLI {
             let command = try Root.parseAsRoot(arguments)
             if let citeOrder = command as? CiteOrderOptions {
                 return CiteOrderRun.run(
-                    jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse, json: citeOrder.json,
-                    workingDirectory: workingDirectory)
+                    jsonl: citeOrder.jsonl, tex: citeOrder.tex, discourse: citeOrder.discourse,
+                    structure: citeOrder.structure, json: citeOrder.json, workingDirectory: workingDirectory)
             }
             if let overlap = command as? OverlapOptions {
                 return OverlapRun.run(jsonl: overlap.jsonl, tex: overlap.tex, workingDirectory: workingDirectory)
@@ -166,7 +166,10 @@ struct CiteOrderOptions: ParsableCommand {
             Reading order is taken from each proposition's location and the manuscript's \\input \
             tree, never from the order of the ledger's lines. Warnings do not fail the command. With \
             --discourse, a citation made by a sentence that opens a plan or an announcement is \
-            counted apart and is no warning.
+            counted apart and is no warning. So is a citation made in the abstract, the section that \
+            the structure file gives the role abstract. Without that file, or when its section list \
+            cannot be used, which standard error then says, the abstract is judged like any other \
+            section.
             Exit codes: 0 no warning, or warnings only; 1 something could not be read, so the \
             check is incomplete; 2 a file is missing, the input tree cannot be read, or an \
             argument is wrong.
@@ -180,6 +183,9 @@ struct CiteOrderOptions: ParsableCommand {
 
     @Option(help: "The discourse sidecar, for the sentences that announce what comes later.")
     var discourse: String?
+
+    @Option(help: "The structure file (default: structure.json in the ledger's directory, when it is there).")
+    var structure: String?
 
     @Flag(help: "Print one JSON object instead of lines.")
     var json = false

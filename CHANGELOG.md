@@ -18,8 +18,16 @@ history and the issues they name.
   released binary, and the `flow` skills still check by reading (#184).
 - `propositions cite-order --discourse <discourse.jsonl>` counts apart the forward citations made by a
   sentence whose record opens a `plan` or an `announcement`, and lists them: a roadmap or a promissory
-  note is no warning (#93). Those made in the abstract stay warnings (#235). `claim_type` is not read, and without the option every forward citation is a warning,
-  as before. In the source at 0.9.0, which is not released, so no skill passes the option yet.
+  note is no warning (#93). `claim_type` is not read, and without the option no citation is announced.
+  In the source at 0.9.0, which is not released, so no skill passes the option yet.
+- `propositions cite-order` counts apart the forward citations made in the abstract, and lists them on
+  lines that start with `ABSTRACT`: an abstract states results before the article gives them (#235). It
+  finds the abstract by the section role `abstract` in `structure.json`, taken from the ledger's
+  directory or from `--structure <file>`. Without that file the output is as before. When its section
+  list cannot be used, the citations of the abstract stay warnings and standard error says why; only a
+  sentence of the abstract that opens a `plan` or an `announcement`, which check S5 forbids, is then
+  listed as `ANNOUNCED` with `--discourse` (#236). The obligation `dependence.cites-backward` names the
+  abstract as its third exception. In the source at 0.9.0, which is not released.
 - The `tschema-check` executable of the Swift package makes the checks of `validate-tschema.py` (#96).
   A test compares what the two print, byte for byte. The executable is not released, and the plugin
   still runs the Python script.
