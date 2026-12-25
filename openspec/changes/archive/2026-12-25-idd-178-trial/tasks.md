@@ -1,0 +1,3 @@
+- [x] 1. The run on a made-up article with two appendices
+- [x] 2. Each point looked up in the texts, and the texts changed
+- [x] 3. The specification, the tests and the change log
