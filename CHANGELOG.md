@@ -139,6 +139,13 @@ history and the issues they name.
   gave it nothing to compare and those it passed over with the reason, whether the run was one with
   `--partial`, and the SHA-256 of every file it read. In the source at 0.9.0, which is not released, so the
   skills still run the Python script.
+- `propositions validate coverage` and `propositions audit code` are ports of
+  `check-extraction-coverage.py` and `audit-code-manuscript.py` (#68). They print what the scripts print; the
+  differences are listed in the specifications `proposition-extraction` and `manuscript-audit`. With
+  `--report <file>` each also writes, as JSON, which units its rules examined (paragraphs and propositions for the
+  coverage check; names, files and the article for the code pass), which held nothing to compare, which were
+  passed over and why, and the SHA-256 of each file read. In the source at 0.9.0, which is not released, so the
+  skills and `run-audit.sh` still call the scripts.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 

@@ -215,6 +215,12 @@ repo 根目錄的 `Package.swift` 宣告了上表的 targets（#46 建立）；�
 `structure-{batch,explain,links,metrics,state}.py`、
 `validate-{propositions,structure,verification}.py`
 
+其中 `check-extraction-coverage.py`（連同它用到的 `_lib/normalize.py` 的位置對照）與 `audit-code-manuscript.py`
+已有 Swift 版（#68）：`propositions validate coverage` 與 `propositions audit code`，多一個 `--report <檔>`，列出每條規則
+檢查過、沒有東西要比與略過的單位。兩版的輸出由 `CoverageCheckTests.swift` 與 `AuditCodeTests.swift` 比對，差異的封閉
+清單在規格 `proposition-extraction` 與 `manuscript-audit`。這兩個子命令還沒有發布，skill 與 `run-audit.sh` 仍呼叫 Python 版；
+還沒有用兩篇參考稿件比對過（〈移植〉第 2 步）。
+
 **propositions plugin 的共用函式（7 個）**，都在 `plugins/propositions/scripts/_lib/`：
 `latex_env_parser.py`、`link_catalog.py`、`move_metrics.py`、`move_vocabulary.py`、`normalize.py`、
 `structure_io.py`、`structure_tree.py`

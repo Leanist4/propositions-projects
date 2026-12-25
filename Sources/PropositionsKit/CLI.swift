@@ -654,8 +654,8 @@ struct RedirectOptions: ParsableCommand {
 struct AuditOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "audit",
-        abstract: "Cross-artifact audits of a manuscript: paths of working files, and citations.",
-        subcommands: [AuditSymbolsOptions.self, AuditCitationsOptions.self])
+        abstract: "Cross-artifact audits of a manuscript: paths of working files, citations, and names of the code.",
+        subcommands: [AuditSymbolsOptions.self, AuditCitationsOptions.self, AuditCodeOptions.self])
 }
 
 struct AuditCommonOptions: ParsableArguments {
@@ -1015,5 +1015,6 @@ struct ValidateOptions: ParsableCommand {
         abstract: "Check the ledger, its sidecars and its records.",
         subcommands: [
             ValidateStructureOptions.self,
+            CoverageOptions.self,
         ])
 }
