@@ -8,7 +8,7 @@ A command that has the option `--report <file>` SHALL, when it is given, also wr
 
 1. Every unit of the input SHALL be in exactly one of `examined`, `nothing_to_compare` and `skipped`. `nothing_to_compare` is for a unit that the rule read and of which its criterion asks nothing; `skipped` is for a unit on which nothing was decided.
 2. A finding SHALL be on a unit in `examined`.
-3. A unit that a rule judged only in part SHALL NOT be in `examined` without a sign of it: a finding of severity `warning` names what was not judged, also when the command prints nothing about it. Otherwise the unit is in `skipped`.
+3. A unit that a rule judged only in part SHALL NOT be in `examined` without a sign of it: a finding of severity `warning` names what was not judged, also when the command prints nothing about it. Otherwise the unit is in `skipped`. What was left out alike for every unit that the rule examined SHALL be named once, in `scope`, and not on each of them.
 4. A rule that did not run at all SHALL have `not_run` with the reason and empty lists.
 5. A rule that judges a whole article or file SHALL say in `scope` what it read of it, because the list of files does not say what a rule looked at in them.
 
@@ -63,10 +63,10 @@ When one of them stops with 2 because a file cannot be read or used, it SHALL wr
 What each rule lists:
 
 - `order:cites`, by proposition. A proposition without citations has nothing to compare. A retired one, one whose `location` or `cites` cannot be read, one whose location names a file outside the input tree, and one of whose citations none could be compared, is skipped. A citation is not compared when the cited id is no proposition of the ledger, is retired or has no place, and when both start on the same line. One of an id that several propositions have is compared with the first of them, and a warning says so. A forward citation is a `warning`; one that the sentence announces or that is made in the abstract is `info`, and `mode` names the file by which it is known.
-- `order:ledger`, for the article. It is skipped or has a warning where a proposition has a `retired` block that is not well formed, and it has a warning for each place where several propositions start. `scope` names the retired propositions and the lines without an object, which stay behind the proposition before them.
+- `order:ledger`, for the article. It is skipped or has a warning where a proposition has a `retired` block that is not well formed, and it has a warning for each place where several propositions start. `scope` names the retired propositions and the lines without an object, which stay behind the proposition before them, or at the head of the file.
 - `placement:hypothesis` and `placement:interpretation`, by proposition. A proposition of another section than the rule's has nothing to compare. What the command prints as `NOT CHECKED` is skipped, and so is a retired proposition.
-- `overlap`, by proposition. One whose text is not found as written or has no settled place is skipped, and so is one that carries `retired`. An overlap is an `error` on both propositions.
-- `placeholder:left`, `R1`, `R2` and `R2-bis`, for the article. A command that names a file which is not read is a warning under each. Under `R2-bis` so are a bibliography that is remote or is named without braces, an entry of a bibliography file that has no end or no key, and a citation whose key is the parameter of a macro. `scope` names a citation-like command without keys, each placeholder in a comment, a path that is not reported because it names a bibliography, and each `\nocite{*}`, by which every entry counts as cited. Without a citation command `R2` has nothing to compare, and without a cited key and an entry neither has `R2-bis`. The severity `definite` of the audits is `error`, `FYI` is `info`, and the other two are `warning`.
+- `overlap`, by proposition. One whose text is not found as written or has no settled place is skipped, and so is one that carries `retired`. An overlap is an `error` on both propositions. `scope` names those that are not retired and were skipped, because the propositions examined were not compared with them.
+- `placeholder:left`, `R1`, `R2` and `R2-bis`, for the article. A command that names a file which is not read is a warning under each. Under `R2-bis` so are a bibliography that is remote or is named without braces, an entry of a bibliography file that has no end or no key, and a citation whose key is the parameter of a macro. Under `R2` so is a citation with a note, or a parenthesis after it, that holds the parameter of a macro. `scope` names a citation-like command without keys, each placeholder in a comment, a path that is not reported because it names a bibliography, and each `\nocite{*}`, by which every entry counts as cited. Without a citation command whose keys can be read `R2` has nothing to compare, and without a cited key and an entry neither has `R2-bis`. The severity `definite` of the audits is `error`, `FYI` is `info`, and the other two are `warning`.
 
 #### Scenario: Every line of a ledger is accounted for
 
@@ -78,3 +78,9 @@ What each rule lists:
 - **GIVEN** a main file that inputs a file which is not there
 - **WHEN** `propositions audit citations` runs with `--report`
 - **THEN** it exits with 2, and in the report `R2` and `R2-bis` have `not_run` with the reason and no units
+
+##### Example: a note that is a macro's parameter
+
+- **GIVEN** a main file with `\newcommand{\lem}[1]{\cite[#1]{known}}` and `\lem{Lemma~\texttt{main\_lemma}}`
+- **WHEN** `propositions audit citations` runs with `--report`
+- **THEN** `R2` has `article` in `examined`, with a warning that names the citation in the macro as one whose notes were not read

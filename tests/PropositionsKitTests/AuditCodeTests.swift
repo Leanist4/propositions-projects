@@ -174,6 +174,9 @@ struct AuditCodeTests {
         for (name, text, names) in Self.scripts {
             #expect((try? PythonCode.definitions(PythonFiles.withLineFeeds(text))) == names, "\(name)")
         }
+        // Python before 3.15 calls a lazy import an error, so this case is not among those it is asked about.
+        let lazy = "lazy import a.b, c as d\nlazy from ...e import f as g, h\nlazy = 1; lazy import i\n"
+        #expect(try PythonCode.definitions(Array(lazy.unicodeScalars)) == ["a", "d", "g", "h", "i", "lazy"])
         // An error that only the grammar shows is not seen, and the script is read.
         #expect(try PythonCode.definitions(Array("a = f(b=1, 2)\nreturn\n".unicodeScalars)) == ["a"])
     }

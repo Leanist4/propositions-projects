@@ -289,6 +289,7 @@ These are the differences, and the list is closed:
 4. The words of the help and of a message about a wrong argument differ, an option of the Swift command cannot be shortened, and a value that begins with `-` is taken only when it is joined to its option with `=`.
 5. A line number in a `location` that does not fit in 64 bits is not read by the Swift command, so that the proposition is no candidate.
 6. Each follows the version of Unicode it was built with, for which characters are letters, digits and white space.
+7. A file name in a `location` and the name given to `--tex` that differ only in how an accented letter is composed (one character, or a letter and a combining mark) are one file to the Swift command, as they are on a Mac, and two to the script, which does not take the proposition for a candidate.
 
 #### Scenario: A change to one version
 

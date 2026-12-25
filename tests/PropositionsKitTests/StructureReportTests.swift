@@ -181,7 +181,7 @@ struct StructureReportTests {
     @Test func `Sections and paragraphs that S5 passes over`() throws {
         let sections = [Case.section("a", 1), Case.section("b", 4)]
         try expect(Case("one bad section", 6, starts: [1, 4]) { $0.structure["sections"] = [sections[0], Case.section("b", 4, role: "x")] },
-                   [("S5", "a", "another entry makes the section list unusable"), ("S5", "b", "finding")], unitType: "section")
+                   [("S5", "a", "the section list is not usable"), ("S5", "b", "finding")], unitType: "section")
         try expect(Case("one bad section", 6, starts: [1, 4]) { $0.structure["sections"] = [sections[0], Case.section("b", 4, role: "x")] },
                    [("S5", "p-1", "the section plan is invalid"), ("S9", "p-1", "nothing"), ("S7", "p-2", "examined")], unitType: "paragraph")
         try expect(Case("one bad section", 6, starts: [1, 4]) { $0.structure["sections"] = [sections[0], Case.section("b", 4, role: "x")] },
@@ -191,8 +191,15 @@ struct StructureReportTests {
             #expect(try report.block("S6", unit).notRun == "the section plan is invalid (see S5)")
         }
         try expect(Case("one bad paragraph", 6, starts: [1, 4]) { $0.paragraph(1, ["id": "p-1"]) },
-                   [("S5", "paragraph 1", "another entry makes the paragraph list unusable"), ("S5", "paragraph 2", "finding")], unitType: "paragraph")
+                   [("S5", "paragraph 1", "the paragraph list is not usable"), ("S5", "paragraph 2", "finding")], unitType: "paragraph")
         try expect(Case("one bad paragraph", 6, starts: [1, 4]) { $0.paragraph(1, ["id": "p-1"]) }, [("S5", "sec-1", "the paragraph plan is invalid")], unitType: "section")
+        // A section with the only fault is told what was not judged, and is not told that another one has a fault.
+        let alone = try Case("one bad section", 6, starts: [1, 4]) { $0.structure["sections"] = [sections[0], Case.section("b", 4, role: "x")] }.report().report
+        #expect(try alone.block("S5", "section").findings.filter { $0.unit == "b" }.map(\.message).last
+                == "not judged: the section list is not usable, so its parent and its paragraphs were not judged")
+        // Ids that read like the place of another entry do not name two entries alike.
+        try expect(Case("ids that read like places", 6, starts: [1, 4]) { $0.paragraph(0, ["id": "paragraph 2"]); $0.paragraph(1, ["id": 7]) },
+                   [("S5", "paragraph 1", "the paragraph list is not usable"), ("S5", "paragraph 2", "finding")], unitType: "paragraph")
         // The paragraph without a usable head counts as the root of section b, so S5 says nothing of the section itself.
         let bad = Case("a head that is not usable", 6, starts: [1, 2, 4, 5]) {
             $0.structure["sections"] = sections; $0.paragraph(2, ["head": "p-9"]); $0.paragraph(3, ["head": "p-3"])
@@ -200,10 +207,14 @@ struct StructureReportTests {
         try expect(bad, [("S5", "a", "examined"), ("S5", "b", "its paragraph `p-3` has a head that is not usable")], unitType: "section")
         try expect(bad, [("S5", "p-1", "examined"), ("S5", "p-3", "finding"), ("S5", "p-4", "paragraph `p-3` of its section has a head"), ("S7", "p-1", "nothing"),
                          ("S7", "p-2", "examined"), ("S7", "p-3", "its head is not usable (S5)"), ("S7", "p-4", "paragraph `p-3` has a head that is not usable")], unitType: "paragraph")
-        try expect(Case("an abstract", 6, starts: [1, 4]) {
+        let abstract = Case("an abstract", 6, starts: [1, 4]) {
             $0.structure["sections"] = [Case.section("a", 1, role: "abstract"), Case.section("b", 4)]; $0.paragraph(1, ["head": nil, "relation": nil])
             $0.record(1, ["opens": opens("c-1", "setup")]); $0.record(2, ["opens": 7]); $0.record(3, ["opens": [7]]); $0.record(4, ["opens": opens("c-1", "setup")])
-        }, [("S5", Self.id(1), "finding"), ("S5", Self.id(2), "its `opens` is not a list"), ("S5", Self.id(3), "no item of its `opens` is an object"), ("S5", Self.id(4), "nothing"),
+        }
+        // The finding of a proposition whose `opens` was read is its only one.
+        #expect(try abstract.report().report.block("S5").findings.map { "\($0.unit) \($0.message)" }
+                == ["\(Self.id(1)) opens `c-1` inside the abstract; the abstract opens no commitments"])
+        try expect(abstract, [("S5", Self.id(1), "finding"), ("S5", Self.id(2), "its `opens` is not a list"), ("S5", Self.id(3), "no item of its `opens` is an object"), ("S5", Self.id(4), "nothing"),
             ("S4", Self.id(2), "its `opens` is not a list (S3)"), ("S4", Self.id(3), "an item of its `opens` has no valid id and kind (S3)"),
             ("S6", Self.id(4), "the id of its commitment `c-1` is used before (S3)"), ("S4", Self.id(5), "nothing")])
     }

@@ -6,8 +6,9 @@ import Testing
 /// `allowed-tools` restricts nothing, so these tests hold what a skill asks for in advance and not
 /// what it can do.
 struct SkillPermissionsTests {
-    /// The tools that no skill lists: those that write a file directly or start an agent.
-    static let asked: Set<String> = ["Write", "Edit", "Agent"]
+    /// The tools that no skill lists: those that write a file directly or start an agent. `Task` is
+    /// the former name of `Agent`.
+    static let asked: Set<String> = ["Write", "Edit", "NotebookEdit", "MultiEdit", "Agent", "Task"]
 
     /// The tools of `asked` that the `allowed-tools` of `text` name, also with a pattern in
     /// parentheses. Claude Code reads a YAML list or one line, separated by spaces or commas.
@@ -25,6 +26,7 @@ struct SkillPermissionsTests {
         ("allowed-tools: Read, Edit", ["Edit"]),
         ("allowed-tools: Read Write", ["Write"]),
         ("allowed-tools: [Read, Agent]", ["Agent"]),
+        ("allowed-tools: NotebookEdit, MultiEdit, Task", ["NotebookEdit", "MultiEdit", "Task"]),
         ("allowed-tools:\n  - Bash(git log -- Write)\n  - TaskCreate", []),
         ("description: uses Write", []),
     ])

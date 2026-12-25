@@ -387,8 +387,8 @@ history and the issues they name.
   whose permission settings ask before a file is written now asks for each file that a skill writes with
   those tools, on top of the skill's own confirmation. A run with nobody to answer, such as
   `claude -p`, refuses such a write instead of asking: allow `Write` and `Edit` in the permission
-  settings before the run. The skills still list `Bash`, and a Bash command can write files, so this narrows
-  what runs without a question and blocks no write.
+  settings before the run. Most of the skills still list `Bash`, and a Bash command can write files, so this
+  narrows what runs without a question and blocks no write.
 - `docs/OUTLINE.md` says how an outline and a flow of one article stand to each other, and
   `docs/OBLIGATIONS.md` how the kinds of finding of `flow-reader` stand to the groups of the obligations (#142).
 - `prop-approve` says beside a section whose paragraphs do not carry it, or that has no paragraph, that an

@@ -50,7 +50,7 @@ Every unit of the input is in exactly one of the three.
   This is no proof that the criterion holds: a check can be weaker than its criterion.
 - `nothing_to_compare`: the rule read the unit and its criterion asks nothing of it. A proposition that
   cites nothing has no citation to judge, and a proposition of an introduction is not one of a method
-  section. No one has to look at it again for this rule.
+  section. No one has to look at it again for this rule, unless `scope` names something that was not read.
 - `skipped`: the rule passed over the unit, because something it needs is missing, cannot be read or is
   ambiguous, or because the proposition is retired. Nothing is known about it. A unit that is not retired
   has to be put in order or read by a person.
@@ -58,7 +58,8 @@ Every unit of the input is in exactly one of the three.
 A rule sometimes judges a part of a unit: an article with a file that the tool does not follow, a
 proposition with two citations of which one names nothing. The unit is then in `examined`, and a finding of
 severity `warning` that begins with `not judged`, `not compared` or `not read` names each part that was left.
-Such a warning can be one that the command does not print.
+Such a warning can be one that the command does not print. What was left out alike for every unit that the
+rule examined stands once in `scope`: for `overlap`, the propositions that none of them was compared with.
 
 A finding is always on a unit in `examined`. The severity is what the check says of it: `error` when the
 criterion is broken, `warning` when a reader has to decide, `info` when it is listed and no more. What it

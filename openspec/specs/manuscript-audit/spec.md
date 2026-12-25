@@ -269,8 +269,8 @@ The code pass (rule R3) is written twice until `run-audit.sh` calls a published 
 These are the differences, and the list is closed:
 
 1. The names that one script defines and no document mentions are listed in the order of their characters. The Python script takes them from a set, so that their order there changes from run to run. The scripts themselves are in the same order in both.
-2. The Swift command reads a script by its tokens and its indentation, and Python with its whole grammar. The names of a script without a syntax error are the same. An error in a string, a number, a bracket or the indentation, two values side by side (`print "x"`), and an operator with no value before it (a mark that a merge left) are seen by both; the words after the line number differ, and so can the line. An error that only the grammar shows is not seen by the Swift command, which then takes the names of that script; Python warns and takes none.
-3. A script that Python before 3.12 refuses because an expression inside an f-string holds the quote of the f-string is read by the Swift command.
+2. The Swift command reads a script by its tokens and its indentation, and Python with its whole grammar. The names of a script without a syntax error are the same. An error in a bracket or the indentation, a string that does not end, two values side by side (`print "x"`), and an operator with no value before it (a mark that a merge left) are seen by both, and so are some errors in a number (`0777`, `10L`) and in an f-string; the words after the line number differ, and so can the line. Every other error in a number or a string (`1__0`, `"\x1"`, `b"é"`, `f'{}'`) and an error that only the grammar shows are not seen by the Swift command, which then takes the names of that script; Python warns and takes none.
+3. A script whose syntax is newer than the Python that runs the script is refused there and read by the Swift command: an expression inside an f-string that holds the quote of the f-string or a backslash (Python 3.12), `t'…'` (3.14), and `lazy import` (3.15).
 4. Python writes its own warnings about a script on standard error, such as one for `"\d"`; the Swift command writes none.
 5. Of the encodings a script can declare, the Swift command knows UTF-8, ASCII, Latin-1 and Latin-2, the Windows code pages 1250 to 1254, Shift JIS, EUC-JP, ISO-2022-JP and Mac Roman. One it does not know stops it, as one that Python does not know, or that is no encoding of text, stops the script; the reason after the name of the file can differ.
 6. With `--report-format json`, `tool` and `version` name the Swift command and its version, as in the other two audits, and the output ends with a line end.
@@ -297,7 +297,7 @@ These are the differences, and the list is closed:
 
 - **GIVEN** scripts with definitions inside others, several targets of one assignment, imports with other names, lambdas, f-strings inside f-strings, statements over several lines, words that are names elsewhere, and sixteen kinds of error; the scripts of this repository; and five packages of Python's standard library
 - **WHEN** the Swift command and Python's parser read each
-- **THEN** both find the same names, or both find an error; for `a = f(b=1, 2)`, whose error only the grammar shows, the Swift command finds `a`
+- **THEN** both find the same names, or both find an error; for `a = f(b=1, 2)`, whose error only the grammar shows, the Swift command finds `a`; and it finds `a`, `d`, `g` and `h` in `lazy import a.b, c as d` and `lazy from ...e import f as g, h`
 
 ---
 ### Requirement: The code pass reports what it compared

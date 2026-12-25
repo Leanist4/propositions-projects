@@ -311,10 +311,15 @@ struct PythonCode {
         for part in tokens.split(whereSeparator: { $0.symbol(";") }) { topLevel(Array(part)) }
     }
 
+    /// `lazy import a` and `lazy from a import b`, which Python has from 3.15 on; elsewhere `lazy` is a name.
+    private static func isLazyImport(_ tokens: [Token]) -> Bool {
+        tokens.count > 1 && tokens[0].kind == .name && tokens[0].text == "lazy" && tokens[1].kind == .name && ["import", "from"].contains(tokens[1].text)
+    }
+
     /// Two values side by side, or an operator with no value before it, as `print "x"` of Python 2, a mark
     /// that a merge left behind, or a word of prose.
     private func checkValues(_ tokens: [Token]) throws(SyntaxProblem) {
-        if tokens[0].text == "from" { return }  // `from ...a import b`
+        if (Self.isLazyImport(tokens) ? tokens[1] : tokens[0]).text == "from" { return }  // `from ...a import b`
         var before: Token?
         for (index, token) in tokens.enumerated() {
             let previous = before
@@ -333,7 +338,8 @@ struct PythonCode {
         }
     }
 
-    private mutating func topLevel(_ tokens: [Token]) {
+    private mutating func topLevel(_ statement: [Token]) {
+        let tokens = Self.isLazyImport(statement) ? Array(statement.dropFirst()) : statement
         guard let first = tokens.first else { return }
         if first.kind == .name, first.text == "import" || first.text == "from" { imports(tokens); return }
         var depth = 0, start = 0
