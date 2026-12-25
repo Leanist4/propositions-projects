@@ -1,0 +1,3 @@
+- [x] 1. `--copies` and `--list`
+- [x] 2. The question whether the tool is used, and the three calls, in the shared file; the launcher in the five readers
+- [x] 3. Tests that compare the two, and the Swift rule's exception 4 brought up to date

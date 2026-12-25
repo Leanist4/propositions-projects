@@ -42,6 +42,18 @@ A record and a point keep their `id` when their content changes and when they mo
 or point, a replacement included, gets an `id` that is in neither outline file and in no
 approval record ("Ids are stable", under "revise").
 
+## The plugin's tool
+
+The shared file runs three of its checks with the plugin's command-line tool where that is
+installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+data directory, which only this text receives. Put these two lines before the shared file's lines in
+every Bash call that uses `CLI`:
+
+```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
+CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
+```
+
 ## The sections to follow
 
 Follow these sections of the shared file, without restating their steps here:
@@ -52,6 +64,7 @@ Follow these sections of the shared file, without restating their steps here:
   that begin every call";
 - "revise", with the two steps of "draft" it refers to: step 2, for a file the author points to,
   and step 3, for what comes first;
+- "The plugin's tool, for three of the checks";
 - after the edits, the checks that "revise" runs: "The write check", "Locators: do they
   resolve" and "References to another outline: do they resolve";
 - then "status" as a whole (its write check on both files, then its two commands), to say which

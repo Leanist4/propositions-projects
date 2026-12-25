@@ -412,11 +412,22 @@ section file and paragraph file, in a git repository, and not a ledger.
 Follow these sections of the shared file, without restating their steps here: "What the outline
 actions write" and "What this skill keeps, and what it does not"; "How commands are run";
 "Resolve paths", with "The root is the repository of the outline directory" and "The lines that
-begin every call"; "The write check"; "Locators: do they resolve"; "References to another
+begin every call"; "The plugin's tool, for three of the checks";
+"The write check"; "Locators: do they resolve"; "References to another
 outline: do they resolve"; "check", with the section file and the paragraph file themselves
 (`"$SEC"` and `"$PAR"`); the rule in step 4 of "approve" for showing what a finding takes from
 the agent's report or from a record (the fenced code block, and control characters written as
 code points), which holds also when check is run on its own; and "Hard rules".
+
+The shared file runs three of its checks with the plugin's command-line tool where that is
+installed ("The plugin's tool, for three of the checks"). The call of the launcher names the plugin's
+data directory, which only this text receives. Put these two lines before the shared file's lines in
+every Bash call that uses `CLI`:
+
+```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
+CLI=(bash "$PLUGIN_ROOT/hooks/run-cli.sh" "${CLAUDE_PLUGIN_DATA}")
+```
 
 The output is that of the check action: the findings of eight kinds, each with the section
 it concerns. The sixth kind is established by the commands. The other seven are judged by the

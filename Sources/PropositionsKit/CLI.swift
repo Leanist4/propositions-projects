@@ -85,7 +85,7 @@ public enum PropositionsCLI {
                                        workingDirectory: workingDirectory)
             }
             if let check = command as? OutlineCheckOptions {
-                return OutlineRun.check(directory: check.directory, workingDirectory: workingDirectory)
+                return OutlineRun.check(directory: check.directory, copies: check.copies, workingDirectory: workingDirectory)
             }
             if let length = command as? OutlineLengthOptions {
                 return OutlineLengthRun.run(directory: length.directory, jsonl: length.jsonl, tex: length.tex, written: length.written, workingDirectory: workingDirectory)
@@ -109,7 +109,7 @@ public enum PropositionsCLI {
             }
             if let locators = command as? OutlineLocatorsOptions {
                 return OutlineRun.locators(
-                    directory: locators.directory, root: locators.root, workingDirectory: workingDirectory)
+                    directory: locators.directory, copies: locators.copies, root: locators.root, list: locators.list, workingDirectory: workingDirectory)
             }
             if let renumber = command as? FlowRenumberOptions {
                 return FlowRun.renumber(directory: renumber.directory, write: renumber.write, all: renumber.all, workingDirectory: workingDirectory)
@@ -680,7 +680,7 @@ struct AuditCitationsOptions: ParsableCommand {
 struct OutlineOptions: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "outline",
-        abstract: "Mechanical checks for the three files of an article outline.",
+        abstract: "Mechanical checks for the files of an article outline.",
         subcommands: [OutlineCheckOptions.self, OutlineStatusOptions.self, OutlineLocatorsOptions.self, OutlineTraceOptions.self, OutlineLengthOptions.self, OutlineShowOptions.self, OutlineReorderOptions.self])
 }
 
@@ -689,7 +689,7 @@ struct OutlineCheckOptions: ParsableCommand {
         commandName: "check",
         abstract: "Check the format of the outline files in a directory.",
         discussion: """
-            Reports what can be decided from the three files alone: lines that are not JSON \
+            Reports what can be decided from the files alone: lines that are not JSON \
             objects, keys written twice, required keys and their types, ids, the order of the \
             paragraph records, parent and uses, and the shape of locators. It does not resolve a \
             locator and does not judge a sentence.
@@ -699,6 +699,9 @@ struct OutlineCheckOptions: ParsableCommand {
 
     @Argument(help: "The directory that holds the outline files.")
     var directory: String
+
+    @Option(help: "The directory with shown-sections.jsonl, shown-paragraphs.jsonl and shown-choices.jsonl, the copies kept for an approval. They are read in place of the files of the outline.")
+    var copies: String?
 }
 
 struct OutlineLengthOptions: ParsableCommand {
@@ -788,7 +791,7 @@ struct OutlineStatusOptions: ParsableCommand {
             Prints one line for each section, one for the order of sections, one for the sections \
             removed since their approval, one for the paragraph records that name no section, \
             two counts, one for the sections that carry unread (included files that were not read), \
-            and `ok status`. Records are compared as JSON values.
+            one for the groups of paragraphs that wait for a choice, and `ok status`. Records are compared as JSON values.
             Exit codes: 0 the status was printed; 2 a file is missing, a line is not a record, or \
             an argument is wrong.
             """)
@@ -814,6 +817,12 @@ struct OutlineLocatorsOptions: ParsableCommand {
 
     @Option(help: "The root of the repository, from which a locator's file is written.")
     var root: String
+
+    @Option(help: "The directory with shown-sections.jsonl, shown-paragraphs.jsonl and shown-choices.jsonl, the copies kept for an approval. They are read in place of the files of the outline.")
+    var copies: String?
+
+    @Option(help: "Write the files that were read there, one JSON object a line: the name the locators give (file) and the real path (path).")
+    var list: String?
 }
 
 struct FlowOptions: ParsableCommand {
