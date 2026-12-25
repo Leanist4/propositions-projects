@@ -237,8 +237,9 @@ manuscript-tools/
 ```
 
 Anything a shipped skill links to has to live **inside** the plugin that ships the skill
-(`plugins/propositions/`, `plugins/flow/`, …) — that is what an installer receives. `docs/SCHEMA.md` stays at the repository root deliberately: the
-schema contract travels with each manuscript's ledger, so the plugin vendors no copy.
+(`plugins/propositions/`, `plugins/flow/`, …) — that is what an installer receives. `docs/SCHEMA.md` at the repository root is the
+canonical schema contract, and `plugins/propositions/docs/SCHEMA.md` is a copy with the same bytes, because
+`prop-onboard` copies it into a new ledger; a test compares the two. Change both in one commit.
 
 ## Compatibility
 

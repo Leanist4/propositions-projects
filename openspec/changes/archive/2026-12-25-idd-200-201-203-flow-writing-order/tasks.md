@@ -1,0 +1,2 @@
+- [x] 1. The README and the purpose
+- [x] 2. The checks fold white space and skip headings, with a test of each

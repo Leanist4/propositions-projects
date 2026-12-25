@@ -1,0 +1,4 @@
+- [x] 1. Tests for an empty file, two ids that look alike and the writing of the bytes
+- [x] 2. Compare ids by their bytes
+- [x] 3. The specification and the help texts
+- [x] 4. The table of refusals in `design.md`

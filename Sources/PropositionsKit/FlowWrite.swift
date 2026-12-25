@@ -95,8 +95,10 @@ enum FlowRenumberWrite {
     /// the bits it then has are read back. The bytes are handed to the system to be written
     /// before the function returns; that does not say that they have reached the disk. `sync`
     /// hands an open file to the system and says whether the system took it, and `shut` closes it
-    /// and says whether that was done; a test gives its own.
-    static func create(_ path: String, _ data: Data, mode: mode_t?, sync: (Int32) -> Bool = { fsync($0) == 0 },
+    /// and says whether that was done; `put` writes bytes to it as `write(2)` does. A test gives its own.
+    static func create(_ path: String, _ data: Data, mode: mode_t?,
+                       put: (Int32, UnsafeRawPointer, Int) -> Int = { Darwin.write($0, $1, $2) },
+                       sync: (Int32) -> Bool = { fsync($0) == 0 },
                        shut: (Int32) -> Bool = { close($0) == 0 }) -> FlowCreated {
         // The system takes the bits of the process mask away from the ones asked for here.
         let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode.map { $0 & 0o777 } ?? 0o666)
@@ -104,7 +106,7 @@ enum FlowRenumberWrite {
         var done = data.withUnsafeBytes { buffer -> Bool in
             var offset = 0
             while offset < buffer.count {
-                let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
+                let count = put(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
                 // A write that takes no byte does not go on: the file is not whole.
                 if count <= 0 {
                     if count < 0, errno == EINTR { continue }
