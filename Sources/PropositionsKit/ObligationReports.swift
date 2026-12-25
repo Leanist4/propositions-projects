@@ -37,6 +37,7 @@ extension CheckReport {
                       rule.notRun = try item["not_run"].map { try word($0, "not_run") }
                       return rule
                   })
+        self.version = try word(value["version"], "the version of the tool")
         if let problem = problems.first { throw Unreadable(reason: problem) }
     }
 }
@@ -74,17 +75,21 @@ struct ObligationReports {
         let vocabulary = vocabulary.map(CheckReport.digest)
         given = reports.map { path, report in
             let places = report.inputs.map { ObligationArticle.place(PythonFiles.url($0.path, workingDirectory)) }
-            let problem = ObligationReports.problem(report, article, vocabulary: vocabulary, codeRoot: codeRoot, manuscriptRoot: manuscriptRoot, files: files,
+            let problem = ObligationReports.problem(report, places, article, vocabulary: vocabulary, codeRoot: codeRoot, manuscriptRoot: manuscriptRoot, files: files,
                                                     workingDirectory: workingDirectory)
             return Given(path: path, report: report, problem: problem, places: places)
         }
     }
 
     /// The first reason for which a report does not count.
-    private static func problem(_ report: CheckReport, _ article: ObligationArticle, vocabulary: String?, codeRoot: String?, manuscriptRoot: String,
+    private static func problem(_ report: CheckReport, _ places: [String], _ article: ObligationArticle, vocabulary: String?, codeRoot: String?, manuscriptRoot: String,
                                 files: FilesRead, workingDirectory: URL) -> String? {
         guard let command = ObligationChecks.commands.first(where: { $0.name == report.command }) else {
             return "no entry of the table is decided by this command"
+        }
+        // A rule of an earlier version may have asked for less, or have read less.
+        if report.version != PropositionsVersion.current {
+            return "version \(CiteOrder.visible(report.version)) of the tool wrote it, and this is \(PropositionsVersion.current): run the check again"
         }
         if report.inputs.isEmpty { return "the run stopped before it judged anything: \(report.rules.lazy.compactMap(\.notRun).first ?? "it lists no file")" }
         if let key = report.mode.keys.sorted().first(where: { !command.modes.contains($0) }) {
@@ -97,7 +102,9 @@ struct ObligationReports {
             }
             if CheckReport.digest(data) != input.sha256 { return "\(shown) has changed since" }
         }
-        let judged = Set(report.inputs.map(\.sha256))
+        // The files are the article's own by their place. A copy with the same bytes has other files beside it:
+        // another bibliography, other artifacts.
+        let judged = Set(places), copies = Set(report.inputs.map(\.sha256))
         for need in command.needs {
             let needed: [ObligationArticle.File], what: String
             switch need {
@@ -111,13 +118,22 @@ struct ObligationReports {
             case .tree: (needed, what) = (article.tree.map(\.file), "a file of the manuscript")
             }
             if needed.isEmpty, need != .meta { return "the article has no such file now: \(what)" }
-            if let file = needed.first(where: { !judged.contains($0.sha256) }) { return "it did not judge \(CiteOrder.visible(file.shown)), \(what)" }
+            if let file = needed.first(where: { !judged.contains($0.place) }) {
+                return copies.contains(file.sha256) ? "it judged a copy of \(CiteOrder.visible(file.shown)), \(what), and not the file itself"
+                    : "it did not judge \(CiteOrder.visible(file.shown)), \(what)"
+            }
         }
-        let own = Set(article.files.map(\.sha256)), others = report.inputs.filter { !own.contains($0.sha256) }
+        let own = Set(article.files.map(\.place)), others = zip(report.inputs, places).filter { !own.contains($0.1) }.map { $0.0 }
         if !command.readsOthers, let other = others.first { return "it judged \(CiteOrder.visible(other.path)), which is no file of this article" }
         // S9 judges by the vocabulary, a file of the plugin like the table.
         if report.command == "validate structure", let other = others.first(where: { $0.sha256 != vocabulary }) {
             return "it judged \(CiteOrder.visible(other.path)), which is not the vocabulary beside the table"
+        }
+        // Without --main the coverage check takes the locations of the ledger from the directory of the file it reads.
+        if report.command == "validate coverage" {
+            let main = article.tree[0].file, texts = Set(article.tree.map(\.file.place))
+            let from = report.mode["main"].map { ObligationArticle.place(PythonFiles.url($0, workingDirectory)) } ?? places.first { texts.contains($0) }
+            if from != main.place { return "it did not take \(CiteOrder.visible(main.shown)) for the main file, which --main names" }
         }
         if report.command == "audit code" {
             // A script or a document that is new changes no file that the report lists.
@@ -137,6 +153,7 @@ struct ObligationReports {
 
     /// Why nothing is known from a command, for the units of its checks.
     func absence(of command: String) -> String {
+        if !counting(command).isEmpty { return "the report of `propositions \(command)` that counts does not have the rule" }
         let refused = given.filter { $0.report.command == command }.compactMap { item in item.problem.map { "\(CiteOrder.visible(item.path)): \($0)" } }
         return refused.isEmpty ? "no report of `propositions \(command)` was given" : "no report of `propositions \(command)` counts: \(refused.joined(separator: "; "))"
     }

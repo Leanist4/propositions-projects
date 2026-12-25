@@ -11,7 +11,7 @@ The rules that turn the reports of the checks and the verification records into 
 `propositions obligations` SHALL compute, for each entry of the obligations table and each of its units, one of the outcomes `not_applicable`, `passed`, `failed` and `unverified`, as the specification `article-obligations` defines them. It SHALL run no check and write no file. It takes:
 
 - `--jsonl`, the ledger, and `--tex`, the main file of the manuscript;
-- `--structure`, `--discourse` and `--records`, the sidecars. One that is not given is the file of the usual name beside the ledger, when it is there. `_meta.json` is the one beside the ledger;
+- `--structure`, `--discourse` and `--records`, the sidecars. One that is not given is the file of the usual name beside the ledger, when it is there. `_meta.json` is the one beside the ledger. A link that leads to nothing is a file that cannot be read, not one that is missing;
 - `--table`, the obligations table, which has to be given because it is a file of the plugin;
 - `--report`, one or more files that checks wrote (specification `check-report`);
 - `--code-root` and `--manuscript-root`, the directories that `audit code` was given;
@@ -60,14 +60,14 @@ The units SHALL be those of the specification `article-obligations`: each propos
 
 A report SHALL count when all of the following hold. Otherwise none of its rules decides anything, and the command prints the first reason.
 
-1. Its command is one that a check of the table names, and the run judged something.
-2. Its `mode` holds nothing but these: `strict` of `validate ledger`; `lines` of `validate coverage`; `tex` of `ledger-order`; `discourse` and `structure` of `cite-order`; `latex-source-root` of `audit code`. So a run with `--partial` does not count.
+1. Its command is one that a check of the table names, its `version` is that of the tool that reads it, because a rule of another version may have asked for less, and the run judged something.
+2. Its `mode` holds nothing but these: `strict` of `validate ledger`; `lines` and `main` of `validate coverage`; `tex` of `ledger-order`; `discourse` and `structure` of `cite-order`; `latex-source-root` of `audit code`. So a run with `--partial` does not count.
 3. Each file under `inputs`, found from the working directory, can be read and has the digest that the report gives.
-4. Files with the digests of these are among them: the ledger, for every command that reads one; `_meta.json`, for `validate ledger`, when the ledger has one; the structure file and the discourse file, for `validate structure`; the structure file, for `placement`; the records, for `validate verification`; and every file of the input tree, for a command that reads the manuscript. For `audit code` the main file is enough. For `validate coverage` see the requirement on lines.
-5. Every other file under `inputs` is one of the article, except for the commands that read others: `validate structure`, `validate verification`, `audit citations`, `audit code` and `revise check`. The other file of `validate structure` is the vocabulary, and SHALL be the one beside the table.
+4. These files are among them, by the place that each path leads to and not by the digest alone, because a copy with the same bytes has another bibliography and other artifacts beside it: the ledger, for every command that reads one; `_meta.json`, for `validate ledger`, when the ledger has one; the structure file and the discourse file, for `validate structure`; the structure file, for `placement`; the records, for `validate verification`; and every file of the input tree, for a command that reads the manuscript. For `audit code` the main file is enough. For `validate coverage` see the requirement on lines; a run on an included file has to name the main file with `--main`, because the locations of the ledger are taken from its directory.
+5. Every other file under `inputs` is one of the article, by its place too, except for the commands that read others: `validate structure`, `validate verification`, `audit citations`, `audit code` and `revise check`. The other file of `validate structure` is the vocabulary, and SHALL be the one beside the table.
 6. For `audit code`, `--code-root` was given, and the Python files and Markdown documents of the report are those that are there now. A new script changes no file that the report lists.
 
-The rules of all reports that count are taken together: a unit is looked at when one of them has it under `examined`, or under `nothing_to_compare` in a rule whose `scope` has no phrase that begins with `not read`, and a finding of any of them counts. Nothing else of `scope` decides an outcome: what a rule left out of a unit that it examined is a warning on that unit.
+The rules of all reports that count are taken together: a unit is looked at when one of them has it under `examined`, or under `nothing_to_compare` in a rule whose `scope` has no phrase that begins with `not read`, and a finding of any of them counts. Nothing else of `scope` decides an outcome. What a rule left out of a unit that it examined is mostly a warning on that unit; a few rules name it in `scope` alone, such as a citation command that no keys follow beside one that was read, and there it changes no outcome.
 
 #### Scenario: A file is changed after the runs
 
@@ -81,9 +81,9 @@ The rules of all reports that count are taken together: a unit is looked at when
 
 ##### Example: runs that asked for less or judged something else
 
-- **GIVEN** reports of `validate structure --partial`, `ledger-order` without `--tex`, `placeholders` on an older copy of the manuscript, `cite-order` with the discourse file of another article, and `audit code --fyi-min-length 30`
+- **GIVEN** reports of `validate structure --partial`, `ledger-order` without `--tex`, `placeholders` on an older copy of the manuscript, `audit citations` on a copy with the same bytes, `validate coverage` on an included file without `--main`, `cite-order` with the discourse file of another article, `audit code --fyi-min-length 30`, and one that another version of the tool wrote
 - **WHEN** the command is given each
-- **THEN** none counts, and the reason names the option or the file
+- **THEN** none counts, and the reason names the option, the file or the version
 
 ##### Example: nothing to compare, and something that was not read
 
@@ -123,11 +123,11 @@ A finding counts for the only entry that names its check, whether or not the ent
 | | any other | the entry on the plans |
 | `audit:R2` | one of the rule `R2` | the entry on leaked labels |
 | | an `info` of `R2-bis` | the entry on uncited bibliography entries |
-| | any other of `R2-bis` | the entry on cited keys |
+| | any other of `R2-bis`, unless it says that something was not read | the entry on cited keys |
 | `audit:R3` | one on a name that the code defines | the entry on names the documents mention |
 | | any other, a document that names a label of the manuscript included | the entry on names the code defines |
 
-A finding that no row takes, such as a warning that a part of a unit was not judged, SHALL count for every entry of its check.
+A finding that no row takes, such as a warning that a part of a unit was not judged, SHALL count for every entry of its check. So SHALL a finding that begins with `not read:` or with `no name taken from`, whatever its row: a file that the check left out could hold something for each of the entries. Of `audit:R2` it counts for the entries of its rule.
 
 Under an entry whose unit is `article`, every finding counts for the article, and every unit of the rule has to have been looked at; the entry on retirements asks about the propositions with a `retired` block alone. Under an entry whose unit is `proposition`, a finding counts for the proposition it is on. A finding on anything else (a retired proposition, a proposition to which the entry does not apply, a record, a section, a paragraph) counts for the article, which is then one more unit of that entry, and so does a unit of such a kind that the rule skipped. A problem of a paragraph that the report also has on propositions counts for these alone.
 
@@ -166,6 +166,8 @@ Under an entry whose unit is `article`, every finding counts for the article, an
 
 The entry whose check is `coverage:text` SHALL be `passed` only when, for each file of the input tree, every line of the body that is not blank lies in a paragraph that a report which counts has under `examined` or `nothing_to_compare`. The body of the main file is what stands between `\begin{document}` and `\end{document}`; every line of another file is of the body. Several runs on parts of a file count together. An uncovered run outside the body is no finding for the entry.
 
+What a command names that brings in a file outside the input tree (`\subfile`, `\import` and the others that `placeholders` reports) is text of the article that no run covers. While there is one, this entry and the one whose check is `ledger:R1.5` SHALL be `unverified`, with the command and its line as the reason.
+
 #### Scenario: A run on a part of the text
 
 - **WHEN** the coverage check ran on the first ten lines and found nothing
@@ -177,11 +179,17 @@ The entry whose check is `coverage:text` SHALL be `passed` only when, for each f
 - **WHEN** the command is given both reports
 - **THEN** the entry is `passed`; and with a second file that the main file inputs and no run covers it is `unverified`
 
+##### Example: a file outside the input tree
+
+- **GIVEN** a manuscript whose main file has `\subfile{two}`, with runs that cover every line of the main file
+- **WHEN** the command is given the reports
+- **THEN** the entries on uncovered text and on sections without a proposition are `unverified`, and the reason names `\subfile{two}` and its line
+
 ### Requirement: A judgement settles a warning
 
 A verification record with `judges` SHALL judge a finding when `check` is the id of the check in the obligations table and `finding` is its message. When the finding is on a proposition, `prop_id` is its id; a proposition that its id does not single out cannot be judged. When it is on anything else, `prop_id` may be any proposition.
 
-Judgements count by the rule "Which verdict counts" of the specification `verification-records`. One that is `refuted` or `partial` stands, whoever made it, and the warning is right. Otherwise the warning is set aside when a `supported` judgement shows that it was made on the present version (each of its `inputs` is as it was read, its proposition among them, and, when the finding is on anything but a proposition, a file among them), and it is by a person (`human`), or it is by `proofread` and another one by `cross_model`, both of which name their model and the second a model that made none of the first. In every other case the warning has not been judged. So it is when a line of the records has an error and may hold a judgement on it, and while a `refuted` or `partial` judgement of any method is out of date and not settled in the sense of "Which verdict counts": nothing shows that what was found wrong was read again.
+Judgements count by the rule "Which verdict counts" of the specification `verification-records`. One that is `refuted` or `partial` stands, whoever made it, and the warning is right. Otherwise the warning is set aside when a `supported` judgement shows that it was made on the present version (each of its `inputs` is as it was read, its proposition among them, and, when the finding is on anything but a proposition, a file among them, and each file of the article that the finding names), and it is by a person (`human`), or it is by `proofread` and another one by `cross_model`, both of which name their model and the second a model that made none of the first; two names that differ in letter case, spaces and marks alone are one model. In every other case the warning has not been judged. So it is when a line of the records has an error and may hold a judgement on it, and while a `refuted` or `partial` judgement of any method is out of date and not settled in the sense of "Which verdict counts": nothing shows that what was found wrong was read again.
 
 #### Scenario: The warning is judged to be right
 
@@ -209,7 +217,7 @@ For an entry that lists methods, the verdicts that count are those of these meth
 3. `passed`: for each of the methods there is a `supported` record that settles the check, and when both `proofread` and `cross_model` are listed, one of each by two different models.
 4. `unverified` otherwise, with the reason for each method.
 
-A `supported` record settles a check when each of its `inputs` is as it was read, the proposition among them; when, for `proofread:L4`, each id in the proposition's `cites` is among them as `cited_proposition`; when, for `proofread:E1` to `proofread:E7`, at least one `artifact` is among them; and when, under an entry that lists both methods, it names its model and is not a `cross_model` record by the model of a first reading.
+A `supported` record settles a check when each of its `inputs` is as it was read, the proposition among them; when, for `proofread:L4`, each id in the proposition's `cites` is among them as `cited_proposition`; when, for `proofread:E1` to `proofread:E7`, at least one `artifact` is among them and so is each file that the proposition's `artifacts` name (the path of the input ends in the path of the artifact, because the ledger does not say from which directory it writes these); and when, under an entry that lists both methods, it names its model and is not a `cross_model` record by the model of a first reading.
 
 An entry verified by methods has no unit but its propositions. A verdict on a retired proposition, or on one to which the entry does not apply, changes no outcome of it.
 
@@ -223,6 +231,12 @@ An entry verified by methods has no unit but its propositions. A verdict on a re
 - **GIVEN** a `proofread` and a `cross_model` record that support L1 to L5 of a proposition that cites one other
 - **WHEN** the second record has no `inputs`; names the model of the first; the first names no model; the first does not name the cited proposition; or the proposition is changed afterwards
 - **THEN** the entry whose check is `proofread:L4` is `unverified` each time, with that reason; and without the cited proposition among the inputs the entry whose check is `proofread:L1` is `passed`
+
+##### Example: an artifact that a reading left out
+
+- **GIVEN** a proposition whose `artifacts` name `code/fit.py` and `table.csv`, and two favourable readings of E1 to E7 that list the script alone
+- **WHEN** the command runs
+- **THEN** the entry whose check is `proofread:E1` is `unverified`, and the reason names `table.csv`; without `table.csv` among the artifacts it is `passed`
 
 ##### Example: a refutation of an earlier version
 

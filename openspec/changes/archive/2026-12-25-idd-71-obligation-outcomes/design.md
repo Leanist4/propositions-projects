@@ -62,11 +62,11 @@ A rule that has nothing to compare settles the unit, except where its `scope` sa
 
 ### What a favourable record has to have read
 
-`verification-records` calls a record current when its inputs have not changed and the proposition is among them. For two kinds of checks that is not enough to see a change of what the proposition was compared with, so the rule asks for more: L4 is about the cited propositions, and the empirical layers about an artifact. `propositions records proofread` writes the first by itself and the second with `--artifact-root` or `--input`.
+`verification-records` calls a record current when its inputs have not changed and the proposition is among them. For two kinds of checks that is not enough to see a change of what the proposition was compared with, so the rule asks for more: L4 is about the cited propositions, and the empirical layers about the artifacts that the proposition names. `propositions records proofread` writes the first by itself and the second with `--artifact-root` or `--input`.
 
 ### The coverage check and the body
 
-The severity `error` of the coverage check is taken as a warning, as the last text version of the rules had it: every manuscript has uncovered runs, such as the bibliography, and an error could never be set aside. The report is asked for each line of the body, since a run names the lines it was given.
+The severity `error` of the coverage check is taken as a warning, as the last text version of the rules had it: every manuscript has uncovered runs, such as the bibliography, and an error could never be set aside. The report is asked for each line of the body, since a run names the lines it was given. A file that `\subfile` or `\import` brings in is outside the input tree, and so outside every run: the entry stays open while there is one, since a judgement that `placeholders` asks for says nothing about its text.
 
 ### A second file reader for the table was not written
 

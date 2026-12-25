@@ -228,7 +228,11 @@ is `supported` it stands, but nothing shows it to be about the present version.
 
 A `cross_model` record is a second reading of the checks it `covers`, and has to
 come from another model. The validator reports one whose `reader.model` is that
-of a `proofread` record on the same proposition and a shared check. A
+of a `proofread` record on the same proposition and a shared check. Write the
+identifier of the model as its API has it, such as `claude-opus-5-6`, and the
+same for every record: `propositions obligations` takes two names that differ only
+in letter case, spaces and marks for one model, and cannot see that two other
+names are one. A
 `cross_model` record that names no model cannot be compared; the report of the
 run says so.
 

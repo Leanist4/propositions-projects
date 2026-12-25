@@ -109,7 +109,7 @@ extension ObligationOutcomes {
 
         /// The findings that count for the entry: those it takes, and those that no entry of the check takes.
         private func counts(_ placed: Placed, for entry: ObligationTable.Entry) -> Bool {
-            guard let route = ObligationChecks.route(entry) else { return true }
+            guard let route = ObligationChecks.route(entry), !placed.located.isUnread else { return true }
             func takes(_ route: ObligationChecks.Route) -> Bool {
                 (route.rules?.contains(placed.located.rule) ?? true) && (route.units?.contains(placed.located.unit) ?? true) && route.takes(placed.located)
             }
@@ -128,13 +128,16 @@ extension ObligationOutcomes {
                 // records, so there the record says what it judges by the words of the finding alone.
                 let isOfProposition = placed.located.unit == .proposition
                 guard !isOfProposition || placed.row?.hasOwnID == true else { return noted(.notJudged) }
-                return judged(finding, check: check, on: isOfProposition ? finding.unit : nil, noted)
+                return judged(finding, check: check, on: isOfProposition ? finding.unit : nil, files: article.named(in: finding.message), noted)
             }
         }
 
         /// The judgement of a warning. An unfavourable one that counts decides; a favourable one has to show
         /// that it was made on the present version, and a model's has to be shared by another model.
-        private func judged(_ finding: CheckReport.Finding, check: String, on id: String?, _ noted: (Noted.State, [Int]) -> Noted) -> Noted {
+        /// `files` are those of the article that the finding names: a judgement that is not about a proposition has to
+        /// have read them, so that a change of one takes it away.
+        private func judged(_ finding: CheckReport.Finding, check: String, on id: String?, files: [ObligationArticle.File],
+                            _ noted: (Noted.State, [Int]) -> Noted) -> Noted {
             guard let outcome = article.verdicts else { return noted(.notJudged, []) }
             let about = outcome.verdicts.filter { verdict in
                 guard let judges = verdict.judges, JSONKey(judges.check) == JSONKey(check), JSONKey(judges.finding) == JSONKey(finding.message) else { return false }
@@ -149,7 +152,10 @@ extension ObligationOutcomes {
             guard outcome.broken[nil] == nil, id.map({ outcome.broken[JSONKey($0)] == nil }) ?? outcome.broken.isEmpty else { return noted(.notJudged, []) }
             func favourable(_ method: String) -> [VerificationRecord] {
                 about.filter { $0.method == method && $0.status == "supported" }.flatMap(\.records).filter { record in
-                    outcome.currency[record.line] == .current && (id != nil || record.inputs.contains(where: \.isFile))
+                    guard outcome.currency[record.line] == .current else { return false }
+                    if id != nil { return true }
+                    let read = Set(record.inputs.filter(\.isFile).map { article.place(ofInput: $0.ref) })
+                    return !read.isEmpty && files.allSatisfy { read.contains($0.place) }
                 }
             }
             let human = favourable("human")
@@ -160,9 +166,9 @@ extension ObligationOutcomes {
 
         /// The lines of a reading and of a second one by a model that made none of the first.
         private func pair(_ first: [VerificationRecord], _ second: [VerificationRecord]) -> (Int, Int)? {
-            let models = Set(first.compactMap(\.model).map { JSONKey($0) })
+            let models = Set(first.compactMap(\.model).map(ObligationOutcomes.modelKey))
             guard let one = first.first(where: { $0.model != nil }),
-                  let other = second.first(where: { record in record.model.map { !models.contains(JSONKey($0)) } ?? false }) else { return nil }
+                  let other = second.first(where: { record in record.model.map { !models.contains(ObligationOutcomes.modelKey($0)) } ?? false }) else { return nil }
             return (one.line, other.line)
         }
 
@@ -238,8 +244,10 @@ extension ObligationOutcomes {
             }
             let results = self.results(entry, check)
             if results.isEmpty { return unverified(reports.absence(of: check.command)) }
-            if id == "coverage:text" { return coverage(entry) }
-            var items: [Placed] = [], unseen: [String] = [], said: Set<[JSONKey]> = []
+            // These two ask about the whole text, and a file that the tree does not hold is text that they did not see.
+            let unfollowed = ["coverage:text", "ledger:R1.5"].contains(id) ? article.unfollowed.map { "not checked: \($0)" } : []
+            if id == "coverage:text" { return coverage(entry, unfollowed: unfollowed) }
+            var items: [Placed] = [], unseen = unfollowed, said: Set<[JSONKey]> = []
             for result in results {
                 if let why = result.notRun { unseen.append("the rule did not run\(results.count > 1 ? ", by \(result.unit.rawValue)" : ""): \(why)") }
                 items += placed(result).filter { item in
@@ -260,9 +268,9 @@ extension ObligationOutcomes {
 
         /// The coverage check judges the lines it was given of one file. The entry asks for every line of the body
         /// of every file, and for nothing outside the body.
-        private func coverage(_ entry: ObligationTable.Entry) -> Decision {
+        private func coverage(_ entry: ObligationTable.Entry, unfollowed: [String]) -> Decision {
             let runs = reports.counting("validate coverage"), files = article.tree.map(\.file)
-            var looked = files.map { _ in Set<Int>() }, items: [Placed] = [], unseen: [String] = []
+            var looked = files.map { _ in Set<Int>() }, items: [Placed] = [], unseen = unfollowed
             let bodies = files.indices.map(article.body)
             for run in runs {
                 guard let index = files.firstIndex(where: { run.places.contains($0.place) }) else { continue }
@@ -333,8 +341,13 @@ extension ObligationOutcomes {
                 let cited = (row.value["cites"]?.array ?? []).map(\.pythonText)
                 if let missing = cited.first(where: { !read.contains(JSONKey($0)) }) { return "does not name the cited \(CiteOrder.visible(missing)) among what it read" }
             }
-            if Reading.empirical.checks.contains(check), !record.inputs.contains(where: { $0.kind == "artifact" }) {
-                return "names no artifact among what it read"
+            if Reading.empirical.checks.contains(check) {
+                let read = record.inputs.filter { $0.kind == "artifact" }.map(\.ref)
+                if read.isEmpty { return "names no artifact among what it read" }
+                for artifact in row.value["artifacts"]?.array ?? [] {
+                    guard let path = artifact["path"]?.string, !path.isEmpty else { return "cannot name every artifact of the proposition: one of them has no path" }
+                    if !read.contains(where: { article.isInput($0, artifact: path) }) { return "does not name the artifact \(CiteOrder.visible(path)) among what it read" }
+                }
             }
             if methods.contains("proofread"), methods.contains("cross_model") {
                 if record.model == nil { return "does not name its model" }
@@ -345,6 +358,12 @@ extension ObligationOutcomes {
     }
 
     // MARK: - Words
+
+    /// One name of a model for the ways of writing it that differ in letter case, spaces and marks alone.
+    static func modelKey(_ name: String) -> JSONKey {
+        let kept = name.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+        return JSONKey(kept.isEmpty ? name : String(String.UnicodeScalarView(kept)))
+    }
 
     static func list(_ lines: [Int]) -> String { lines.sorted().map(String.init).joined(separator: ", ") }
 

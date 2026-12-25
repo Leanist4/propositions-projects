@@ -628,7 +628,9 @@ propositions obligations --jsonl $D/main.jsonl --tex $T --code-root code \
 ```
 
 `$PLUGIN` is the directory of this plugin. The coverage check reads one file at
-a time: a manuscript with several files needs one run for each. The lines
+a time: a manuscript with several files needs one run for each, and a run on an
+included file needs `--main $T` too, because the locations in the ledger are
+written from the directory of the main file. The lines
 between `\begin{document}` and `\end{document}`, and every line of an included
 file, have to be in a run.
 
@@ -646,18 +648,25 @@ reason, and its rules decide nothing.
 
 - Every file that it judged is as it was: the digest in the report is that of
   the file now. The date of a file does not matter.
-- It judged the files of this article: the ledger, and what else the command
-  needs of the manuscript, the sidecars, the records and `_meta.json`. A run of
+- The version of the tool that wrote it is the one that reads it. After an
+  update the checks have to be run again: a rule may ask for more now.
+- It judged the files of this article and not copies of them: the ledger, and what
+  else the command needs of the manuscript, the sidecars, the records and
+  `_meta.json`. A copy with the same bytes can have another bibliography or other
+  artifacts beside it. A run of
   the ledger validator without `--meta` skips the rules on the vocabularies, so
   it does not count when the ledger has that file.
 - Its `mode` asks for no less than the rules do. A run of the structure
-  validator with `--partial` does not count.
+  validator with `--partial` does not count, nor does a run of the coverage check
+  on an included file without `--main`.
 - For the code pass, the scripts and the documents are those that are there now.
   `--code-root` says where the scripts are.
 
 A unit is checked when a report that counts has it under `examined` or
 `nothing_to_compare`; under the second only when the rule's `scope` names nothing
-that was not read. One under `skipped`, one that no list has, and every unit
+that was not read. While a command such as `\subfile` or `\import` brings in a
+file that the checks do not read, the entries on uncovered text and on sections
+without a proposition stay `unverified`. One under `skipped`, one that no list has, and every unit
 of a rule that did not run are not.
 
 ### What a finding does
@@ -686,7 +695,8 @@ unit counts as other unfavourable records do. One in its favour counts when its
 `inputs` name the proposition and what else was read, when none of them has
 changed, and when it is by a person, or by a `proofread` and a `cross_model`
 record of two different models. For a finding on anything but a proposition, at
-least one of the inputs is a file.
+least one of the inputs is a file, and each file of the article that the finding
+names is among them.
 
 A judgment against the unit that is about an earlier version fails nothing, and
 the warning is not set aside until it is answered: by a judgment of the same
@@ -702,7 +712,8 @@ opens, a label in a citation from a key without an entry, a name that the code
 lacks from one that the documents do not mention. A text that is missing under a
 malformed `retired` block counts for both entries of `ledger:R1`. A finding of a
 kind that no entry is written for counts for all entries of the check, and never
-as information.
+as information. So does one that says that a file was not read or that no name
+was taken from it.
 
 Under an entry for the article, every finding counts for the article. Under one
 for propositions, a finding counts for the proposition it is on. One on something
@@ -723,7 +734,8 @@ Under an entry that lists methods, the verdicts count by the rule in
   read and that this is the present one, and the `cross_model` record is by
   another model than the `proofread` record; both name their model. For
   `proofread:L4` the record also names each cited proposition among its `inputs`,
-  and for the empirical layers at least one artifact.
+  and for the empirical layers at least one artifact and every file that the
+  proposition's `artifacts` name.
 - `unverified`: everything else. A verdict against the proposition that is about an
   earlier version is part of it. It fails nothing, and the entry does not pass
   until a later record of the same method and the same `covers` lists everything it

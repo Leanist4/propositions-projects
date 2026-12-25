@@ -44,11 +44,16 @@ struct ObligationArticle {
     let records: File?
     /// The files of the input tree, the main file first, with the lines of each.
     let tree: [(file: File, lines: [String])]
+    /// What the commands name that bring in a file outside the tree (`\import`, `\subfile`), each with its place:
+    /// text of the article that no check has read.
+    let unfollowed: [String]
     /// The records and what they say now; nil when there is no file of records or the ledger cannot carry one.
     let verdicts: VerificationCheck.Outcome?
     /// Why `verdicts` is nil.
     let noVerdicts: String
 
+    /// The directory of the ledger.
+    private let directory: URL
     private let profile: SectionPlacement.Profile
     /// By the line of each live proposition: the role of its section. Or why no role can be read.
     private let roles: Result<[Int: String], SectionPlacement.Failure>
@@ -80,9 +85,12 @@ struct ObligationArticle {
         func beside(_ given: String?, _ name: String, _ what: String) throws -> (File, String)? {
             if let given { return try required(given, what) }
             let path = FilesRead.beside(paths.jsonl, name)
-            return PythonFiles.kind(url(path).path) == nil ? nil : try required(path, what)
+            // A link that leads nowhere is a file that cannot be read, not one that is missing.
+            let isLink = (try? FileManager.default.destinationOfSymbolicLink(atPath: url(path).path)) != nil
+            return !isLink && PythonFiles.kind(url(path).path) == nil ? nil : try required(path, what)
         }
 
+        directory = url(paths.jsonl).deletingLastPathComponent()
         let ledgerText: String
         (ledger, ledgerText) = try required(paths.jsonl, "the ledger")
         let meta = try beside(nil, "_meta.json", "the metadata"), structure = try beside(paths.structure, "structure.json", "the structure file")
@@ -131,6 +139,7 @@ struct ObligationArticle {
             guard let data = files.data(url), let text = LedgerInput.text(data) else { throw Stop(message: "cannot read \(CiteOrder.visible(shown))") }
             return (File(shown: shown, place: ObligationArticle.place(url), sha256: CheckReport.digest(data)), text.components(separatedBy: "\n"))
         }
+        unfollowed = ObligationArticle.unfollowed(order, main: url(paths.tex), files)
 
         // The records.
         guard let records else {
@@ -147,8 +156,39 @@ struct ObligationArticle {
         }
     }
 
+    /// What brings in a file that the input tree does not hold, as the command `placeholders` finds it.
+    private static func unfollowed(_ order: ReadingOrder, main: URL, _ files: FilesRead) -> [String] {
+        let main = main.resolvingSymlinksInPath().standardizedFileURL
+        guard let manuscript = try? Audit.read(root: main.deletingLastPathComponent(), rootShown: ".", main: main, files: files) else {
+            return order.skippedImports.map { "what \\subimport, \\subfile or \\import names at \($0)" }
+        }
+        let readings = manuscript.sources.map { Placeholders.Reading($0.lines) }
+        let found = zip(manuscript.order.files, Placeholders.unread(manuscript, readings))
+        return found.flatMap { item in item.1.map { "what \($0.command) names at \(item.0):L\($0.line)" } }
+    }
+
     /// Where a path leads, links followed, so that two ways of writing one path are one.
     static func place(_ url: URL) -> String { url.resolvingSymlinksInPath().standardizedFileURL.path }
+
+    /// Where a file among the inputs of a record is: records name files from the directory of the ledger.
+    func place(ofInput ref: String) -> String { ObligationArticle.place(directory.appendingPathComponent(ref)) }
+
+    /// Whether an input of a record is the artifact that a proposition names. The ledger does not say from which
+    /// directory it writes these paths, so an input is one when its path ends in the artifact's.
+    func isInput(_ ref: String, artifact path: String) -> Bool {
+        let ways = [directory.appendingPathComponent(ref).standardizedFileURL.path, place(ofInput: ref)]
+        if path.hasPrefix("/") { return ways.contains(URL(fileURLWithPath: path).standardizedFileURL.path) || ways.contains(ObligationArticle.place(URL(fileURLWithPath: path))) }
+        let parts = path.split(separator: "/").filter { $0 != "." }
+        let tail = parts.lastIndex(of: "..").map { Array(parts[($0 + 1)...]) } ?? parts
+        return !tail.isEmpty && ways.contains { $0.hasSuffix("/" + tail.joined(separator: "/")) }
+    }
+
+    /// The files of the article that a message names: by the path as the command was given it, or, when none is
+    /// named so, by the name of the file.
+    func named(in message: String) -> [File] {
+        let whole = files.filter { message.contains($0.shown) }
+        return whole.isEmpty ? files.filter { message.contains(PythonText.parts($0.shown).last ?? $0.shown) } : whole
+    }
 
     /// Every file of the article that is there.
     var files: [File] { [ledger, meta, structure, discourse, records].compactMap { $0 } + tree.map(\.file) }
