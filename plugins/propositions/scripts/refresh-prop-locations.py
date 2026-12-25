@@ -26,12 +26,13 @@ Refs PsychQuantHsu/psychophysical_representations#137
 from __future__ import annotations
 
 import argparse
+import bisect
 import importlib.util
 import json
 import os
 import re
 import sys
-from typing import NamedTuple
+from typing import Iterator, NamedTuple
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -43,6 +44,7 @@ from _lib.latex_env_parser import (  # noqa: E402
     parse_location_v16,
     resolve_input_tree,
 )
+from _lib.normalize import normalize_with_map  # noqa: E402
 
 # Windowed-locator span: each candidate window is MAX_SPAN source lines. The
 # longest range-form prop in main.jsonl spans 12 source lines; 40 gives >3x
@@ -67,7 +69,7 @@ def precompute_window_norms(tex_lines: list[str], normalize_fn) -> list[str]:
     """Normalized form of the MAX_SPAN-line window starting at each line.
 
     `window_norms[s]` (0-indexed) is `normalize_fn` applied to the joined block
-    `tex_lines[s : s + MAX_SPAN]`. Computed once per run; `find_prop_span` then
+    `tex_lines[s : s + MAX_SPAN]`. Computed once per run; `find_prop_spans` then
     locates props by cheap substring checks against this cache.
 
     Each window is normalized as one whole multi-line string, so
@@ -97,14 +99,13 @@ def _grow_end(
     return None
 
 
-def find_prop_span(
+def find_prop_spans(
     normalized_prop: str,
     window_norms: list[str],
     tex_lines: list[str],
     normalize_fn,
-    claimed_start: int | None,
-) -> tuple[int, int] | None:
-    """Locate a prop's (start_line, end_line) in main.tex via windowed search.
+) -> list[tuple[int, int]]:
+    """Every (start_line, end_line) at which a prop stands in main.tex, via windowed search.
 
     `normalized_prop` is the prop's text already passed through `normalize_fn`.
     `window_norms[s]` is the normalized MAX_SPAN-line window starting at the
@@ -113,35 +114,32 @@ def find_prop_span(
     `starts` collects every 1-indexed line whose MAX_SPAN-window contains the
     prop. Distinct occurrences are then separated:
 
-    - Common case — no window contains the prop more than once: each maximal
-      contiguous run of `starts` is exactly one occurrence, and its MAX is the
-      true start line (a window starting at `s` contains the prop iff `s` is at
-      or before the start, so the largest such `s` is the start). No extra
-      normalization — fast.
+    - Common case — no window contains the prop more than once: the MAX of a
+      maximal contiguous run of `starts` is the true start line of an occurrence
+      (a window starting at `s` contains the prop iff `s` is at or before the
+      start, so the largest such `s` is the start). That occurrence, which ends at
+      `e`, is seen from `e - MAX_SPAN + 1` on; a run that begins earlier also holds
+      the one before it, whose windows end where these begin.
     - Duplicate case — some window contains the prop twice (a verbatim repeat
-      within MAX_SPAN lines): each `start` is resolved to the minimal end line
-      of its span via `_grow_end`. One distinct end line is one occurrence, and
-      the largest start resolving to it is that occurrence's true start.
+      within MAX_SPAN lines, which may overlap the first): each `start` is
+      resolved to the minimal end line of its span via `_grow_end`. One distinct
+      end line is one occurrence, and the largest start resolving to it is that
+      occurrence's true start.
 
-    Among occurrences, the one whose start is nearest `claimed_start` wins (the
-    first if there is no claim) — the duplicate-text disambiguation contract.
-
-    Returns None when the prop matches no window — genuinely un-anchorable
-    within MAX_SPAN lines (source span longer, or absent). The caller counts
-    this as a loud `anchor_failed` — never a silent mis-write.
+    `locate` chooses among them. Empty when the prop matches no window —
+    genuinely un-anchorable within MAX_SPAN lines (source span longer, or
+    absent). The caller counts this as a loud `anchor_failed` — never a silent
+    mis-write.
     """
     if not normalized_prop.strip():
-        return None  # empty / whitespace-only prop — not locatable
+        return []  # empty / whitespace-only prop — not locatable
 
     starts = [
         t
         for t in range(1, len(window_norms) + 1)
         if normalized_prop in window_norms[t - 1]
     ]
-    if not starts:
-        return None
-
-    if any(window_norms[t - 1].count(normalized_prop) >= 2 for t in starts):
+    if any(w.find(normalized_prop) != w.rfind(normalized_prop) for w in (window_norms[t - 1] for t in starts)):
         # A window sees the prop twice — resolve each start to its span's end
         # line; one distinct end == one occurrence, largest start wins per end.
         by_end: dict[int, int] = {}
@@ -150,39 +148,27 @@ def find_prop_span(
             if e is not None and t > by_end.get(e, 0):
                 by_end[e] = t
         occurrences = sorted((t, e) for e, t in by_end.items())
-    else:
-        # Each contiguous run of `starts` is one occurrence; run-max is the
-        # true start line.
-        occ_starts: list[int] = []
-        run_max = starts[0]
-        for s in starts[1:]:
-            if s == run_max + 1:
-                run_max = s
+    elif starts:
+        # The max of each contiguous run is a true start line.
+        runs: list[list[int]] = []
+        for s in starts:
+            if runs and s == runs[-1][1] + 1:
+                runs[-1][1] = s
             else:
-                occ_starts.append(run_max)
-                run_max = s
-        occ_starts.append(run_max)
-        occurrences = [
-            (t, _grow_end(normalized_prop, tex_lines, normalize_fn, t))
-            for t in occ_starts
-        ]
+                runs.append([s, s])
+        occurrences = []
+        for first, t in reversed(runs):
+            while t >= first:
+                e = _grow_end(normalized_prop, tex_lines, normalize_fn, t)
+                occurrences.append((t, e))
+                if e is None:
+                    break
+                t = min(t - 1, e - MAX_SPAN)
+        occurrences.reverse()
+    else:
+        return []
 
-    occurrences = [(t, e) for t, e in occurrences if e is not None]
-    if not occurrences:
-        return None
-
-    if claimed_start is not None:
-        return min(occurrences, key=lambda oc: abs(oc[0] - claimed_start))
-    return occurrences[0]
-
-
-_TEX_COMMENT = re.compile(r"(?:^|[^\\])(?:\\\\)*%")
-
-
-def _code(line: str) -> str:
-    """`line` without its TeX comment (text after an unescaped `%`)."""
-    m = _TEX_COMMENT.search(line)
-    return line if m is None else line[: m.end() - 1]
+    return [(t, e) for t, e in occurrences if e is not None]
 
 
 _VERBATIM_ENVS = frozenset(
@@ -194,10 +180,15 @@ _ENV_ARG = re.compile(r"\{([A-Za-z]+\*?)\}")
 class _TexScan(NamedTuple):
     """What one left-to-right pass over a manuscript file found (issue 110)."""
 
+    text: str  # the lines, joined
     line_starts: list[int]  # offset of each line in the joined text
     live: bytearray  # 1 where a character is code: not a comment, not literal text
     control_starts: frozenset[int]  # offsets where a control sequence starts
     display_roles: dict[int, str]  # offset of each `$$` -> "open" or "close"
+    comments: dict[int, int]  # offset of each comment -> where it ends
+
+
+_EMPTY_LINE = re.compile(r"\n[ \t]*(?=\n|\Z)")
 
 
 def _skip_group(text: str, i: int) -> int:
@@ -221,7 +212,7 @@ def _skip_group(text: str, i: int) -> int:
 
 def _skip_argument(text: str, i: int, close: str) -> int:
     """End of the argument that opens at `i` and closes with `close`, `}` or `]`,
-    outside braces, comments left out; `i` when it never closes."""
+    outside braces, comments left out; `i` when it does not close before an empty line."""
     depth, j, n = 0, i + 1, len(text)
     while j < n:
         c = text[j]
@@ -231,6 +222,8 @@ def _skip_argument(text: str, i: int, close: str) -> int:
             continue
         if c == close and depth == 0:
             return j + 1
+        if c == "\n" and _EMPTY_LINE.match(text, j):
+            return i
         depth += (c == "{") - (c == "}")
         j += 2 if c == "\\" else 1
     return i
@@ -274,14 +267,18 @@ def _skip_spaces(text: str, i: int, comments: bool = True) -> int:
 
 
 def _skip_token(text: str, i: int) -> int:
-    """End of the token that starts at `i`, after comments: a control sequence,
-    or one character."""
+    """End of the token that starts at `i`: a control sequence, one character, or
+    the `\\par` that TeX makes of an empty line. `i` is a place `_skip_spaces`
+    returned, so the line after a comment or a line end there is empty."""
     n = len(text)
-    while i < n and text[i] == "%":
+    if text[i:i + 1] == "%":
         end = text.find("\n", i)
-        i = n if end < 0 else _skip_spaces(text, end)
-    if i >= n or text[i] == "\n":
+        i = n if end < 0 else end
+    if i >= n:
         return i
+    if text[i] == "\n":
+        end = text.find("\n", i + 1)
+        return n if end < 0 else end
     if text[i] != "\\":
         return i + 1
     j = i + 1
@@ -317,6 +314,9 @@ _TEXT_BOXES = frozenset(
 )
 
 
+# Commands whose argument is literal text: a braced one, or up to the next copy
+# of another delimiter.
+_LITERAL = frozenset({"url", "path", "nolinkurl"})
 _LENGTH = re.compile(r"\\[A-Za-z]+")
 
 
@@ -338,8 +338,10 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
     """Read a manuscript file as TeX does, as far as delimiters need it.
 
     Comments, control symbols (`\\\\`, `\\$`), the literal arguments of `\\verb`,
-    `\\lstinline`, `\\url`, `\\path` and the first of `\\href`, verbatim-like
-    environments up to their exact `\\end{…}`, and math mode (`$`, `$$`, `\\[…\\]`,
+    `\\lstinline`, `\\url`, `\\path`, `\\nolinkurl` and the first of `\\href`,
+    verbatim-like environments up to their exact `\\end{…}`, the token after
+    `\\string`, which is typeset (issue 157), the two of `\\let`, which are not
+    carried out (issue 250), and math mode (`$`, `$$`, `\\[…\\]`,
     `\\(…\\)`; a blank line ends it). The text of a box in a formula is read by the
     same rules from text mode on, and the mode around it returns with its closing
     brace (issue 159). One pass replaces the regex masking of
@@ -353,6 +355,7 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
     n = len(text)
     live = bytearray(n)
     controls: set[int] = set()
+    comments: dict[int, int] = {}
     roles: dict[int, str] = {}
     mode = "text"  # text | inline | display | bracket | paren
     boxes: list[tuple[int, str]] = []  # open text boxes: brace depth inside, mode around
@@ -362,7 +365,7 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
         c = text[i]
         if c == "%":
             j = text.find("\n", i)
-            i = n if j < 0 else j
+            comments[i] = i = n if j < 0 else j
             continue
         if c == "\n":
             j = i + 1
@@ -382,10 +385,13 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
             name = text[i + 1:k]
             controls.add(i)
             live[i:k] = b"\x01" * (k - i)
-            literal = name in ("verb", "url", "path")
+            literal = name == "verb" or name in _LITERAL
             a = _skip_spaces(text, k, comments=not literal) if word else k
             if name == "string":
-                k = _skip_token(text, a)  # typesets the next token (issue 157)
+                k = _skip_token(text, a)
+            elif name == "let":
+                a = _skip_spaces(text, _skip_token(text, a))
+                k = _skip_token(text, _skip_spaces(text, a + 1) if text[a:a + 1] == "=" else a)
             elif name == "verb":
                 a += 1 if text[a:a + 1] == "*" else 0
                 k = _skip_delimited(text, a)
@@ -393,7 +399,7 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
                 if text[a:a + 1] == "[":
                     a = _skip_spaces(text, _skip_bracket(text, a))
                 k = _skip_delimited(text, a)
-            elif name in ("url", "path"):
+            elif name in _LITERAL:
                 k = _skip_delimited(text, a)
             elif name == "href":
                 if text[a:a + 1] == "[":
@@ -448,7 +454,7 @@ def _scan_tex(tex_lines: list[str]) -> _TexScan:
                 i += 2
                 continue
         i += 1
-    return _TexScan(starts, live, frozenset(controls), roles)
+    return _TexScan(text, starts, live, frozenset(controls), roles, comments)
 
 
 # One scan per manuscript file (one list object per file in `refresh_jsonl`'s
@@ -465,172 +471,174 @@ def _scan_for(tex_lines: list[str]) -> _TexScan:
     return scan
 
 
-def _delimiter_is_live(scan: _TexScan, line_no: int, col: int, own_line: str, role: str) -> bool:
-    """Whether the prop's lone delimiter line `own_line`, found at column `col`
-    of manuscript line `line_no`, is a real delimiter there."""
-    p = scan.line_starts[line_no - 1] + col
-    if _code(own_line).strip() == "$$":
-        return scan.display_roles.get(p) == role
-    if own_line.startswith("\\"):
-        return p in scan.control_starts
-    return p < len(scan.live) and scan.live[p] == 1
+class _Delimiter(NamedTuple):
+    """What stands beside the text of a proposition: a command that the
+    normalization drops, or something printed."""
+
+    kind: str  # "display", "environment", or else what is written there
+    opens: bool
+    start: int  # offsets in the joined text
+    end: int
+    is_apart: bool = False  # whether an empty line stands between it and the text
+
+    @property
+    def is_soft(self) -> bool:
+        """Whether it delimits nothing and prints nothing, as `\\item` or `\\qquad`."""
+        return self.kind not in ("display", "environment") and _SILENT.fullmatch(self.kind) is not None
 
 
-def _window_matches(window: list[str], own: list[str]) -> bool:
-    """Whether manuscript lines `window` hold the prop's stripped lines `own`.
+_DISPLAY_ENVS = ("equation", "align", "gather")
+_TEXT_ENVS = ("itemize", "enumerate", "center", "tabular", "lemma", "theorem", "proof", "abstract", "document", "cases")
+# What the normalization (`_lib/normalize.py`) drops, and braces. The commands of the
+# last group leave their argument.
+_SILENT = re.compile(
+    r"\s+|[{}]|\.(?=\})|\$\$|(?P<soft>[$&]|\\\\|\\[,;:!]|\\(?:item|noindent|quad|qquad)\b)|(?P<bracket>\\[\[\]])"
+    rf"|\\(?P<side>begin|end)[ \t]*\{{(?P<env>{'|'.join(_DISPLAY_ENVS + _TEXT_ENVS)})\*?\}}(?:\[[^\]]*\])?"
+    r"|\\(?:text|textbf|textit|emph|paragraph|subsection|section\*?)(?=\{)"
+)
+_LABEL = re.compile(r"\\label\s*(?=\{)")
+_PARAGRAPH = re.compile(r"\n[ \t]*\n")
+_PRINTED = re.compile(r"\\(?:[A-Za-z]+|.)|[^\s\\{}$&%]+|.", re.DOTALL)
 
-    The first line may begin with other text (a sentence starts partway
-    through a line) and the last may end with other text; every other line,
-    blank lines included, is equal. Whether a lone delimiter is a real one is
-    `_sides_are_live`'s question.
+
+def _beside(scan: _TexScan, lo: int, hi: int, opens: bool | None = None) -> Iterator[_Delimiter]:
+    """What stands in `scan.text[lo:hi]`, in order: white space, comments, labels and
+    braces left out. In a manuscript the scan says whether a `$$` opens a display; for
+    the text of a proposition, which may hold one side only, `opens` does."""
+    at = lo
+    while at < hi:
+        if at in scan.comments:
+            at = scan.comments[at]
+            continue
+        is_live = at in scan.control_starts if scan.text[at] == "\\" else scan.live[at] or scan.text[at].isspace()
+        if is_live and (label := _LABEL.match(scan.text, at)):
+            at = _skip_group(scan.text, label.end())
+            continue
+        m = _SILENT.match(scan.text, at) if is_live else None
+        if m is None:
+            m = _PRINTED.match(scan.text, at)
+            yield _Delimiter(m[0], True, at, m.end())
+            at = m.end()
+            continue
+        if m["env"]:
+            kind = "display" if m["env"] in _DISPLAY_ENVS else "environment"
+            yield _Delimiter(kind, m["side"] == "begin", at, m.end())
+        elif m["bracket"]:
+            yield _Delimiter("display", m[0] == "\\[", at, m.end())
+        elif m[0] == "$$" and (opens is not None or at in scan.display_roles):
+            yield _Delimiter("display", scan.display_roles.get(at) == "open" if opens is None else opens, at, m.end())
+        elif m["soft"]:
+            yield _Delimiter(m[0], True, at, m.end())
+        at = m.end()
+
+
+def _outwards(scan: _TexScan, lo: int, hi: int, before: bool, is_own: bool = False) -> list[_Delimiter]:
+    """What stands in `scan.text[lo:hi]`, which lies right before the text of a
+    proposition or right after it, from the text outwards."""
+    found = list(_beside(scan, lo, hi, opens=before if is_own else None))
+    breaks = [m.start() for m in _PARAGRAPH.finditer(scan.text, lo, hi)]
+    if before:
+        return [d._replace(is_apart=bool(breaks) and d.start < breaks[-1]) for d in reversed(found)]
+    return [d._replace(is_apart=bool(breaks) and d.start > breaks[0]) for d in found]
+
+
+def _match(own: list[_Delimiter], found: list[_Delimiter], before: bool) -> list[_Delimiter] | None:
+    """Those of `found` in the manuscript that are the delimiters `own` of the
+    proposition, both from the text outwards; None when one of them is not there.
+
+    All displays are alike, and so are all environments, as they are to the
+    normalization. A display between the text and an environment, opened before the
+    text or closed after it, may be on one side only. No empty line can stand in a
+    display, so none is crossed to reach one unless the proposition has it too.
     """
-    lines = [line.strip() for line in window]
-    if lines[1:-1] != own[1:-1]:
-        return False
-    return lines[0].endswith(own[0]) and lines[-1].startswith(own[-1])
+    inner_display = ("display", before)
+
+    def same(want: _Delimiter, d: _Delimiter) -> bool:
+        in_math = d.kind in ("display", "$")
+        return want[:2] == d[:2] and (want.is_apart or not d.is_apart or not in_math)
+
+    matched, i = [], 0
+    for n, want in enumerate(own):
+        delimits = want.kind in ("display", "environment")
+        while delimits and i < len(found) and (
+            found[i].is_soft or (want.kind == "environment" and found[i][:2] == inner_display)
+        ):
+            i += 1
+        if i < len(found) and same(want, found[i]):
+            matched.append(found[i])
+            i += 1
+        elif delimits and not (
+            want[:2] == inner_display
+            and i < len(found)
+            and found[i].kind == "environment"
+            and any(d.kind == "environment" for d in own[n + 1:])
+        ):
+            return None
+    return matched
 
 
-def _sides_are_live(
-    tex_lines: list[str], first: int, last: int, own: list[str], first_silent: bool, last_silent: bool
-) -> bool:
-    """A side whose own line is a lone delimiter must hold a real one: code, not
-    a comment or literal text; a control sequence that starts there (`\\\\[2pt]` is
-    a line break); for `$$`, one that opens (first side) or closes (last side) a
-    display (verify rounds 3 to 6 of issue 110)."""
+def cover_delimiters(span: tuple[int, int], text: str, tex_lines: list[str]) -> tuple[int, int] | None:
+    """`span`, a place `find_prop_spans` found, grown over the delimiters that the
+    proposition begins and ends with (issues 110, 156, 248).
+
+    The locator compares normalized text, in which a lone `\\]`, `$$` or
+    `\\begin{equation}` is nothing, so its span ends at the printed text. What stands
+    between that and the next printed text is compared here, by the delimiters in it:
+    whatever else the normalization ignores, and a label, makes no difference. A
+    delimiter counts only where the scan finds a real one. None when a delimiter of the
+    proposition is not there, or the lines would be more than MAX_SPAN.
+    """
+    own = _scan_tex(text.split("\n"))
+    core, own_at = normalize_with_map(text)
+    own_first, own_last = own_at[0], own_at[-1]
+    own_before = _outwards(own, 0, own_first, before=True, is_own=True)
+    own_after = _outwards(own, own_last + 1, len(own.text), before=False, is_own=True)
+    if not own_before and not own_after:
+        return span
+
     scan = _scan_for(tex_lines)
-    if first_silent:
-        line = tex_lines[first - 1].rstrip()
-        if not _delimiter_is_live(scan, first, len(line) - len(own[0]), own[0], "open"):
-            return False
-    if last_silent:
-        line = tex_lines[last - 1]
-        if not _delimiter_is_live(scan, last, len(line) - len(line.lstrip()), own[-1], "close"):
-            return False
-    return True
+    start, end = span
+    base = scan.line_starts[start - 1]
+    norm, at = normalize_with_map("\n".join(tex_lines[start - 1:end]))
+    lo = scan.line_starts[max(1, start - MAX_SPAN) - 1]
+    high = min(len(tex_lines), end + MAX_SPAN)
+    hi = scan.line_starts[high - 1] + len(tex_lines[high - 1])
+    found = norm.find(core)
+    while found >= 0:
+        first, last = base + at[found], base + at[found + len(core) - 1]
+        opening = _match(own_before, _outwards(scan, lo, first, before=True), before=True)
+        closing = _match(own_after, _outwards(scan, last + 1, hi, before=False), before=False)
+        if opening is not None and closing is not None:
+            lines = [bisect.bisect_right(scan.line_starts, d.start) for d in opening + closing] + [start, end]
+            if max(lines) - min(lines) < MAX_SPAN:
+                return min(lines), max(lines)
+        found = norm.find(core, found + 1)
+    return None
 
 
-def widen_to_text(
-    span: tuple[int, int], text: str, tex_lines: list[str], normalize_fn
+def locate(
+    text: str, spans: list[tuple[int, int]], tex_lines: list[str], claimed_start: int | None
 ) -> tuple[int, int]:
-    """Grow a located span over the prop's own delimiter lines (issue 110).
+    """Of the places `spans`, the one that starts nearest `claimed_start`, the first if
+    there is no claim. A place that holds the delimiters of the proposition too comes
+    before one that does not, and starts at the first of them (issue 248), but not when
+    it starts MAX_SPAN lines or more from the nearest: what stands there is more likely
+    the proposition with its delimiters changed than one that moved so far."""
 
-    `find_prop_span` returns the smallest span whose normalized text contains
-    the prop. A line that normalizes to nothing on its own — a lone `\\]`,
-    `\\[`, `$$`, `\\begin{equation}` — never makes a window contain more, so a
-    prop that ends (or starts) with one comes back a line short.
+    def distance(span: tuple[int, int]) -> int:
+        return span[0] if claimed_start is None else abs(span[0] - claimed_start)
 
-    A widened span has to match the prop line by line, so it has exactly as
-    many lines as the prop. The windows of that length that contain the span
-    are tried, nearest the span's start first, extending only a side whose own
-    line normalizes to nothing; the first that `_window_matches` is kept. A
-    walk that stopped at the first line looking like the boundary picked
-    comment lines and other text's delimiters, and gave up on a repeated
-    closing line (verify rounds 1 to 3); whether a lone delimiter is real is
-    read from one pass over the file (`_scan_tex`). No match keeps the span.
-    """
-    own = [line.strip() for line in text.split("\n")]
-    while own and not own[0]:
-        own.pop(0)
-    while own and not own[-1]:
-        own.pop()
-    start, end = span
-    count = len(own)
-    if count == 0 or count > MAX_SPAN or end - start + 1 >= count:
-        return span
-    # Judged as a line that ends with a newline: normalization strips a
-    # comment only up to one, so `\\[ % start` alone would not count as silent.
-    first_silent = not normalize_fn(own[0] + "\n").strip()
-    last_silent = not normalize_fn(own[-1] + "\n").strip()
-    for first in range(start, end - count, -1):
-        last = first + count - 1
-        if first < 1 or last < end or last > len(tex_lines):
-            continue
-        if (first < start and not first_silent) or (last > end and not last_silent):
-            continue
-        if _window_matches(tex_lines[first - 1:last], own) and _sides_are_live(
-            tex_lines, first, last, own, first_silent, last_silent
-        ):
-            return first, last
-    return span
-
-
-_LABEL = re.compile(r"\\label\{[^{}]*\}")
-_LAST_TOKEN = re.compile(r"(?:\$\$|\\[A-Za-z]+\*?(?:\{[^{}]*\})*|\\[^A-Za-z])\Z")
-
-
-def _squash(lines: list[str]) -> tuple[str, list[tuple[int, int]]]:
-    """`lines` without comments, labels and white space, and for each character
-    left the index of its line and its column. Blank lines between two of them
-    are one newline: a paragraph break is not a difference in white space."""
-    chars: list[str] = []
-    places: list[tuple[int, int]] = []
-    gap = False
-    for i, line in enumerate(lines):
-        if not line.strip():
-            gap = bool(chars)
-            continue
-        code = _LABEL.sub(lambda m: " " * len(m[0]), _code(line))
-        for col, char in enumerate(code):
-            if char.isspace():
-                continue
-            if gap:
-                chars.append("\n")
-                places.append((i, col))
-                gap = False
-            chars.append(char)
-            places.append((i, col))
-    return "".join(chars), places
-
-
-def _reach(tex_lines: list[str], line_no: int, step: int, normalize_fn) -> int:
-    """The farthest line from `line_no`, in steps of `step`, that a proposition
-    located there can also cover: past lines that normalize to nothing without
-    their label, up to and including the first other line."""
-    reached = line_no
-    for _ in range(MAX_SPAN):
-        if not 1 <= reached + step <= len(tex_lines):
+    spans = sorted(spans, key=distance)
+    best: tuple[int, int] | None = None
+    for span in spans:
+        # Delimiters move the start by less than MAX_SPAN lines.
+        if best is not None and distance(span) - MAX_SPAN > distance(best):
             break
-        reached += step
-        if normalize_fn(_LABEL.sub("", _code(tex_lines[reached - 1])) + "\n").strip():
-            break
-    return reached
-
-
-def cover_text(span: tuple[int, int], text: str, tex_lines: list[str], normalize_fn) -> tuple[int, int]:
-    """Grow `span` to the lines that hold the whole text of the proposition,
-    delimiters included, when they differ from it only in comments, labels, white
-    space and line breaks (issue 156).
-
-    `widen_to_text` compares lines as they are written, so such a text keeps the
-    locator's span, which leaves out its lone delimiter lines. A side that grows
-    has to reach a real delimiter, as there. No such lines keep the span.
-    """
-    own, _ = _squash(text.split("\n"))
-    start, end = span
-    if not own or own in _squash(tex_lines[start - 1:end])[0]:
-        return span
-    low = _reach(tex_lines, start, -1, normalize_fn)
-    high = _reach(tex_lines, end, 1, normalize_fn)
-    around, places = _squash(tex_lines[low - 1:high])
-    token = _LAST_TOKEN.search(own)
-    last_token = token.start() if token else len(own) - 1
-    best = span
-    at = around.find(own)
-    while at >= 0:
-        (first, col), (last, _) = places[at], places[at + len(own) - 1]
-        first, last = first + low, last + low
-        close_line, close_col = places[at + last_token]
-        scan = _scan_for(tex_lines)
-        if (
-            first <= start
-            and last >= end
-            and last - first < MAX_SPAN
-            and (first == start or _delimiter_is_live(scan, first, col, own[:2] if own.startswith("$$") else own[0], "open"))
-            and (last == end or _delimiter_is_live(scan, close_line + low, close_col, own[last_token:], "close"))
-            and (best == span or first > best[0])
-        ):
-            best = first, last
-        at = around.find(own, at + 1)
+        whole = cover_delimiters(span, text, tex_lines)
+        if whole is not None and (best is None or distance(whole) < distance(best)):
+            best = whole
+    if best is None or (claimed_start is not None and abs(best[0] - spans[0][0]) >= MAX_SPAN):
+        return spans[0]
     return best
 
 
@@ -756,10 +764,8 @@ def _refresh_jsonl(
             continue
 
         # Map to actual line span via the windowed locator (#137)
-        span = find_prop_span(
-            normalized_text, window_norms, tex_lines, normalize, claimed_start
-        )
-        if span is None:
+        spans = find_prop_spans(normalized_text, window_norms, tex_lines, normalize)
+        if not spans:
             # R1 (whole-text) passed but the prop is not anchorable within
             # MAX_SPAN lines. Surface loudly; never silently mis-write
             # `location`.
@@ -771,9 +777,7 @@ def _refresh_jsonl(
             new_lines.append(p)
             continue
 
-        actual_start, actual_end = cover_text(
-            widen_to_text(span, text, tex_lines, normalize), text, tex_lines, normalize
-        )
+        actual_start, actual_end = locate(text, spans, tex_lines, claimed_start)
         new_loc = (
             f"{loc_prefix}:L{actual_start}-L{actual_end}"
             if actual_end > actual_start
