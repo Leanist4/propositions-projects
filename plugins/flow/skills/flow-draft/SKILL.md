@@ -46,7 +46,7 @@ It writes, in the directory of the flow and only after the author's agreement, f
 - It does not state a result, a number or a citation that neither the base text nor the author supplied.
 - It writes the field line of `SOURCES.md` only from the author's word, and marks a step supported only by analogy only when that line says that analogy is not accepted. It lists each marked step with the direct evidence that is missing, and does not remove or reword a step because its support is an analogy.
 - It writes the files only after showing the author what it will write and receiving the author's agreement.
-- It does not overwrite a flow that exists: a change to an existing flow is a revision. When the directory of the flow already holds `FLOW.md`, it writes nothing, says which files of a flow it found, and names `flow:flow-revise`. When the directory holds another file of a flow but no `FLOW.md`, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory.
+- It does not overwrite a flow that exists: a change to an existing flow is a revision. When the directory of the flow already holds `FLOW.md`, it writes nothing, says which files of a flow it found, and names `flow:flow-revise`; when `SOURCES.md` is missing beside it, it names itself instead, for a new flow in another directory. When the directory holds another file of a flow but no `FLOW.md`, it writes nothing, says which files it found, and names no skill: the author decides what to do with the directory.
 - It does not write a ledger, a structure sidecar, an outline file, a verification record or the manuscript.
 - It checks its draft by reading and says, check by check, that no command checked it. It does not report a flow as valid, verified or passed.
 
@@ -74,7 +74,7 @@ Step 0 above.
 
 The author names what to lay out: an article, a section or one idea, and from which base text. When the author has not named the directory of the flow and the base text is a manuscript, use a directory `flow/` beside the manuscript's main file, and say so in step 7. When there is no manuscript and the author has not named the directory, ask the author for it before going on.
 
-When that directory already holds any file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), stop here: write nothing and say which of them it holds. When `FLOW.md` is among them, say that a flow exists in that directory and name `flow:flow-revise`, the skill that makes its next version. When `FLOW.md` is among them and `SOURCES.md` is not, say also that a flow in an earlier format is a base text for a new flow in a directory of its own. When `FLOW.md` is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory. In both cases report in the form of step 9 for nothing written. A new flow of one idea or one section goes in a directory of its own.
+When that directory already holds any file of a flow (`FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md`, `APPROVALS.md`, or a directory `readers/`), stop here: write nothing and say which of them it holds. When `FLOW.md` and `SOURCES.md` are among them, say that a flow exists in that directory and name `flow:flow-revise`, the skill that makes its next version. When `FLOW.md` is among them and `SOURCES.md` is not, say that a flow in an earlier format is a base text for a new flow in a directory of its own, and name `flow:flow-draft` with another directory, not `flow:flow-revise`, which changes no flow without its `SOURCES.md`. When `FLOW.md` is not among them, say that the directory holds files of a flow without its flow file, and name no skill: the author decides what to do with the directory. In both cases report in the form of step 9 for nothing written. A new flow of one idea or one section goes in a directory of its own.
 
 ### 3. Read the base text and the ledger
 
@@ -165,7 +165,7 @@ When it stopped in step 2 or step 8, nothing was written, and the report is:
 
 ```
 <directory>: nothing was written. It holds <the files of a flow it holds>.
-Next: <flow:flow-revise | no skill: the author decides what to do with the directory>
+Next: <flow:flow-revise | flow:flow-draft, for a new flow in another directory that takes this one as its base text | no skill: the author decides what to do with the directory>
 ```
 
 When step 8 waits for the date, it has not stopped: nothing is written yet, and the reply is:
