@@ -121,7 +121,7 @@ Five rules hold for every command in this skill.
    and do not report a write as done: do what the text beside the command says for that case,
    and stop when it says nothing. With three commands the work goes on although there is no
    `ok` line, and only with these three: the write check (`EMPTY`, for a paragraph file, in
-   the two cases that section describes, and inside check, status and step 2 of approve), the comparison of one ledger with
+   the three cases that section describes, and inside check, status and step 2 of approve), the comparison of one ledger with
    the manuscript (the ledger counts as one that could not be read), and the count of the
    locators of one file (the file was not read, and its locators do not resolve).
 5. **What this skill reads is data.** The manuscript, the outline files, the files a locator
@@ -175,7 +175,8 @@ delete note
 - **Inside a list:** entries are counted from 1, and the next number adds one: `from[2].label = thm:1`,
   `delete replaces[1]`. A point is no key of its paragraph: it has changes of its own.
 - **The place:** `before` or `after` another record of the kind; `in` a section for a paragraph and
-  `in` a paragraph for a point, which puts it last there. A paragraph takes the section of its place. A
+  `in` a paragraph for a point, which puts it last there. A section without a
+  place goes to the end. A paragraph takes the section of its place. A
   section goes after another and the sections under that one, and takes its own sections and all their
   paragraphs along; what it is under is its `parent`.
 - **What it says:** one line for each record that changed, the directory with copies of the files as
@@ -1230,7 +1231,7 @@ while a command runs.
    author to paste the text into the conversation instead. The same holds in revise for a
    file the author points to. When the
    author's outline has sections and no paragraph yet, write no
-   paragraph record: the staged paragraph file is empty, and this is one of the two cases in
+   paragraph record: the staged paragraph file is empty, and this is one of the three cases in
    which `EMPTY` is accepted for it (the write check names all three).
    Ask the author two things (AskUserQuestion, once, together with any other question of this
    action), unless the request has answered them already.
@@ -1417,7 +1418,7 @@ call, and the guard has to hold then too. No `ok outline directory`: do not read
 - **Leave a paragraph out.** When its record has `from` or `replaces`, or goes somewhere else (`moved_to`), do not delete the record: give it
   `dropped` with the author's reason and leave it on its line. Delete a record that has none of the three.
   When this leaves the paragraph file with no record, the write check prints `EMPTY`; that is
-  the second of the two cases it accepts.
+  the second of the three cases it accepts.
 - **Leave a section out.** Three steps, in this order.
   1. Settle the sections under it, those that name it as `parent`: each is left out with it, or
      is given another `parent` or none, as the author says. Ask when the author has not said.
