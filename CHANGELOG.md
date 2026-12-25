@@ -11,6 +11,12 @@ history and the issues they name.
 
 ### Added
 
+- `propositions flow cite-split`, `cite-works`, `cite-quotes`, `cite-apply` and `cite-report` make the mechanical steps of a
+  check of the citations of a flow (#145): one file for each section for the readers, the table of the full texts, the
+  library and the bibliography, each quotation looked for on its page with `pdftotext`, citations added inside parentheses
+  only, from what a quotation was found for, and with their tag, and a report. A sign, a second year or a place nobody
+  checked is refused, and the two files are put in place together. What a work says is judged by the readers. The commands are in the source at 0.9.0,
+  which is not released, so no skill runs them.
 - `flow:flow-write` writes the sentences of an article from its flow, and rewrites a manuscript that exists to follow its flow
   by the same procedure (#189). It asks once for a closed list of style rules, makes the table of environments once, writes
   one section as a trial, shows each section before it is written, and leaves the check of its text to the agreement check of
@@ -84,7 +90,8 @@ history and the issues they name.
   lists every entry and every citation, `cite-check pages` prints a full text with its page numbers for
   the readers, and `cite-check check` says whether the records of a check cover
   the manuscript, whether each passage is on the page of the full text that the record names, and what
-  waits for the author. It ends with `cite-check: CLEAR` or `cite-check: STOP`, by which a skill that
+  waits for the author. A passage that is cut inside a word or a number is not found: `0.4` is not in `0.45`, nor
+  `0.45` in `-0.45`. It ends with `cite-check: CLEAR` or `cite-check: STOP`, by which a skill that
   makes a manuscript public can tell whether to go on. It is never `CLEAR` while something of the
   manuscript was not read: a file (`\input a` without braces, the packages `import` and `subfiles`, a
   second bibliography), a citation or an entry whose key it cannot find, or a macro whose uses it does
