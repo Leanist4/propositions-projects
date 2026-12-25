@@ -217,8 +217,8 @@ struct CheckReportCommandTests {
         #expect(rule.examined == ["article"])
         #expect(rule.scope == [
             "the line on which the location of each of 3 proposition(s) starts",
-            "kept behind the proposition before it, because it is retired: old",
-            "kept behind the proposition before it, because it is no JSON object: line 3",
+            "kept behind the proposition before it, or at the head of the file, because it is retired: old",
+            "kept behind the proposition before it, or at the head of the file, because it is no JSON object: line 3",
         ])
         #expect(rule.findings == [
             "article error: 6 line(s) of the ledger are not in reading order",
@@ -271,7 +271,14 @@ struct CheckReportCommandTests {
         ])
         #expect(rule.findings == ["a error: it takes the same words as b, at main.tex:L1: Two",
                                   "b error: it takes the same words as a, at main.tex:L1: Two"])
+        // The retired one is not among them: it has no text in the manuscript.
+        #expect(rule.scope == ["the propositions examined, each with the others; not compared with: again, absent, half"])
         #expect(report.inputs.keys.sorted() == ["l.jsonl", "main.tex"])
+
+        let (_, whole) = try run(["overlap", "--jsonl", "l.jsonl", "--tex", "main.tex"], [
+            "l.jsonl": [rows[0], rows[2], rows[5]].joined(separator: "\n") + "\n", "main.tex": "One is odd. Two is even.\nThree is odd.\n",
+        ])
+        #expect(try whole.rule("overlap").scope.isEmpty)
     }
 
     // MARK: placement
@@ -376,5 +383,37 @@ struct CheckReportCommandTests {
         let (_, none) = try run(command, ["m/main.tex": "No citation.\n"])
         #expect(try none.rule("R2").nothing == ["article"])
         #expect(try none.rule("R2-bis").nothing == ["article"])
+    }
+
+    // spec-example: check-report / a note that is a macro's parameter
+    @Test func `A note that is a macro's parameter was not read`() throws {
+        let command = ["audit", "citations", "--manuscript-root", "m"]
+        let (_, report) = try run(command, [
+            "m/main.tex": #"""
+                \newcommand{\lem}[1]{\cite[#1]{known}} \lem{Lemma~\texttt{main\_lemma}}
+                \newcommand{\both}[2]{\cite{#2} (#1)}
+                \cite[no.~\#3]{known} \bibliography{refs}
+                """# + "\n",
+            "m/refs.bib": "@book{known, title={A}}\n",
+        ])
+        #expect(try report.rule("R2").examined == ["article"])
+        #expect(try report.rule("R2").findings == [
+            "article warning: not read: the notes given to a macro that holds \\cite at m/main.tex:1",
+            "article warning: not read: the notes given to a macro that holds \\cite at m/main.tex:2",
+        ])
+        #expect(try report.rule("R2-bis").findings == [
+            "article warning: not read: the keys given to a macro that holds \\cite at m/main.tex:2",
+        ])
+    }
+
+    @Test func `A wrong format of the audit leaves the report that is there`() throws {
+        let box = try Box()
+        _ = try box.write("x\n", to: "main.tex")
+        let command = ["audit", "symbols", "--manuscript-root", ".", "--report", "r.json"]
+        #expect(PropositionsCLI.run(command, workingDirectory: box.url).exitCode == 0)
+        let before = try Data(contentsOf: box.url.appendingPathComponent("r.json"))
+        #expect(PropositionsCLI.run(command + ["--report-format", "xml"], workingDirectory: box.url)
+            == CommandResult(stderr: ["error: --report-format is md or json"], exitCode: 2))
+        #expect(try Data(contentsOf: box.url.appendingPathComponent("r.json")) == before)
     }
 }
