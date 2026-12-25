@@ -4,7 +4,7 @@ All notable changes to this repository are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Versions are those of the
 `propositions` plugin (`plugins/propositions/.claude-plugin/plugin.json`), except that a release
 that does not change `propositions` is headed by the name and version of each plugin it changes,
-as `[flow <X.Y.Z>]` (`docs/RELEASE-FLOW.md`, step 5); earlier versions are recorded in the git
+as `[flow <X.Y.Z>]` (`docs/RELEASE-FLOW.md`, step 3); earlier versions are recorded in the git
 history and the issues they name.
 
 ## [Unreleased]
@@ -152,6 +152,15 @@ history and the issues they name.
 
 ### Changed
 
+- `flow`: open rule questions are decided and written (#179). Words of the author that settle a conflict and also ask
+  for a change follow one rule; one of two items for a position can be kept; a finding of severity `HIGH` is answered
+  at a point as at a position. "The tree is in place" now has a test in `prop-annotate`, by two scripts it already
+  runs. In `docs/RELEASE-FLOW.md` the rules for the changelog section come before the tag, as step 3.
+- `flow`: while version 1 holds content that is not yet settled and has had no reading, `flow:flow-draft` and
+  `flow:flow-status` name `flow:flow-revise` as the next step, and `flow:flow-revise` records the author's word on it
+  also when no position changes (#202).
+- `flow`: a flow written in an earlier format is not converted. `flow:flow-draft` takes it as a base text for a new flow
+  at version 1, and `docs/FLOW.md` says what is carried over (#178).
 - The descriptions of `prop-annotate`, `prop-next`, `prop-status`, `prop-all` and `prop-reorganize` send a
   request to outline or reorder the paper to `prop-outline-draft`, and those of `prop-outline-draft` and
   `prop-outline-revise` send the order of the ledger's lines to `prop-annotate` (#82).

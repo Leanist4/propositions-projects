@@ -760,7 +760,7 @@ struct FlowPluginTreeTests {
             "The reply still gives the checks made by reading in step 2, each with its clause that no command checked it, in the form of step 9",
             // When a finding of severity HIGH is answered is stated in the format document, which
             // flow-approve names (decision 3-5); FlowSecondReadingDecisionTests checks both.
-            "When the position was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge",
+            "When the position or the point it names was changed after the reading for another reason, the finding is still listed, with that change beside it, for the author to judge",
             "the paths of the FLOW.md and the SOURCES.md whose values are shown",
             "decide the four conditions of step 3 once more. When one of them no longer holds, write no entry, and say which",
             "When the conversation gives a time of day without its date or without its UTC offset, ask in the same question for what is missing",
