@@ -122,6 +122,7 @@ struct FlowDirectory: Sendable {
     static let roles: Set<String> = ["question", "context", "definition", "claim", "support", "example", "contrast", "scope", "transition"]
     /// The two points of an idea that has a function and no proposition, as they are written.
     static let functionPoints = ["\u{2014} (function: road map)", "\u{2014} (function: data availability)"]
+    static let fieldMark = "> field: "
     static let notes = ["> enters with: ", "> hands on: ", "> note: ", "> displays: "]
     /// What the name of a file that `flow renumber --write` creates holds: `.<name>.renumber-<tag>`.
     static let stagedMark = ".renumber-"
@@ -307,6 +308,10 @@ struct FlowDirectory: Sendable {
 
     enum SourcesKind {
         case version(Int)
+        /// The field of the manuscript or its conventions, on line 2.
+        case field
+        /// The same line in another place.
+        case strayField
         case section
         case note
         case source(id: String)
@@ -322,6 +327,10 @@ struct FlowDirectory: Sendable {
             return .version(version)
         }
         if isBlank(bytes) { return .blank }
+        if starts(bytes, fieldMark) {
+            if isBlank(bytes.dropFirst(fieldMark.utf8.count)) { return .unknown }
+            return number == 2 ? .field : .strayField
+        }
         if starts(bytes, "# ") { return isSection(bytes) ? .section : .unknown }
         if let note = notes.first(where: { starts(bytes, $0) }) { return isBlank(bytes.dropFirst(note.utf8.count)) ? .unknown : .note }
         if starts(bytes, "- ") {
@@ -472,7 +481,9 @@ struct FlowDirectory: Sendable {
             let kind = FlowBytes.exact(content) == nil ? SourcesKind.unknown : kind(ofSourcesLine: content, number: number)
             switch kind {
             case let .version(value): version = value
-            case .blank: break
+            case .blank, .field: break
+            case .strayField:
+                sourcesProblems.append(Problem(line: number, text: "the field line is not directly after the version line"))
             case .section:
                 actual.append((.section(content), number))
                 sectionSeen = true

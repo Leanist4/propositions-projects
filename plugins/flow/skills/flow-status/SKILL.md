@@ -43,6 +43,7 @@ The one command it runs is `shasum -a 256 FLOW.md SOURCES.md`, with the director
   3. the corrections made after that reading have been read by another reader;
   4. every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it;
 - the positions whose source line holds `author to decide`;
+- the steps marked as supported only by analogy whose mark is still open, each with the direct evidence that is missing;
 - whether the flow stands as approved: it does while the SHA-256 of `FLOW.md` and of `SOURCES.md` equal those of the last entry of `APPROVALS.md`, and it does not after any change to either file, or when `APPROVALS.md` holds no entry;
 - the checks it made by reading, each with the statement that no command checked it;
 - the skill that does the next thing, named and not run.
@@ -63,7 +64,7 @@ Create these tasks with TaskCreate before starting, all at once, and mark each o
 | 1 | Read docs/FLOW.md of the flow plugin, then settle the directory | mechanical |
 | 2 | Read the files of the flow and check them by reading | check |
 | 3 | Decide each of the four conditions from the records | judgment |
-| 4 | List the positions marked author to decide | mechanical |
+| 4 | List the positions marked author to decide, and the open marks of support by analogy | mechanical |
 | 5 | Compare the two files with the last approval | mechanical |
 | 6 | Name the next skill and report | — |
 
@@ -79,7 +80,7 @@ Step 0 above: the format document is read first. Then, when the author has not n
 
 Read `FLOW.md`, `SOURCES.md`, `REMOVED.md`, `DECISIONS.md` and `APPROVALS.md`, and list `readers/`. Check by reading, against the format document, and note what you find:
 
-- both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its four kinds;
+- both files follow the format: every line of `FLOW.md` is one of its five kinds or a continuation line, every idea line is followed immediately by its point, every role is one of the nine, every line of `SOURCES.md` is one of its five kinds, a field line standing only directly after the version line;
 - ids are unique: no idea id and no position id appears twice, and every id is well formed;
 - every position has one source line: exactly one in `SOURCES.md` for each position of `FLOW.md`, in its order and under its section, and none for an id `FLOW.md` lacks.
 
@@ -90,6 +91,8 @@ Decide each condition from the records, as the last section of the format docume
 ### 4. Positions the author has to decide
 
 List every position whose source line holds `author to decide`, with its id.
+
+List also every position whose source line holds a part `analogy:`, with its id and the direct evidence the part names, except one that the author has settled: an entry of `DECISIONS.md` records the author's words that the step stays as it is and names the position under `Read as:`. List the marks that are there, and do not look for steps that should have one: marking is `flow:flow-draft` and `flow:flow-revise`. An open mark is not one of the four conditions and does not change the next skill.
 
 ### 5. Compare with the last approval
 
@@ -123,6 +126,7 @@ Conditions of version <n>, each decided from the records as the last section of 
 3. the corrections made after that reading have been read by another reader: every report that a line Read again in: of an entry headed version <n> names, and that no later entry releases, is in readers/: <holds | does not hold: each report named by a line Read again in: that no later entry releases and that is not in readers/>
 4. every item that DECISIONS.md lists as to do for the version is done or carries the author's word to leave it: it is done when the files show it, and left when a later entry of DECISIONS.md quotes the author's word to leave it: <holds | does not hold: what is missing>
 Author to decide: <ids, or none>
+Supported only by analogy, still open: <each id with the direct evidence that is missing, or none>
 Stands as approved: <yes, entry of <time> | no, and why>
 Checked by reading; no command checked any of these:
 - both files follow the format: <no problem found, or each problem with its line> (no command checked the format)

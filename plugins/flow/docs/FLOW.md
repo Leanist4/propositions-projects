@@ -122,20 +122,23 @@ The line after an idea line:
 
 ## The sources file, SOURCES.md
 
-`FLOW.md` holds nothing that a reader of the flow is not to see: no source of a position, no note about a section, no version, no record of a decision. Those are kept in `SOURCES.md` beside it, which consists only of lines of these four kinds:
+`FLOW.md` holds nothing that a reader of the flow is not to see: no source of a position, no note about a section, no version, no field, no record of a decision. Those are kept in `SOURCES.md` beside it, which consists only of lines of these five kinds:
 
 | Kind | Form |
 | --- | --- |
 | version | `> version: <integer>`, the first line, once |
+| field | `> field: <text>`, the line after the version line, when there is one |
 | section | the section line of `FLOW.md`, repeated as written |
 | section note | `> enters with: <text>`, `> hands on: <text>`, `> note: <text>` or `> displays: <text>`, one line each, after a section line |
 | source | `- <position id> \| <sources>` |
+
+The field line is optional. It stands directly after the version line and nowhere else, and it gives on one line, in the author's words, the field of the manuscript or the conventions the author names for it. It is written, changed or taken out only on the author's word. A flow without a field line is in the format. The field line decides one thing: whether support by analogy is marked, as the section "Support by analogy" says.
 
 The version line is the first line. Blank lines are allowed between the lines of `SOURCES.md` and carry no meaning.
 
 `SOURCES.md` repeats every section line of `FLOW.md`, in the order of `FLOW.md`. The notes of a section follow its section line, before the source lines of that section. `SOURCES.md` holds exactly one source line for every position of `FLOW.md`, under the section line its position stands under, in the order of `FLOW.md`, and no source line for an id that `FLOW.md` lacks.
 
-The sources of a position name where its content comes from: a ledger proposition id (`ledger: <id>`), a place in the manuscript, or a cited work with its page. They hold the word `new` when the content is in no base text, the words `author to decide` when the author has a decision to make about it, and one tag `v<integer>: <what changed>` for each version that changed it. The parts of a source line are separated by semicolons.
+The sources of a position name where its content comes from: a ledger proposition id (`ledger: <id>`), a place in the manuscript, or a cited work with its page. They hold the word `new` when the content is in no base text, the words `author to decide` when the author has a decision to make about it, a part `analogy: <the direct evidence that is missing>` when the section "Support by analogy" has the step marked, and one tag `v<integer>: <what changed>` for each version that changed it. The parts of a source line are separated by semicolons.
 
 A section note is one of four: `enters with` says what the reader holds on entering the section, `hands on` what the section gives to a later section, `note` anything else the writer records about the section, and `displays` which figure, table or appendix serves the section.
 
@@ -154,6 +157,40 @@ Lines of the two files side by side:
 | `- K3.8 \| transition \| The next section asks what replaced it.` | `- K3.8 \| new; v3: added (2026-12-02, version 3)` |
 
 When `FLOW.md` holds the positions `K3.1`, `K3.2` and `K3.4`, `SOURCES.md` holds one source line for each of the three, in that order, and none for `K3.3`. When `FLOW.md` holds `K3.8` and `SOURCES.md` has no line for it, a skill that checks the format of the two files reports `K3.8` as having no source line.
+
+## Support by analogy
+
+An argument by analogy rests a claim on a result about something else that is like it. In psychology that is usually not accepted as support for a hypothesis; in mathematics and in theoretical work it is ordinary. The flow marks such steps where the field does not accept them, so that the author sees which steps still need direct evidence.
+
+A step, that is, a position, is supported only by analogy when one of these two holds and no position of the flow gives direct evidence for the claim:
+
+- the study the step cites is about another construct, population or outcome than the claim, and the text gives no direct link between the two;
+- the step says that the reasoning is the same as elsewhere, such as for the previous hypothesis, and does not give it.
+
+The mark is put on the position that gives the support, or on the claim itself when the claim cites the study or says that the reasoning is the same. An `example` that only illustrates a claim supports nothing and is not marked.
+
+The steps of a flow are marked only when the field line says that analogy is not accepted. It says so in two cases: it names psychology or a field of psychology and does not say that analogy is accepted; or it says in its own words that analogy is not accepted as support. In every other case, and in a flow without a field line, no step is marked.
+
+| Second line of `SOURCES.md` | Steps supported only by analogy are marked |
+| --------------------------- | ------------------------------------------ |
+| `> field: psychology` | yes |
+| `> field: social psychology, three experiments` | yes |
+| `> field: transport studies; an analogy is not accepted as support for a hypothesis` | yes |
+| `> field: psychology; this article may argue by analogy` | no |
+| `> field: mathematics` | no |
+| `# Section 1. Setting`, there being no field line | no |
+
+The mark is one part of the source line of the step, `analogy: <the direct evidence that is missing>`. It says which study or reasoning would support the claim directly, holds no semicolon, and stands after the sources and before the tags. The step is also listed under `Left for the author:` of the entry of the run that marks it, with its id and the evidence that is missing. In a flow whose field line is `> field: psychology`:
+
+| Line of `FLOW.md` | Line of `SOURCES.md` |
+| ----------------- | -------------------- |
+| `- P3.1 \| claim \| Passengers who choose their seat judge the crossing as shorter.` | `- P3.1 \| manuscript: Section 2, fourth paragraph` |
+| `- P3.2 \| support \| Office workers who chose their music judged a task as shorter.` | `- P3.2 \| manuscript: Section 2, fourth paragraph; analogy: a study in which passengers choose their seat and judge the length of the crossing` |
+| `- P4.2 \| support \| The reasoning is the same as for the first hypothesis.` | `- P4.2 \| manuscript: Section 2, fifth paragraph; analogy: the reasoning for this hypothesis, written out, and a study of the fare` |
+
+A mark changes no line of `FLOW.md`. It is not a change of the position: it has no tag, it is not an item under `Applied:`, and it calls for no line `Read again in:`. A step is not removed, moved or reworded because of its mark without the author's word.
+
+A mark is open until the author settles it, in one of two ways. The author has the step changed so that it no longer rests only on analogy, and the change takes the mark out of the source line; or the author says that the step stays as it is, and an entry of `DECISIONS.md` records those words and names the position under `Read as:`. In the second case the mark stays in the source line and is no longer open. When the field line is changed or taken out so that it no longer says that analogy is not accepted, every mark is taken out in the same run. An open mark is not one of the conditions of a complete version and does not prevent an approval: `flow:flow-status` lists the open marks, and `flow:flow-approve` shows them before it asks.
 
 ## The removed file, REMOVED.md
 
@@ -318,11 +355,11 @@ The two values are what `shasum -a 256 FLOW.md SOURCES.md` prints in the directo
 
 A version is complete when four conditions hold. The words of each condition are the text of its numbered item below up to the first colon, `N` being the version; the skills that ask about a version state each in these words. What follows the colon says how the records show it. `flow:flow-status` gives each condition in its report in its words followed by the first sentence after the colon; the sentences after that say more about the records.
 
-1. Every change the version called for is in the files: each `Applied:` item of an entry headed version N, and each `To do in version N:` item of any entry, is shown in the files unless the author has left it. A changed position shows it by a tag of version N in its source line that names that change and the heading of the entry that holds its comment; two items on one position are two changes named in its one tag. A changed point, which has no source line, shows it by an item of its own in the `Applied:` line of an entry headed version N that gives `<idea id> point`, says what was changed, and, for a change that an earlier entry recorded as to do, names the heading of that entry; two changes to one point are two items. The words `<idea id> point` alone do not show a change. A dropped position shows it by standing in `REMOVED.md` under a heading of version N. An item the author has left, as the fourth condition says, is not counted as missing here.
+1. Every change the version called for is in the files: each `Applied:` item of an entry headed version N, and each `To do in version N:` item of any entry, is shown in the files unless the author has left it. A changed position shows it by a tag of version N in its source line that names that change and the heading of the entry that holds its comment; two items on one position are two changes named in its one tag. A changed point, which has no source line, shows it by an item of its own in the `Applied:` line of an entry headed version N that gives `<idea id> point`, says what was changed, and, for a change that an earlier entry recorded as to do, names the heading of that entry; two changes to one point are two items. The words `<idea id> point` alone do not show a change. A dropped position shows it by standing in `REMOVED.md` under a heading of version N. An item for the field line is shown by the second line of `SOURCES.md`, and, when the field line was taken out, by its absence. An item the author has left, as the fourth condition says, is not counted as missing here.
 2. The whole flow has had a sequential reading by a reader who had read no earlier version: a report `v<version>-read-main-<integer>.md` for the main sections, which a flow with no idea before its first appendix line does not need, and a report `v<version>-read-appendix-<letter>-<integer>.md` for each appendix of `FLOW.md` that holds an idea. The main sections are everything before the first appendix line; a flow with no idea before its first appendix line needs no `main` report, and an appendix with no idea needs no report. Each report comes from a reader who had read no earlier version: `propositions:prop-proofread` gives each reading a fresh reader.
 3. The corrections made after that reading have been read by another reader: every report that a line `Read again in:` of an entry headed version N names, and that no later entry releases, is in `readers/`. The corrections are every change recorded in an entry that carries `Read again in:`, as the decisions section above says. A version whose entries hold no such line has nothing to read again.
 4. Every item that `DECISIONS.md` lists as to do for the version is done or carries the author's word to leave it: it is done when the files show it, and left when a later entry of `DECISIONS.md` quotes the author's word to leave it.
 
-Version 1, as `flow:flow-draft` writes it, is read as follows. Its first entry records under `Applied:` that version 1 was laid out, with its new positions; that item needs no tag of version 1, and the files show it by what `flow:flow-draft` wrote and the marks it puts in the source lines: `new` for a position whose content is in no base text, and `author to decide` where the author has a decision to make. Condition 1 is read for version 1 as for any version, that item excepted: each `Applied:` item of a later entry headed version 1, a change made within version 1, is shown in the files unless the author has left it. No entry lists an item as to do in version 1, since no entry precedes it and `flow:flow-revise` records each item to do under the version after the current one. Conditions 2, 3 and 4 are read as for any version.
+Version 1, as `flow:flow-draft` writes it, is read as follows. Its first entry records under `Applied:` that version 1 was laid out, with its new positions; that item needs no tag of version 1, and the files show it by what `flow:flow-draft` wrote and the marks it puts in the source lines: `new` for a position whose content is in no base text, and `author to decide` where the author has a decision to make. A part `analogy:` marks a step as the section "Support by analogy" says. Condition 1 is read for version 1 as for any version, that item excepted: each `Applied:` item of a later entry headed version 1, a change made within version 1, is shown in the files unless the author has left it. No entry lists an item as to do in version 1, since no entry precedes it and `flow:flow-revise` records each item to do under the version after the current one. Conditions 2, 3 and 4 are read as for any version.
 
 A finding of severity `HIGH` in a report under `readers/` is answered in two cases only: the position it names was changed after the reading in answer to it, that is, an item of the entry of `DECISIONS.md` that records the change, found by the heading of the entry and the position id, names the report and quotes the question of that finding in the clause of `Read as:` for that position; or an entry of `DECISIONS.md` records the author's word on it. The first case holds of a point as of a position: a finding at `<idea id> point` is answered by a change when the point was changed after the reading in answer to it, that is, when an item of the entry that records the change, found by the heading of the entry, the idea id and the word `point`, names the report and quotes the question of that finding in the clause of `Read as:` for that point. A finding whose position was changed after the reading for another reason is not answered by that change, and neither is a finding whose question no such clause quotes. The same holds of a point: a finding at `<idea id> point` whose point was changed after the reading for another reason is not answered by that change. `flow:flow-approve` shows the author every finding of severity `HIGH` that is not answered before it asks for an approval; such findings do not prevent it. Answered findings are not one of the four conditions.

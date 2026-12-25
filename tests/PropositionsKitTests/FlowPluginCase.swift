@@ -59,6 +59,7 @@ enum FlowPlugin {
     /// The table of the requirement "The flow file holds only what a reader is given".
     static let sourceKinds: [[String]] = [
         ["version", "`> version: <integer>`, the first line, once"],
+        ["field", "`> field: <text>`, the line after the version line, when there is one"],
         ["section", "the section line of `FLOW.md`, repeated as written"],
         ["section note", "`> enters with: <text>`, `> hands on: <text>`, `> note: <text>` or `> displays: <text>`, one line each, after a section line"],
         ["source", "`- <position id> \\| <sources>`"],
@@ -112,18 +113,20 @@ enum FlowPlugin {
     /// The eight kinds of finding and the three severities of the sequential reading.
     static let kinds = ["FORWARD", "GAP", "ORDER", "RETURN", "REPEAT", "CONTRA", "OVERCLAIM", "WORDING"]
     static let severities = ["HIGH", "MEDIUM", "LOW"]
-    /// The five items of the sentence check, and its three results.
+    /// The six items of the sentence check, and its three results.
     static let items = [
         "the sentence holds one main proposition",
         "what the sentence refers to can be identified from this sentence and the ones before it",
         "a sentence that states a gap or a criticism says what the problem is and whether the conclusion still holds",
         "every thread in the positions of an idea is in its point or has a recorded reason for being left out",
         "the sentence does what the author's recorded comment asks of it and no more",
+        "the sentence is not a step supported only by analogy",
     ]
-    /// The five items as the summary in prop-proofread gives them: its item 5 covers the entries
+    /// The six items as the summary in prop-proofread gives them: its item 5 covers the entries
     /// whose `Applied:` names the sentence, taken together (#170).
-    static let proofreadItems = Array(items.dropLast()) + [
+    static let proofreadItems = Array(items.prefix(4)) + [
         "the sentence does what each entry whose Applied: names it asks, and nothing that none of them asks, leaving out an entry that a later entry's Supersedes: replaces for that sentence, and a sentence whose every such entry is superseded has no item 5; entries that cannot all be met, or an entry with no words of the author for its change, give cannot-tell 5 unless an item fails",
+        items[5],
     ]
     static let results = ["ok", "finding", "cannot-tell"]
     /// The files of a flow that judging does not change.
@@ -160,8 +163,8 @@ enum FlowPlugin {
     /// The sentence of each judging procedure of prop-proofread that says what the task message
     /// holds, as the section heading and the sentence without its final full stop.
     static let taskMessages: [[String]] = [
-        ["### The sequential reading", "The task message holds the path of `FLOW.md` and the part to examine, and nothing else"],
-        ["### The sentence check", "The task message holds the path of `FLOW.md`, the path of `DECISIONS.md`, and the range of ideas to examine by its first and last idea id, and nothing else"],
+        ["### The sequential reading", "The task message holds the path of `FLOW.md`, the part to examine and, when the field line says that analogy is not accepted, the fixed sentence on support by analogy, and nothing else"],
+        ["### The sentence check", "The task message holds the path of `FLOW.md`, the path of `DECISIONS.md`, the range of ideas to examine by its first and last idea id and, when the field line says that analogy is not accepted, the fixed sentence on support by analogy, and nothing else"],
     ]
     /// The fields of an entry of DECISIONS.md, as the format document names them.
     static let decisionFields = ["Author's words:", "Read as:", "Applied:", "Not applied, and why:", "To do in version", "Left for the author:"]
@@ -607,7 +610,7 @@ enum FlowPlugin {
     }
 
     /// The problems of a sources file against its flow file (requirement "The flow file holds only
-    /// what a reader is given"): its four kinds of line, its section lines (those of the flow file,
+    /// what a reader is given"): its five kinds of line, its section lines (those of the flow file,
     /// in order), and one source line for every position of the flow file, in its order, under the
     /// same section, and none for an id the flow file lacks. A section note follows its section
     /// line or another note of that section.
@@ -635,6 +638,8 @@ enum FlowPlugin {
             }
             if isVersion {
                 problems.append("line \(number): a second version line")
+            } else if line.wholeMatch(of: /> field: .*\S.*/) != nil {
+                if number != 2 { problems.append("line \(number): a field line that is not directly after the version line") }
             } else if isSectionLine(line) {
                 sections.append(line)
                 previous = "section"
@@ -649,7 +654,7 @@ enum FlowPlugin {
                 seen.append((id, sections.count - 1))
                 previous = "source"
             } else {
-                problems.append("line \(number): not one of the four kinds of line: \(line)")
+                problems.append("line \(number): not one of the five kinds of line: \(line)")
             }
         }
         if previous == nil { problems.append("the file has no version line") }
@@ -769,7 +774,7 @@ enum FlowPlugin {
         for table in tables(text) where table.dropFirst().filter({ restated.contains($0.first?.replacingOccurrences(of: "`", with: "") ?? "") }).count >= 2 {
             problems.append("\(name): a table of kinds of line or of roles: \(table.first?.joined(separator: " | ") ?? "")")
         }
-        let forms = flowForms.values.flatMap { $0 } + ["> version: <integer>", "- <position id> | <sources>"]
+        let forms = flowForms.values.flatMap { $0 } + ["> version: <integer>", "> field: <text>", "- <position id> | <sources>"]
         for form in forms where text.contains(form) {
             problems.append("\(name): it restates the form \(form)")
         }

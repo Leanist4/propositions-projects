@@ -868,7 +868,8 @@ struct FlowCheckOptions: ParsableCommand {
             those of FLOW.md in the same order. Of lines in another order it reports the fewest that \
             have to move, all of them in one run. \
             SOURCES.md is compared with FLOW.md only when each file is in the format by itself, and \
-            the order only when the ids of the two files match. It \
+            the order only when the ids of the two files match. The field line of SOURCES.md is \
+            optional and stands on line 2 only. The command \
             does not read REMOVED.md, DECISIONS.md, APPROVALS.md or the reports in readers/, and it \
             judges no sentence. It writes nothing.
             Exit codes: 0 no problem; 1 a problem in the format; 2 a file or the directory cannot be \

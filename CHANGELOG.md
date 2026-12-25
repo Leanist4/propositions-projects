@@ -51,6 +51,13 @@ history and the issues they name.
 - `propositions outline show` makes the page an author reads before approving an outline, from the copies the
   approval is recorded from, and writes it to a `.md` file; `propositions outline reorder` moves sections and
   their paragraph records as whole lines. No skill calls them yet; they come with binary 0.9.0 (#128, #129).
+- A flow can record its field: `SOURCES.md` takes one optional line `> field: <text>` after the version line, written
+  only on the author's word (#259). When it names psychology, or says that analogy is not accepted as support,
+  `flow:flow-draft` and `flow:flow-revise` mark each step supported only by analogy in its source line, with the
+  direct evidence that is missing, `flow:flow-status` and `flow:flow-approve` list the open marks, and
+  `propositions:prop-proofread` has its two flow agents report such steps: the reader as a `GAP`, the sentence
+  checker by a sixth item. No step is removed or reworded for it. A flow without the line is treated as before.
+  The flow commands in the source at 0.9.0, which is not released, accept the line.
 - `propositions overlap` reports two live records whose text takes the same words of the manuscript, which R1
   of the validator lets pass. No skill calls it yet; it comes with binary 0.9.0 (#138).
 
