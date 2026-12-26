@@ -594,6 +594,13 @@ code changed.
   `flow:flow-approve`), "The flow README settles a draft's unsettled content before the first
   reading" and "The openings of the flow README and of flow-approve give no single order".
 
+### Fixed
+
+- `validate-propositions.py` reports a `_meta.json` that is valid JSON but whose top level is not an
+  object (for example `[]`) as a parse error that names the file, and ends with exit code 2. It used
+  to end in a `TypeError` traceback with exit code 1, the code for a rule that reported an error
+  (#72, #150).
+
 ## [0.24.4] - 2026-12-10
 
 The repository moved from PsychQuantHsu to Leanist4 (#193). No skill is added or removed, and the

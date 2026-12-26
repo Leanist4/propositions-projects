@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "validate-propositions.py"  # root shim (pinned contract)
 IMPL = REPO_ROOT / "plugins" / "propositions" / "scripts" / "validate-propositions.py"
@@ -725,6 +727,43 @@ def test_missing_id_field_json_legacy_exits_2_with_clean_error(tmp_path):
     )
     assert "missing required 'id'" in result.stderr or "parse error" in result.stderr.lower()
     assert "Traceback" not in result.stderr
+
+
+# ---------- #72, #150 _meta.json that is valid JSON but not an object → exit 2 ----------
+
+
+@pytest.mark.parametrize("meta_text", ["[]", "[1, 2]", '"x"', "3", "null"])
+def test_meta_not_a_json_object_exits_2_with_clean_error(tmp_path, meta_text):
+    """#72, #150: a _meta.json whose top level is not an object must be reported
+    as a parse error naming the file → exit 2, not TypeError → exit 1 with a
+    traceback (exit 1 means "a rule reported an error")."""
+    tex_path = tmp_path / "main.tex"
+    jsonl_path = tmp_path / "main.jsonl"
+    meta_path = tmp_path / "_meta.json"
+
+    tex_path.write_text("claim\n")
+    meta_path.write_text(meta_text)
+    jsonl_path.write_text(
+        json.dumps({"id": SAMPLE_UUID_V7, "text": "claim", "location": "main.tex:L1",
+                    "containing_block": "t", "claim_type": "claim",
+                    "asserts": ["a"], "cites": []}) + "\n"
+    )
+
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--jsonl", str(jsonl_path),
+         "--meta", str(meta_path), "--tex", str(tex_path)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 2, (
+        f"non-object _meta.json should exit 2 (parse error), got {result.returncode}: "
+        f"stdout={result.stdout!r} stderr={result.stderr!r}"
+    )
+    assert "_meta.json is not a JSON object" in result.stderr, (
+        f"expected a message naming the file: {result.stderr}"
+    )
+    assert "Traceback" not in result.stderr, (
+        f"should NOT have raw traceback (was caught by main): {result.stderr}"
+    )
 
 
 # ---------- #92 restatement claim_type as structural leaf ----------
