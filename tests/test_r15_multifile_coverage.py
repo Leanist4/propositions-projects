@@ -50,10 +50,36 @@ def warned(props, corpus=CORPUS):
     return {w[0] for w in warnings}
 
 
+def warned_with(props, expected_absent_ids, corpus=CORPUS):
+    _, warnings = vp.check_surjective_coverage(
+        props, corpus, expected_absent_ids=expected_absent_ids)
+    return {w[0] for w in warnings}
+
+
 def test_unprefixed_main_location_covers_main_section():
     # Section One (L2..L4) is covered by an unprefixed main-file prop.
     w = warned([{"location": "L3"}])
     assert "section:L2" not in w
+
+
+def test_expected_absent_retired_prop_does_not_cover_its_section():
+    # #19: a section whose only prop R1 confirmed absent (retired as
+    # line_comment / removed) has nothing live extracted from it.
+    props = [{"id": "gone", "location": "L3"}, {"id": "live", "location": "L6"}]
+    w = warned_with(props, expected_absent_ids={"gone"})
+    assert "section:L2" in w and "section:L5" not in w
+
+
+def test_live_prop_beside_an_expected_absent_one_still_covers_the_section():
+    props = [{"id": "gone", "location": "L3"}, {"id": "live", "location": "L3"}]
+    assert "section:L2" not in warned_with(props, expected_absent_ids={"gone"})
+
+
+def test_retired_prop_r1_did_not_confirm_absent_still_covers():
+    # Only ids R1 found absent stop covering; a `retired` marker alone does not
+    # (a `comment_env` prop, or a stale marker, is not in the set).
+    props = [{"id": "parked", "location": "L3", "retired": {"mechanism": "comment_env"}}]
+    assert "section:L2" not in warned_with(props, expected_absent_ids=frozenset())
 
 
 def test_subfile_prop_does_not_cover_main_section_by_line_number():

@@ -146,6 +146,25 @@ def test_end_to_end_live_absence_still_fails(tmp_path):
     assert r.returncode == 1
 
 
+def test_end_to_end_section_covered_only_by_a_retired_prop_is_reported(tmp_path):
+    # #19: R1.5 does not count a prop R1 reports as expected-absent.
+    props = [{**BASE, "id": UUID_A, "text": "Gone sentence.", "location": "L2",
+              "retired": retired("removed")}]
+    r = _run(tmp_path, props)
+    assert r.returncode == 0, r.stdout + r.stderr   # R1.5 only warns
+    assert "[WARN] R1.5 surjective coverage — 1 section(s) without prop coverage" in r.stdout
+    assert "no prop covers section at L1" in r.stdout
+
+
+def test_end_to_end_live_prop_beside_a_retired_one_keeps_the_section_covered(tmp_path):
+    props = [{**BASE, "id": UUID_A, "text": "Live sentence stays.", "location": "L2"},
+             {**BASE, "id": UUID_B, "text": "Gone sentence.", "location": "L2",
+              "cites": [UUID_A], "retired": retired("removed")}]
+    r = _run(tmp_path, props)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "R1.5 surjective coverage — 1 section" not in r.stdout
+
+
 COMMENTED = "%This assumption is local.\n"  # real ledger shape: `%` + trailing newline
 
 
