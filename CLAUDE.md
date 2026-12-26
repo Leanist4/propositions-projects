@@ -201,7 +201,7 @@ The umbrella narrative doc (philosophy + lifecycle + concrete state of the sourc
 ## Test suite
 
 ```bash
-pytest tests/  # 期待 428+ passed
+pytest tests/  # 期待全部通過（不寫數目，數目會過期）
 swift test     # Swift package 的測試
 ```
 

@@ -573,6 +573,11 @@ code changed.
 
 ### Changed
 
+- Three documents no longer give facts that had gone out of date; no check and no skill changes.
+  `plugins/propositions/rules/manuscript-jsonl-sync.md` no longer tells the reader to re-run R6 or
+  to update `sentence_index` and `clause_index`, all three removed with schema v1.3 (#58).
+  `CLAUDE.md` no longer gives a count of passing tests (#65). The file layout in `docs/SCHEMA.md`
+  lists `verification.jsonl` (#76).
 - The README of the `flow` plugin has a section "When to lay out the flow first": a flow can be laid out
   before the sentences are written or from a draft that already exists (#198, from the decision of
   #197). The README's opening paragraph no longer says that the whole flow is approved before its
